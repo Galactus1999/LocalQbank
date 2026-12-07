@@ -282,26 +282,56 @@ nav = nav.replace(''' * latter carries a Material-3 minimum-height/indicator pol
 nav_path.write_text(nav)
 
 resilience_path = base / "ResilienceManager.kt"
+replace_once(resilience_path, """class LocalQBankApplication : android.app.Application() {
+""", """private fun hasScreenOwnedTheme(activity: Activity): Boolean =
+    activity is MainActivity || activity is MainQBankLibraryActivity ||
+        activity is RenActivity || activity is FlashcardActivity
+
+class LocalQBankApplication : android.app.Application() {
+""", "screen-owned theme policy")
 replace_once(resilience_path, """                RovexAdaptiveUi.apply(activity)
                 RovexThemeEngine.apply(activity)
-""", """                // MainActivity owns a complete, theme-token-driven Home hierarchy. Do not
-                // mutate it with the generic post-build compatibility styling pass.
-                if (activity !is MainActivity) {
+""", """                if (!hasScreenOwnedTheme(activity)) {
                     RovexAdaptiveUi.apply(activity)
                     RovexThemeEngine.apply(activity)
                 }
-""", "Home lifecycle theme ownership")
+""", "screen-owned theme resume guard")
 replace_once(resilience_path, """                a.window.decorView.post { if (a is MainActivity) RovexClinicalDayProductionLayer.apply(a) }
                 a.window.decorView.post { RovexAdaptiveUi.apply(a); RovexThemeEngine.apply(a) }
-""", """                // The modern Home owns its backgrounds, text roles and touch geometry at
-                // construction time; the legacy global styling pass must not rewrite them.
-                if (a !is MainActivity) {
+""", """                if (!hasScreenOwnedTheme(a)) {
                     a.window.decorView.post { RovexAdaptiveUi.apply(a); RovexThemeEngine.apply(a) }
                 }
-""", "remove legacy Home styling callback")
-legacy_layer = base / "RovexClinicalDayProductionLayer.kt"
-if legacy_layer.exists():
-    legacy_layer.unlink()
+""", "remove competing production styling callbacks")
+
+qbank_path = base / "MainQBankLibraryActivity.kt"
+replace_once(qbank_path, """        window.decorView.post { RovexQBankProductionLayer.apply(this@MainQBankLibraryActivity) }
+""", "", "remove QBank post-build styling")
+replace_once(qbank_path, """        val name = EditText(this).apply { setText(source.fileName); setSingleLine(true); hint = "QBank display name" }
+        val series = EditText(this).apply { setText(source.seriesNumber); setSingleLine(true); hint = "Series number (optional)" }
+""", """        val name = EditText(this).apply {
+            setText(source.fileName); setSingleLine(true); hint = "QBank display name"
+            setTextColor(ThemeManager.text(this@MainQBankLibraryActivity))
+            setHintTextColor(ThemeManager.muted(this@MainQBankLibraryActivity))
+            background = bg(ThemeManager.elevated(this@MainQBankLibraryActivity), 12f)
+            setPadding(d(12), 0, d(12), 0)
+        }
+        val series = EditText(this).apply {
+            setText(source.seriesNumber); setSingleLine(true); hint = "Series number (optional)"
+            setTextColor(ThemeManager.text(this@MainQBankLibraryActivity))
+            setHintTextColor(ThemeManager.muted(this@MainQBankLibraryActivity))
+            background = bg(ThemeManager.elevated(this@MainQBankLibraryActivity), 12f)
+            setPadding(d(12), 0, d(12), 0)
+        }
+""", "QBank edit controls own their theme")
+
+ren_path = base / "RenActivity.kt"
+replace_once(ren_path, """        window.decorView.post { RovexBenProductionLayer.apply(this@RenActivity) }
+""", "", "remove Ben post-build styling")
+
+for legacy_name in ("RovexClinicalDayProductionLayer.kt", "RovexQBankProductionLayer.kt", "RovexBenProductionLayer.kt"):
+    legacy_file = base / legacy_name
+    if legacy_file.exists():
+        legacy_file.unlink()
 
 test_path = root / "app/src/test/java/com/localqbank/library/RovexHomeProductivityUiContractTest.kt"
 test_path.parent.mkdir(parents=True, exist_ok=True)
@@ -367,16 +397,26 @@ class RovexHomeSingleThemeOwnerContractTest {
         File("src/main/java/com/localqbank/library/$name").readText()
 
     @Test
-    fun modernHomeIsNotRewrittenByGlobalPostBuildThemePasses() {
+    fun modernScreensOwnTheirThemeWithoutGlobalPostBuildMutation() {
         val lifecycle = source("ResilienceManager.kt")
-        assertTrue(lifecycle.contains("if (activity !is MainActivity)"))
-        assertTrue(lifecycle.contains("if (a !is MainActivity)"))
-        assertFalse(lifecycle.contains("RovexClinicalDayProductionLayer.apply"))
+        assertTrue(lifecycle.contains("activity is MainActivity"))
+        assertTrue(lifecycle.contains("activity is MainQBankLibraryActivity"))
+        assertTrue(lifecycle.contains("activity is RenActivity"))
+        assertTrue(lifecycle.contains("activity is FlashcardActivity"))
+        assertTrue(lifecycle.contains("if (!hasScreenOwnedTheme(activity))"))
+        assertTrue(lifecycle.contains("if (!hasScreenOwnedTheme(a))"))
     }
 
     @Test
-    fun legacyClinicalHomeStylingLayerIsNotPackaged() {
-        assertFalse(File("src/main/java/com/localqbank/library/RovexClinicalDayProductionLayer.kt").exists())
+    fun retiredPostBuildProductionLayersAreNotCalledOrPackaged() {
+        val lifecycle = source("ResilienceManager.kt")
+        val qbank = source("MainQBankLibraryActivity.kt")
+        val ben = source("RenActivity.kt")
+        assertFalse(lifecycle.contains("RovexClinicalDayProductionLayer.apply"))
+        assertFalse(qbank.contains("RovexQBankProductionLayer.apply"))
+        assertFalse(ben.contains("RovexBenProductionLayer.apply"))
+        listOf("RovexClinicalDayProductionLayer.kt", "RovexQBankProductionLayer.kt", "RovexBenProductionLayer.kt")
+            .forEach { assertFalse(File("src/main/java/com/localqbank/library/$it").exists()) }
     }
 }
 """)
@@ -396,8 +436,9 @@ class RovexHomeSingleThemeOwnerContractTest {
 - Common Home actions are raised to 48dp where the layout allows; the Continue button, search, QBank actions, bookmark action, goal action and settings affordance are included.
 
 ## Theme and navigation
-- Removed the legacy `RovexClinicalDayProductionLayer` callback and its recursive post-build TextView mutation. The modern Home is now the sole owner of its own surfaces, text roles, and touch geometry.
-- The generic adaptive/theme compatibility passes are bypassed for MainActivity so they cannot overwrite the Home's explicit semantic palette or line limits. The legacy compatibility pass remains available to other screens pending their individual migrations.
+- Removed the legacy Home, QBank and Ben post-build production styling passes. Their source files are deleted; the screen builders are the single owners of their own theme tokens and controls.
+- The generic adaptive/theme compatibility passes now run only for legacy screens without a native theme owner. Home, QBank Library, Ben and Flashcards are excluded, preventing recursive TextView colour/line-limit rewrites and duplicate control styling.
+- QBank name/series EditTexts now receive their text, hint, surface and padding styles at construction time rather than relying on a global styling pass.
 - Study progress ring labels, track and gradient use semantic theme tokens; no fixed dark text remains in the cross-theme hero ring.
 - Primary navigation retains its single floating capsule owner. Selected destination receives the palette's semantic selected-container background and matching on-selected foreground. Removed the continuous Home-only tint/scale pulse; selected state is now stable and easier to parse.
 - Navigation capsule is 48dp high; labels are 9sp. Destination count, order, routes and state restoration are unchanged.
@@ -425,7 +466,11 @@ assert "RovexVisualColors.navSelected(activity)" in nav_path.read_text()
 assert "ValueAnimator" not in nav_path.read_text()
 resilience = resilience_path.read_text()
 assert "RovexClinicalDayProductionLayer.apply" not in resilience
-assert "if (activity !is MainActivity)" in resilience
-assert "if (a !is MainActivity)" in resilience
-assert not legacy_layer.exists()
+assert "if (!hasScreenOwnedTheme(activity))" in resilience
+assert "if (!hasScreenOwnedTheme(a))" in resilience
+assert not (base / "RovexClinicalDayProductionLayer.kt").exists()
+assert not (base / "RovexQBankProductionLayer.kt").exists()
+assert not (base / "RovexBenProductionLayer.kt").exists()
+assert "RovexQBankProductionLayer.apply" not in qbank_path.read_text()
+assert "RovexBenProductionLayer.apply" not in ren_path.read_text()
 print("PASS: v8.3.716 productivity visual overlay source contracts.")
