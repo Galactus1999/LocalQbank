@@ -464,7 +464,12 @@ replace_once(apkg_path, '''        val saved=runCatching{JSONObject(state.readTe
         }
         return runImport(context,work,state,progress,control,sessionId)
 ''', "APKG resume session activation")
-replace_once(apkg_path, '''    fun discardPending(context:Context){ stateFile(context).delete(); apkgFile(context).delete(); File(importDir(context),APKG_NAME+".partial").delete() }''', '''    fun discardPending(context:Context){
+discard_start = apkg.find("fun discardPending(")
+discard_end = apkg.find("\\n    private fun runImport", discard_start)
+if discard_start < 0 or discard_end < 0:
+    raise SystemExit("APKG discardPending function boundary mismatch")
+line_start = apkg.rfind("\\n", 0, discard_start) + 1
+discard_replacement = '''    fun discardPending(context:Context){
         val state=stateFile(context)
         val sourceName=synchronized(SESSION_LOCK) {
             val saved=runCatching{JSONObject(state.readText())}.getOrDefault(JSONObject())
@@ -479,8 +484,10 @@ replace_once(apkg_path, '''    fun discardPending(context:Context){ stateFile(co
                 flash.setSetting("apkg_import_checkpoint","")
             } finally { flash.close() }
         }
-    }
-''', "APKG discard fences old worker and removes partial source")
+    }'''
+apkg = apkg[:line_start] + discard_replacement + apkg[discard_end:]
+apkg_path.write_text(apkg)
+
 replace_once(apkg_path, '''    private fun isActiveSession(file:File,sessionId:String):Boolean = runCatching { JSONObject(file.readText()).optString("sessionId") == sessionId }.getOrDefault(false)
     private fun checkActiveSession(file:File,sessionId:String){
         if(!isActiveSession(file,sessionId)) throw ImportCancelled()
@@ -656,6 +663,18 @@ class FlashcardImportDataIntegrityContractTest {
     }
 
     @Test
+    fun discardFencesWorkerAndRemovesPartialDeckRows() {
+        val importer = source("ApkgImporter.kt")
+        val start = importer.indexOf("fun discardPending(")
+        val end = importer.indexOf("private fun runImport", start)
+        assertTrue(start >= 0 && end > start)
+        val discard = importer.substring(start, end)
+        assertTrue(discard.contains("activeSessionId = null"))
+        assertTrue(discard.contains("flash.deleteSource(sourceName)"))
+        assertTrue(discard.contains("flash.setSetting(\\\"apkg_import_checkpoint\\\",\\\"\\\")"))
+    }
+
+    @Test
     fun databaseCheckpointWinsOnlyForItsOwnSessionAndNeverMovesBackwards() {
         assertTrue(isApkgCheckpointUsable("session-a", "session-a", 400, 200))
         assertTrue(!isApkgCheckpointUsable("session-b", "session-a", 400, 200))
@@ -760,6 +779,8 @@ assert "if(transactionOpen) synchronized(SESSION_LOCK)" in apkg
 assert "flash.setSetting(\"apkg_import_checkpoint\"" in apkg
 assert "effectiveResumeCards" in apkg
 assert "activeSessionId = null" in apkg
+assert "flash.deleteSource(sourceName)" in apkg
+assert "flash.setSetting(\\"apkg_import_checkpoint\\",\\"\\")" in apkg
 worker = worker_path.read_text()
 assert "ApkgProgressThrottle" in worker
 assert "SystemClock.elapsedRealtime()" in worker
