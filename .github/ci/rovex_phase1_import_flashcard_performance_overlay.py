@@ -356,6 +356,13 @@ replace_once(apkg_path, '''                        flash.setDeckCount(currentDec
                         flash.setDeckCount(currentDeckId,currentPosition)
                         commitBatch()''', "APKG final deck-count session fence")
 
+replace_once(apkg_path, '''                    writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', '''                    checkCancelled(control)
+                    checkActiveSession(state,sessionId)
+                    writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', "APKG validated-state session fence")
+replace_once(apkg_path, '''                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', '''                        checkCancelled(control)
+                        checkActiveSession(state,sessionId)
+                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', "APKG importing-state session fence")
+
 # Guard the requested UI behavior: header/actions/filters remain outside the
 # only main deck-list ScrollView. Other ScrollViews belong to dialogs.
 ui = (root / "app/src/main/java/com/localqbank/library/FlashcardActivity.kt").read_text()
@@ -443,6 +450,18 @@ class FlashcardImportDataIntegrityContractTest {
     }
 
     @Test
+    fun longValidationPhasesCannotOverwriteANewerImportSession() {
+        val importer = source("ApkgImporter.kt")
+        val validatedState = importer.indexOf("\\\"VALIDATED\\\"")
+        val validatedWrite = importer.lastIndexOf("writeState(", validatedState)
+        val validatedFence = importer.lastIndexOf("checkActiveSession(state,sessionId)", validatedWrite)
+        assertTrue(validatedState >= 0 && validatedWrite >= 0 && validatedFence >= 0 && validatedFence < validatedWrite)
+        val importingWrite = importer.indexOf("writeState(", validatedWrite + 1)
+        val importingFence = importer.lastIndexOf("checkActiveSession(state,sessionId)", importingWrite)
+        assertTrue(importingWrite > validatedWrite && importingFence >= 0 && importingFence < importingWrite)
+    }
+
+    @Test
     fun templateRegexesAreReusedAcrossCards() {
         val importer = source("ApkgImporter.kt")
         val start = importer.indexOf("private fun renderTemplate")
@@ -523,6 +542,7 @@ assert "apkgMediaOutputName(key,name)" in apkg
 assert "CONDITIONAL_TEMPLATE_PATTERN" in apkg and "CLOZE_VALUE_PATTERN" in apkg
 assert "checkCancelled(control)\n                                checkActiveSession(state,sessionId)" not in apkg
 assert "if (!transactionOpen) checkActiveSession(state,sessionId)" in apkg
+assert "checkActiveSession(state,sessionId)" in apkg and '"VALIDATED"' in apkg and '"IMPORTING"' in apkg
 worker = worker_path.read_text()
 assert "ApkgProgressThrottle" in worker
 assert "SystemClock.elapsedRealtime()" in worker
