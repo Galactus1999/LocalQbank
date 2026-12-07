@@ -168,7 +168,64 @@ secondary = '''        // Secondary surfaces are deliberately below core study a
 '''
 if home.count(secondary_anchor) != 1: raise SystemExit("Secondary card insertion anchor mismatch")
 home = home.replace(secondary_anchor, secondary, 1)
+
+# The compact Home geometry instrumentation measured this card at 237.7dp.
+# Keep the existing content and card, but reclaim 16dp from the chart viewport
+# so the full card stays within the 225dp compact-card contract without clipping
+# text, controls, or changing the test's acceptance threshold.
+progress_graph_old = 'progress.addView(progressGraph,LinearLayout.LayoutParams(-1,d(96,a)).apply{topMargin=d(6,a)})'
+progress_graph_new = 'progress.addView(progressGraph,LinearLayout.LayoutParams(-1,d(80,a)).apply{topMargin=d(6,a)})'
+if home.count(progress_graph_old) != 1:
+    raise SystemExit("Today progress graph geometry anchor mismatch")
+home = home.replace(progress_graph_old, progress_graph_new, 1)
 home_path.write_text(home)
+
+# Guard the single-owner Home shell against duplicate cards or duplicate footer
+# when MainActivity installs navigation in onCreate and idempotently reconfigures
+# it again on resume.
+duplicate_ui_test = root / "app/src/androidTest/java/com/localqbank/library/RovexHomeNoDuplicateSurfaceRegressionTest.kt"
+duplicate_ui_test.parent.mkdir(parents=True, exist_ok=True)
+duplicate_ui_test.write_text("""package com.localqbank.library
+
+import android.content.Intent
+import android.view.View
+import android.view.ViewGroup
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RovexHomeNoDuplicateSurfaceRegressionTest {
+    @Test
+    fun homeHasExactlyOnePrimaryShellProgressCardAndBottomNavigation() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                val content = activity.findViewById<ViewGroup>(android.R.id.content)
+                    ?: error("Activity content root missing")
+                fun countTag(view: View, expected: String): Int {
+                    val own = if (view.tag == expected) 1 else 0
+                    if (view !is ViewGroup) return own
+                    var total = own
+                    for (i in 0 until view.childCount) total += countTag(view.getChildAt(i), expected)
+                    return total
+                }
+                check(countTag(content, "ROVEX_HOME_SHELL") == 1) { "Home shell was duplicated" }
+                check(countTag(content, "rovex_home_today_progress") == 1) { "Today's Progress card was duplicated" }
+                check(countTag(content, "rovex_home_clinical_hero") == 1) { "Study Cockpit hero was duplicated" }
+                check(countTag(content, "rovex_bottom_navigation") == 1) { "Persistent bottom navigation was duplicated" }
+                check(countTag(content, "rovex_home_online") == 1) { "Online card was duplicated" }
+                check(countTag(content, "rovex_home_daily_motivation") == 1) { "Daily motivation card was duplicated" }
+            }
+        }
+    }
+}
+""")
+
 
 visual_path = base / "RovexClinicalDayHomeVisuals.kt"
 visual = visual_path.read_text()
@@ -460,6 +517,7 @@ class RovexHomeSingleThemeOwnerContractTest {
 - Online/community and daily motivation cards move below the primary study workflow to reduce first-screen competition without removing functionality.
 - Feature tiles are modestly denser (116dp) and use theme-adaptive line-art icons rather than emoji-only glyphs. Ben retains its dedicated avatar.
 - Common Home actions are raised to 48dp where the layout allows; the Continue button, search, QBank actions, bookmark action, goal action and settings affordance are included.
+- Today's Progress retains its existing content and controls but uses an 80dp graph viewport; this brings the measured card under the existing 225dp compact-card regression limit without weakening the test threshold.
 
 ## Theme and navigation
 - Removed the legacy Home, QBank and Ben post-build production styling passes. Their source files are deleted; the screen builders are the single owners of their own theme tokens and controls.
@@ -489,6 +547,9 @@ assert home_path.read_text().index("Continue Learning") < home_path.read_text().
 assert "ThemeManager.text(context)" in visual_path.read_text()
 assert "ThemeManager.muted(context)" in visual_path.read_text()
 assert "RovexVisualColors.navSelected(activity)" in nav_path.read_text()
+assert "progress.addView(progressGraph,LinearLayout.LayoutParams(-1,d(80,a))" in home_path.read_text()
+assert (root / "app/src/androidTest/java/com/localqbank/library/RovexHomeNoDuplicateSurfaceRegressionTest.kt").is_file()
+assert "rovex_bottom_navigation" in (root / "app/src/androidTest/java/com/localqbank/library/RovexHomeNoDuplicateSurfaceRegressionTest.kt").read_text()
 assert "ValueAnimator" not in nav_path.read_text()
 resilience = resilience_path.read_text()
 assert "RovexClinicalDayProductionLayer.apply" not in resilience
