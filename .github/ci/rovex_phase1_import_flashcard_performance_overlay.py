@@ -106,12 +106,12 @@ internal fun apkgMediaOutputName(zipKey: String, originalName: String): String {
 }
 
 object ApkgImporter {""", "APKG media helper insertion")
-replace_once(apkg_path, """    private const val MAX_MEDIA_MANIFEST_BYTES = 16L * 1024L * 1024L
-    private const val STATE_NAME = "flashcard_import_state.json"""", """    private const val MAX_MEDIA_MANIFEST_BYTES = 16L * 1024L * 1024L
+replace_once(apkg_path, '''    private const val MAX_MEDIA_MANIFEST_BYTES = 16L * 1024L * 1024L
+    private const val STATE_NAME = "flashcard_import_state.json"''', '''    private const val MAX_MEDIA_MANIFEST_BYTES = 16L * 1024L * 1024L
     // Compiled once, not twice per card.
-    private val MEDIA_ATTRIBUTE_PATTERN = Pattern.compile("""(?i)(src|href|poster)\\s*=\\s*([\\\"'])([^\\\"']+)\\2""")
-    private val MEDIA_CSS_URL_PATTERN = Pattern.compile("""(?i)url\\(\\s*([\\\"']?)([^\\\"')]+)\\1\\s*\\)""")
-    private const val STATE_NAME = "flashcard_import_state.json"""", "APKG regex cache")
+    private val MEDIA_ATTRIBUTE_PATTERN = Pattern.compile("""(?i)(src|href|poster)\\s*=\\s*(["'])([^"']+)\\2""")
+    private val MEDIA_CSS_URL_PATTERN = Pattern.compile("""(?i)url\\(\\s*(["']?)([^"')]+)\\1\\s*\\)""")
+    private const val STATE_NAME = "flashcard_import_state.json"''', "APKG regex cache")
 replace_once(apkg_path, """        private val reverse=HashMap<String,String>(minOf(manifest.size*2, 8192)).apply {
             manifest.forEach { (name,zipKey) -> put(name,zipKey); put(name.substringAfterLast('/'),zipKey) }
         }
