@@ -288,9 +288,18 @@ replace_once(apkg_path, '''    private fun clozeField(value:String,n:Int,reveal:
 replace_once(apkg_path, '''                                    if(did!=currentDid){
                                         currentDid=did
 ''', '''                                    if(did!=currentDid){
-                                        checkActiveSession(state,sessionId)
-                                        currentDid=did
+                                        synchronized(SESSION_LOCK) {
+                                            checkActiveSession(state,sessionId)
+                                            currentDid=did
 ''', "APKG resume deck-boundary session check")
+replace_once(apkg_path, '''                                        currentPosition=flash.cardCount(currentDeckId)
+                                        deckCount++
+                                    }
+''', '''                                            currentPosition=flash.cardCount(currentDeckId)
+                                            deckCount++
+                                        }
+                                    }
+''', "APKG resume deck metadata fenced")
 replace_once(apkg_path, '''                                checkCancelled(control)
                                 checkActiveSession(state,sessionId)
                                 val did=c.getLong(1); val ord=c.getInt(2)
@@ -342,14 +351,14 @@ if apkg.count(const_deck_switch_anchor) != 1:
 apkg = apkg.replace(
     const_deck_switch_anchor,
     '''if(did!=currentDid){
-                                    // Check ownership at deck boundaries. Batch commits remain fenced.
-                                    if (!transactionOpen) checkActiveSession(state,sessionId)
-                                    // Persist the completed deck before switching the active deck.
-                                    // Otherwise a deck shorter than the adaptive batch size retains a stale count.
-                                    if (currentDid != Long.MIN_VALUE) {
+                                    // The prior deck count belongs to its open transaction.
+                                    if (transactionOpen && currentDid != Long.MIN_VALUE) {
                                         flash.setDeckCount(currentDeckId,currentPosition)
                                     }
-                                    commitBatch(); currentDid=did; currentPosition=0''',
+                                    commitBatch()
+                                    synchronized(SESSION_LOCK) {
+                                        checkActiveSession(state,sessionId)
+                                        currentDid=did; currentPosition=0''',
     1
 )
 apkg_path.write_text(apkg)
@@ -360,9 +369,11 @@ replace_once(apkg_path, '''                        writeState(state,sessionId,sa
                         checkActiveSession(state,sessionId)
                         writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', "APKG importing-state session fence")
 replace_once(apkg_path, '''                        flash.setDeckCount(currentDeckId,currentPosition)
-                        commitBatch()''', '''                        if (!transactionOpen) checkActiveSession(state,sessionId)
-                        flash.setDeckCount(currentDeckId,currentPosition)
-                        commitBatch()''', "APKG final deck-count session fence")
+                        commitBatch()''', '''                        synchronized(SESSION_LOCK) {
+                            checkActiveSession(state,sessionId)
+                            flash.setDeckCount(currentDeckId,currentPosition)
+                            commitBatch()
+                        }''', "APKG final deck-count session fence")
 
 replace_once(apkg_path, '''        state.delete(); work.delete(); temp.delete()
 ''', '''        synchronized(SESSION_LOCK) {
@@ -385,15 +396,14 @@ replace_once(apkg_path, '''        val saved=runCatching{JSONObject(state.readTe
         }
         return runImport(context,work,state,progress,control,sessionId)
 ''', "APKG resume session activation")
-replace_once(apkg_path, '''    fun discardPending(context:Context){ stateFile(context).delete(); apkgFile(context).delete(); File(importDir(context),APKG_NAME+".partial").delete() }
-''', '''    fun discardPending(context:Context){
+replace_once(apkg_path, '''    fun discardPending(context:Context){
         val state=stateFile(context)
-        val saved=runCatching{JSONObject(state.readText())}.getOrDefault(JSONObject())
-        synchronized(SESSION_LOCK) {
+        val sourceName=synchronized(SESSION_LOCK) {
+            val saved=runCatching{JSONObject(state.readText())}.getOrDefault(JSONObject())
             activeSessionId = null
             state.delete(); apkgFile(context).delete(); File(importDir(context),APKG_NAME+".partial").delete()
+            saved.optString("sourceName").trim()
         }
-        val sourceName=saved.optString("sourceName").trim()
         if(sourceName.isNotBlank()) {
             val flash=FlashcardDb(context)
             try { flash.deleteSource(sourceName) } finally { flash.close() }
