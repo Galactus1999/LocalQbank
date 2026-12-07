@@ -4,6 +4,13 @@ import sys
 from pathlib import Path
 
 root = Path(sys.argv[1]).resolve()
+
+def replace_once(path: Path, old: str, new: str, label: str) -> None:
+    content = path.read_text()
+    count = content.count(old)
+    if count != 1:
+        raise SystemExit(f"{label} anchor mismatch: expected exactly one, found {count}")
+    path.write_text(content.replace(old, new, 1))
 gradle = root / "app/build.gradle.kts"
 g = gradle.read_text()
 if 'versionCode = 800' not in g or 'versionName = "8.3.714"' not in g:
