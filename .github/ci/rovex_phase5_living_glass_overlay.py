@@ -117,6 +117,17 @@ replace_once(modern,
 ''' private fun styleButton(b:Button){val c=b.context;b.background=RovexVisualSurfaceStyle.interactiveGlass(c,16f,true);b.setTextColor(ThemeManager.peacockText(c));b.stateListAnimator=null;b.minHeight=dp(42,b);b.isAllCaps=false;RovexTouchFeedback.bind(b)}
 ''', "theme-adaptive glass action buttons")
 
+# Keep the existing navigation contract aligned with the centralized renderer.
+# Verify both the integration call site and the retained theme-colour fallback.
+nav_test = root / "app/src/test/java/com/localqbank/library/RovexHomeProductivityUiContractTest.kt"
+replace_once(nav_test,
+'''        assertTrue(nav.contains("RovexVisualColors.navSelected(activity)"))
+''',
+'''        assertTrue(nav.contains("RovexVisualSurfaceStyle.selection(activity, 15f)"))
+        val glass = source("RovexVisualSurfaceStyle.kt")
+        assertTrue(glass.contains("RovexVisualColors.navSelected(context)"))
+''', "centralized navigation glass contract")
+
 test = root / "app/src/test/java/com/localqbank/library/RovexLivingGlassRegressionSourceTest.kt"
 test.parent.mkdir(parents=True, exist_ok=True)
 test.write_text('''package com.localqbank.library
