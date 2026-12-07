@@ -465,10 +465,10 @@ replace_once(apkg_path, '''        val saved=runCatching{JSONObject(state.readTe
         return runImport(context,work,state,progress,control,sessionId)
 ''', "APKG resume session activation")
 discard_start = apkg.find("fun discardPending(")
-discard_end = apkg.find("\\n    private fun runImport", discard_start)
+discard_end = apkg.find("\n    private fun runImport", discard_start)
 if discard_start < 0 or discard_end < 0:
     raise SystemExit("APKG discardPending function boundary mismatch")
-line_start = apkg.rfind("\\n", 0, discard_start) + 1
+line_start = apkg.rfind("\n", 0, discard_start) + 1
 discard_replacement = '''    fun discardPending(context:Context){
         val state=stateFile(context)
         val sourceName=synchronized(SESSION_LOCK) {
