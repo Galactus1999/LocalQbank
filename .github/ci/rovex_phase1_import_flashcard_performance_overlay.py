@@ -356,13 +356,6 @@ replace_once(apkg_path, '''                        flash.setDeckCount(currentDec
                         flash.setDeckCount(currentDeckId,currentPosition)
                         commitBatch()''', "APKG final deck-count session fence")
 
-replace_once(apkg_path, '''                    writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', '''                    checkCancelled(control)
-                    checkActiveSession(state,sessionId)
-                    writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', "APKG validated-state session fence")
-replace_once(apkg_path, '''                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', '''                        checkCancelled(control)
-                        checkActiveSession(state,sessionId)
-                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', "APKG importing-state session fence")
-
 # Guard the requested UI behavior: header/actions/filters remain outside the
 # only main deck-list ScrollView. Other ScrollViews belong to dialogs.
 ui = (root / "app/src/main/java/com/localqbank/library/FlashcardActivity.kt").read_text()
