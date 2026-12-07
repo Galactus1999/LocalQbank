@@ -345,6 +345,16 @@ apkg = apkg.replace(
     1
 )
 apkg_path.write_text(apkg)
+replace_once(apkg_path, '''                    writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', '''                    checkCancelled(control)
+                    checkActiveSession(state,sessionId)
+                    writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', "APKG validated-state session fence")
+replace_once(apkg_path, '''                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', '''                        checkCancelled(control)
+                        checkActiveSession(state,sessionId)
+                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', "APKG importing-state session fence")
+replace_once(apkg_path, '''                        flash.setDeckCount(currentDeckId,currentPosition)
+                        commitBatch()''', '''                        if (!transactionOpen) checkActiveSession(state,sessionId)
+                        flash.setDeckCount(currentDeckId,currentPosition)
+                        commitBatch()''', "APKG final deck-count session fence")
 
 # Guard the requested UI behavior: header/actions/filters remain outside the
 # only main deck-list ScrollView. Other ScrollViews belong to dialogs.
