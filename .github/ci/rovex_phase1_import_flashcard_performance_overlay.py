@@ -123,6 +123,14 @@ internal fun decodeApkgMediaReference(reference: String): String {
     }.getOrDefault(reference)
 }
 
+internal fun isApkgCheckpointUsable(
+    checkpointSessionId: String?,
+    expectedSessionId: String,
+    checkpointCardIndex: Int,
+    fileCardIndex: Int
+): Boolean = expectedSessionId.isNotBlank() &&
+    checkpointSessionId == expectedSessionId && checkpointCardIndex >= fileCardIndex
+
 object ApkgImporter {
     // All session changes, state-file writes and batch commits share this small process-local
     // fence. WorkManager executes this worker in the app process; no parallel database owner.
@@ -338,6 +346,13 @@ new_policy = '''                    fun currentBatchLimit(): Int = runCatching {
                     fun commitBatch(){
                         if(transactionOpen) synchronized(SESSION_LOCK) {
                             checkActiveSession(state,sessionId)
+                            flash.setSetting("apkg_import_checkpoint", JSONObject()
+                                .put("sessionId",sessionId)
+                                .put("cardIndex",cursorIndex)
+                                .put("totalCards",totalCards)
+                                .put("skipped",skipped)
+                                .put("imported",imported)
+                                .toString())
                             flash.finishImport(true,false)
                             transactionOpen=false
                             writeState(state,sessionId,saved.optString("uri",""),sourceName,cursorIndex,totalCards,skipped,imported,"CHECKPOINT")
@@ -375,15 +390,41 @@ apkg_path.write_text(apkg)
 replace_once(apkg_path, '''                    writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', '''                    checkCancelled(control)
                     checkActiveSession(state,sessionId)
                     writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', "APKG validated-state session fence")
-replace_once(apkg_path, '''                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', '''                        checkCancelled(control)
+replace_once(apkg_path, '''                        writeState(state,sessionId,saved.optString("uri",""),sourceName,effectiveResumeCards,totalCards,skipped,imported,"IMPORTING")''', '''                        checkCancelled(control)
                         checkActiveSession(state,sessionId)
-                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', "APKG importing-state session fence")
+                        writeState(state,sessionId,saved.optString("uri",""),sourceName,effectiveResumeCards,totalCards,skipped,imported,"IMPORTING")''', "APKG importing-state session fence")
 replace_once(apkg_path, '''                        flash.setDeckCount(currentDeckId,currentPosition)
                         commitBatch()''', '''                        synchronized(SESSION_LOCK) {
                             checkActiveSession(state,sessionId)
                             flash.setDeckCount(currentDeckId,currentPosition)
                             commitBatch()
                         }''', "APKG final deck-count session fence")
+
+replace_once(apkg_path, '''                    val flash=FlashcardDb(context)
+                    val sourceName=saved.optString("sourceName",apkg.name)
+''', '''                    val flash=FlashcardDb(context)
+                    // Commit the recovery cursor in the same SQLite transaction as its cards.
+                    // It wins over a lagging JSON mirror if the process dies after DB commit.
+                    val databaseCheckpoint = runCatching {
+                        JSONObject(flash.setting("apkg_import_checkpoint",""))
+                    }.getOrNull()
+                    val databaseCardIndex = databaseCheckpoint?.optInt("cardIndex",0) ?: 0
+                    val useDatabaseCheckpoint = isApkgCheckpointUsable(
+                        databaseCheckpoint?.optString("sessionId"), sessionId, databaseCardIndex, resumeCards
+                    )
+                    val effectiveResumeCards = if (useDatabaseCheckpoint) databaseCardIndex else resumeCards
+                    val effectiveSkipped = if (useDatabaseCheckpoint) databaseCheckpoint?.optInt("skipped",0) ?: 0 else saved.optInt("skipped",0)
+                    val effectiveImported = if (useDatabaseCheckpoint) databaseCheckpoint?.optInt("imported",0) ?: 0 else saved.optInt("imported",0)
+                    val sourceName=saved.optString("sourceName",apkg.name)
+''', "APKG flashcard DB owner")
+replace_once(apkg_path, '''                    val isResume=isApkgResumeCheckpoint(savedPhase,resumeCards)
+''', '''                    val isResume=isApkgResumeCheckpoint(savedPhase,effectiveResumeCards)
+''', "APKG resume policy uses committed checkpoint")
+replace_once(apkg_path, '''                    val safeResumeCards=resumeCards.coerceAtMost(totalCards)
+                    var deckCount=0; var skipped=saved.optInt("skipped",0).coerceAtLeast(0); var imported=saved.optInt("imported",0).coerceAtLeast(0); var cursorIndex=0
+''', '''                    val safeResumeCards=effectiveResumeCards.coerceAtMost(totalCards)
+                    var deckCount=0; var skipped=effectiveSkipped.coerceAtLeast(0); var imported=effectiveImported.coerceAtLeast(0); var cursorIndex=0
+''', "APKG resume cursor and counters use committed checkpoint")
 
 replace_once(apkg_path, '''                                    deckCount++
                                 }
@@ -423,7 +464,10 @@ replace_once(apkg_path, '''    fun discardPending(context:Context){
         }
         if(sourceName.isNotBlank()) {
             val flash=FlashcardDb(context)
-            try { flash.deleteSource(sourceName) } finally { flash.close() }
+            try {
+                flash.deleteSource(sourceName)
+                flash.setSetting("apkg_import_checkpoint","")
+            } finally { flash.close() }
         }
     }
 ''', "APKG discard fences old worker and removes partial source")
@@ -600,6 +644,14 @@ class FlashcardImportDataIntegrityContractTest {
     }
 
     @Test
+    fun databaseCheckpointWinsOnlyForItsOwnSessionAndNeverMovesBackwards() {
+        assertTrue(isApkgCheckpointUsable("session-a", "session-a", 400, 200))
+        assertTrue(!isApkgCheckpointUsable("session-b", "session-a", 400, 200))
+        assertTrue(!isApkgCheckpointUsable("session-a", "session-a", 100, 200))
+        assertTrue(!isApkgCheckpointUsable(null, "session-a", 400, 200))
+    }
+
+    @Test
     fun supersededSessionCannotWriteOrCommit() {
         assertTrue(isApkgSessionCurrent("new-session", "new-session"))
         assertTrue(!isApkgSessionCurrent("new-session", "old-session"))
@@ -692,6 +744,8 @@ apkg = apkg_path.read_text()
 assert "private val SESSION_LOCK = Any()" in apkg
 assert "isApkgSessionCurrent(activeSessionId,sessionId)" in apkg
 assert "if(transactionOpen) synchronized(SESSION_LOCK)" in apkg
+assert "flash.setSetting(\"apkg_import_checkpoint\"" in apkg
+assert "effectiveResumeCards" in apkg
 assert "activeSessionId = null" in apkg
 worker = worker_path.read_text()
 assert "ApkgProgressThrottle" in worker
