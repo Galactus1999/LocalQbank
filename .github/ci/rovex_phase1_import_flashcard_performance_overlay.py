@@ -289,13 +289,6 @@ replace_once(apkg_path, '''                                checkCancelled(contro
 ''', '''                                checkCancelled(control)
                                 val did=c.getLong(1); val ord=c.getInt(2)
 ''', "remove per-card checkpoint file read")
-replace_once(apkg_path, '''                                if(did!=currentDid){
-                                    // Persist the completed deck before switching the active deck.
-''', '''                                if(did!=currentDid){
-                                    // Check ownership at deck boundaries. Batch commits remain fenced.
-                                    if (!transactionOpen) checkActiveSession(state,sessionId)
-                                    // Persist the completed deck before switching the active deck.
-''', "APKG deck-boundary session check")
 apkg = apkg_path.read_text()
 old_policy = '''                    fun currentBatchLimit(): Int = runCatching { if (AppManagers.isReady()) AppManagers.battery.recommendedImportBatchSize() else DEFAULT_BATCH_SIZE }.getOrDefault(DEFAULT_BATCH_SIZE).coerceIn(40, 240)
                     val modelCache=HashMap<Long,JSONObject>(); val fieldNameCache=HashMap<Long,List<String>>(); val templateCache=HashMap<Pair<Long,Int>,JSONObject>()
@@ -341,6 +334,8 @@ if apkg.count(const_deck_switch_anchor) != 1:
 apkg = apkg.replace(
     const_deck_switch_anchor,
     '''if(did!=currentDid){
+                                    // Check ownership at deck boundaries. Batch commits remain fenced.
+                                    if (!transactionOpen) checkActiveSession(state,sessionId)
                                     // Persist the completed deck before switching the active deck.
                                     // Otherwise a deck shorter than the adaptive batch size retains a stale count.
                                     if (currentDid != Long.MIN_VALUE) {
