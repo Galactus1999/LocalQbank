@@ -98,6 +98,18 @@ replace_once(nav,
                 else android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
 ''', "selected navigation glass capsule")
 
+engine = base / "RovexThemeEngine.kt"
+replace_once(engine,
+'''private fun button(v:Button,a:Activity){val ac=ThemeManager.accent(a);v.background=surface(v,ThemeManager.peacockFill(a),if(ThemeManager.isDark(a))Color.rgb(8,18,32) else Color.WHITE,Color.argb(130,Color.red(ac),Color.green(ac),Color.blue(ac)),18);v.setTextColor(ThemeManager.peacockText(a));v.stateListAnimator=null;v.elevation=dp(6,v).toFloat();v.minHeight=dp(46,v);v.isAllCaps=false;v.setPadding(dp(15,v),dp(8,v),dp(15,v),dp(8,v));v.letterSpacing=.015f}
+''',
+'''private fun button(v:Button,a:Activity){v.background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,true);v.setTextColor(ThemeManager.peacockText(a));v.stateListAnimator=null;v.elevation=dp(6,v).toFloat();v.minHeight=dp(46,v);v.isAllCaps=false;v.setPadding(dp(15,v),dp(8,v),dp(15,v),dp(8,v));v.letterSpacing=.015f}
+''', "legacy screen glass action buttons")
+replace_once(engine,
+'''private fun imageButton(v:ImageButton,a:Activity){val ac=ThemeManager.accent(a);v.background=surface(v,ThemeManager.elevated(a),ThemeManager.peacockFill(a),Color.argb(120,Color.red(ac),Color.green(ac),Color.blue(ac)),18);v.elevation=dp(5,v).toFloat()}
+''',
+'''private fun imageButton(v:ImageButton,a:Activity){v.background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,false);v.elevation=dp(5,v).toFloat()}
+''', "legacy screen glass icon buttons")
+
 modern = base / "RovexModernUi.kt"
 replace_once(modern,
 ''' private fun styleButton(b:Button){val c=b.context;b.background=surface(b,ThemeManager.peacockFill(c),Color.argb(80,Color.red(ThemeManager.accent(c)),Color.green(ThemeManager.accent(c)),Color.blue(ThemeManager.accent(c))),16);b.setTextColor(ThemeManager.peacockText(c));b.stateListAnimator=null;b.minHeight=dp(42,b);b.isAllCaps=false;RovexTouchFeedback.bind(b)}
@@ -140,6 +152,9 @@ class RovexLivingGlassRegressionSourceTest {
         assertTrue(glass.contains("RovexTouchFeedback.bind(view)"))
         val home = source("RovexHomeRevolution.kt")
         assertTrue(home.contains("interactiveGlass(a,22f,true)"))
+        val engine = source("RovexThemeEngine.kt")
+        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,true)"))
+        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))
     }
 
     @Test fun selectedNavigationUsesThemeAdaptiveGlassCapsule() {
