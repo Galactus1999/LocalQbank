@@ -114,12 +114,19 @@ if "if(batch>=currentBatchLimit()){" in apkg:
     apkg = apkg.replace("if(batch>=currentBatchLimit()){", "if(batch>=batchLimit){", 1)
 if "currentBatchLimit())" in apkg:
     raise SystemExit("Per-card adaptive batch policy lookup remains")
-const_deck_switch_anchor = "if(did!=currentDid){\\n                                    commitBatch(); currentDid=did; currentPosition=0"
+const_deck_switch_anchor = '''if(did!=currentDid){
+                                    commitBatch(); currentDid=did; currentPosition=0'''
 if apkg.count(const_deck_switch_anchor) != 1:
     raise SystemExit("APKG deck-switch anchor mismatch: " + str(apkg.count(const_deck_switch_anchor)))
 apkg = apkg.replace(
     const_deck_switch_anchor,
-    "if(did!=currentDid){\\n                                    // Persist the completed deck before switching the active deck.\\n                                    // Otherwise a deck shorter than the adaptive batch size retains a stale count.\\n                                    if (currentDid != Long.MIN_VALUE) {\\n                                        flash.setDeckCount(currentDeckId,currentPosition)\\n                                    }\\n                                    commitBatch(); currentDid=did; currentPosition=0",
+    '''if(did!=currentDid){
+                                    // Persist the completed deck before switching the active deck.
+                                    // Otherwise a deck shorter than the adaptive batch size retains a stale count.
+                                    if (currentDid != Long.MIN_VALUE) {
+                                        flash.setDeckCount(currentDeckId,currentPosition)
+                                    }
+                                    commitBatch(); currentDid=did; currentPosition=0''',
     1
 )
 apkg_path.write_text(apkg)
