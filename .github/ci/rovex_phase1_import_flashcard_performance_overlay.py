@@ -222,6 +222,81 @@ replace_once(apkg_path, '''            val safeName=name.substringAfterLast('/')
             val safe=File(dir,safeName)''', '''            val safeName=apkgMediaOutputName(key,name)
             val safe=File(dir,safeName)''', "APKG collision-safe media path")
 apkg = apkg_path.read_text()
+replace_once(apkg_path, '''    private val MEDIA_CSS_URL_PATTERN = Pattern.compile("""(?i)url\\(\\s*(["']?)([^"')]+)\\1\\s*\\)""")
+    private const val STATE_NAME = "flashcard_import_state.json"''', '''    private val MEDIA_CSS_URL_PATTERN = Pattern.compile("""(?i)url\\(\\s*(["']?)([^"')]+)\\1\\s*\\)""")
+    // Template patterns are immutable and shared across all imported cards.
+    private val CONDITIONAL_TEMPLATE_PATTERN = Pattern.compile("\\\\{\\\\{([#^])([^}]+)\\\\}\\\\}(.*?)\\\\{\\\\{/\\\\2\\\\}\\\\}", Pattern.DOTALL)
+    private val CLOZE_TEMPLATE_PATTERN = Regex("\\\\{\\\\{cloze:([^}]+)\\\\}\\\\}")
+    private val FIELD_TEMPLATE_PATTERN = Regex("\\\\{\\\\{(?:text:)?([^}:]+)\\\\}\\\\}")
+    private val UNKNOWN_TEMPLATE_PATTERN = Regex("\\\\{\\\\{[^}]+\\\\}\\\\}")
+    private val CLOZE_VALUE_PATTERN = Regex("\\\\{\\\\{c(\\\\d+)::(.*?)(?:::(.*?))?\\\\}\\\\}")
+    private const val STATE_NAME = "flashcard_import_state.json"''', "APKG template regex cache")
+replace_once(apkg_path, '''    private fun renderTemplate(template:String,fields:Map<String,String>,front:String?,cloze:Int):String {
+        var s=template
+        val cond=Pattern.compile("\\\\{\\\\{([#^])([^}]+)\\\\}\\\\}(.*?)\\\\{\\\\{/\\\\2\\\\}\\\\}",Pattern.DOTALL).matcher(s)
+        val sb=StringBuffer()
+        while(cond.find()){
+            val value=fields[cond.group(2).orEmpty().trim()].orEmpty()
+            val keep=if(cond.group(1)=="#") value.isNotBlank() else value.isBlank()
+            cond.appendReplacement(sb,java.util.regex.Matcher.quoteReplacement(if(keep) cond.group(3) else ""))
+        }
+        cond.appendTail(sb); s=sb.toString()
+        s=s.replace("{{FrontSide}}",front ?: "")
+        s=Regex("\\\\{\\\\{cloze:([^}]+)\\\\}\\\\}").replace(s){m->clozeField(fields[m.groupValues[1].trim()].orEmpty(),cloze,front!=null)}
+        s=Regex("\\\\{\\\\{(?:text:)?([^}:]+)\\\\}\\\\}").replace(s){m->fields[m.groupValues[1].trim()].orEmpty()}
+        return s.replace(Regex("\\\\{\\\\{[^}]+\\\\}\\\\}"),"")
+    }
+''', '''    private fun renderTemplate(template:String,fields:Map<String,String>,front:String?,cloze:Int):String {
+        var s=template
+        if (s.contains("{{#") || s.contains("{{^")) {
+            val cond=CONDITIONAL_TEMPLATE_PATTERN.matcher(s)
+            if (cond.find()) {
+                val sb=StringBuffer(s.length)
+                do {
+                    val value=fields[cond.group(2).orEmpty().trim()].orEmpty()
+                    val keep=if(cond.group(1)=="#") value.isNotBlank() else value.isBlank()
+                    cond.appendReplacement(sb,java.util.regex.Matcher.quoteReplacement(if(keep) cond.group(3) else ""))
+                } while (cond.find())
+                cond.appendTail(sb); s=sb.toString()
+            }
+        }
+        if (s.contains("{{FrontSide}}")) s=s.replace("{{FrontSide}}",front ?: "")
+        if (s.contains("{{cloze:")) {
+            s=CLOZE_TEMPLATE_PATTERN.replace(s){m->clozeField(fields[m.groupValues[1].trim()].orEmpty(),cloze,front!=null)}
+        }
+        if (s.contains("{{")) {
+            s=FIELD_TEMPLATE_PATTERN.replace(s){m->fields[m.groupValues[1].trim()].orEmpty()}
+            s=UNKNOWN_TEMPLATE_PATTERN.replace(s,"")
+        }
+        return s
+    }
+''', "APKG template rendering hot path")
+replace_once(apkg_path, '''    private fun clozeField(value:String,n:Int,reveal:Boolean):String {
+        val re=Regex("\\\\{\\\\{c(\\\\d+)::(.*?)(?:::(.*?))?\\\\}\\\\}")
+        return re.replace(value){m->
+''', '''    private fun clozeField(value:String,n:Int,reveal:Boolean):String {
+        return CLOZE_VALUE_PATTERN.replace(value){m->
+''', "APKG cloze pattern reuse")
+replace_once(apkg_path, '''                                    if(did!=currentDid){
+                                        currentDid=did
+''', '''                                    if(did!=currentDid){
+                                        checkActiveSession(state,sessionId)
+                                        currentDid=did
+''', "APKG resume deck-boundary session check")
+replace_once(apkg_path, '''                                checkCancelled(control)
+                                checkActiveSession(state,sessionId)
+                                val did=c.getLong(1); val ord=c.getInt(2)
+''', '''                                checkCancelled(control)
+                                val did=c.getLong(1); val ord=c.getInt(2)
+''', "remove per-card checkpoint file read")
+replace_once(apkg_path, '''                                if(did!=currentDid){
+                                    // Persist the completed deck before switching the active deck.
+''', '''                                if(did!=currentDid){
+                                    // Check ownership at deck boundaries. Batch commits remain fenced.
+                                    if (!transactionOpen) checkActiveSession(state,sessionId)
+                                    // Persist the completed deck before switching the active deck.
+''', "APKG deck-boundary session check")
+apkg = apkg_path.read_text()
 old_policy = '''                    fun currentBatchLimit(): Int = runCatching { if (AppManagers.isReady()) AppManagers.battery.recommendedImportBatchSize() else DEFAULT_BATCH_SIZE }.getOrDefault(DEFAULT_BATCH_SIZE).coerceIn(40, 240)
                     val modelCache=HashMap<Long,JSONObject>(); val fieldNameCache=HashMap<Long,List<String>>(); val templateCache=HashMap<Pair<Long,Int>,JSONObject>()
                     fun beginBatch(){ if(!transactionOpen){flash.beginImport();transactionOpen=true;batch=0} }
@@ -295,6 +370,39 @@ if main_scroll < 0 or ui.find("root.addView(deckFilterRow)") > main_scroll:
 if ui.find("scroll.addView(list)") > main_scroll:
     raise SystemExit("Main Flashcard ScrollView must contain the deck list")
 
+worker_path = root / "app/src/main/java/com/localqbank/library/ApkgImportWorker.kt"
+replace_once(worker_path, "import android.os.Build\\n", "import android.os.Build\\nimport android.os.SystemClock\\n", "APKG worker monotonic clock")
+replace_once(worker_path, """/**
+ * Process-death-safe owner for long-running APKG imports.
+""", """/** Rate-limits WorkManager database and foreground-notification writes during large imports. */
+internal class ApkgProgressThrottle(private val minimumIntervalMillis: Long = 750L) {
+    private var lastPublishedAt = Long.MIN_VALUE
+
+    @Synchronized
+    fun shouldPublish(nowMillis: Long): Boolean {
+        if (lastPublishedAt == Long.MIN_VALUE || nowMillis - lastPublishedAt >= minimumIntervalMillis) {
+            lastPublishedAt = nowMillis
+            return true
+        }
+        return false
+    }
+}
+
+/**
+ * Process-death-safe owner for long-running APKG imports.
+""", "APKG progress throttle helper")
+replace_once(worker_path, """class ApkgImportWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
+""", """class ApkgImportWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
+    private val progressThrottle = ApkgProgressThrottle()
+""", "APKG progress throttle owner")
+replace_once(worker_path, """    private fun publishProgress(message: String) {
+        val percent = when {
+""", """    private fun publishProgress(message: String) {
+        // Persisting WorkManager progress and updating a foreground notification on every
+        // 25-card callback adds a second database write stream to the import hot path.
+        if (!progressThrottle.shouldPublish(SystemClock.elapsedRealtime())) return
+        val percent = when {
+""", "APKG progress write throttle")
 test_path = root / "app/src/test/java/com/localqbank/library/FlashcardImportDataIntegrityContractTest.kt"
 test_path.parent.mkdir(parents=True, exist_ok=True)
 test_path.write_text("""package com.localqbank.library
@@ -322,11 +430,43 @@ class FlashcardImportDataIntegrityContractTest {
     }
 
     @Test
+    fun checkpointFileIsNotReadForEveryImportedCard() {
+        val importer = source("ApkgImporter.kt")
+        assertTrue(importer.contains("if (!transactionOpen) checkActiveSession(state,sessionId)"))
+        assertTrue(importer.contains("checkActiveSession(state,sessionId)"))
+        assertTrue(!importer.contains("checkCancelled(control)\\n                                checkActiveSession(state,sessionId)"))
+    }
+
+    @Test
+    fun templateRegexesAreReusedAcrossCards() {
+        val importer = source("ApkgImporter.kt")
+        val start = importer.indexOf("private fun renderTemplate")
+        val end = importer.indexOf("private fun clozeField", start)
+        assertTrue(start >= 0 && end > start)
+        val render = importer.substring(start, end)
+        assertTrue(!render.contains("Pattern.compile("))
+        assertTrue(!render.contains("Regex("))
+        val clozeEnd = importer.indexOf("/** Build the same small model", end)
+        assertTrue(clozeEnd > end)
+        assertTrue(!importer.substring(end, clozeEnd).contains("Regex("))
+        assertTrue(importer.contains("CONDITIONAL_TEMPLATE_PATTERN"))
+        assertTrue(importer.contains("CLOZE_VALUE_PATTERN"))
+    }
+
+    @Test
+    fun workManagerProgressWritesAreRateLimited() {
+        val throttle = ApkgProgressThrottle(750L)
+        assertTrue(throttle.shouldPublish(1_000L))
+        assertTrue(!throttle.shouldPublish(1_200L))
+        assertTrue(throttle.shouldPublish(1_750L))
+    }
+
+    @Test
     fun mediaWithSameBasenameCannotOverwriteEachOther() {
         val first = apkgMediaOutputName("17", "images/front.png")
         val second = apkgMediaOutputName("29", "other/front.png")
-        assertTrue("Different ZIP members need different local paths", first != second)
-        assertTrue("Output path must not retain parent traversal", !first.contains("..") && !second.contains(".."))
+        assertTrue(first != second)
+        assertTrue(!first.contains("..") && !second.contains(".."))
     }
 
     @Test
@@ -375,6 +515,12 @@ assert "flash.setDeckCount(currentDeckId,currentPosition)" in apkg
 assert "MEDIA_ATTRIBUTE_PATTERN" in apkg and "MEDIA_CSS_URL_PATTERN" in apkg
 assert "originalNameByKey[key]" in apkg
 assert "apkgMediaOutputName(key,name)" in apkg
+assert "CONDITIONAL_TEMPLATE_PATTERN" in apkg and "CLOZE_VALUE_PATTERN" in apkg
+assert "checkCancelled(control)\\n                                checkActiveSession(state,sessionId)" not in apkg
+assert "if (!transactionOpen) checkActiveSession(state,sessionId)" in apkg
+worker = worker_path.read_text()
+assert "ApkgProgressThrottle" in worker
+assert "SystemClock.elapsedRealtime()" in worker
 assert "var batchLimit = currentBatchLimit()" in apkg and "batchLimit = currentBatchLimit()" in apkg
 assert "if(batch>=batchLimit){" in apkg
 print("PASS: v8.3.715 import and Flashcard UI source contracts.")
