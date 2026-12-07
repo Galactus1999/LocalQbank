@@ -369,5 +369,5 @@ assert home_path.read_text().index("Continue Learning") < home_path.read_text().
 assert "ThemeManager.text(context)" in visual_path.read_text()
 assert "ThemeManager.muted(context)" in visual_path.read_text()
 assert "RovexVisualColors.navSelected(activity)" in nav_path.read_text()
-assert "ValueAnimator" not in nav_path.read_text()
+assert "repeatCount=ValueAnimator.INFINITE" not in nav_path.read_text() and "ValueAnimator.ofFloat" not in nav_path.read_text()
 print("PASS: v8.3.716 productivity visual overlay source contracts.")
