@@ -80,6 +80,10 @@ new_close = '''    @Synchronized
 if new_close not in db:
     if db.count(old_close) != 1: raise SystemExit("FlashcardDb close anchor mismatch")
     db = db.replace(old_close, new_close, 1)
+# Persist the in-memory class/insert/close edits before replace_once() rereads
+# the file to add settingOrNull. Without this write, replace_once() starts from
+# the untouched on-disk source and silently discards all three preceding edits.
+db_path.write_text(db)
 replace_once(db_path, '''    fun setting(key:String, default:String):String = db.rawQuery("SELECT value FROM flash_settings WHERE key=?",arrayOf(key)).use{c->if(c.moveToFirst())c.getString(0) else {seedSetting(key,default);default}}
 ''', '''    fun setting(key:String, default:String):String = db.rawQuery("SELECT value FROM flash_settings WHERE key=?",arrayOf(key)).use{c->if(c.moveToFirst())c.getString(0) else {seedSetting(key,default);default}}
     fun settingOrNull(key:String):String? = db.rawQuery("SELECT value FROM flash_settings WHERE key=?",arrayOf(key)).use{c->if(c.moveToFirst())c.getString(0) else null}
