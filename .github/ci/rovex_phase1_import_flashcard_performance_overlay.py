@@ -780,7 +780,7 @@ assert "flash.setSetting(\"apkg_import_checkpoint\"" in apkg
 assert "effectiveResumeCards" in apkg
 assert "activeSessionId = null" in apkg
 assert "flash.deleteSource(sourceName)" in apkg
-assert "flash.setSetting(\\"apkg_import_checkpoint\\",\\"\\")" in apkg
+assert 'flash.setSetting("apkg_import_checkpoint","")' in apkg
 worker = worker_path.read_text()
 assert "ApkgProgressThrottle" in worker
 assert "SystemClock.elapsedRealtime()" in worker
