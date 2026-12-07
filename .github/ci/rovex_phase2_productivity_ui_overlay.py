@@ -281,6 +281,28 @@ nav = nav.replace(''' * latter carries a Material-3 minimum-height/indicator pol
 ''',1)
 nav_path.write_text(nav)
 
+resilience_path = base / "ResilienceManager.kt"
+replace_once(resilience_path, """                RovexAdaptiveUi.apply(activity)
+                RovexThemeEngine.apply(activity)
+""", """                // MainActivity owns a complete, theme-token-driven Home hierarchy. Do not
+                // mutate it with the generic post-build compatibility styling pass.
+                if (activity !is MainActivity) {
+                    RovexAdaptiveUi.apply(activity)
+                    RovexThemeEngine.apply(activity)
+                }
+""", "Home lifecycle theme ownership")
+replace_once(resilience_path, """                a.window.decorView.post { if (a is MainActivity) RovexClinicalDayProductionLayer.apply(a) }
+                a.window.decorView.post { RovexAdaptiveUi.apply(a); RovexThemeEngine.apply(a) }
+""", """                // The modern Home owns its backgrounds, text roles and touch geometry at
+                // construction time; the legacy global styling pass must not rewrite them.
+                if (a !is MainActivity) {
+                    a.window.decorView.post { RovexAdaptiveUi.apply(a); RovexThemeEngine.apply(a) }
+                }
+""", "remove legacy Home styling callback")
+legacy_layer = base / "RovexClinicalDayProductionLayer.kt"
+if legacy_layer.exists():
+    legacy_layer.unlink()
+
 test_path = root / "app/src/test/java/com/localqbank/library/RovexHomeProductivityUiContractTest.kt"
 test_path.parent.mkdir(parents=True, exist_ok=True)
 test_path.write_text("""package com.localqbank.library
@@ -331,6 +353,34 @@ class RovexHomeProductivityUiContractTest {
 }
 """)
 
+single_owner_test = root / "app/src/test/java/com/localqbank/library/RovexHomeSingleThemeOwnerContractTest.kt"
+single_owner_test.parent.mkdir(parents=True, exist_ok=True)
+single_owner_test.write_text("""package com.localqbank.library
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class RovexHomeSingleThemeOwnerContractTest {
+    private fun source(name: String): String =
+        File("src/main/java/com/localqbank/library/$name").readText()
+
+    @Test
+    fun modernHomeIsNotRewrittenByGlobalPostBuildThemePasses() {
+        val lifecycle = source("ResilienceManager.kt")
+        assertTrue(lifecycle.contains("if (activity !is MainActivity)"))
+        assertTrue(lifecycle.contains("if (a !is MainActivity)"))
+        assertFalse(lifecycle.contains("RovexClinicalDayProductionLayer.apply"))
+    }
+
+    @Test
+    fun legacyClinicalHomeStylingLayerIsNotPackaged() {
+        assertFalse(File("src/main/java/com/localqbank/library/RovexClinicalDayProductionLayer.kt").exists())
+    }
+}
+""")
+
 (root / "ROVEX_PRODUCTIVITY_VISUAL_REFRESH_v8.3.716.md").write_text("""# Rovex v8.3.716 — Productivity-first visual refresh
 
 ## Baseline and scope
@@ -346,6 +396,8 @@ class RovexHomeProductivityUiContractTest {
 - Common Home actions are raised to 48dp where the layout allows; the Continue button, search, QBank actions, bookmark action, goal action and settings affordance are included.
 
 ## Theme and navigation
+- Removed the legacy `RovexClinicalDayProductionLayer` callback and its recursive post-build TextView mutation. The modern Home is now the sole owner of its own surfaces, text roles, and touch geometry.
+- The generic adaptive/theme compatibility passes are bypassed for MainActivity so they cannot overwrite the Home's explicit semantic palette or line limits. The legacy compatibility pass remains available to other screens pending their individual migrations.
 - Study progress ring labels, track and gradient use semantic theme tokens; no fixed dark text remains in the cross-theme hero ring.
 - Primary navigation retains its single floating capsule owner. Selected destination receives the palette's semantic selected-container background and matching on-selected foreground. Removed the continuous Home-only tint/scale pulse; selected state is now stable and easier to parse.
 - Navigation capsule is 48dp high; labels are 9sp. Destination count, order, routes and state restoration are unchanged.
@@ -371,4 +423,9 @@ assert "ThemeManager.text(context)" in visual_path.read_text()
 assert "ThemeManager.muted(context)" in visual_path.read_text()
 assert "RovexVisualColors.navSelected(activity)" in nav_path.read_text()
 assert "ValueAnimator" not in nav_path.read_text()
+resilience = resilience_path.read_text()
+assert "RovexClinicalDayProductionLayer.apply" not in resilience
+assert "if (activity !is MainActivity)" in resilience
+assert "if (a !is MainActivity)" in resilience
+assert not legacy_layer.exists()
 print("PASS: v8.3.716 productivity visual overlay source contracts.")
