@@ -468,6 +468,19 @@ replace_once(apkg_path, '''    fun discardPending(context:Context){
         }
         if(sourceName.isNotBlank()) {
             val flash=FlashcardDb(context)
+            try { flash.deleteSource(sourceName) } finally { flash.close() }
+        }
+    }
+''', '''    fun discardPending(context:Context){
+        val state=stateFile(context)
+        val sourceName=synchronized(SESSION_LOCK) {
+            val saved=runCatching{JSONObject(state.readText())}.getOrDefault(JSONObject())
+            activeSessionId = null
+            state.delete(); apkgFile(context).delete(); File(importDir(context),APKG_NAME+".partial").delete()
+            saved.optString("sourceName").trim()
+        }
+        if(sourceName.isNotBlank()) {
+            val flash=FlashcardDb(context)
             try {
                 flash.deleteSource(sourceName)
                 flash.setSetting("apkg_import_checkpoint","")
