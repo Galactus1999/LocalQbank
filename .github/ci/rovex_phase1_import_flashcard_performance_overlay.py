@@ -456,9 +456,10 @@ class FlashcardImportDataIntegrityContractTest {
         val validatedWrite = importer.lastIndexOf("writeState(", validatedState)
         val validatedFence = importer.lastIndexOf("checkActiveSession(state,sessionId)", validatedWrite)
         assertTrue(validatedState >= 0 && validatedWrite >= 0 && validatedFence >= 0 && validatedFence < validatedWrite)
-        val importingWrite = importer.indexOf("writeState(", validatedWrite + 1)
+        val importingMarker = importer.indexOf("sourceName,resumeCards,totalCards,skipped,imported,\\\"IMPORTING\\\")")
+        val importingWrite = importer.lastIndexOf("writeState(", importingMarker)
         val importingFence = importer.lastIndexOf("checkActiveSession(state,sessionId)", importingWrite)
-        assertTrue(importingWrite > validatedWrite && importingFence >= 0 && importingFence < importingWrite)
+        assertTrue(importingMarker > validatedWrite && importingWrite > validatedWrite && importingFence >= 0 && importingFence < importingWrite)
     }
 
     @Test
