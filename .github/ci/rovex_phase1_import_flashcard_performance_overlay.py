@@ -19,9 +19,13 @@ old_class = '''class FlashcardDb(context: Context) {
 '''
 new_class = '''class FlashcardDb(context: Context) {
     private val db: SQLiteDatabase = flashcardDatabaseProvider.get(context.applicationContext)
-    // Keep the hot APKG card-insert statement compiled for this importer instance.
-    // execSQL(sql, bindArgs) recompiles a statement for every card on the hot path.
+    // Reuse one statement wrapper on the APKG import hot path to avoid allocating a new
+    // SQLiteStatement wrapper for every row. Android also caches prepared SQL per connection;
+    // this is an allocation reduction, not a claim that execSQL recompiles native SQL each time.
+    // SQLiteStatement is not thread-safe, and SQLite transactions are thread-local, so the
+    // importer statement is explicitly confined to the worker thread that first uses it.
     private var importCardInsertStatement: android.database.sqlite.SQLiteStatement? = null
+    private var importCardInsertThread: Thread? = null
 '''
 if new_class not in db:
     if db.count(old_class) != 1: raise SystemExit("FlashcardDb class anchor mismatch")
@@ -31,7 +35,12 @@ old_insert = '''    fun insertCard(deckId:Long,front:String,back:String,tags:Str
         db.execSQL("INSERT OR REPLACE INTO card(deck_id,front,back,tags,position,due) VALUES(?,?,?,?,?,?)",arrayOf<Any?>(deckId,front,back,tags ?: "",position,0L))
     }
 '''
-new_insert = '''    fun insertCard(deckId:Long,front:String,back:String,tags:String?,position:Int){
+new_insert = '''    @Synchronized
+    fun insertCard(deckId:Long,front:String,back:String,tags:String?,position:Int){
+        val currentThread = Thread.currentThread()
+        val ownerThread = importCardInsertThread
+        if (ownerThread == null) importCardInsertThread = currentThread
+        else check(ownerThread === currentThread) { "APKG card insert statement must stay on its owning import thread" }
         val statement = importCardInsertStatement
             ?: db.compileStatement("INSERT OR REPLACE INTO card(deck_id,front,back,tags,position,due) VALUES(?,?,?,?,?,?)")
                 .also { importCardInsertStatement = it }
@@ -53,11 +62,13 @@ if new_insert not in db:
     db = db.replace(old_insert, new_insert, 1)
 
 old_close = '    fun close(){ /* shared process-scoped database */ }'
-new_close = '''    fun close(){
+new_close = '''    @Synchronized
+    fun close(){
         // Keep the shared process-scoped SQLiteDatabase open; release only this
-        // instance-owned prepared statement.
+        // instance-owned prepared statement and its thread-confinement marker.
         importCardInsertStatement?.close()
         importCardInsertStatement = null
+        importCardInsertThread = null
     }'''
 if new_close not in db:
     if db.count(old_close) != 1: raise SystemExit("FlashcardDb close anchor mismatch")
@@ -103,6 +114,14 @@ if "if(batch>=currentBatchLimit()){" in apkg:
     apkg = apkg.replace("if(batch>=currentBatchLimit()){", "if(batch>=batchLimit){", 1)
 if "currentBatchLimit())" in apkg:
     raise SystemExit("Per-card adaptive batch policy lookup remains")
+const_deck_switch_anchor = "if(did!=currentDid){\\n                                    commitBatch(); currentDid=did; currentPosition=0"
+if apkg.count(const_deck_switch_anchor) != 1:
+    raise SystemExit("APKG deck-switch anchor mismatch: " + str(apkg.count(const_deck_switch_anchor)))
+apkg = apkg.replace(
+    const_deck_switch_anchor,
+    "if(did!=currentDid){\\n                                    // Persist the completed deck before switching the active deck.\\n                                    // Otherwise a deck shorter than the adaptive batch size retains a stale count.\\n                                    if (currentDid != Long.MIN_VALUE) {\\n                                        flash.setDeckCount(currentDeckId,currentPosition)\\n                                    }\\n                                    commitBatch(); currentDid=did; currentPosition=0",
+    1
+)
 apkg_path.write_text(apkg)
 
 # Guard the requested UI behavior: header/actions/filters remain outside the
@@ -124,12 +143,51 @@ if main_scroll < 0 or ui.find("root.addView(deckFilterRow)") > main_scroll:
 if ui.find("scroll.addView(list)") > main_scroll:
     raise SystemExit("Main Flashcard ScrollView must contain the deck list")
 
+test_path = root / "app/src/test/java/com/localqbank/library/FlashcardImportDataIntegrityContractTest.kt"
+test_path.parent.mkdir(parents=True, exist_ok=True)
+test_path.write_text("""package com.localqbank.library
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class FlashcardImportDataIntegrityContractTest {
+    private fun source(name: String): String =
+        File("src/main/java/com/localqbank/library/$name").readText()
+
+    @Test
+    fun completedDeckCountIsPersistedBeforeActiveDeckChanges() {
+        val importer = source("ApkgImporter.kt")
+        val loop = importer.indexOf("while(c.moveToNext())")
+        val resumeSwitch = importer.indexOf("if(did!=currentDid){", loop + 1)
+        val switch = importer.indexOf("if(did!=currentDid){", resumeSwitch + 1)
+        val switchEnd = importer.indexOf("currentDid=did", switch)
+        assertTrue("APKG deck-switch branch must exist", loop >= 0 && switch > loop && switchEnd > switch)
+        val switchBody = importer.substring(switch, switchEnd)
+        val persist = switchBody.indexOf("flash.setDeckCount(currentDeckId,currentPosition)")
+        val commit = switchBody.indexOf("commitBatch()")
+        assertTrue("The completed deck count must be written before the previous batch commits", persist >= 0 && commit > persist)
+    }
+
+    @Test
+    fun cachedInsertStatementIsConfinedAndReleased() {
+        val db = source("FlashcardDb.kt")
+        assertTrue(db.contains("private var importCardInsertThread: Thread? = null"))
+        assertTrue(db.contains("@Synchronized\\n    fun insertCard("))
+        assertTrue(db.contains("ownerThread === currentThread"))
+        assertTrue(db.contains("importCardInsertStatement?.close()"))
+        assertTrue(db.contains("importCardInsertThread = null"))
+    }
+}
+""")
+
 (root / "IMPORT_FLASHCARD_PERFORMANCE_v8.3.715.md").write_text("""# Import and Flashcard UI performance repair — v8.3.715
 
 Base: v8.3.714 / versionCode 800. New version: v8.3.715 / versionCode 801.
 
-- APKG card inserts reuse one compiled SQLiteStatement per FlashcardDb importer instance rather than recompiling SQL for every card.
-- Bindings are cleared in finally; FlashcardDb.close() releases only the statement and leaves the process-scoped SQLiteDatabase open.
+- APKG card inserts reuse one SQLiteStatement wrapper per importer instance to reduce per-row wrapper allocation. Android already caches prepared SQL per connection, so no native SQL recompilation reduction is claimed.
+- The statement is synchronized, confined to the single import worker thread (SQLiteStatement is not thread-safe; SQLite transaction state is thread-local), and closed in finally; the process-scoped SQLiteDatabase remains open.
+- Persist the completed deck's card_count before switching to the next deck, fixing a data-integrity bug for decks shorter than the adaptive batch size.
 - Adaptive batch sizing is preserved but sampled once per committed batch rather than twice per card.
 - Existing Flashcard screen structure already keeps the title, action board, SRS summary, deck header and filters fixed; only the deck list is in the main ScrollView. This contract is explicitly guarded.
 - Preserved APKG batching, checkpoints, resume, cancellation, rollback, source replacement, card insert semantics and SRS behavior. No schema or architecture redesign.
@@ -138,7 +196,10 @@ Verification: overlay/source-contract checks execute during CI preparation. Andr
 """)
 
 assert "statement.executeInsert()" in db and "statement.clearBindings()" in db
+assert "importCardInsertThread: Thread? = null" in db
+assert "ownerThread === currentThread" in db
 assert "importCardInsertStatement?.close()" in db
+assert "flash.setDeckCount(currentDeckId,currentPosition)" in apkg
 assert "var batchLimit = currentBatchLimit()" in apkg and "batchLimit = currentBatchLimit()" in apkg
 assert "if(batch>=batchLimit){" in apkg
 print("PASS: v8.3.715 import and Flashcard UI source contracts.")
