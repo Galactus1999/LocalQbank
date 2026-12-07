@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""Productivity-first Home and navigation visual refresh for v8.3.716."""
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+base = root / "app/src/main/java/com/localqbank/library"
+
+def replace_once(path, old, new, label):
+    text = path.read_text()
+    count = text.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
+    path.write_text(text.replace(old, new, 1))
+
+gradle = root / "app/build.gradle.kts"
+g = gradle.read_text()
+if 'versionCode = 801' not in g or 'versionName = "8.3.715"' not in g:
+    raise SystemExit("Refusing unexpected baseline; expected v8.3.715 / code 801")
+gradle.write_text(g.replace('versionCode = 801', 'versionCode = 802', 1).replace('versionName = "8.3.715"', 'versionName = "8.3.716"', 1))
+
+home_path = base / "RovexHomeRevolution.kt"
+home = home_path.read_text()
+# Defer optional social/motivation surfaces until after primary study actions.
+for line, label in [
+    ('        content.addView(withMotionSurface(online,a,"online-card",22f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(8,a)})\n', "online placement"),
+    ('        content.addView(withMotionSurface(quote,a,"daily-motivation",22f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(9,a)})\n', "motivation placement")
+]:
+    if home.count(line) != 1: raise SystemExit(label + " anchor mismatch")
+    home = home.replace(line, "", 1)
+
+old_hero = '''        if (ThemeManager.get(a) == ThemeManager.LIGHT) {
+            val hero = FrameLayout(a).apply {
+                background = RovexClinicalSurfaceDrawable(d(24,a).toFloat(), ThemeManager.accent(a), ThemeManager.accentSecondary(a), AnimationPolicy.enabled(a))
+                elevation = d(5,a).toFloat()
+                setPadding(d(14,a),d(9,a),d(10,a),d(9,a))
+                tag = "rovex_home_clinical_hero"
+                contentDescription = "Clinical Day study cockpit"
+            }
+            val copy = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            copy.addView(tv(a,"TODAY • STUDY COCKPIT",10f,ThemeManager.accent(a),true))
+            copy.addView(tv(a,"Build momentum, one question at a time.",16f,ThemeManager.text(a),true),LinearLayout.LayoutParams(-1,-2).apply{topMargin=d(5,a)})
+            hero.addView(copy,FrameLayout.LayoutParams(-1,-1).apply{rightMargin=d(78,a);gravity=Gravity.START or Gravity.CENTER_VERTICAL})
+            val ring = RovexClinicalFocusRingView(a).apply { tag="rovex_home_clinical_focus_ring" }
+            hero.addView(ring,FrameLayout.LayoutParams(d(64,a),d(64,a),Gravity.END or Gravity.CENTER_VERTICAL))
+            content.addView(withMotionSurface(hero,a,"clinical-hero",24f,true),LinearLayout.LayoutParams(-1,d(88,a)).apply{bottomMargin=d(9,a)})
+        }
+'''
+new_hero = '''        run {
+            val lightTheme = ThemeManager.get(a) == ThemeManager.LIGHT
+            val hero = FrameLayout(a).apply {
+                background = if (lightTheme) {
+                    RovexClinicalSurfaceDrawable(d(24,a).toFloat(), ThemeManager.accent(a), ThemeManager.accentSecondary(a), AnimationPolicy.enabled(a))
+                } else {
+                    val accent = ThemeManager.accent(a)
+                    val tint = GradientDrawable().apply {
+                        cornerRadius = d(24,a).toFloat()
+                        setColor(Color.argb(if (ThemeManager.isDark(a)) 24 else 15, Color.red(accent), Color.green(accent), Color.blue(accent)))
+                    }
+                    val rim = GradientDrawable().apply {
+                        cornerRadius = d(24,a).toFloat()
+                        setColor(Color.TRANSPARENT)
+                        setStroke(d(1,a), Color.argb(if (ThemeManager.isDark(a)) 145 else 105, Color.red(accent), Color.green(accent), Color.blue(accent)))
+                    }
+                    android.graphics.drawable.LayerDrawable(arrayOf(RovexVisualSurfaceStyle.glass(a,24f,true), tint, rim))
+                }
+                elevation = d(5,a).toFloat()
+                setPadding(d(14,a),d(9,a),d(10,a),d(9,a))
+                tag = "rovex_home_clinical_hero"
+                contentDescription = "Today's study cockpit"
+            }
+            val copy = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            copy.addView(tv(a,"TODAY • STUDY COCKPIT",10f,ThemeManager.accent(a),true))
+            copy.addView(tv(a,"Build momentum, one question at a time.",16f,ThemeManager.text(a),true),LinearLayout.LayoutParams(-1,-2).apply{topMargin=d(5,a)})
+            hero.addView(copy,FrameLayout.LayoutParams(-1,-1).apply{rightMargin=d(78,a);gravity=Gravity.START or Gravity.CENTER_VERTICAL})
+            val ring = RovexClinicalFocusRingView(a).apply { tag="rovex_home_clinical_focus_ring" }
+            hero.addView(ring,FrameLayout.LayoutParams(d(64,a),d(64,a),Gravity.END or Gravity.CENTER_VERTICAL))
+            content.addView(withMotionSurface(hero,a,"clinical-hero",24f,true),LinearLayout.LayoutParams(-1,d(88,a)).apply{bottomMargin=d(9,a)})
+        }
+'''
+if home.count(old_hero) != 1: raise SystemExit("Home hero baseline mismatch")
+home = home.replace(old_hero, new_hero, 1)
+
+old_continue = '''        content.addView(tv(a,"Continue Learning",18f,ThemeManager.text(a),true),LinearLayout.LayoutParams(-1,-2).apply{leftMargin=d(3,a);bottomMargin=d(7,a)})
+        val hs=HorizontalScrollView(a).apply{isHorizontalScrollBarEnabled=false};val hr=LinearLayout(a).apply{orientation=LinearLayout.HORIZONTAL;id=R.id.rovexHomeContinueRow};hs.addView(hr)
+        content.addView(hs,LinearLayout.LayoutParams(-1,d(128,a)).apply{bottomMargin=d(13,a)})
+        refreshContinue(a,hr)
+'''
+if home.count(old_continue) != 1: raise SystemExit("Continue Learning original placement mismatch")
+home = home.replace(old_continue, "", 1)
+progress_anchor = '''        content.addView(withMotionSurface(progress,a,"today-progress",22f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(9,a)})
+
+        val grid=GridLayout(a).apply{columnCount=2}
+'''
+new_progress = '''        content.addView(withMotionSurface(progress,a,"today-progress",22f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(9,a)})
+
+        // Resume is a primary study action, so keep it immediately below today's progress.
+        content.addView(tv(a,"Continue Learning",18f,ThemeManager.text(a),true),LinearLayout.LayoutParams(-1,-2).apply{leftMargin=d(3,a);bottomMargin=d(7,a)})
+        val hs=HorizontalScrollView(a).apply{isHorizontalScrollBarEnabled=false}
+        val hr=LinearLayout(a).apply{orientation=LinearLayout.HORIZONTAL;id=R.id.rovexHomeContinueRow}
+        hs.addView(hr)
+        content.addView(hs,LinearLayout.LayoutParams(-1,d(116,a)).apply{bottomMargin=d(10,a)})
+        refreshContinue(a,hr)
+
+        val grid=GridLayout(a).apply{columnCount=2}
+'''
+if home.count(progress_anchor) != 1: raise SystemExit("Home progress/grid anchor mismatch")
+home = home.replace(progress_anchor, new_progress, 1)
+if "lp.height=d(128,a);" not in home: raise SystemExit("Feature tile height anchor mismatch")
+home = home.replace("lp.height=d(128,a);", "lp.height=d(116,a);", 1)
+
+old_icons = '''        if (ThemeManager.get(a) == ThemeManager.LIGHT) {
+            val iconKind = when (title) { "QBank" -> 0; "Flashcards" -> 1; "Performance Lab" -> 2; "Study Health" -> 3; else -> 4 }
+            val iconFrame = FrameLayout(a).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.argb(28, 38, 91, 230))
+                    setStroke(d(1,a), Color.argb(70, 38, 91, 230))
+                }
+                elevation = d(2,a).toFloat()
+            }
+            iconFrame.addView(RovexClinicalFeatureIconView(a, iconKind), FrameLayout.LayoutParams(-1,-1).apply { setMargins(d(8,a),d(8,a),d(8,a),d(8,a)) })
+            col.addView(iconFrame,LinearLayout.LayoutParams(d(40,a),d(40,a)).apply{bottomMargin=d(6,a)})
+        } else if(title=="Frankenstein") {
+            col.addView(RovexHeaderCosmicView(a),LinearLayout.LayoutParams(d(54,a),d(54,a)).apply{bottomMargin=d(6,a)})
+        } else {
+            col.addView(tv(a,icon,29f,iconColor,true).apply{gravity=Gravity.CENTER;background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(Color.argb(if(ThemeManager.isDark(a))55 else 95,Color.red(iconColor),Color.green(iconColor),Color.blue(iconColor)));setStroke(d(1,a),Color.argb(90,Color.red(iconColor),Color.green(iconColor),Color.blue(iconColor)))}},LinearLayout.LayoutParams(d(50,a),d(50,a)).apply{bottomMargin=d(8,a)})
+        }
+'''
+new_icons = '''        if(title=="Frankenstein") {
+            col.addView(RovexHeaderCosmicView(a),LinearLayout.LayoutParams(d(48,a),d(48,a)).apply{bottomMargin=d(6,a)})
+        } else {
+            val iconKind = when (title) { "QBank" -> 0; "Flashcards" -> 1; "Performance Lab" -> 2; "Study Health" -> 3; else -> 4 }
+            val iconFrame = FrameLayout(a).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(RovexVisualColors.primaryContainer(a))
+                    setStroke(d(1,a), RovexVisualColors.border(a, true))
+                }
+                elevation = d(2,a).toFloat()
+            }
+            iconFrame.addView(RovexClinicalFeatureIconView(a, iconKind), FrameLayout.LayoutParams(-1,-1).apply { setMargins(d(8,a),d(8,a),d(8,a),d(8,a)) })
+            col.addView(iconFrame,LinearLayout.LayoutParams(d(42,a),d(42,a)).apply{bottomMargin=d(6,a)})
+        }
+'''
+if home.count(old_icons) != 1: raise SystemExit("Feature icon branch mismatch")
+home = home.replace(old_icons, new_icons, 1)
+for old, new, label in [
+    ("LinearLayout.LayoutParams(-1,d(46,a))", "LinearLayout.LayoutParams(-1,d(48,a))", "search target"),
+    ("LinearLayout.LayoutParams(0,d(44,a),1f).apply{rightMargin=d(4,a)}", "LinearLayout.LayoutParams(0,d(48,a),1f).apply{rightMargin=d(4,a)}", "QBank browse target"),
+    ("LinearLayout.LayoutParams(0,d(44,a),1f).apply{leftMargin=d(4,a)}", "LinearLayout.LayoutParams(0,d(48,a),1f).apply{leftMargin=d(4,a)}", "QBank import target"),
+    ("LinearLayout.LayoutParams(-1,d(44,a)).apply{topMargin=d(8,a)}", "LinearLayout.LayoutParams(-1,d(48,a)).apply{topMargin=d(8,a)}", "QBank action row"),
+    ("LinearLayout.LayoutParams(-1,d(40,a)).apply{topMargin=d(8,a)}", "LinearLayout.LayoutParams(-1,d(48,a)).apply{topMargin=d(8,a)}", "bookmark target"),
+    ("LinearLayout.LayoutParams(-1,d(38,a)).apply{topMargin=d(8,a)}", "LinearLayout.LayoutParams(-1,d(48,a)).apply{topMargin=d(8,a)}", "weekly goal target"),
+    ("LinearLayout.LayoutParams(-1,d(34,a)).apply{topMargin=d(5,a)}", "LinearLayout.LayoutParams(-1,d(48,a)).apply{topMargin=d(5,a)}", "continue target"),
+    ("LinearLayout.LayoutParams(d(42,a),d(42,a)))", "LinearLayout.LayoutParams(d(48,a),d(48,a)))", "settings target")
+]:
+    if home.count(old) != 1: raise SystemExit(label + " anchor mismatch")
+    home = home.replace(old, new, 1)
+
+secondary_anchor = '''        // No legacy footer here. RovexBottomNavigation installs the single persistent
+'''
+secondary = '''        // Secondary surfaces are deliberately below core study actions to reduce first-screen clutter.
+        content.addView(withMotionSurface(online,a,"online-card",22f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(8,a)})
+        content.addView(withMotionSurface(quote,a,"daily-motivation",22f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(9,a)})
+
+        // No legacy footer here. RovexBottomNavigation installs the single persistent
+'''
+if home.count(secondary_anchor) != 1: raise SystemExit("Secondary card insertion anchor mismatch")
+home = home.replace(secondary_anchor, secondary, 1)
+home_path.write_text(home)
+
+visual_path = base / "RovexClinicalDayHomeVisuals.kt"
+visual = visual_path.read_text()
+replace_once(visual_path, '''        ringShader = LinearGradient(
+            cx - r, cy - r, cx + r, cy + r,
+            Color.rgb(38, 91, 230),
+            Color.rgb(0, 171, 190),
+            Shader.TileMode.CLAMP
+        )
+''', '''        ringShader = LinearGradient(
+            cx - r, cy - r, cx + r, cy + r,
+            ThemeManager.accent(context),
+            ThemeManager.accentSecondary(context),
+            Shader.TileMode.CLAMP
+        )
+''', "ring gradient")
+replace_once(visual_path, "        track.color = Color.argb(32, 31, 77, 120)\n", '''        val trackColor = ThemeManager.muted(context)
+        track.color = Color.argb(if (ThemeManager.isDark(context)) 82 else 48, Color.red(trackColor), Color.green(trackColor), Color.blue(trackColor))
+''', "ring track")
+replace_once(visual_path, "        label.color = Color.rgb(24, 48, 82)\n", "        label.color = ThemeManager.text(context)\n", "ring value text")
+replace_once(visual_path, "        label.color = Color.rgb(84, 103, 130)\n", "        label.color = ThemeManager.muted(context)\n", "ring caption text")
+replace_once(visual_path, '''/** Small line-art icons for the Clinical Day Home; replaces emoji glyph dependence on the reference screen. */
+class RovexClinicalFeatureIconView(context: android.content.Context, private val kind: Int) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val path = Path()
+    override fun onDraw(canvas: Canvas) {
+''', '''/** Small theme-adaptive line-art icons shared by the Home study-module cards. */
+class RovexClinicalFeatureIconView(context: android.content.Context, private val kind: Int) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val path = Path()
+    private var iconShader: LinearGradient? = null
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        iconShader = LinearGradient(0f, 0f, w.toFloat().coerceAtLeast(1f), h.toFloat().coerceAtLeast(1f), ThemeManager.accent(context), ThemeManager.accentSecondary(context), Shader.TileMode.CLAMP)
+    }
+    override fun onDraw(canvas: Canvas) {
+''', "feature icon theme shader")
+replace_once(visual_path, "        paint.color = Color.rgb(38, 91, 230)\n", "        paint.shader = iconShader\n", "feature icon color")
+# Clear shader before leaving the icon draw routine.
+needle = '''        }
+    }
+}
+'''
+idx = visual.rfind(needle)
+if idx < 0: raise SystemExit("Feature icon end anchor missing")
+visual = visual[:idx] + '''        }
+        paint.shader = null
+    }
+}
+''' + visual[idx+len(needle):]
+visual_path.write_text(visual)
+
+nav_path = base / "RovexBottomNavigation.kt"
+nav = nav_path.read_text()
+nav = nav.replace("import android.animation.ArgbEvaluator\nimport android.animation.ValueAnimator\n", "", 1)
+replace_once(nav_path, "    private const val NAV_HEIGHT_DP = 44\n", "    private const val NAV_HEIGHT_DP = 48\n", "navigation height")
+replace_once(nav_path, "            textSize = 8.5f\n", "            textSize = 9f\n", "navigation label size")
+old_nav = '''            val accent = ThemeManager.accent(activity)
+            val secondary = ThemeManager.accentSecondary(activity)
+            val tint = if (selected) accent else ThemeManager.muted(activity)
+            val oldAnimator = item.getTag(R.id.rovexNavAnimator) as? ValueAnimator
+            oldAnimator?.cancel()
+            item.setTag(R.id.rovexNavAnimator, null)
+            icon?.scaleX = 1f; icon?.scaleY = 1f
+            icon?.setColorFilter(tint)
+            label?.setTextColor(tint)
+            item.alpha = if (selected) 1f else .88f
+            if (selected && activity is MainActivity && ThemeManager.get(activity) == ThemeManager.LIGHT) {
+                val animator=ValueAnimator.ofFloat(0f,1f).apply {
+                    duration=1800L
+                    repeatCount=ValueAnimator.INFINITE
+                    repeatMode=ValueAnimator.REVERSE
+                    addUpdateListener { va ->
+                        val f=va.animatedValue as Float
+                        val c=ArgbEvaluator().evaluate(f,accent,secondary) as Int
+                        icon?.setColorFilter(c)
+                        label?.setTextColor(c)
+                        val scale=1f + 0.035f*f
+                        icon?.scaleX=scale; icon?.scaleY=scale
+                        item.alpha=0.94f + 0.06f*f
+                    }
+                }
+                item.setTag(R.id.rovexNavAnimator, animator)
+                animator.start()
+            }
+'''
+new_nav = '''            val tint = if (selected) RovexVisualColors.navOnSelected(activity) else ThemeManager.muted(activity)
+            icon?.scaleX = if (selected) 1.04f else 1f
+            icon?.scaleY = if (selected) 1.04f else 1f
+            icon?.setColorFilter(tint)
+            label?.setTextColor(tint)
+            item.alpha = if (selected) 1f else .82f
+            item.contentDescription = if (selected) "${activity.getString(Destination.entries[i].titleRes)}, selected" else activity.getString(Destination.entries[i].titleRes)
+            item.background = if (selected) android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(activity, 15).toFloat()
+                setColor(RovexVisualColors.navSelected(activity))
+            } else android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+'''
+replace_once(nav_path, old_nav, new_nav, "navigation selected-state")
+nav = nav.replace(''' * latter carries a Material-3 minimum-height/indicator policy that made the old footer visually
+ * oversized on this compact phone UI. The shell has an exact bounded footprint and no per-item
+ * outline/indicator.
+''',''' * latter carries a Material-3 minimum-height policy that made the old footer oversized on this
+ * compact phone UI. This shell keeps a bounded floating capsule with a semantic selected-state
+ * container and theme-aware foreground contrast.
+''',1)
+nav_path.write_text(nav)
+
+test_path = root / "app/src/test/java/com/localqbank/library/RovexHomeProductivityUiContractTest.kt"
+test_path.parent.mkdir(parents=True, exist_ok=True)
+test_path.write_text("""package com.localqbank.library
+
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import java.io.File
+
+class RovexHomeProductivityUiContractTest {
+    private fun source(name: String): String = File("src/main/java/com/localqbank/library/$name").readText()
+
+    @Test fun studyCockpitIsAvailableAcrossAllThemes() {
+        val home = source("RovexHomeRevolution.kt")
+        assertTrue(home.contains("val lightTheme = ThemeManager.get(a) == ThemeManager.LIGHT"))
+        assertTrue(home.contains("RovexVisualSurfaceStyle.glass(a,24f,true)"))
+        assertTrue(home.contains("Today's study cockpit"))
+        assertFalse(home.contains("if (ThemeManager.get(a) == ThemeManager.LIGHT) {\\n            val hero"))
+    }
+
+    @Test fun resumeLearningPrecedesModuleGridAndSecondaryCardsFollowIt() {
+        val home = source("RovexHomeRevolution.kt")
+        val resume = home.indexOf("content.addView(tv(a,\\\"Continue Learning\\\"")
+        val grid = home.indexOf("val grid=GridLayout(a)")
+        val online = home.indexOf("content.addView(withMotionSurface(online")
+        val quote = home.indexOf("content.addView(withMotionSurface(quote")
+        assertTrue(resume >= 0 && grid > resume)
+        assertTrue(online > grid && quote > online)
+    }
+
+    @Test fun homeProgressRingAndFeatureIconsUseThemeTokens() {
+        val visuals = source("RovexClinicalDayHomeVisuals.kt")
+        assertTrue(visuals.contains("ThemeManager.accent(context)"))
+        assertTrue(visuals.contains("ThemeManager.accentSecondary(context)"))
+        assertTrue(visuals.contains("label.color = ThemeManager.text(context)"))
+        assertTrue(visuals.contains("label.color = ThemeManager.muted(context)"))
+        assertTrue(visuals.contains("paint.shader = iconShader"))
+    }
+
+    @Test fun bottomNavigationUsesAccessibleSelectedContainerWithoutInfinitePulse() {
+        val nav = source("RovexBottomNavigation.kt")
+        assertTrue(nav.contains("private const val NAV_HEIGHT_DP = 48"))
+        assertTrue(nav.contains("RovexVisualColors.navSelected(activity)"))
+        assertTrue(nav.contains("RovexVisualColors.navOnSelected(activity)"))
+        assertTrue(nav.contains(", selected\\\""))
+        assertFalse(nav.contains("ValueAnimator.INFINITE"))
+    }
+}
+""")
+
+(root / "ROVEX_PRODUCTIVITY_VISUAL_REFRESH_v8.3.716.md").write_text("""# Rovex v8.3.716 — Productivity-first visual refresh
+
+## Baseline and scope
+- Baseline: v8.3.715 / versionCode 801 (PR #50 import-throughput and Flashcard fixed-header work).
+- Candidate: v8.3.716 / versionCode 802.
+- View-based UI architecture and existing theme engine are retained. No database, SRS, QBank, import coordinator, or study business-logic ownership changes.
+
+## Home hierarchy
+- The Study Cockpit hero now appears in every supported theme. Clinical Day keeps its bespoke daylight surface; other themes use the existing semantic glass surface with a subtle theme-accent tint and rim.
+- Continue Learning / saved QBank resume is promoted directly after Today's Progress and before the feature grid.
+- Online/community and daily motivation cards move below the primary study workflow to reduce first-screen competition without removing functionality.
+- Feature tiles are modestly denser (116dp) and use theme-adaptive line-art icons rather than emoji-only glyphs. Ben retains its dedicated avatar.
+- Common Home actions are raised to 48dp where the layout allows; the Continue button, search, QBank actions, bookmark action, goal action and settings affordance are included.
+
+## Theme and navigation
+- Study progress ring labels, track and gradient use semantic theme tokens; no fixed dark text remains in the cross-theme hero ring.
+- Primary navigation retains its single floating capsule owner. Selected destination receives the palette's semantic selected-container background and matching on-selected foreground. Removed the continuous Home-only tint/scale pulse; selected state is now stable and easier to parse.
+- Navigation capsule is 48dp high; labels are 9sp. Destination count, order, routes and state restoration are unchanged.
+
+## Evidence basis
+- Medical education learning strategies: spacing, interleaving, retrieval practice, elaboration, dual coding and concrete examples. Madan (2023), https://doi.org/10.1007/s40670-023-01798-9
+- Android primary navigation guidance: 3–5 destinations at one hierarchy level; use a navigation rail at larger window sizes. https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns
+- Android adaptive layout guidance: adapt by window size class; group related content; avoid over-expanding text and content on large screens. https://developer.android.com/codelabs/adaptive-material-guidance
+
+## Verification status
+- Local source transformation and static contract checks: run during source preparation.
+- Android Gradle/JVM/instrumented/release/emulator CI: pending.
+- Screenshot review across Light, Pastel, Mint, Sunset, Lavender, AMOLED, Pandora and Space: pending.
+- OnePlus physical-device visual/jank/power measurements: pending.
+- No runtime performance or learning-outcome gain is claimed from visual changes alone.
+""")
+
+# Fail closed on accidental partial application or an unexpected source shape.
+assert "val lightTheme = ThemeManager.get(a) == ThemeManager.LIGHT" in home_path.read_text()
+assert "Continue Learning" in home_path.read_text()
+assert home_path.read_text().index("Continue Learning") < home_path.read_text().index("val grid=GridLayout(a)") < home_path.read_text().index('content.addView(withMotionSurface(online')
+assert "ThemeManager.text(context)" in visual_path.read_text()
+assert "ThemeManager.muted(context)" in visual_path.read_text()
+assert "RovexVisualColors.navSelected(activity)" in nav_path.read_text()
+assert "ValueAnimator" not in nav_path.read_text()
+print("PASS: v8.3.716 productivity visual overlay source contracts.")
