@@ -564,7 +564,7 @@ class FlashcardImportDataIntegrityContractTest {
     @Test
     fun checkpointFileIsNotReadForEveryImportedCard() {
         val importer = source("ApkgImporter.kt")
-        assertTrue(importer.contains("if (!transactionOpen) checkActiveSession(state,sessionId)"))
+        assertTrue(importer.contains("synchronized(SESSION_LOCK)"))
         assertTrue(importer.contains("if (!isApkgSessionCurrent(activeSessionId,sessionId)) throw ImportCancelled()"))
         assertTrue(importer.contains("checkActiveSession(state,sessionId)"))
         assertTrue(!importer.contains("checkCancelled(control)\\n                                checkActiveSession(state,sessionId)"))
@@ -685,7 +685,8 @@ assert "apkgMediaOutputName(key,name)" in apkg
 assert "decodeApkgMediaReference(ref)" in apkg
 assert "CONDITIONAL_TEMPLATE_PATTERN" in apkg and "CLOZE_VALUE_PATTERN" in apkg
 assert "checkCancelled(control)\n                                checkActiveSession(state,sessionId)" not in apkg
-assert "if (!transactionOpen) checkActiveSession(state,sessionId)" in apkg
+assert "synchronized(SESSION_LOCK)" in apkg
+assert "if (!isApkgSessionCurrent(activeSessionId,sessionId)) throw ImportCancelled()" in apkg
 assert "checkActiveSession(state,sessionId)" in apkg and '"VALIDATED"' in apkg and '"IMPORTING"' in apkg
 apkg = apkg_path.read_text()
 assert "private val SESSION_LOCK = Any()" in apkg
