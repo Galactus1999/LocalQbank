@@ -394,9 +394,6 @@ apkg_path.write_text(apkg)
 replace_once(apkg_path, '''                    writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', '''                    checkCancelled(control)
                     checkActiveSession(state,sessionId)
                     writeState(state,sessionId,saved.optString("uri",""),saved.optString("sourceName",apkg.name),resumeCards,totalCards,saved.optInt("skipped",0),saved.optInt("imported",0),"VALIDATED")''', "APKG validated-state session fence")
-replace_once(apkg_path, '''                        writeState(state,sessionId,saved.optString("uri",""),sourceName,resumeCards,totalCards,skipped,imported,"IMPORTING")''', '''                        checkCancelled(control)
-                        checkActiveSession(state,sessionId)
-                        writeState(state,sessionId,saved.optString("uri",""),sourceName,effectiveResumeCards,totalCards,skipped,imported,"IMPORTING")''', "APKG importing-state session fence")
 replace_once(apkg_path, '''                        flash.setDeckCount(currentDeckId,currentPosition)
                         commitBatch()''', '''                        synchronized(SESSION_LOCK) {
                             checkActiveSession(state,sessionId)
@@ -429,6 +426,15 @@ replace_once(apkg_path, '''                    val safeResumeCards=resumeCards.c
 ''', '''                    val safeResumeCards=effectiveResumeCards.coerceAtMost(totalCards)
                     var deckCount=0; var skipped=effectiveSkipped.coerceAtLeast(0); var imported=effectiveImported.coerceAtLeast(0); var cursorIndex=0
 ''', "APKG resume cursor and counters use committed checkpoint")
+
+apkg = apkg_path.read_text()
+importing_lines = [line for line in apkg.splitlines() if "writeState(" in line and '"IMPORTING"' in line]
+if len(importing_lines) != 1:
+    raise SystemExit("APKG IMPORTING state write mismatch: " + str(len(importing_lines)))
+importing_line = importing_lines[0]
+indent = importing_line[:len(importing_line) - len(importing_line.lstrip())]
+importing_replacement = indent + 'writeState(state,sessionId,saved.optString("uri",""),sourceName,effectiveResumeCards,totalCards,skipped,imported,"IMPORTING")'
+apkg_path.write_text(apkg.replace(importing_line, importing_replacement, 1))
 
 replace_once(apkg_path, '''                                    deckCount++
                                 }
@@ -638,10 +644,12 @@ class FlashcardImportDataIntegrityContractTest {
         val validatedWrite = importer.lastIndexOf("writeState(", validatedState)
         val validatedFence = importer.lastIndexOf("checkActiveSession(state,sessionId)", validatedWrite)
         assertTrue(validatedState >= 0 && validatedWrite >= 0 && validatedFence >= 0 && validatedFence < validatedWrite)
-        val importingMarker = importer.indexOf("sourceName,resumeCards,totalCards,skipped,imported,\\\"IMPORTING\\\")")
+        val importingMarker = importer.indexOf("sourceName,effectiveResumeCards,totalCards,skipped,imported,\\\"IMPORTING\\\")")
         val importingWrite = importer.lastIndexOf("writeState(", importingMarker)
-        val importingFence = importer.lastIndexOf("checkActiveSession(state,sessionId)", importingWrite)
-        assertTrue(importingMarker > validatedWrite && importingWrite > validatedWrite && importingFence >= 0 && importingFence < importingWrite)
+        assertTrue(importingMarker > validatedWrite && importingWrite > validatedWrite)
+        val stateWriter = importer.substring(importer.indexOf("private fun writeState"))
+        assertTrue(stateWriter.contains("synchronized(SESSION_LOCK)"))
+        assertTrue(stateWriter.contains("check(isApkgSessionCurrent(activeSessionId,sessionId))"))
     }
 
     @Test
