@@ -312,8 +312,10 @@ replace_once(apkg_path, '''                                checkCancelled(contro
                                 checkActiveSession(state,sessionId)
                                 val did=c.getLong(1); val ord=c.getInt(2)
 ''', '''                                checkCancelled(control)
+                                // Keep the cheap in-memory session fence per card; avoid disk I/O/JSON parsing here.
+                                if (!isApkgSessionCurrent(activeSessionId,sessionId)) throw ImportCancelled()
                                 val did=c.getLong(1); val ord=c.getInt(2)
-''', "remove per-card checkpoint file read")
+''', "replace per-card checkpoint file read with memory fence")
 apkg = apkg_path.read_text()
 old_policy = '''                    fun currentBatchLimit(): Int = runCatching { if (AppManagers.isReady()) AppManagers.battery.recommendedImportBatchSize() else DEFAULT_BATCH_SIZE }.getOrDefault(DEFAULT_BATCH_SIZE).coerceIn(40, 240)
                     val modelCache=HashMap<Long,JSONObject>(); val fieldNameCache=HashMap<Long,List<String>>(); val templateCache=HashMap<Pair<Long,Int>,JSONObject>()
@@ -563,6 +565,7 @@ class FlashcardImportDataIntegrityContractTest {
     fun checkpointFileIsNotReadForEveryImportedCard() {
         val importer = source("ApkgImporter.kt")
         assertTrue(importer.contains("if (!transactionOpen) checkActiveSession(state,sessionId)"))
+        assertTrue(importer.contains("if (!isApkgSessionCurrent(activeSessionId,sessionId)) throw ImportCancelled()"))
         assertTrue(importer.contains("checkActiveSession(state,sessionId)"))
         assertTrue(!importer.contains("checkCancelled(control)\\n                                checkActiveSession(state,sessionId)"))
     }
@@ -684,6 +687,7 @@ assert "CONDITIONAL_TEMPLATE_PATTERN" in apkg and "CLOZE_VALUE_PATTERN" in apkg
 assert "checkCancelled(control)\n                                checkActiveSession(state,sessionId)" not in apkg
 assert "if (!transactionOpen) checkActiveSession(state,sessionId)" in apkg
 assert "checkActiveSession(state,sessionId)" in apkg and '"VALIDATED"' in apkg and '"IMPORTING"' in apkg
+apkg = apkg_path.read_text()
 assert "private val SESSION_LOCK = Any()" in apkg
 assert "isApkgSessionCurrent(activeSessionId,sessionId)" in apkg
 assert "if(transactionOpen) synchronized(SESSION_LOCK)" in apkg
