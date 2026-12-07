@@ -22,7 +22,7 @@ gradle.write_text(g.replace('versionCode = 804', 'versionCode = 805', 1).replace
 
 # The renderer is kept as a reviewable source file in this repository and copied
 # into the selected source archive. Do not fork the application's theme owner.
-renderer = root / ".github/ci/rovex_living_glass/RovexVisualSurfaceStyle.kt"
+renderer = Path(__file__).resolve().parent / "rovex_living_glass/RovexVisualSurfaceStyle.kt"
 if not renderer.is_file():
     raise SystemExit("Living Glass renderer source is missing")
 shutil.copy2(renderer, base / "RovexVisualSurfaceStyle.kt")
