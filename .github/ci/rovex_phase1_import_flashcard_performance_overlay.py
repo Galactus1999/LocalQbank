@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Narrow APKG write-throughput and fixed-header contract overlay for v8.3.714."""
 import sys
+import re
 from pathlib import Path
 
 root = Path(sys.argv[1]).resolve()
@@ -468,6 +469,10 @@ replace_once(apkg_path, '''        val saved=runCatching{JSONObject(state.readTe
         }
         return runImport(context,work,state,progress,control,sessionId)
 ''', "APKG resume session activation")
+# Re-read the latest on-disk importer before the discard rewrite. Earlier deck-switch
+# and checkpoint edits are written by replace_once(); using the older in-memory
+# snapshot here silently reverted those changes (including a required Kotlin brace).
+apkg = apkg_path.read_text()
 discard_start = apkg.find("fun discardPending(")
 discard_end = apkg.find("\n    private fun runImport", discard_start)
 if discard_start < 0 or discard_end < 0:
@@ -491,6 +496,15 @@ discard_replacement = '''    fun discardPending(context:Context){
     }'''
 apkg = apkg[:line_start] + discard_replacement + apkg[discard_end:]
 apkg_path.write_text(apkg)
+# Guard the actual generated Kotlin structure after all earlier transformations.
+apkg = apkg_path.read_text()
+main_switch = apkg.find("if(did!=currentDid){", apkg.find("while(c.moveToNext())") + 1)
+batch_gate = apkg.find("if (batch >= batchLimit) commitBatch()", main_switch)
+if main_switch < 0 or batch_gate < 0:
+    raise SystemExit("APKG main deck-switch structure missing")
+switch_block = apkg[main_switch:batch_gate]
+if not re.search(r"deckCount\+\+\s*}\s*}\s*$", switch_block):
+    raise SystemExit("APKG main deck-switch lost synchronized/if closing braces")
 
 replace_once(apkg_path, '''    private fun isActiveSession(file:File,sessionId:String):Boolean = runCatching { JSONObject(file.readText()).optString("sessionId") == sessionId }.getOrDefault(false)
     private fun checkActiveSession(file:File,sessionId:String){
