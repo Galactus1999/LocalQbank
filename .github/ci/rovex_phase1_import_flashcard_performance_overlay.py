@@ -733,6 +733,8 @@ Verification: overlay/source-contract checks execute during CI preparation. Andr
 assert "statement.executeInsert()" in db and "statement.clearBindings()" in db
 assert "importCardInsertThread: Thread? = null" in db
 assert "ownerThread === currentThread" in db
+apkg = apkg_path.read_text()
+db = db_path.read_text()
 assert "importCardInsertStatement?.close()" in db
 assert "flash.setDeckCount(currentDeckId,currentPosition)" in apkg
 assert "MEDIA_ATTRIBUTE_PATTERN" in apkg and "MEDIA_CSS_URL_PATTERN" in apkg
@@ -744,7 +746,6 @@ assert "checkCancelled(control)\n                                checkActiveSess
 assert "synchronized(SESSION_LOCK)" in apkg
 assert "if (!isApkgSessionCurrent(activeSessionId,sessionId)) throw ImportCancelled()" in apkg
 assert "checkActiveSession(state,sessionId)" in apkg and '"VALIDATED"' in apkg and '"IMPORTING"' in apkg
-apkg = apkg_path.read_text()
 assert "private val SESSION_LOCK = Any()" in apkg
 assert "isApkgSessionCurrent(activeSessionId,sessionId)" in apkg
 assert "if(transactionOpen) synchronized(SESSION_LOCK)" in apkg
