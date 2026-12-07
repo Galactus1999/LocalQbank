@@ -126,7 +126,7 @@ class RovexFrankensteinImeAndQBankDensityRegressionTest {
         assertTrue(dashboard.contains("metric(\\\"SOLVED\\\",solved.toString())"))
         assertTrue(dashboard.contains("metric(\\\"ACCURACY\\\",accuracy.toString()+\\\"%\\\")"))
         assertTrue(dashboard.contains("textSize=8.5f;setTypeface(null,Typeface.BOLD)"))
-        assertTrue(dashboard.contains("setColor(ThemeManager.text(this@RovexSectionDashboardActivity));alpha=0.82f"))
+        assertTrue(dashboard.contains("setTextColor(ThemeManager.text(this@RovexSectionDashboardActivity));alpha=0.82f"))
         val card = dashboard.substringAfter("private fun subjectCategoryBox(").substringBefore("private fun unassignedCollectionBox(")
         assertFalse(card.contains("textSize=7.5f;setTextColor(ThemeManager.muted(this@RovexSectionDashboardActivity))"))
         assertTrue(dashboard.contains("canonicalSubjects.forEachIndexed{i,subject->subjectCategoryBox(subject,rowsForSubject(rows,subject),i)}"))
