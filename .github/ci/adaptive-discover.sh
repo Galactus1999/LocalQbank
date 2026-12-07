@@ -75,6 +75,7 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase0_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase1_import_flashcard_performance_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase2_productivity_ui_overlay.py" "$project"
   fi
 
 fi
