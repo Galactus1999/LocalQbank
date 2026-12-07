@@ -375,6 +375,13 @@ replace_once(apkg_path, '''                        flash.setDeckCount(currentDec
                             commitBatch()
                         }''', "APKG final deck-count session fence")
 
+replace_once(apkg_path, '''                                    deckCount++
+                                }
+                                if (batch >= batchLimit) commitBatch()''', '''                                    deckCount++
+                                    }
+                                }
+                                if (batch >= batchLimit) commitBatch()''', "APKG main deck metadata lock close")
+
 replace_once(apkg_path, '''        state.delete(); work.delete(); temp.delete()
 ''', '''        synchronized(SESSION_LOCK) {
             activeSessionId = sessionId
