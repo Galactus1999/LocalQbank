@@ -364,6 +364,98 @@ replace_once(apkg_path, '''                        flash.setDeckCount(currentDec
                         flash.setDeckCount(currentDeckId,currentPosition)
                         commitBatch()''', "APKG final deck-count session fence")
 
+replace_once(apkg_path, '''        state.delete(); work.delete(); temp.delete()
+''', '''        synchronized(SESSION_LOCK) {
+            activeSessionId = sessionId
+            state.delete(); work.delete(); temp.delete()
+        }
+''', "APKG fresh-session activation")
+replace_once(apkg_path, '''        val saved=runCatching{JSONObject(state.readText())}.getOrDefault(JSONObject())
+        val sessionId=saved.optString("sessionId").ifBlank { sessionIdOverride ?: UUID.randomUUID().toString() }
+        if(saved.optString("sessionId").isBlank()) writeState(state,sessionId,saved.optString("uri"),saved.optString("sourceName",work.name),saved.optInt("cardIndex",0),saved.optInt("totalCards",0),saved.optInt("skipped",0),saved.optInt("imported",0),"RESUMING")
+        return runImport(context,work,state,progress,control,sessionId)
+''', '''        val saved=runCatching{JSONObject(state.readText())}.getOrDefault(JSONObject())
+        val previousSessionId=saved.optString("sessionId")
+        val sessionId=previousSessionId.ifBlank { sessionIdOverride ?: UUID.randomUUID().toString() }
+        synchronized(SESSION_LOCK) {
+            val current=runCatching{JSONObject(state.readText())}.getOrDefault(JSONObject())
+            check(current.optString("sessionId") == previousSessionId) { "Flashcard import session changed before resume." }
+            activeSessionId = sessionId
+            if(previousSessionId.isBlank()) writeState(state,sessionId,saved.optString("uri"),saved.optString("sourceName",work.name),saved.optInt("cardIndex",0),saved.optInt("totalCards",0),saved.optInt("skipped",0),saved.optInt("imported",0),"RESUMING")
+        }
+        return runImport(context,work,state,progress,control,sessionId)
+''', "APKG resume session activation")
+replace_once(apkg_path, '''    fun discardPending(context:Context){ stateFile(context).delete(); apkgFile(context).delete(); File(importDir(context),APKG_NAME+".partial").delete() }
+''', '''    fun discardPending(context:Context){
+        val state=stateFile(context)
+        val saved=runCatching{JSONObject(state.readText())}.getOrDefault(JSONObject())
+        synchronized(SESSION_LOCK) {
+            activeSessionId = null
+            state.delete(); apkgFile(context).delete(); File(importDir(context),APKG_NAME+".partial").delete()
+        }
+        val sourceName=saved.optString("sourceName").trim()
+        if(sourceName.isNotBlank()) {
+            val flash=FlashcardDb(context)
+            try { flash.deleteSource(sourceName) } finally { flash.close() }
+        }
+    }
+''', "APKG discard fences old worker and removes partial source")
+replace_once(apkg_path, '''    private fun isActiveSession(file:File,sessionId:String):Boolean = runCatching { JSONObject(file.readText()).optString("sessionId") == sessionId }.getOrDefault(false)
+    private fun checkActiveSession(file:File,sessionId:String){
+        if(!isActiveSession(file,sessionId)) throw ImportCancelled()
+    }
+''', '''    private fun isActiveSession(file:File,sessionId:String):Boolean = synchronized(SESSION_LOCK) {
+        isApkgSessionCurrent(activeSessionId,sessionId) &&
+            runCatching { JSONObject(file.readText()).optString("sessionId") == sessionId }.getOrDefault(false)
+    }
+    private fun checkActiveSession(file:File,sessionId:String) = synchronized(SESSION_LOCK) {
+        if(!isApkgSessionCurrent(activeSessionId,sessionId) ||
+            !runCatching { JSONObject(file.readText()).optString("sessionId") == sessionId }.getOrDefault(false)) {
+            throw ImportCancelled()
+        }
+    }
+''', "APKG session ownership checks")
+replace_once(apkg_path, '''    private fun writeState(file:File,sessionId:String,uri:String,sourceName:String,cardIndex:Int,totalCards:Int,skipped:Int,imported:Int=0,phase:String="CHECKPOINT"){
+        val json = JSONObject().put("sessionId",sessionId).put("uri",uri).put("sourceName",sourceName)
+            .put("cardIndex",cardIndex).put("totalCards",totalCards)
+            .put("skipped",skipped).put("imported",imported).put("phase",phase)
+            .put("updatedAt",System.currentTimeMillis()).toString()
+        val temp = File(file.parentFile, file.name + ".partial")
+        try {
+            FileOutputStream(temp).use { out ->
+                out.write(json.toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            RovexAtomicFile.replace(temp, file)
+        } finally {
+            if (temp.exists()) temp.delete()
+        }
+    }
+''', '''    private fun writeState(file:File,sessionId:String,uri:String,sourceName:String,cardIndex:Int,totalCards:Int,skipped:Int,imported:Int=0,phase:String="CHECKPOINT") = synchronized(SESSION_LOCK) {
+        check(isApkgSessionCurrent(activeSessionId,sessionId)) { "Flashcard import session is no longer active." }
+        val json = JSONObject().put("sessionId",sessionId).put("uri",uri).put("sourceName",sourceName)
+            .put("cardIndex",cardIndex).put("totalCards",totalCards)
+            .put("skipped",skipped).put("imported",imported).put("phase",phase)
+            .put("updatedAt",System.currentTimeMillis()).toString()
+        val temp = File(file.parentFile, file.name + ".partial")
+        try {
+            FileOutputStream(temp).use { out ->
+                out.write(json.toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            RovexAtomicFile.replace(temp, file)
+        } finally {
+            if (temp.exists()) temp.delete()
+        }
+    }
+''', "APKG state writes fenced atomically")
+replace_once(apkg_path, '''                    if(!isResume) flash.deleteSource(sourceName)
+''', '''                    if(!isResume) synchronized(SESSION_LOCK) {
+                        checkActiveSession(state,sessionId)
+                        flash.deleteSource(sourceName)
+                    }
+''', "APKG source replacement fenced")
+
 # Guard the requested UI behavior: header/actions/filters remain outside the
 # only main deck-list ScrollView. Other ScrollViews belong to dialogs.
 ui = (root / "app/src/main/java/com/localqbank/library/FlashcardActivity.kt").read_text()
@@ -480,6 +572,20 @@ class FlashcardImportDataIntegrityContractTest {
     }
 
     @Test
+    fun supersededSessionCannotWriteOrCommit() {
+        assertTrue(isApkgSessionCurrent("new-session", "new-session"))
+        assertTrue(!isApkgSessionCurrent("new-session", "old-session"))
+        assertTrue(!isApkgSessionCurrent(null, "old-session"))
+        assertTrue(!isApkgSessionCurrent("", ""))
+        val importer = source("ApkgImporter.kt")
+        assertTrue(importer.contains("private val SESSION_LOCK = Any()"))
+        assertTrue(importer.contains("activeSessionId = sessionId"))
+        assertTrue(importer.contains("check(isApkgSessionCurrent(activeSessionId,sessionId))"))
+        assertTrue(importer.contains("if(transactionOpen) synchronized(SESSION_LOCK)"))
+        assertTrue(importer.contains("activeSessionId = null"))
+    }
+
+    @Test
     fun workManagerProgressWritesAreRateLimited() {
         val throttle = ApkgProgressThrottle(750L)
         assertTrue(throttle.shouldPublish(1_000L))
@@ -545,6 +651,10 @@ assert "CONDITIONAL_TEMPLATE_PATTERN" in apkg and "CLOZE_VALUE_PATTERN" in apkg
 assert "checkCancelled(control)\n                                checkActiveSession(state,sessionId)" not in apkg
 assert "if (!transactionOpen) checkActiveSession(state,sessionId)" in apkg
 assert "checkActiveSession(state,sessionId)" in apkg and '"VALIDATED"' in apkg and '"IMPORTING"' in apkg
+assert "private val SESSION_LOCK = Any()" in apkg
+assert "isApkgSessionCurrent(activeSessionId,sessionId)" in apkg
+assert "if(transactionOpen) synchronized(SESSION_LOCK)" in apkg
+assert "activeSessionId = null" in apkg
 worker = worker_path.read_text()
 assert "ApkgProgressThrottle" in worker
 assert "SystemClock.elapsedRealtime()" in worker
