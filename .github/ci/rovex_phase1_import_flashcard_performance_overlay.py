@@ -77,6 +77,144 @@ db_path.write_text(db)
 
 apkg_path = root / "app/src/main/java/com/localqbank/library/ApkgImporter.kt"
 apkg = apkg_path.read_text()
+replace_once(apkg_path, """internal fun isApkgResumeCheckpoint(phase: String, resumeCards: Int): Boolean {
+    val normalized = phase.uppercase(java.util.Locale.US)
+    return normalized in setOf("IMPORTING", "CHECKPOINT", "RESUMING", "FINALIZING") || resumeCards > 0
+}
+
+object ApkgImporter {""", """internal fun isApkgResumeCheckpoint(phase: String, resumeCards: Int): Boolean {
+    val normalized = phase.uppercase(java.util.Locale.US)
+    return normalized in setOf("IMPORTING", "CHECKPOINT", "RESUMING", "FINALIZING") || resumeCards > 0
+}
+
+/** Precompute the canonical manifest name for each ZIP member; avoids scanning every key per media reference. */
+internal fun apkgOriginalNamesByZipKey(manifest: Map<String, String>): Map<String, String> {
+    val names = LinkedHashMap<String, String>(manifest.size)
+    manifest.forEach { (name, key) -> if (!names.containsKey(key)) names[key] = name }
+    return names
+}
+
+/** Collision-resistant, traversal-safe output name: two directories may legally contain the same media basename. */
+internal fun apkgMediaOutputName(zipKey: String, originalName: String): String {
+    val leaf = originalName.replace('\\\\', '/').substringAfterLast('/')
+        .replace("..", "_").replace(Regex("[\\\\u0000-\\\\u001f]"), "_")
+        .ifBlank { "attachment" }.take(140)
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(zipKey.toByteArray(StandardCharsets.UTF_8))
+        .take(16).joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+    return "media_${digest}_$leaf"
+}
+
+object ApkgImporter {""", "APKG media helper insertion")
+replace_once(apkg_path, """    private const val MAX_MEDIA_MANIFEST_BYTES = 16L * 1024L * 1024L
+    private const val STATE_NAME = "flashcard_import_state.json"""", """    private const val MAX_MEDIA_MANIFEST_BYTES = 16L * 1024L * 1024L
+    // Compiled once, not twice per card.
+    private val MEDIA_ATTRIBUTE_PATTERN = Pattern.compile("""(?i)(src|href|poster)\\s*=\\s*([\\\"'])([^\\\"']+)\\2""")
+    private val MEDIA_CSS_URL_PATTERN = Pattern.compile("""(?i)url\\(\\s*([\\\"']?)([^\\\"')]+)\\1\\s*\\)""")
+    private const val STATE_NAME = "flashcard_import_state.json"""", "APKG regex cache")
+replace_once(apkg_path, """        private val reverse=HashMap<String,String>(minOf(manifest.size*2, 8192)).apply {
+            manifest.forEach { (name,zipKey) -> put(name,zipKey); put(name.substringAfterLast('/'),zipKey) }
+        }
+        private var extracted=0""", """        private val reverse=HashMap<String,String>(minOf(manifest.size*2, 8192)).apply {
+            manifest.forEach { (name,zipKey) -> put(name,zipKey); put(name.substringAfterLast('/'),zipKey) }
+        }
+        private val originalNameByKey = apkgOriginalNamesByZipKey(manifest)
+        private var extracted=0""", "APKG O(1) manifest reverse lookup")
+replace_once(apkg_path, '''        fun rewrite(html:String):String {
+            if(html.isEmpty() || manifest.isEmpty()) return html
+            val srcRx=Pattern.compile("""(?i)(src|href|poster)\\s*=\\s*([\\"'])([^\\"']+)\\2""")
+            val m=srcRx.matcher(html); val sb=StringBuffer()
+            while(m.find()) {
+                val reference=m.group(3) ?: continue
+                val replacement=resolveReference(reference)
+                val whole=m.group() ?: continue
+                val attr=m.group(1) ?: continue
+                val quote=m.group(2) ?: continue
+                if(replacement==null) m.appendReplacement(sb,java.util.regex.Matcher.quoteReplacement(whole))
+                else m.appendReplacement(sb,java.util.regex.Matcher.quoteReplacement(attr+"="+quote+replacement+quote))
+            }
+            m.appendTail(sb)
+            val css=Pattern.compile("""(?i)url\\(\\s*([\\"']?)([^\\"')]+)\\1\\s*\\)""")
+            val c=css.matcher(sb.toString()); val out=StringBuffer()
+            while(c.find()) {
+                val reference=c.group(2) ?: continue
+                val replacement=resolveReference(reference)
+                val whole=c.group() ?: continue
+                val quote=c.group(1) ?: ""
+                if(replacement==null) c.appendReplacement(out,java.util.regex.Matcher.quoteReplacement(whole))
+                else c.appendReplacement(out,java.util.regex.Matcher.quoteReplacement("url("+quote+replacement+quote+")"))
+            }
+            c.appendTail(out)
+            return out.toString()
+        }
+''', '''        fun rewrite(html:String):String {
+            if(html.isEmpty() || manifest.isEmpty()) return html
+            val attributeMatcher = MEDIA_ATTRIBUTE_PATTERN.matcher(html)
+            var rewritten = html
+            if (attributeMatcher.find()) {
+                val attributes = StringBuffer(html.length)
+                do {
+                    val reference = attributeMatcher.group(3) ?: continue
+                    val replacement = resolveReference(reference)
+                    val whole = attributeMatcher.group() ?: continue
+                    val attr = attributeMatcher.group(1) ?: continue
+                    val quote = attributeMatcher.group(2) ?: continue
+                    attributeMatcher.appendReplacement(
+                        attributes,
+                        java.util.regex.Matcher.quoteReplacement(
+                            if (replacement == null) whole else attr + "=" + quote + replacement + quote
+                        )
+                    )
+                } while (attributeMatcher.find())
+                attributeMatcher.appendTail(attributes)
+                rewritten = attributes.toString()
+            }
+            if (!rewritten.contains("url(", ignoreCase = true)) return rewritten
+            val cssMatcher = MEDIA_CSS_URL_PATTERN.matcher(rewritten)
+            if (!cssMatcher.find()) return rewritten
+            val css = StringBuffer(rewritten.length)
+            do {
+                val reference = cssMatcher.group(2) ?: continue
+                val replacement = resolveReference(reference)
+                val whole = cssMatcher.group() ?: continue
+                val quote = cssMatcher.group(1) ?: ""
+                cssMatcher.appendReplacement(
+                    css,
+                    java.util.regex.Matcher.quoteReplacement(
+                        if (replacement == null) whole else "url(" + quote + replacement + quote + ")"
+                    )
+                )
+            } while (cssMatcher.find())
+            cssMatcher.appendTail(css)
+            return css.toString()
+        }
+''', "APKG media rewrite hot path")
+replace_once(apkg_path, '''        private fun resolveReference(raw:String):String? {
+            val ref=android.text.Html.fromHtml(raw, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+                .replace("\\\\/","/").trim()
+            if(ref.isBlank() || ref.startsWith("http://",true) || ref.startsWith("https://",true) || ref.startsWith("data:",true) || ref.startsWith("file:",true) || ref.startsWith("content:",true) || ref.startsWith("mailto:",true) || ref.startsWith("#")) return null
+            val decoded=runCatching{java.net.URLDecoder.decode(ref,Charsets.UTF_8.name())}.getOrDefault(ref)
+            val key=reverse[decoded] ?: reverse[ref] ?: reverse[decoded.substringAfterLast('/')] ?: return null
+            val originalName=decoded.substringAfterLast('/').let { leaf -> manifest.keys.firstOrNull { it==decoded || it.substringAfterLast('/')==leaf } ?: decoded }
+            return resolved[key] ?: extract(key,originalName)?.also { resolved[key]=it }
+        }
+''', '''        private fun resolveReference(raw:String):String? {
+            val htmlDecoded = if (raw.indexOf('&') >= 0) {
+                android.text.Html.fromHtml(raw, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+            } else raw
+            val unescaped = if (htmlDecoded.contains("\\\\/")) htmlDecoded.replace("\\\\/", "/") else htmlDecoded
+            val ref = unescaped.trim()
+            if(ref.isBlank() || ref.startsWith("http://",true) || ref.startsWith("https://",true) || ref.startsWith("data:",true) || ref.startsWith("file:",true) || ref.startsWith("content:",true) || ref.startsWith("mailto:",true) || ref.startsWith("#")) return null
+            val decoded=if (ref.indexOf('%') >= 0 || ref.indexOf('+') >= 0) runCatching{java.net.URLDecoder.decode(ref,Charsets.UTF_8.name())}.getOrDefault(ref) else ref
+            val key=reverse[decoded] ?: reverse[ref] ?: reverse[decoded.substringAfterLast('/')] ?: return null
+            val originalName=originalNameByKey[key] ?: decoded
+            return resolved[key] ?: extract(key,originalName)?.also { resolved[key]=it }
+        }
+''', "APKG media reference lookup")
+replace_once(apkg_path, '''            val safeName=name.substringAfterLast('/').replace("..","_").ifBlank { "media_$key" }
+            val safe=File(dir,safeName)''', '''            val safeName=apkgMediaOutputName(key,name)
+            val safe=File(dir,safeName)''', "APKG collision-safe media path")
+apkg = apkg_path.read_text()
 old_policy = '''                    fun currentBatchLimit(): Int = runCatching { if (AppManagers.isReady()) AppManagers.battery.recommendedImportBatchSize() else DEFAULT_BATCH_SIZE }.getOrDefault(DEFAULT_BATCH_SIZE).coerceIn(40, 240)
                     val modelCache=HashMap<Long,JSONObject>(); val fieldNameCache=HashMap<Long,List<String>>(); val templateCache=HashMap<Pair<Long,Int>,JSONObject>()
                     fun beginBatch(){ if(!transactionOpen){flash.beginImport();transactionOpen=true;batch=0} }
@@ -173,7 +311,25 @@ class FlashcardImportDataIntegrityContractTest {
         val switchBody = importer.substring(switch, switchEnd)
         val persist = switchBody.indexOf("flash.setDeckCount(currentDeckId,currentPosition)")
         val commit = switchBody.indexOf("commitBatch()")
-        assertTrue("The completed deck count must be written before the previous batch commits", persist >= 0 && commit > persist)
+        assertTrue("Completed deck count must be written before the previous batch commits", persist >= 0 && commit > persist)
+    }
+
+    @Test
+    fun mediaWithSameBasenameCannotOverwriteEachOther() {
+        val first = apkgMediaOutputName("17", "images/front.png")
+        val second = apkgMediaOutputName("29", "other/front.png")
+        assertTrue("Different ZIP members need different local paths", first != second)
+        assertTrue("Output path must not retain parent traversal", !first.contains("..") && !second.contains(".."))
+    }
+
+    @Test
+    fun mediaManifestReverseLookupIsPrecomputedByZipMember() {
+        val names = apkgOriginalNamesByZipKey(linkedMapOf(
+            "images/front.png" to "17",
+            "images/back.png" to "29"
+        ))
+        assertTrue(names["17"] == "images/front.png")
+        assertTrue(names["29"] == "images/back.png")
     }
 
     @Test
@@ -195,6 +351,8 @@ Base: v8.3.714 / versionCode 800. New version: v8.3.715 / versionCode 801.
 - APKG card inserts reuse one SQLiteStatement wrapper per importer instance to reduce per-row wrapper allocation. Android already caches prepared SQL per connection, so no native SQL recompilation reduction is claimed.
 - The statement is synchronized, confined to the single import worker thread (SQLiteStatement is not thread-safe; SQLite transaction state is thread-local), and closed in finally; the process-scoped SQLiteDatabase remains open.
 - Persist the completed deck's card_count before switching to the next deck, fixing a data-integrity bug for decks shorter than the adaptive batch size.
+- Cache media regex Patterns, skip CSS rewriting when no CSS URL exists, avoid unnecessary HTML/URL decoding for plain paths, and replace a per-reference O(media-manifest-size) name scan with a precomputed ZIP-key map.
+- Give extracted media files ZIP-key-derived unique names so two different folders containing the same basename cannot overwrite each other's media.
 - Adaptive batch sizing is preserved but sampled once per committed batch rather than twice per card.
 - Existing Flashcard screen structure already keeps the title, action board, SRS summary, deck header and filters fixed; only the deck list is in the main ScrollView. This contract is explicitly guarded.
 - Preserved APKG batching, checkpoints, resume, cancellation, rollback, source replacement, card insert semantics and SRS behavior. No schema or architecture redesign.
@@ -207,6 +365,9 @@ assert "importCardInsertThread: Thread? = null" in db
 assert "ownerThread === currentThread" in db
 assert "importCardInsertStatement?.close()" in db
 assert "flash.setDeckCount(currentDeckId,currentPosition)" in apkg
+assert "MEDIA_ATTRIBUTE_PATTERN" in apkg and "MEDIA_CSS_URL_PATTERN" in apkg
+assert "originalNameByKey[key]" in apkg
+assert "apkgMediaOutputName(key,name)" in apkg
 assert "var batchLimit = currentBatchLimit()" in apkg and "batchLimit = currentBatchLimit()" in apkg
 assert "if(batch>=batchLimit){" in apkg
 print("PASS: v8.3.715 import and Flashcard UI source contracts.")
