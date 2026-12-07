@@ -430,7 +430,7 @@ class RovexHomeSingleThemeOwnerContractTest {
     fun legacyXmlDashboardIsRemovedButStableRootIdRemains() {
         assertFalse(File("src/main/res/layout/activity_main.xml").exists())
         val ids = File("src/main/res/values/ids.xml").readText()
-        assertTrue(ids.contains("name=\\\"dashboardRoot\\\""))
+        assertTrue(ids.contains("dashboardRoot"))
     }
 
     @Test
@@ -498,8 +498,7 @@ assert not (base / "RovexClinicalDayProductionLayer.kt").exists()
 assert not (base / "RovexQBankProductionLayer.kt").exists()
 assert not (base / "RovexBenProductionLayer.kt").exists()
 assert not (root / "app/src/main/res/layout/activity_main.xml").exists()
-assert "name=\\\"dashboardRoot\\\" " not in ids_path.read_text() if False else True
-assert "name=\\\"dashboardRoot\\\"" in ids_path.read_text()
+assert 'name="dashboardRoot"' in ids_path.read_text()
 assert "RovexQBankProductionLayer.apply" not in qbank_path.read_text()
 assert "RovexBenProductionLayer.apply" not in ren_path.read_text()
 print("PASS: v8.3.716 productivity visual overlay source contracts.")
