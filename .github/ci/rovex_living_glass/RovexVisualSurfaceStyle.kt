@@ -96,7 +96,7 @@ object RovexVisualSurfaceStyle {
             cornerRadius = radius
             setStroke(context.resources.displayMetrics.density.coerceAtLeast(1f).toInt(), Color.argb(132, Color.red(accent), Color.green(accent), Color.blue(accent)))
         }
-        return LayerDrawable(arrayOf(glass(context, radiusDp, false), fill, rim, RovexGlassOpticsDrawable(context, accent, radius)))
+        return LayerDrawable(arrayOf(glass(context, radiusDp, false), fill, rim))
     }
 
     fun apply(view: View, context: Context, radiusDp: Float, prominent: Boolean = false, touch: Boolean = true) {
