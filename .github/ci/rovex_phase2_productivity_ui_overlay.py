@@ -333,6 +333,25 @@ for legacy_name in ("RovexClinicalDayProductionLayer.kt", "RovexQBankProductionL
     if legacy_file.exists():
         legacy_file.unlink()
 
+# Remove the unused legacy XML Home instead of keeping a second, hidden dashboard
+# implementation in the resource tree. Preserve its one runtime root ID explicitly.
+ids_path = root / "app/src/main/res/values/ids.xml"
+replace_once(ids_path, """<resources>
+""", """<resources>
+    <item name="dashboardRoot" type="id" />
+""", "stable dashboard root ID")
+legacy_home_layout = root / "app/src/main/res/layout/activity_main.xml"
+if legacy_home_layout.exists():
+    legacy_home_layout.unlink()
+main_activity_path = base / "MainActivity.kt"
+replace_once(main_activity_path, """        // The legacy XML dashboard remains in the project as a compatibility/reference surface,
+        // but the production Home must not inflate and hide a second complete UI tree. Android
+        // recommends a single authoritative UI state/navigation path; keeping the old tree
+        // instantiated created duplicate Views, IDs, listeners and measurement work.
+""", """        // The legacy XML dashboard has been removed. This is the single Home root and
+        // the only dashboard view hierarchy; its stable ID lives in values/ids.xml.
+""", "single Home implementation")
+
 test_path = root / "app/src/test/java/com/localqbank/library/RovexHomeProductivityUiContractTest.kt"
 test_path.parent.mkdir(parents=True, exist_ok=True)
 test_path.write_text("""package com.localqbank.library
@@ -408,6 +427,13 @@ class RovexHomeSingleThemeOwnerContractTest {
     }
 
     @Test
+    fun legacyXmlDashboardIsRemovedButStableRootIdRemains() {
+        assertFalse(File("src/main/res/layout/activity_main.xml").exists())
+        val ids = File("src/main/res/values/ids.xml").readText()
+        assertTrue(ids.contains("name=\\\"dashboardRoot\\\""))
+    }
+
+    @Test
     fun retiredPostBuildProductionLayersAreNotCalledOrPackaged() {
         val lifecycle = source("ResilienceManager.kt")
         val qbank = source("MainQBankLibraryActivity.kt")
@@ -471,6 +497,9 @@ assert "if (!hasScreenOwnedTheme(a))" in resilience
 assert not (base / "RovexClinicalDayProductionLayer.kt").exists()
 assert not (base / "RovexQBankProductionLayer.kt").exists()
 assert not (base / "RovexBenProductionLayer.kt").exists()
+assert not (root / "app/src/main/res/layout/activity_main.xml").exists()
+assert "name=\\\"dashboardRoot\\\" " not in ids_path.read_text() if False else True
+assert "name=\\\"dashboardRoot\\\"" in ids_path.read_text()
 assert "RovexQBankProductionLayer.apply" not in qbank_path.read_text()
 assert "RovexBenProductionLayer.apply" not in ren_path.read_text()
 print("PASS: v8.3.716 productivity visual overlay source contracts.")
