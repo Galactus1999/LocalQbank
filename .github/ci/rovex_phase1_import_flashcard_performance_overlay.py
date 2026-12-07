@@ -80,7 +80,11 @@ new_close = '''    @Synchronized
 if new_close not in db:
     if db.count(old_close) != 1: raise SystemExit("FlashcardDb close anchor mismatch")
     db = db.replace(old_close, new_close, 1)
-db_path.write_text(db)
+replace_once(db_path, '''    fun setting(key:String, default:String):String = db.rawQuery("SELECT value FROM flash_settings WHERE key=?",arrayOf(key)).use{c->if(c.moveToFirst())c.getString(0) else {seedSetting(key,default);default}}
+''', '''    fun setting(key:String, default:String):String = db.rawQuery("SELECT value FROM flash_settings WHERE key=?",arrayOf(key)).use{c->if(c.moveToFirst())c.getString(0) else {seedSetting(key,default);default}}
+    fun settingOrNull(key:String):String? = db.rawQuery("SELECT value FROM flash_settings WHERE key=?",arrayOf(key)).use{c->if(c.moveToFirst())c.getString(0) else null}
+''', "FlashcardDb nullable setting read")
+db = db_path.read_text()
 
 apkg_path = root / "app/src/main/java/com/localqbank/library/ApkgImporter.kt"
 apkg = apkg_path.read_text()
@@ -406,7 +410,7 @@ replace_once(apkg_path, '''                    val flash=FlashcardDb(context)
                     // Commit the recovery cursor in the same SQLite transaction as its cards.
                     // It wins over a lagging JSON mirror if the process dies after DB commit.
                     val databaseCheckpoint = runCatching {
-                        JSONObject(flash.setting("apkg_import_checkpoint",""))
+                        JSONObject(flash.settingOrNull("apkg_import_checkpoint").orEmpty())
                     }.getOrNull()
                     val databaseCardIndex = databaseCheckpoint?.optInt("cardIndex",0) ?: 0
                     val useDatabaseCheckpoint = isApkgCheckpointUsable(
