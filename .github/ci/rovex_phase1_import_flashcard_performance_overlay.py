@@ -115,6 +115,14 @@ internal fun apkgMediaOutputName(zipKey: String, originalName: String): String {
 internal fun isApkgSessionCurrent(activeSessionId: String?, expectedSessionId: String): Boolean =
     expectedSessionId.isNotBlank() && activeSessionId == expectedSessionId
 
+/** URLDecoder treats a literal '+' as a space; media URL paths must preserve it. */
+internal fun decodeApkgMediaReference(reference: String): String {
+    if (!reference.contains('%')) return reference
+    return runCatching {
+        java.net.URLDecoder.decode(reference.replace("+", "%2B"), StandardCharsets.UTF_8.name())
+    }.getOrDefault(reference)
+}
+
 object ApkgImporter {
     // All session changes, state-file writes and batch commits share this small process-local
     // fence. WorkManager executes this worker in the app process; no parallel database owner.
@@ -220,7 +228,7 @@ replace_once(apkg_path, '''        private fun resolveReference(raw:String):Stri
             val unescaped = if (htmlDecoded.contains("\\\\/")) htmlDecoded.replace("\\\\/", "/") else htmlDecoded
             val ref = unescaped.trim()
             if(ref.isBlank() || ref.startsWith("http://",true) || ref.startsWith("https://",true) || ref.startsWith("data:",true) || ref.startsWith("file:",true) || ref.startsWith("content:",true) || ref.startsWith("mailto:",true) || ref.startsWith("#")) return null
-            val decoded=if (ref.indexOf('%') >= 0 || ref.indexOf('+') >= 0) runCatching{java.net.URLDecoder.decode(ref,Charsets.UTF_8.name())}.getOrDefault(ref) else ref
+            val decoded=decodeApkgMediaReference(ref)
             val key=reverse[decoded] ?: reverse[ref] ?: reverse[decoded.substringAfterLast('/')] ?: return null
             val originalName=originalNameByKey[key] ?: decoded
             return resolved[key] ?: extract(key,originalName)?.also { resolved[key]=it }
@@ -603,6 +611,13 @@ class FlashcardImportDataIntegrityContractTest {
     }
 
     @Test
+    fun mediaReferenceDecoderPreservesLiteralPlusAndDecodesEscapes() {
+        assertTrue(decodeApkgMediaReference("images/a+b.png") == "images/a+b.png")
+        assertTrue(decodeApkgMediaReference("images/a%20b.png") == "images/a b.png")
+        assertTrue(decodeApkgMediaReference("images/a%2Bb.png") == "images/a+b.png")
+    }
+
+    @Test
     fun workManagerProgressWritesAreRateLimited() {
         val throttle = ApkgProgressThrottle(750L)
         assertTrue(throttle.shouldPublish(1_000L))
@@ -664,6 +679,7 @@ assert "flash.setDeckCount(currentDeckId,currentPosition)" in apkg
 assert "MEDIA_ATTRIBUTE_PATTERN" in apkg and "MEDIA_CSS_URL_PATTERN" in apkg
 assert "originalNameByKey[key]" in apkg
 assert "apkgMediaOutputName(key,name)" in apkg
+assert "decodeApkgMediaReference(ref)" in apkg
 assert "CONDITIONAL_TEMPLATE_PATTERN" in apkg and "CLOZE_VALUE_PATTERN" in apkg
 assert "checkCancelled(control)\n                                checkActiveSession(state,sessionId)" not in apkg
 assert "if (!transactionOpen) checkActiveSession(state,sessionId)" in apkg
