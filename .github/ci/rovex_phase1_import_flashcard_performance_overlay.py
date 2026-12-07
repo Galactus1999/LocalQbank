@@ -371,7 +371,7 @@ if ui.find("scroll.addView(list)") > main_scroll:
     raise SystemExit("Main Flashcard ScrollView must contain the deck list")
 
 worker_path = root / "app/src/main/java/com/localqbank/library/ApkgImportWorker.kt"
-replace_once(worker_path, "import android.os.Build\\n", "import android.os.Build\\nimport android.os.SystemClock\\n", "APKG worker monotonic clock")
+replace_once(worker_path, "import android.os.Build\n", "import android.os.Build\nimport android.os.SystemClock\n", "APKG worker monotonic clock")
 replace_once(worker_path, """/**
  * Process-death-safe owner for long-running APKG imports.
 """, """/** Rate-limits WorkManager database and foreground-notification writes during large imports. */
@@ -516,7 +516,7 @@ assert "MEDIA_ATTRIBUTE_PATTERN" in apkg and "MEDIA_CSS_URL_PATTERN" in apkg
 assert "originalNameByKey[key]" in apkg
 assert "apkgMediaOutputName(key,name)" in apkg
 assert "CONDITIONAL_TEMPLATE_PATTERN" in apkg and "CLOZE_VALUE_PATTERN" in apkg
-assert "checkCancelled(control)\\n                                checkActiveSession(state,sessionId)" not in apkg
+assert "checkCancelled(control)\n                                checkActiveSession(state,sessionId)" not in apkg
 assert "if (!transactionOpen) checkActiveSession(state,sessionId)" in apkg
 worker = worker_path.read_text()
 assert "ApkgProgressThrottle" in worker
