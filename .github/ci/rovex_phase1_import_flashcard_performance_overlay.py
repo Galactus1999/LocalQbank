@@ -112,7 +112,15 @@ internal fun apkgMediaOutputName(zipKey: String, originalName: String): String {
     return "media_${digest}_$leaf"
 }
 
-object ApkgImporter {""", "APKG media helper insertion")
+internal fun isApkgSessionCurrent(activeSessionId: String?, expectedSessionId: String): Boolean =
+    expectedSessionId.isNotBlank() && activeSessionId == expectedSessionId
+
+object ApkgImporter {
+    // All session changes, state-file writes and batch commits share this small process-local
+    // fence. WorkManager executes this worker in the app process; no parallel database owner.
+    private val SESSION_LOCK = Any()
+    @Volatile private var activeSessionId: String? = null
+""", "APKG media helper insertion")
 replace_once(apkg_path, '''    private const val MAX_MEDIA_MANIFEST_BYTES = 16L * 1024L * 1024L
     private const val STATE_NAME = "flashcard_import_state.json"''', '''    private const val MAX_MEDIA_MANIFEST_BYTES = 16L * 1024L * 1024L
     // Compiled once, not twice per card.
@@ -309,7 +317,7 @@ new_policy = '''                    fun currentBatchLimit(): Int = runCatching {
                     val modelCache=HashMap<Long,JSONObject>(); val fieldNameCache=HashMap<Long,List<String>>(); val templateCache=HashMap<Pair<Long,Int>,JSONObject>()
                     fun beginBatch(){ if(!transactionOpen){flash.beginImport();transactionOpen=true;batch=0} }
                     fun commitBatch(){
-                        if(transactionOpen){
+                        if(transactionOpen) synchronized(SESSION_LOCK) {
                             checkActiveSession(state,sessionId)
                             flash.finishImport(true,false)
                             transactionOpen=false
