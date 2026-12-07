@@ -207,6 +207,8 @@ class RovexClinicalFeatureIconView(context: android.content.Context, private val
     override fun onDraw(canvas: Canvas) {
 ''', "feature icon theme shader")
 replace_once(visual_path, "        paint.color = Color.rgb(38, 91, 230)\n", "        paint.shader = iconShader\n", "feature icon color")
+# Reload the cumulatively patched file before adding the final draw cleanup.
+visual = visual_path.read_text()
 # Clear shader before leaving the icon draw routine.
 needle = '''        }
     }
@@ -268,6 +270,7 @@ new_nav = '''            val tint = if (selected) RovexVisualColors.navOnSelecte
             } else android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
 '''
 replace_once(nav_path, old_nav, new_nav, "navigation selected-state")
+nav = nav_path.read_text()
 nav = nav.replace(''' * latter carries a Material-3 minimum-height/indicator policy that made the old footer visually
  * oversized on this compact phone UI. The shell has an exact bounded footprint and no per-item
  * outline/indicator.
