@@ -324,11 +324,9 @@ patch(base + "BenLiteRtLmDirectSession.kt",
 direct_source = (root / (base + "BenLiteRtLmDirectSession.kt")).read_text()
 if 'for (backendName in listOf("CPU"))' not in direct_source or 'val backend = Backend.CPU()' not in direct_source:
     raise SystemExit("direct Model Lab session must remain CPU-only after Phase 14")
-patch(base + "BenLiteRtLmDirectSession.kt",
-"""                        Content.Text("You are Gemma, Ben's offline medical-study SLM. Answer from supplied context, do not invent facts or citations, and explain uncertainty.")
-""",
-"""                        Content.Text("You are Ben, an offline medical-study assistant. Answer from supplied local evidence, state uncertainty, and do not invent medical facts or citations.")
-""", "direct session generic instruction")
+direct_source = (root / (base + "BenLiteRtLmDirectSession.kt")).read_text()
+if "You are Ben, an offline medical-study assistant." not in direct_source:
+    raise SystemExit("direct Model Lab session must use Ben's generic system instruction")
 
 patch(base + "BenModelLabActivity.kt",
 """Download the official .litertlm bundle from litert-community/MiniCPM5-1B, then import it here.""",
