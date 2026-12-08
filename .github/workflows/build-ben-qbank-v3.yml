@@ -2,10 +2,10 @@ name: Rovex Adaptive Android CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, perf/apkg-import-flashcard-scroll-v8-3-715]
   pull_request:
     types: [opened, synchronize, reopened, edited]
-    branches: [main]
+    branches: [main, perf/apkg-import-flashcard-scroll-v8-3-715]
   workflow_dispatch:
     inputs:
       source_file:
