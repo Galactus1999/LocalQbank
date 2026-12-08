@@ -162,7 +162,7 @@ patch(pipeline,
         }
         val secondHopIds = executionPlan?.evidence.orEmpty()
             .filter { it.note.startsWith("Second-hop") }
-            .map { it.questionId }
+            .map { it.sourceId }
             .distinct()
             .take(4)
         if (secondHopIds.isNotEmpty()) {
