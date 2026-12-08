@@ -321,15 +321,9 @@ patch(base + "BenLiteRtLmDirectSession.kt",
 """                        samplerConfig = SamplerConfig(topK = selectedProfile.topK, topP = selectedProfile.topP, temperature = selectedProfile.temperature),
                         thinkingConfig = ThinkingConfig(enableThinking = selectedProfile.thinkingEnabled, thinkingTokenBudget = selectedProfile.thinkingTokenBudget),
 """, "direct session sampling policy")
-patch(base + "BenLiteRtLmDirectSession.kt",
-"""        for (backendName in listOf("GPU", "CPU")) {
-            val backend = if (backendName == "GPU") Backend.GPU() else Backend.CPU()
-            val candidate = Engine(
-""",
-"""        val backendName = "CPU"
-        run {
-            val candidate = Engine(
-""", "direct session CPU-only backend")
+direct_source = (root / (base + "BenLiteRtLmDirectSession.kt")).read_text()
+if 'for (backendName in listOf("CPU"))' not in direct_source or 'val backend = Backend.CPU()' not in direct_source:
+    raise SystemExit("direct Model Lab session must remain CPU-only after Phase 14")
 patch(base + "BenLiteRtLmDirectSession.kt",
 """                        Content.Text("You are Gemma, Ben's offline medical-study SLM. Answer from supplied context, do not invent facts or citations, and explain uncertainty.")
 """,
