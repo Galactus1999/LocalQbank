@@ -85,6 +85,7 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_phase9_ben_qbank_learning_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase10_ben_slm_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase11_ben_qbank_sft_export_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase12_ben_gpu_backend_overlay.py" "$project"
   fi
 
 fi
