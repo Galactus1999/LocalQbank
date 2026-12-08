@@ -20,6 +20,7 @@ old_telemetry = 'BenNeuralTelemetry.error("Ben SLM (\\' + dollar + '{selected.na
 new_telemetry = 'BenNeuralTelemetry.error("Ben SLM (" + selected.name + "): " + error.javaClass.simpleName)'
 patch(gen, old_telemetry, new_telemetry, "correct Kotlin telemetry interpolation")
 patch(gen, "runCatching { active.cancelProcess() }", "cancelQuietly(active)", "narrow active cancellation")
+patch(gen, "runCatching { active.cancelProcess() }", "cancelQuietly(active)", "narrow watchdog cancellation")
 patch(gen, "runCatching { conversation?.cancelProcess() }", "conversation?.let { cancelQuietly(it) }", "narrow cancellation cleanup")
 patch(gen, "runCatching { oldConversation?.close() }", "closeQuietly(oldConversation)", "narrow conversation close")
 patch(gen, "runCatching { oldEngine?.close() }", "closeQuietly(oldEngine)", "narrow engine close")
