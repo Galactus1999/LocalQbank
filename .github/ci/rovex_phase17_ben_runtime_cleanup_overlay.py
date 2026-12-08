@@ -56,12 +56,6 @@ patch(gen,
     companion object {
 """, "narrow native cleanup failure handling")
 
-patch(base + "BenLiteRtLmDirectSession.kt",
-"""                    backend = backend,
-""",
-"""                    backend = Backend.CPU(),
-""", "direct session CPU backend reference")
-
 patch(base + "BenNeuralModelManager.kt",
 """        if (!file.isFile || file.length() <= 0L) return null
 """,
