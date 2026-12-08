@@ -63,4 +63,10 @@ patch(base + "BenNeuralModelManager.kt",
         if (profile.expectedSizeBytes != null && file.length() != profile.expectedSizeBytes) return null
 """, "reject truncated or replaced pinned model file")
 patch(base + "BenModelLabActivity.kt", "IMPORT MINICPM5-1B • ~840 MB", "IMPORT MINICPM5-1B • 793 MB", "correct official artifact download size")
+# The direct Activity-owned runtime was never called by production code; Model Lab already
+# uses the isolated IPC service. Remove this second Engine owner to enforce one native owner.
+direct_session = root / (base + "BenLiteRtLmDirectSession.kt")
+if direct_session.exists():
+    direct_session.unlink()
+
 print("PASS: Phase 17 cleanup, installed-model identity and UI size audit applied")
