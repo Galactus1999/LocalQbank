@@ -99,7 +99,7 @@ patch(base+"BenModelLabActivity.kt",
 '''        gem.addView(button(if (installed(BenNeuralModelRegistry.gemma3_270m)) "REPLACE GEMMA MODEL" else "IMPORT GEMMA 3 270M") { pick(generativeCode) }, lp(0, 8))
 ''',
 '''        gem.addView(button(if (installed(BenNeuralModelRegistry.gemma3_270m)) "REPLACE GEMMA 3 270M" else "IMPORT GEMMA 3 270M FALLBACK") { pick(generativeCode) }, lp(0, 8))
-        gem.addView(label("Optional stronger SLM • dynamic INT4 • approx. 584 MB model / approx. 1.15 GB runtime budget. Requires accepting Google's Gemma terms. Use the general CPU/GPU bundle, not a Tensor-NPU-specific build."), lpWrap(4, 4))
+        gem.addView(label("Optional stronger SLM • dynamic INT4 • approx. 584 MB model / approx. 1.5 GB peak RAM budget. Requires accepting Google's Gemma terms. Use the general CPU/GPU bundle, not a Tensor-NPU-specific build."), lpWrap(4, 4))
         gem.addView(button(if (installed(BenNeuralModelRegistry.gemma3_1b_int4)) "REPLACE GEMMA 3 1B INT4" else "IMPORT GEMMA 3 1B INT4 • 584 MB") { pick(gemma1bCode) }, lp(0, 8))
 ''', "model lab 1B import control")
 patch(base+"BenModelLabActivity.kt",
