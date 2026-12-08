@@ -14,7 +14,6 @@ def patch(rel, old, new, label):
 
 gen = base + "BenLiteRtLmGenerator.kt"
 patch(gen, "import kotlinx.coroutines.channels.ProducerScope\n", "", "remove unused channel scope import")
-patch(gen, "import kotlinx.coroutines.channels.awaitClose\n", "", "remove unused awaitClose import")
 dollar = chr(36)
 old_telemetry = 'BenNeuralTelemetry.error("Ben SLM (\\' + dollar + '{selected.name}): \\' + dollar + '{error.javaClass.simpleName}")'
 new_telemetry = 'BenNeuralTelemetry.error("Ben SLM (" + selected.name + "): " + error.javaClass.simpleName)'
