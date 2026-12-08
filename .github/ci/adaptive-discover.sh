@@ -7,7 +7,7 @@ mkdir -p "$WORK/source" "$WORK/reports"
 log() { printf '[adaptive] %s\n' "$*"; }
 fail() { log "FATAL: $*"; exit 1; }
 candidate="$SOURCE_FILE"
-if [[ -n "$candidate" && -f "$ROOT/$candidate" ]]; then candidate="$ROOT/$candidate"; elif [[ -n "$candidate" && ! -f "$candidate" ]]; then fail "Requested SOURCE_FILE does not exist: $candidate"; fi
+if [[ -n "$candidate" && -f "$ROOT/$candidate" ]]; then candidate="$ROOT/$candidate"; elif [[ -n "$candidate" && ! -f "$ROOT/$candidate" ]]; then fail "Requested SOURCE_FILE does not exist: $candidate"; fi
 if [[ -z "$candidate" && -f "$ROOT/phase0-selected-source.txt" ]]; then
   p="$(head -n1 "$ROOT/phase0-selected-source.txt" | tr -d '\r')"
   if [[ -f "$p" ]]; then
@@ -34,17 +34,7 @@ for dp,dn,fn in os.walk(root):
             except Exception: pass
             items.append((code,os.path.getmtime(p),p))
 if items:
-    # Prefer a compile-repair archive over the original move archive when
-    # multiple archives expose the same highest versionCode.
-    items.sort(
-        key=lambda x: (
-            x[0],
-            1 if "CompileRepair_Source.zip" in os.path.basename(x[2]) else 0,
-            x[1],
-            x[2],
-        ),
-        reverse=True,
-    )
+    items.sort(key=lambda x:(x[0],1 if "CompileRepair_Source.zip" in os.path.basename(x[2]) else 0,x[1],x[2]),reverse=True)
     print(items[0][2])
 PY
 )"; fi
@@ -62,16 +52,12 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     if [[ "$found" == true ]]; then project="$root"; break; fi
   done < <(find "$WORK/source/unpacked" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print)
   [[ -n "$project" ]] || fail "ZIP contains Gradle settings but no Android application/library module"
-  # v8.3.446 is an auditable CI overlay over the repository-stored v8.3.445
-  # source archive. It is intentionally version-specific and is applied only to
-  # that exact baseline; future source archives must carry their own repairs.
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.445_CI_RuntimeRegression_RootRepair_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_446_overlay2.py" "$project"
   fi
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.615_Clinical_Day_Imported_Motion_Phase_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_616_clinical_day_background_overlay.py" "$project"
   fi
-
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase0_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase1_import_flashcard_performance_overlay.py" "$project"
@@ -92,15 +78,12 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_phase16_ben_model_integrity_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase17_ben_runtime_cleanup_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase18_kotlin_test_tempdir_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase19_test_contract_alignment_overlay.py" "$project"
   fi
-
 fi
 [[ -d "$project" ]] || fail "Resolved project directory does not exist: $project"
 [[ -f "$project/gradlew" ]] || fail "Gradle wrapper not found: $project/gradlew"
 [[ -f "$project/settings.gradle" || -f "$project/settings.gradle.kts" ]] || fail "Gradle settings not found: $project"
-# A plugin declaration with "apply false" only makes the plugin available to
-# subprojects; it does not make the root project an Android application/library.
-# Match actual plugin-application lines and ignore comments and apply-false lines.
 has_applied_android_plugin() {
   local file="$1" plugin_regex="$2"
   awk -v pattern="$plugin_regex" '
