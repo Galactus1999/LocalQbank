@@ -18,8 +18,12 @@ dollar = chr(36)
 old_telemetry = 'BenNeuralTelemetry.error("Ben SLM (\\' + dollar + '{selected.name}): \\' + dollar + '{error.javaClass.simpleName}")'
 new_telemetry = 'BenNeuralTelemetry.error("Ben SLM (" + selected.name + "): " + error.javaClass.simpleName)'
 patch(gen, old_telemetry, new_telemetry, "correct Kotlin telemetry interpolation")
-patch(gen, "runCatching { active.cancelProcess() }", "cancelQuietly(active)", "narrow active cancellation")
-patch(gen, "runCatching { active.cancelProcess() }", "cancelQuietly(active)", "narrow watchdog cancellation")
+generator_path = root / gen
+generator_source = generator_path.read_text()
+cancel_call = "runCatching { active.cancelProcess() }"
+if generator_source.count(cancel_call) != 2:
+    raise SystemExit("Expected the two active cancellation hooks before cleanup hardening")
+generator_path.write_text(generator_source.replace(cancel_call, "cancelQuietly(active)"))
 patch(gen, "runCatching { conversation?.cancelProcess() }", "conversation?.let { cancelQuietly(it) }", "narrow cancellation cleanup")
 patch(gen, "runCatching { oldConversation?.close() }", "closeQuietly(oldConversation)", "narrow conversation close")
 patch(gen, "runCatching { oldEngine?.close() }", "closeQuietly(oldEngine)", "narrow engine close")
