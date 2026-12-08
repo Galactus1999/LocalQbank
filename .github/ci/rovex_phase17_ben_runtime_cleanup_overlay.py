@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Phase 17: tighten native cleanup and model-file identity checks."""
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+base = "app/src/main/java/com/localqbank/library/"
+def patch(rel, old, new, label):
+    path = root / rel
+    source = path.read_text()
+    n = source.count(old)
+    if n != 1:
+        raise SystemExit(f"{label}: expected exactly one match, found {n} in {rel}")
+    path.write_text(source.replace(old, new, 1))
+
+gen = base + "BenLiteRtLmGenerator.kt"
+patch(gen, "import kotlinx.coroutines.channels.ProducerScope\n", "", "remove unused channel scope import")
+patch(gen, "import kotlinx.coroutines.channels.awaitClose\n", "", "remove unused awaitClose import")
+dollar = chr(36)
+old_telemetry = 'BenNeuralTelemetry.error("Ben SLM (\\' + dollar + '{selected.name}): \\' + dollar + '{error.javaClass.simpleName}")'
+new_telemetry = 'BenNeuralTelemetry.error("Ben SLM (" + selected.name + "): " + error.javaClass.simpleName)'
+patch(gen, old_telemetry, new_telemetry, "correct Kotlin telemetry interpolation")
+patch(gen, "runCatching { active.cancelProcess() }", "cancelQuietly(active)", "narrow active cancellation")
+patch(gen, "runCatching { conversation?.cancelProcess() }", "conversation?.let { cancelQuietly(it) }", "narrow cancellation cleanup")
+patch(gen, "runCatching { oldConversation?.close() }", "closeQuietly(oldConversation)", "narrow conversation close")
+patch(gen, "runCatching { oldEngine?.close() }", "closeQuietly(oldEngine)", "narrow engine close")
+patch(gen,
+"""    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        runCatching { runBlocking(nativeDispatcher) { mutex.withLock { closeLocked() } } }
+        nativeDispatcher.close()
+    }
+
+    companion object {
+""",
+"""    private fun cancelQuietly(value: Conversation) {
+        try { value.cancelProcess() } catch (_: Exception) { }
+    }
+
+    private fun closeQuietly(value: AutoCloseable?) {
+        if (value == null) return
+        try { value.close() } catch (_: Exception) { }
+    }
+
+    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        try {
+            runBlocking(nativeDispatcher) { mutex.withLock { closeLocked() } }
+        } catch (_: Exception) {
+            // Cleanup errors are reported by LiteRT telemetry; do not swallow Errors/OOM.
+        } finally {
+            nativeDispatcher.close()
+        }
+    }
+
+    companion object {
+""", "narrow native cleanup failure handling")
+
+patch(base + "BenNeuralModelManager.kt",
+"""        if (!file.isFile || file.length() <= 0L) return null
+""",
+"""        if (!file.isFile || file.length() <= 0L) return null
+        if (profile.expectedSizeBytes != null && file.length() != profile.expectedSizeBytes) return null
+""", "reject truncated or replaced pinned model file")
+patch(base + "BenModelLabActivity.kt", "IMPORT MINICPM5-1B • ~840 MB", "IMPORT MINICPM5-1B • 793 MB", "correct official artifact download size")
+print("PASS: Phase 17 cleanup, installed-model identity and UI size audit applied")
