@@ -31,7 +31,7 @@ patch(base+"BenLiteRtLmGenerator.kt",
                     samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = 0.2),
                     systemInstruction = Contents.of(
                         Content.Text(
-                            "You are Gemma, the neural generation accelerator inside Ben, an offline medical-study assistant. " +
+                            "You are the compact Gemma SLM inside Ben, an offline medical-study assistant. " +
                                 "Use only the supplied local context. Understand Indian postgraduate medical-exam shorthand such as INI-CET, NEET-PG, PYQ, IBQ, image-bank, next-best-step and high-yield. " +
                                 "Do not invent medical facts, doses, guidelines, citations, patient-specific treatment, or visual findings that were not supplied. " +
                                 "Be concise and let Ben's deterministic verifier remain the final authority."
