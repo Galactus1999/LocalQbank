@@ -74,6 +74,26 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase0_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase1_import_flashcard_performance_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase2_productivity_ui_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase3_flashcard_efficiency_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase4_qbank_callbacks_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase5_living_glass_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase6_ime_qbank_density_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase7_flashcard_snapshot_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase8_ben_cockpit_intelligence_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase9_ben_qbank_learning_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase10_ben_slm_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase11_ben_qbank_sft_export_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase12_ben_gpu_backend_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase13_ben_slm_memory_gate_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase14_minicpm5_portable_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase15_ben_native_ownership_audit_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase16_ben_model_integrity_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase17_ben_runtime_cleanup_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase18_kotlin_test_tempdir_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase19_test_contract_alignment_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase20_compact_glass_accessibility_overlay.py" "$project"
   fi
 
 fi
