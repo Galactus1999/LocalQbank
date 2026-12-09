@@ -35,6 +35,12 @@ class HomeAccessibilityOverlayTest(unittest.TestCase):
         once = OVERLAY.access(archive_test_source())
         self.assertEqual(once, OVERLAY.access(once))
 
+
+    def test_duplicate_repaired_contract_fails_closed(self):
+        repaired = OVERLAY.access(archive_test_source())
+        with self.assertRaises(SystemExit):
+            OVERLAY.access(repaired + "\\n" + repaired)
+
     def test_missing_anchor_fails_closed(self):
         with self.assertRaises(SystemExit):
             OVERLAY.access("unrelated test source")
