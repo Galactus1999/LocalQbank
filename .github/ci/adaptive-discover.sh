@@ -79,6 +79,7 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_phase17_ben_runtime_cleanup_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase18_kotlin_test_tempdir_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase19_test_contract_alignment_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase20_compact_glass_accessibility_overlay.py" "$project"
   fi
 fi
 [[ -d "$project" ]] || fail "Resolved project directory does not exist: $project"
