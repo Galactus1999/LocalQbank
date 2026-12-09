@@ -17,7 +17,7 @@ def patch(project):
     s=once(s,'    const val PANDORA = "pandora"\n','''    const val PANDORA = "pandora"
 
     // Pure ARGB packing keeps palette factories testable on the host JVM.
-    // Android Color.rgb() throws from AGP's mockable android.jar.
+    // Android framework color factories throw from AGP's mockable android.jar.
     private fun rgb(red: Int, green: Int, blue: Int): Int =
         (0xFF shl 24) or ((red and 0xFF) shl 16) or ((green and 0xFF) shl 8) or (blue and 0xFF)
 ''',"palette helper")
