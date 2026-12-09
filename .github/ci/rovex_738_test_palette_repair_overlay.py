@@ -56,7 +56,7 @@ def patch(project):
         # A previous overlay revision expected an intermediate test body that
         # was never present in the pinned archive. Accept only the two exact,
         # reviewed legacy bodies; never fuzzy-match or silently weaken a test.
-        legacy_archive = '''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
+        legacy_archive = r'''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
         val home = source("RovexHomeRevolution.kt")
         val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
         val features = home.indexOf("val grid=GridLayout(a)")
@@ -68,7 +68,7 @@ def patch(project):
         assertTrue(home.contains("minimumHeight=d(48,a)"))
         assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
     }'''
-        legacy_intermediate = '''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
+        legacy_intermediate = r'''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
         val home = source("RovexHomeRevolution.kt")
         val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
         val features = home.indexOf("val grid=GridLayout(a)")
@@ -81,7 +81,7 @@ def patch(project):
         assertTrue(home.contains("minimumHeight=d(48,a)"))
         assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
     }'''
-        new = '''    @Test fun primaryStudyActionsPrecedeQuickAccessAndRemainEasyToTap() {
+        new = r'''    @Test fun primaryStudyActionsPrecedeQuickAccessAndRemainEasyToTap() {
         val home = source("RovexHomeRevolution.kt")
         val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
         val features = home.indexOf("val grid=GridLayout(a)")
