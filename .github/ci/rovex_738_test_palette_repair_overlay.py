@@ -14,7 +14,8 @@ def patch(project):
     tests=project/"app/src/test/java/com/localqbank/library"
     f=base/"RovexPremiumPalette.kt"
     s=f.read_text()
-    s=once(s,'    const val PANDORA = "pandora"\n','''    const val PANDORA = "pandora"
+    if "private fun rgb(" not in s:
+        s=once(s,'    const val PANDORA = "pandora"\n','''    const val PANDORA = "pandora"
 
     // Pure ARGB packing keeps palette factories testable on the host JVM.
     // Android framework color factories throw from AGP's mockable android.jar.
