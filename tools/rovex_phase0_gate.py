@@ -134,10 +134,11 @@ def version_audit(project: Path, full: str, source_zip: Path):
 
     source_version = name_match.group(1)
     source_code = int(code_match.group(1))
-    # The selected source ZIP is a pinned baseline; the audited build source may
-    # be transformed only by the exact, version-specific overlay below.
-    if source_code <= archive_code:
-        die(f"Overlay did not advance versionCode beyond source archive: archive={archive_code}, source={source_code}")
+    # The selected source ZIP is the authoritative build source. A test-only CI
+    # overlay must not fabricate a new application version. Accept an unchanged
+    # versionCode, but never allow the extracted build source to be older.
+    if source_code < archive_code:
+        die(f"Build source version is older than selected archive: archive={archive_code}, source={source_code}")
 
     # Monotonic versionCode gate against the highest valid source archive
     # other than the selected archive.

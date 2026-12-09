@@ -28,7 +28,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Extract exact pinned source and apply Phase 0 overlay
+      - name: Extract selected source for Firebase emulator tests
         shell: bash
         run: |
           set -euo pipefail
@@ -37,11 +37,13 @@ jobs:
           test -s "$SOURCE_ZIP"
           mkdir -p "$RUNNER_TEMP/rovex-phase0"
           unzip -q "$SOURCE_ZIP" -d "$RUNNER_TEMP/rovex-phase0"
-          PROJECT_DIR="$(find "$RUNNER_TEMP/rovex-phase0" -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit | xargs dirname)"
+          PROJECT_DIR="$(find "$RUNNER_TEMP/rovex-phase0" -type f \\( -name settings.gradle.kts -o -name settings.gradle \\) -print -quit | xargs dirname)"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
-          python3 .github/ci/rovex_phase0_overlay.py "$PROJECT_DIR"
+          test -s "$PROJECT_DIR/firestore-tests/package.json"
+          test -s "$PROJECT_DIR/functions/package.json"
           echo "ROVEX_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          grep -E 'versionCode = 800|versionName = "8.3.714"' "$PROJECT_DIR/app/build.gradle.kts"
+          echo "Selected Firebase test source: $SOURCE_ZIP"
+          grep -E 'versionCode = [0-9]+|versionName = "[0-9.]+' "$PROJECT_DIR/app/build.gradle.kts"
       - name: Install pinned emulator test dependencies
         shell: bash
         run: |
