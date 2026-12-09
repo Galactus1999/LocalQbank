@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,29 +14,25 @@ assert SPEC and SPEC.loader
 OVERLAY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(OVERLAY)
 
-LEGACY_ARCHIVE = r'''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
-        val home = source("RovexHomeRevolution.kt")
-        val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
-        val features = home.indexOf("val grid=GridLayout(a)")
-        val quick = home.indexOf("content.addView(tv(a,\\"Quick Access\\"")
-        val ben = home.indexOf("content.addView(withMotionSurface(benPanel")
-        assertTrue(progress >= 0 && features > progress && quick > features && ben > quick)
-        assertTrue(home.contains("benActions.addView(benAction(\\"ASK BEN\\",\\"__INPUT__\\",true),LinearLayout.LayoutParams(0,d(48,a)"))
-        assertTrue(home.contains("minHeight = d(48,a)"))
-        assertTrue(home.contains("minimumHeight=d(48,a)"))
-        assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
-    }'''
+
+def archive_test_source() -> str:
+    archives = sorted(ROOT.glob("Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip"))
+    if len(archives) != 1:
+        raise AssertionError(f"Expected exactly one pinned v8.3.735 archive, found {len(archives)}")
+    member = "app/src/test/java/com/localqbank/library/RovexCompactGlassAccessibilityContractTest.kt"
+    with zipfile.ZipFile(archives[0]) as archive:
+        return archive.read(member).decode("utf-8")
 
 
 class HomeAccessibilityOverlayTest(unittest.TestCase):
     def test_exact_v8_3_735_archive_anchor_is_repaired(self):
-        result = OVERLAY.access(LEGACY_ARCHIVE)
+        result = OVERLAY.access(archive_test_source())
         self.assertIn("primaryStudyActionsPrecedeQuickAccessAndRemainEasyToTap", result)
-        self.assertIn('sectionDivider(a,\\"QUICK ACCESS\\")', result)
+        self.assertIn(r'sectionDivider(a,\"QUICK ACCESS\")', result)
         self.assertNotIn("withMotionSurface(benPanel", result)
 
     def test_repair_is_idempotent(self):
-        once = OVERLAY.access(LEGACY_ARCHIVE)
+        once = OVERLAY.access(archive_test_source())
         self.assertEqual(once, OVERLAY.access(once))
 
     def test_missing_anchor_fails_closed(self):
@@ -43,8 +40,9 @@ class HomeAccessibilityOverlayTest(unittest.TestCase):
             OVERLAY.access("unrelated test source")
 
     def test_duplicate_anchor_fails_closed(self):
+        legacy = archive_test_source()
         with self.assertRaises(SystemExit):
-            OVERLAY.access(LEGACY_ARCHIVE + "\n" + LEGACY_ARCHIVE)
+            OVERLAY.access(legacy + "\n" + legacy)
 
 
 if __name__ == "__main__":
