@@ -5,7 +5,32 @@ MODULE="$ADAPTIVE_MODULE_PATH"
 cd "$PROJECT"
 chmod +x gradlew
 TASKS="$RUNNER_TEMP/adaptive-gradle-tasks.txt"
-./gradlew tasks --all --no-daemon --console=plain > "$TASKS" 2>&1
+
+echo "[adaptive] Gradle task discovery starting"
+echo "[adaptive] Project: $PROJECT"
+echo "[adaptive] Module path: $MODULE"
+echo "[adaptive] Java runtime:"
+java -version
+echo "[adaptive] Gradle wrapper properties:"
+if [[ -f gradle/wrapper/gradle-wrapper.properties ]]; then
+  sed -E 's#(https?://)[^/]+#\1<distribution-host>#' gradle/wrapper/gradle-wrapper.properties
+else
+  echo "[adaptive] Missing gradle/wrapper/gradle-wrapper.properties"
+fi
+
+# Keep the complete output as an artifact/debug file, but stream it to the
+# Actions log. The previous redirection hid wrapper download, checksum,
+# daemon, settings/plugin and configuration failures, leaving only exit 1.
+set +e
+./gradlew tasks --all --no-daemon --console=plain 2>&1 | tee "$TASKS"
+gradle_status=${PIPESTATUS[0]}
+set -e
+if [[ "$gradle_status" -ne 0 ]]; then
+  echo "::error::Gradle task discovery failed with exit code $gradle_status"
+  echo "[adaptive] Captured Gradle output ($TASKS):"
+  cat "$TASKS"
+  exit "$gradle_status"
+fi
 
 probe() {
   ./gradlew "$1" --dry-run --no-daemon --console=plain >/dev/null 2>&1
