@@ -202,4 +202,23 @@ if "lp.height=d(92,a)" not in home or "d(88,a)" not in home or "d(54,a)" not in 
     raise SystemExit("Compact Home dimensions missing after Phase 20")
 if "secondaryAccent" not in glass or "tertiaryAccent" not in glass or "innerContour" not in glass:
     raise SystemExit("Multi-accent glass contour missing after Phase 20")
+# Correct the Android View API on LinearLayout: use minimumHeight, not TextView's minHeight.
+home_path = ROOT / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt"
+home_text = home_path.read_text(encoding="utf-8")
+old_online = 'setPadding(d(12,a),d(8,a),d(12,a),d(7,a));minHeight=d(48,a);background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)'
+new_online = 'setPadding(d(12,a),d(8,a),d(12,a),d(7,a));minimumHeight=d(48,a);background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)'
+if home_text.count(old_online) != 1:
+    raise SystemExit("Expected one compact Rovex Online LinearLayout height assignment")
+home_path.write_text(home_text.replace(old_online, new_online, 1), encoding="utf-8")
+
+contract_path = ROOT / "app/src/test/java/com/localqbank/library/RovexCompactGlassAccessibilityContractTest.kt"
+contract = contract_path.read_text(encoding="utf-8")
+contract_needle = '        assertTrue(home.contains("minHeight = d(48,a)"))'
+if contract_needle not in contract:
+    raise SystemExit("Phase 20 accessibility contract insertion point missing")
+contract_path.write_text(
+    contract.replace(contract_needle, contract_needle + '\n        assertTrue(home.contains("minimumHeight=d(48,a)"))', 1),
+    encoding="utf-8"
+)
+
 print("PASS: Phase 20 compact glass/accessibility source overlay applied.")
