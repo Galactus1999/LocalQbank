@@ -294,6 +294,19 @@ def write_manifest(out: Path, src: Path, project: Path, source_version: str, sou
     (ROOT / "phase0-selected-source.txt").write_text(str(src) + "\n", encoding="utf-8")
 
 def main():
+    overlay_test = ROOT / "tools" / "tests" / "test_rovex_738_overlay.py"
+    if not overlay_test.is_file():
+        die("Missing v8.3.735 Home accessibility overlay regression tests.")
+    overlay_result = subprocess.run(
+        [sys.executable, str(overlay_test)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if overlay_result.returncode != 0:
+        die("v8.3.735 overlay regression tests failed: " + overlay_result.stdout + overlay_result.stderr)
+    print(overlay_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:
