@@ -8,6 +8,8 @@ app/src/main/java/com/localqbank/library/BackupManager.kt	6
 app/src/main/java/com/localqbank/library/BenGroundedNeuralPipeline.kt	1
 app/src/main/java/com/localqbank/library/BenKnowledgeBuildWorker.kt	1
 app/src/main/java/com/localqbank/library/BenLocalKnowledgeIndex.kt	1
+# Local-only SFT export uses one lightweight QBankDb facade; the facade resolves the shared provider-owned DB and does not create an independent SQLite owner.
+app/src/main/java/com/localqbank/library/BenQBankSftDatasetExporter.kt	1
 app/src/main/java/com/localqbank/library/BenSemanticIndexWorker.kt	1
 app/src/main/java/com/localqbank/library/CollectionActivity.kt	1
 app/src/main/java/com/localqbank/library/FlashcardIntelligenceManager.kt	1
