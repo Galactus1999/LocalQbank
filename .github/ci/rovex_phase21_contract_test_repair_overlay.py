@@ -25,7 +25,8 @@ def fix_phase21(lines):
             line='        assertTrue(ben.contains("--rv-outline:" + \u0027$\u0027 + "outline"))'
         elif 'assertFalse(ren.contains(' in line and 'if(dark)' in line:
             line='        assertFalse(ren.contains("val bg=if(dark)"))'
-        elif 'search.contains("appliedThemeKey!=null && appliedThemeKey!=key")' in line:
+        elif ('search.contains("appliedThemeKey!=null && appliedThemeKey!=key")' in line
+              or 'notes.contains("appliedThemeKey!=null && appliedThemeKey!=key")' in line):
             line=line.replace('appliedThemeKey!=null && appliedThemeKey!=key',
                               'appliedThemeKey != null && appliedThemeKey != key')
         out.append(line)
