@@ -76,6 +76,22 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_616_clinical_day_background_overlay.py" "$project"
   fi
 
+  # v8.3.735 conditionally applies the Crashlytics Gradle plugin when Firebase
+  # configuration is present, but unconditionally configures its extension.
+  # Guard that DSL only for this exact archive so offline/source-only CI builds
+  # do not fail during Gradle project configuration.
+  if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
+    python3 "$ROOT/.github/ci/rovex_736_crashlytics_optional_plugin_overlay.py" "$project"
+  fi
+  if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
+    python3 "$ROOT/.github/ci/rovex_737_google_client_id_optional_resource_overlay.py" "$project"
+  fi
+  # v8.3.735 has stale source-contract assertions from older Home/theme revisions.
+  # Align only those assertions and make palette factories host-JVM deterministic.
+  if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
+    python3 "$ROOT/.github/ci/rovex_738_test_palette_repair_overlay.py" "$project"
+  fi
+
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase0_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase1_import_flashcard_performance_overlay.py" "$project"
