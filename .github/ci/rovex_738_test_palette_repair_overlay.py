@@ -52,7 +52,23 @@ def patch(project):
         return once(t,old,new,"Ben Home contract")
 
     def access(t):
-        old='''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
+        # The v8.3.735 archive still contains the original Ben-panel contract.
+        # A previous overlay revision expected an intermediate test body that
+        # was never present in the pinned archive. Accept only the two exact,
+        # reviewed legacy bodies; never fuzzy-match or silently weaken a test.
+        legacy_archive = '''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
+        val home = source("RovexHomeRevolution.kt")
+        val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
+        val features = home.indexOf("val grid=GridLayout(a)")
+        val quick = home.indexOf("content.addView(tv(a,\\"Quick Access\\"")
+        val ben = home.indexOf("content.addView(withMotionSurface(benPanel")
+        assertTrue(progress >= 0 && features > progress && quick > features && ben > quick)
+        assertTrue(home.contains("benActions.addView(benAction(\\"ASK BEN\\",\\"__INPUT__\\",true),LinearLayout.LayoutParams(0,d(48,a)"))
+        assertTrue(home.contains("minHeight = d(48,a)"))
+        assertTrue(home.contains("minimumHeight=d(48,a)"))
+        assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
+    }'''
+        legacy_intermediate = '''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
         val home = source("RovexHomeRevolution.kt")
         val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
         val features = home.indexOf("val grid=GridLayout(a)")
@@ -65,7 +81,7 @@ def patch(project):
         assertTrue(home.contains("minimumHeight=d(48,a)"))
         assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
     }'''
-        new='''    @Test fun primaryStudyActionsPrecedeQuickAccessAndRemainEasyToTap() {
+        new = '''    @Test fun primaryStudyActionsPrecedeQuickAccessAndRemainEasyToTap() {
         val home = source("RovexHomeRevolution.kt")
         val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
         val features = home.indexOf("val grid=GridLayout(a)")
@@ -79,7 +95,14 @@ def patch(project):
         assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
         assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(72,a))"))
     }'''
-        return once(t,old,new,"Home primary-action contract")
+        if new in t:
+            return t
+        matches = [(old, t.count(old)) for old in (legacy_archive, legacy_intermediate)]
+        total = sum(count for _, count in matches)
+        if total != 1:
+            raise SystemExit(f"FATAL: Home primary-action contract: expected one reviewed legacy anchor or one repaired contract, found {total}")
+        old = next(old for old, count in matches if count == 1)
+        return t.replace(old, new, 1)
 
     def glass(t):
         return once(t,'        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,true)"))\n        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))','        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,if(pixel)30f else 18f,true)"))\n        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))',"glass engine")
