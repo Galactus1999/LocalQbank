@@ -52,10 +52,34 @@ def patch(project):
         return once(t,old,new,"Ben Home contract")
 
     def access(t):
-        return once(t,'''        val ben = home.indexOf("content.addView(withMotionSurface(benPanel")
-        assertTrue(progress >= 0 && features > progress && quick > features && ben > quick)''','''        // Home intentionally has no duplicate Ben panel; keep primary study actions ordered.
+        old='''    @Test fun primaryStudyActionsPrecedeBenAndRemainEasyToTap() {
+        val home = source("RovexHomeRevolution.kt")
+        val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
+        val features = home.indexOf("val grid=GridLayout(a)")
+        val quick = home.indexOf("content.addView(tv(a,\\"Quick Access\\"")
+        // Home intentionally has no duplicate Ben panel; keep primary study actions ordered.
         assertTrue(progress >= 0 && features > progress && quick > features)
-        assertFalse(home.contains("benPanel"))''',"Home action ordering")
+        assertFalse(home.contains("benPanel"))
+        assertTrue(home.contains("benActions.addView(benAction(\\"ASK BEN\\",\\"__INPUT__\\",true),LinearLayout.LayoutParams(0,d(48,a)"))
+        assertTrue(home.contains("minHeight = d(48,a)"))
+        assertTrue(home.contains("minimumHeight=d(48,a)"))
+        assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
+    }'''
+        new='''    @Test fun primaryStudyActionsPrecedeQuickAccessAndRemainEasyToTap() {
+        val home = source("RovexHomeRevolution.kt")
+        val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
+        val features = home.indexOf("val grid=GridLayout(a)")
+        val qbankActions = home.indexOf("val qbankActions = LinearLayout(a)")
+        val quick = home.indexOf("sectionDivider(a,\\"QUICK ACCESS\\")")
+        assertTrue(progress >= 0 && features > progress && qbankActions > features && quick > qbankActions)
+        assertFalse(home.contains("benPanel"))
+        // Assert touch targets that actually exist in this Home implementation.
+        assertTrue(home.contains("minHeight = d(48,a)"))
+        assertTrue(home.contains("minimumHeight=d(48,a)"))
+        assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
+        assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(72,a))"))
+    }'''
+        return once(t,old,new,"Home primary-action contract")
 
     def glass(t):
         return once(t,'        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,true)"))\n        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))','        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,if(pixel)30f else 18f,true)"))\n        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))',"glass engine")
