@@ -95,8 +95,11 @@ def patch(project):
         assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
         assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(72,a))"))
     }'''
-        if new in t:
+        repaired_count = t.count(new)
+        if repaired_count == 1:
             return t
+        if repaired_count > 1:
+            raise SystemExit(f"FATAL: Home primary-action contract: expected one repaired contract, found {repaired_count}")
         matches = [(old, t.count(old)) for old in (legacy_archive, legacy_intermediate)]
         total = sum(count for _, count in matches)
         if total != 1:
