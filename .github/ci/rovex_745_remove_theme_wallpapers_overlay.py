@@ -15,6 +15,16 @@ def once(path: Path, old: str, new: str, label: str):
         raise SystemExit(f"FATAL {label}: expected exactly one anchor, found {count}")
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
+def replace_one_of(path: Path, old_values: tuple[str, ...], new: str, label: str):
+    source = path.read_text(encoding="utf-8")
+    if source.count(new) == 1 and all(source.count(old) == 0 for old in old_values):
+        return
+    matches = [old for old in old_values if source.count(old) == 1]
+    if len(matches) != 1 or any(source.count(old) > 1 for old in old_values):
+        counts = [source.count(old) for old in old_values]
+        raise SystemExit(f"FATAL {label}: expected exactly one known source version; counts={counts}, new={source.count(new)}")
+    path.write_text(source.replace(matches[0], new, 1), encoding="utf-8")
+
 def patch(root: Path):
     theme = root / BASE / "ThemeManager.kt"
     old = """        // Do not flash a bundled default while the user's selected wallpaper is loading.
@@ -105,14 +115,18 @@ def patch(root: Path):
          'assertTrue(quizLayout.contains("RovexVisualSurfaceStyle.glass(context, 17f, true)"))',
          'assertTrue(quizLayout.contains("RovexVisualSurfaceStyle.glass(context, 24f, true)"))',
          "quiz header wrapper contract")
-    once(tests / "RovexPhase22HomeAndStudyToolsContractTest.kt",
-         'assertTrue(gradle.contains("versionCode = 821"))',
-         'assertTrue(gradle.contains("versionCode = 822"))',
-         "version code contract")
-    old_version = 'assertTrue(gradle.contains("versionName = ' + chr(92) + '"8.3.735' + chr(92) + '""))'
-    new_version = 'assertTrue(gradle.contains("versionName = ' + chr(92) + '"8.3.736' + chr(92) + '""))'
-    once(tests / "RovexPhase22HomeAndStudyToolsContractTest.kt",
-         old_version, new_version, "version name contract")
+    replace_one_of(
+        tests / "RovexPhase22HomeAndStudyToolsContractTest.kt",
+        ('assertTrue(gradle.contains("versionCode = 819"))',
+         'assertTrue(gradle.contains("versionCode = 821"))'),
+        'assertTrue(gradle.contains("versionCode = 822"))',
+        "version code contract")
+    replace_one_of(
+        tests / "RovexPhase22HomeAndStudyToolsContractTest.kt",
+        (r'assertTrue(gradle.contains("versionName = \"8.3.733\""))',
+         r'assertTrue(gradle.contains("versionName = \"8.3.735\""))'),
+        r'assertTrue(gradle.contains("versionName = \"8.3.736\""))',
+        "version name contract")
 
     pixel_test = tests / "RovexPixelExpressiveUiRegressionSourceTest.kt"
     pixel_source = pixel_test.read_text(encoding="utf-8")
