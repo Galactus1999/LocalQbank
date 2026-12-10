@@ -1,0 +1,23 @@
+from pathlib import Path
+import unittest
+ROOT = Path(__file__).resolve().parents[2]
+JAVA = ROOT / "app/src/main/java/com/localqbank/library"
+OVERLAY = ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py"
+class ExamSelectionContractTest(unittest.TestCase):
+    def test_four_exam_tracks_are_available_and_synced_to_ben(self):
+        repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
+        for name in ("NEET_PG", "INI_CET", "NEET_SS", "INI_SS"):
+            self.assertIn(f"{name}(\"", repo)
+            self.assertIn(f"QBankExamTrack.{name} -> BenExamProfile.{name}", repo)
+    def test_settings_selector_and_qbank_routes_are_integrated_by_overlay(self):
+        overlay=OVERLAY.read_text()
+        self.assertIn("NEET-PG / INI-CET / NEET-SS / INI-SS", overlay)
+        self.assertIn("val choices=listOf(BenExamProfile.NEET_PG, BenExamProfile.INI_CET, BenExamProfile.NEET_SS, BenExamProfile.INI_SS)", overlay)
+        self.assertIn("QBankExamTrack.valueOf(selected.name)", overlay)
+        self.assertIn('if (active == "qbank")', overlay)
+        self.assertIn('if (requested == "qbank")', overlay)
+    def test_visual_capture_is_opt_in_without_assumption_failure(self):
+        overlay=OVERLAY.read_text()
+        self.assertIn("if (!explicitlySelected) return", overlay)
+        self.assertIn("org.junit.Assume.assumeTrue(\\n", overlay)
+if __name__ == "__main__": unittest.main()
