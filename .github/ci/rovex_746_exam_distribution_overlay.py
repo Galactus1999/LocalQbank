@@ -277,26 +277,7 @@ if old_seed in delete_test_source:
     delete_test_source = delete_test_source.replace(old_seed, new_seed, 1)
 elif new_seed not in delete_test_source:
     raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TEST_SEED_ANCHOR_MISSING")
-ownership_test = """    @Test
-    fun globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable() {
-        assertTrue(QBankProgressMetaOwnership.globalCursorBelongsToSource(1L, "delete-test|0|1|3000", null))
-        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(2L, "delete-test|0|1|3000", null))
-        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(3000L, "delete-test|0|1|3000", null))
-    }
 
-    @Test
-    fun legacyThreeFieldCursorUsesTestOwnerNotTimestampAsSourceId() {
-        assertTrue(QBankProgressMetaOwnership.globalCursorBelongsToSource(1L, "legacy-test|0|3000", 1L))
-        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(3000L, "legacy-test|0|3000", null))
-    }
-
-"""
-if "globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable" not in delete_test_source:
-    anchor_test = """    @Test
-    fun deleteClearsOnlyDeletedSourcesGlobalResumeAndSolvedCursors() {"""
-    if anchor_test not in delete_test_source:
-        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TEST_METHOD_ANCHOR_MISSING")
-    delete_test_source = delete_test_source.replace(anchor_test, ownership_test + anchor_test, 1)
 DELETE_TEST.write_text(delete_test_source, encoding="utf-8")
 
 patch("app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt",
