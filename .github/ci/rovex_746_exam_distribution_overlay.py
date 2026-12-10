@@ -311,10 +311,8 @@ elif new_seed not in delete_test_source:
 DELETE_TEST.write_text(delete_test_source, encoding="utf-8")
 
 patch("app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt",
-      """        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_resume_global','other-test|0|1|4000')")
-        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_solved_global','other-test|0|1|4000')")""",
-      """        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_resume_global','other-test|0|2|4000')")
-        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_solved_global','other-test|0|2|4000')")""",
-      'other-test|0|2|4000')
+      "    fun deletePreservesUnrelatedGlobalResumeAndSolvedCursors() {",
+      "    fun deletePreservesGlobalCursorsWhenEncodedSourceIdConflictsWithTestOwner() {",
+      "deletePreservesGlobalCursorsWhenEncodedSourceIdConflictsWithTestOwner")
 
 print("ROVEX_EXAM_DISTRIBUTION_OVERLAY_APPLIED")
