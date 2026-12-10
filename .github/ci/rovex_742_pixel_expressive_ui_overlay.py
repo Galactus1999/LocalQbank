@@ -255,8 +255,8 @@ internal class RovexPixelExpressiveDrawable(context: Context) : Drawable() {
         }
         root.addView(ratingRow,LinearLayout.LayoutParams(-1,dp(50)))
 '''
- start_token = "        ratingRow=LinearLayout(this).apply{\\n"
- end_token = "        AdaptiveTypographyManager.apply(root)\\n"
+ start_token = "        ratingRow=LinearLayout(this).apply{\n"
+ end_token = "        AdaptiveTypographyManager.apply(root)\n"
  source = flash.read_text(encoding="utf-8")
  if source.count(start_token) != 1 or source.count(end_token) != 1:
   raise SystemExit("FATAL compact SRS footer boundaries are ambiguous")
