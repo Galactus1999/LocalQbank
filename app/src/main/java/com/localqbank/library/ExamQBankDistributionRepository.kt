@@ -189,6 +189,26 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
     }
 
     /**
+     * Explicit exam labels override semantic topic similarity. This prevents a NEET-PG or
+     * INI-CET test titled "Cardiology" from leaking into a super-specialty lane, and vice versa.
+     * Unmarked tests remain eligible for conservative curriculum-based classification.
+     */
+    fun isCompatibleTrack(exam: QBankExamTrack, text: String): Boolean {
+        val hay = normalize(text)
+        val hasNeetPgMarker = containsPhrase(hay, "neet pg") || containsPhrase(hay, "neetpg")
+        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")
+        val hasNeetSsMarker = containsPhrase(hay, "neet ss") ||
+            containsPhrase(hay, "neetss") || containsPhrase(hay, "nbems")
+        val hasIniSsMarker = containsPhrase(hay, "ini ss") || containsPhrase(hay, "iniss")
+        return when (exam) {
+            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker
+            QBankExamTrack.INI_CET -> !hasNeetPgMarker && !hasNeetSsMarker && !hasIniSsMarker
+            QBankExamTrack.NEET_SS -> !hasNeetPgMarker && !hasIniCetMarker && !hasIniSsMarker
+            QBankExamTrack.INI_SS -> !hasNeetPgMarker && !hasIniCetMarker && !hasNeetSsMarker
+        }
+    }
+
+    /**
      * Conservative group-level classification. It scores independent evidence classes and
      * refuses close ties rather than silently placing a mixed/ambiguous test in one specialty.
      */
@@ -207,7 +227,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
      */
     fun classifyGroup(exam: QBankExamTrack, text: String): ExamQBankGroupMatch? {
         val hay = normalize(text)
-        if (hay.length < 3) return null
+        if (hay.length < 3 || !isCompatibleTrack(exam, hay)) return null
         val hasNeetSsMarker = containsPhrase(hay, "neet ss") ||
             containsPhrase(hay, "neetss") || containsPhrase(hay, "nbems")
         val hasIniSsMarker = containsPhrase(hay, "ini ss") || containsPhrase(hay, "iniss")
