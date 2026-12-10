@@ -23,6 +23,7 @@ class ExamQBankDistributionActivity : Activity() {
     private var rows: List<DashboardTestRow> = emptyList()
     private var selectedGroup: String? = null
     private var selectedTopic: String? = null
+    private var selectedSubtopic: String? = null
     private var bucketCacheTrack: QBankExamTrack? = null
     private var bucketCacheRows: List<DashboardTestRow>? = null
     private var bucketCache: List<Bucket>? = null
@@ -49,6 +50,7 @@ class ExamQBankDistributionActivity : Activity() {
             track = persisted
             selectedGroup = null
             selectedTopic = null
+            selectedSubtopic = null
             bucketCacheTrack = null
             bucketCacheRows = null
             bucketCache = null
@@ -94,6 +96,7 @@ class ExamQBankDistributionActivity : Activity() {
                     QBankExamTrackStore.select(this, option)
                     selectedGroup = null
                     selectedTopic = null
+                    selectedSubtopic = null
                     bucketCacheTrack = null
                     bucketCacheRows = null
                     bucketCache = null
@@ -235,6 +238,36 @@ class ExamQBankDistributionActivity : Activity() {
             addHeading(if (active == QBankExamTrack.NEET_SS) "Super-specialty courses covered" else "Courses / specialties")
             addNote(bucket.courseLabels.joinToString(" • "))
         }
+        if ((active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) && selectedTopic != null) {
+            addCard("← Back to group topics", "Return to the topic list") {
+                selectedTopic = null
+                selectedSubtopic = null
+                render()
+            }
+            addHeading(selectedTopic!!)
+            val catalog = ExamQBankDistributionRepository.get(applicationContext)
+            val subtopicLabels = catalog.allTopics(active)
+                .filter { it.groupId == bucket.id && it.topic == selectedTopic }
+                .map { it.subtopic }.distinct()
+            val rowsBySubtopic = bucket.matchingRows.associate { row ->
+                val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
+                val matched = catalog.classify(active, metadata, 10)
+                    .filter { it.topic.groupId == bucket.id && it.topic.topic == selectedTopic }
+                    .map { it.topic.subtopic }.toSet()
+                row.testId to matched
+            }
+            subtopicLabels.forEach { subtopic ->
+                val subRows = bucket.matchingRows.filter { subtopic in rowsBySubtopic[it.testId].orEmpty() }
+                val total = subRows.sumOf { it.total.coerceAtLeast(0) }
+                val solved = subRows.sumOf { it.solved.coerceAtLeast(0) }
+                addCard(subtopic, "${subRows.size} tests • $solved/$total solved") {
+                    selectedSubtopic = subtopic
+                    showTests(subRows)
+                }
+            }
+            addNote("Subtopic assignments require specific metadata evidence. Broad or mixed tests remain available under Imported QBanks.")
+            return
+        }
         val groupTotal = bucket.matchingRows.sumOf { it.total.coerceAtLeast(0) }
         val groupSolved = bucket.matchingRows.sumOf { it.solved.coerceAtLeast(0) }
         addCard("All topics", "${bucket.matchingRows.size} tests • $groupSolved/$groupTotal solved") {
@@ -258,7 +291,8 @@ class ExamQBankDistributionActivity : Activity() {
             val topicSolved = topicRows.sumOf { it.solved.coerceAtLeast(0) }
             addCard(topic, "${topicRows.size} tests • $topicSolved/$topicTotal solved") {
                 selectedTopic = topic
-                showTests(topicRows)
+                selectedSubtopic = null
+                if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) showTests(topicRows) else render()
             }
         }
         if (bucket.matchingRows.isEmpty()) addNote("No imported tests are currently classified into this group. Import a QBank with specialty/topic names in its file or section metadata; unclassified material remains available under Imported QBanks. Counts reflect conservative test-level metadata matching, not question-level tagging.")
@@ -266,8 +300,8 @@ class ExamQBankDistributionActivity : Activity() {
 
     private fun showTests(matches: List<DashboardTestRow>) {
         content.removeAllViews()
-        addCard("← Back to topics", "Return to the selected distribution") { render() }
-        addHeading(selectedTopic ?: "All tests in group")
+        addCard("← Back to topics", "Return to the selected distribution") { selectedSubtopic = null; render() }
+        addHeading(selectedSubtopic ?: selectedTopic ?: "All tests in group")
         if (matches.isEmpty()) {
             addNote("No matching imported tests found. The topic distribution is available, but this installation does not yet contain a matching imported question set.")
             return
