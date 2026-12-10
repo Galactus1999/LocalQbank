@@ -112,9 +112,12 @@ def patch(root: Path):
          'assertTrue(home.contains("homeInteractiveSurface(a,18f,false)"))',
          "Home interactive surface contract")
     once(tests / "RovexPhase21AdaptiveUiContractTest.kt",
-         'assertTrue(quizLayout.contains("RovexVisualSurfaceStyle.glass(context, 17f, true)"))',
-         'assertTrue(quizLayout.contains("RovexVisualSurfaceStyle.glass(context, 24f, true)"))',
-         "quiz header wrapper contract")
+         '''        assertTrue(quizLayout.contains("RovexVisualSurfaceStyle.glass(context, 17f, true)"))
+        assertTrue(quizLayout.contains("RovexVisualSurfaceStyle.glass(context,20f,true)"))''',
+         '''        val normalizedQuizLayout = quizLayout.replace(Regex("\\\\s+"), "")
+        assertTrue(normalizedQuizLayout.contains("RovexVisualSurfaceStyle.glass(context,24f,true)"))
+        assertTrue(normalizedQuizLayout.contains("RovexVisualSurfaceStyle.glass(context,20f,true)"))''',
+         "quiz conditional Pixel/default footer capsule contract")
     replace_one_of(
         tests / "RovexPhase22HomeAndStudyToolsContractTest.kt",
         ('assertTrue(gradle.contains("versionCode = 819"))',
