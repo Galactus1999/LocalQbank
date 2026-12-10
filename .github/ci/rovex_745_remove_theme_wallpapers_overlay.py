@@ -16,7 +16,13 @@ def once(path: Path, old: str, new: str, label: str):
 
 def patch(root: Path):
     theme = root / BASE / "ThemeManager.kt"
-    old = """        if (selectedTheme == PIXEL && custom == null && bundled == null) {
+    old = """        // Do not flash a bundled default while the user's selected wallpaper is loading.
+        // Light and Pixel intentionally use clean theme gradients; the bundled artwork in these
+        // palettes was rejected for visual clutter. Explicit user wallpapers remain supported.
+        val selectedTheme = get(c)
+        val bundled = if (!customSelected && selectedTheme != LIGHT && selectedTheme != PIXEL)
+            RovexBundledVisualAssets.bitmapIfReady(c, selectedTheme) else null
+        if (selectedTheme == PIXEL && custom == null && bundled == null) {
             return LayerDrawable(arrayOf(base, RovexPixelExpressiveDrawable(c)))
         }
         val bitmap = custom ?: bundled ?: return base
