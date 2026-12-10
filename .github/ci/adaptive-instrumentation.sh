@@ -76,4 +76,27 @@ if ! grep -Eq '^INSTRUMENTATION_STATUS_CODE: 0$' "$LOG"; then
   exit 1
 fi
 
-echo "Adaptive instrumentation suite PASS."
+# Repeat the source-deletion cursor isolation case in a fresh instrumentation invocation.
+# The preceding main run exposed one stale global cursor; a single green full-suite run is not
+# enough to distinguish a deterministic fix from a timing-sensitive deletion race.
+for attempt in 1 2 3; do
+  repeat_log="$ROOT/.delete-cursor-isolation-$attempt.log"
+  echo "===== delete cursor isolation repeat $attempt/3 =====" | tee -a "$LOG"
+  set +e
+  timeout 180s adb -s "$SERIAL" shell am instrument -w -r \
+    -e class 'com.localqbank.library.QBankDeletionIsolationTest#deleteClearsOnlyDeletedSourcesGlobalResumeAndSolvedCursors' \
+    "$runner" > "$repeat_log" 2>&1
+  repeat_rc=$?
+  set -e
+  cat "$repeat_log" | tee -a "$LOG"
+  if [[ "$repeat_rc" -ne 0 ]] || grep -Eq '^INSTRUMENTATION_FAILED:|^INSTRUMENTATION_ABORTED:|^INSTRUMENTATION_STATUS_CODE: -1$|^INSTRUMENTATION_STATUS_CODE: -2 "$repeat_log"; then
+    echo "Delete cursor isolation repeat $attempt failed (rc=$repeat_rc)." | tee -a "$LOG"
+    exit 1
+  fi
+  grep -q '^INSTRUMENTATION_STATUS_CODE: 0 "$repeat_log" || {
+    echo "Delete cursor isolation repeat $attempt produced no successful test result." | tee -a "$LOG"
+    exit 1
+  }
+done
+
+echo "Adaptive instrumentation suite PASS; deletion cursor isolation passed 3 additional isolated repetitions."
