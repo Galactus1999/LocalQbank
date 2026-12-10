@@ -55,7 +55,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertTrue(any(r["topic"] == "Qualifying specialty foundation" for r in rows))
         for group_id in groups:
             topics = {r["topic"] for r in rows if r["group_id"] == group_id}
-            self.assertGreaterEqual(len(topics), 3, f"{group_id}: {len(topics)}")
+            self.assertGreaterEqual(len(topics), 4, f"{group_id}: {len(topics)}")
 
     def test_no_duplicate_topic_keys(self):
         keys = [(r["exam"], r["group_id"], r["topic"], r["subtopic"]) for r in self.rows]
@@ -74,6 +74,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertIn('INI_SS("INI-SS"', overlay)
         self.assertIn('INI_CET("INI-CET"', overlay)
         self.assertIn("QBankExamTrackStore.syncFromBenProfile", overlay)
+        self.assertIn("globalCursorBelongsToSource(sourceId, globalResume)", overlay)
         self.assertIn("fun syncFromBenProfile", repository)
         self.assertIn("BenExamProfile.INI_SS", repository)
         self.assertIn("BenExamProfile.NEET_SS", repository)
