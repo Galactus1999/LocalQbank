@@ -158,9 +158,9 @@ home = "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt"
 patch(home,
       'a.startActivity(Intent(a, MainQBankLibraryActivity::class.java))\n            },\n'
       '            LinearLayout.LayoutParams(0, d(72, a), 1f).apply { leftMargin = d(4, a) }',
-      'a.startActivity(Intent(a, MainQBankLibraryActivity::class.java).putExtra("showImported", true))\n            },\n'
+      'a.startActivity(Intent(a, ExamQBankDistributionActivity::class.java))\n            },\n'
       '            LinearLayout.LayoutParams(0, d(72, a), 1f).apply { leftMargin = d(4, a) }',
-      'MainQBankLibraryActivity::class.java).putExtra("showImported", true)')
+      'ExamQBankDistributionActivity::class.java)')
 
 visual = "app/src/androidTest/java/com/localqbank/library/RovexVisualTruthCaptureTest.kt"
 patch(visual,
