@@ -59,8 +59,12 @@ def patch(root: Path) -> None:
         val roles = ThemeManager.colorRoles(context)
         val accent = dashboardAccent(context, variant)
         val dark = ThemeManager.isDark(context)
-        val base = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(roles.surfaceContainer, roles.surfaceElevated)).apply { cornerRadius = radius }
+        val base: Drawable = if (ThemeManager.get(context) != ThemeManager.PIXEL) {
+            glass(context, radiusDp, true)
+        } else {
+            GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(roles.surfaceContainer, roles.surfaceElevated)).apply { cornerRadius = radius }
+        }
         val alpha = when {
             feature && dark -> 76
             feature -> 54
