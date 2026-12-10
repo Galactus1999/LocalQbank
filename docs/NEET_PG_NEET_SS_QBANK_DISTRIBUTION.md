@@ -65,3 +65,10 @@ The current catalog contains 15 NEET-SS groups with at least four distinct topic
 - Careers360's INI-SS analysis describes both the qualifying-specialty general component and the selected course specialty component, and notes that no official question-wise ratio is published. This supports keeping the two components visible without inventing a fixed percentage split: https://medicine.careers360.com/articles/ini-ss-exam-analysis-2026
 
 The taxonomy was expanded to 147 topic/subtopic rows across 15 NEET-SS groups and 15 INI-SS specialty/course groups. These counts describe navigation nodes only; they are not question counts, weightage, or claims of exhaustive syllabus coverage.
+
+
+## External preparation-platform cross-check (not official syllabus)
+
+The topic indexing was cross-checked against the public course outlines of Marrow SS Medicine and PrepLadder SS Medicine. Marrow's published course map separately lists Cardiology, Nephrology, Neurology, Gastroenterology, Hepatology, Immunology/Rheumatology, General Medicine, Endocrinology, Infectious Diseases, Haematology, Pulmonology, Medical Oncology, Critical Care, Paediatrics and Medical Genetics; it also describes QBank MCQs, mini/grand tests and clinical case discussions. PrepLadder describes its NEET-SS QBank as arranged by subject, topic and subtopic, and emphasizes clinically rich questions and explanations. These are used only as educational-coverage cross-checks, never as official NBEMS topic weights or proof of question provenance.
+
+INI-SS topic mapping is course-oriented and includes a qualifying-specialty foundation layer plus course-specific advanced systems, investigations, imaging, procedures, complications and therapeutics. AIIMS prospectuses remain authoritative for session-specific courses, eligibility and exam scheme; the local topic tree is an indexing aid that must be refreshed when the prospectus changes.
