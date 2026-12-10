@@ -43,3 +43,25 @@ INI_SS	neurosurgery	MCh Neurosurgery	Institute- and session-specific feeder elig
 INI_SS	paediatric_surgery	MCh Paediatric Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Paediatric Surgery
 INI_SS	head_neck_surgery	MCh Head and Neck Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Head and Neck Surgery
 INI_SS	gynae_oncology	MCh Gynaecological Oncology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Gynaecological Oncology
+INI_SS	addiction_psychiatry	Addiction Psychiatry	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Addiction Psychiatry
+INI_SS	cardiac_anaesthesia	Cardiac Anaesthesia	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Cardiac Anaesthesia and related specialities
+INI_SS	child_adolescent_psychiatry	Child & Adolescent Psychiatry	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Child and Adolescent Psychiatry
+INI_SS	interventional_radiology	Interventional Radiology	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Interventional Radiology
+INI_SS	pain_medicine	Pain Medicine	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Pain Medicine
+INI_SS	pulmonary_critical_care	Pulmonary Critical Care & Sleep Medicine	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Pulmonary Critical Care & Sleep Medicine
+INI_SS	nuclear_medicine	Therapeutic Nuclear Medicine	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Therapeutic Nuclear Medicine
+INI_SS	global_health	Global Health & Clinical Epidemiology	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Global Health & Clinical Epidemiology
+INI_SS	metabolic_medicine	Metabolic Medicine	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Metabolic Medicine
+INI_SS	virology	Virology	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Virology
+INI_SS	neuroanaesthesia	Neuro-Anaesthesiology & Neurocritical Care	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Neuro-Anaesthesiology & Neurocritical Care
+INI_SS	paediatric_anaesthesia	Paediatric Anaesthesia & Intensive Care	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Paediatric Anaesthesiology;DM Paediatric Anaesthesia & Intensive Care
+INI_SS	paediatric_emergency	Paediatric Emergency & Critical Care	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	DM Paediatric Emergency Medicine;DM Paediatric Critical Care
+INI_SS	ophthalmic_surgery	Cornea, Cataract & Vitreo-Retinal Surgery	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Cornea, Cataract & Refractive Surgery;MCh Vitreo-Retinal Surgery
+INI_SS	hand_microvascular	Hand & Microvascular Surgery	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Hand & Micro-Vascular Surgery
+INI_SS	head_neck_oncology	Head-Neck Surgery & Oncology	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Head-Neck Surgery & Oncology
+INI_SS	joint_reconstruction	Joint Replacement & Reconstruction	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Joint Replacement & Reconstruction
+INI_SS	paediatric_orthopaedics	Paediatric Orthopaedic Surgery	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Paediatric Orthopaedics
+INI_SS	trauma_surgery	Trauma Surgery & Critical Care	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Trauma Surgery & Critical Care
+INI_SS	spine_surgery	Spine Surgery	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Spine Surgery
+INI_SS	thoracic_surgery	Thoracic & General Surgery	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Thoracic & General Surgery
+INI_SS	sports_injury	Sports Injury & Arthroscopy	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Sports Injury
