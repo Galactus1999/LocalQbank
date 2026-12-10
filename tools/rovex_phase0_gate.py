@@ -352,6 +352,14 @@ def main():
         die("Quiz chrome inset/layout regression tests failed: " + quiz_chrome_test_result.stdout + quiz_chrome_test_result.stderr)
     print(quiz_chrome_test_result.stdout.strip())
 
+    wallpaper_test = ROOT / "tools" / "tests" / "test_rovex_745_remove_theme_wallpapers_overlay.py"
+    if not wallpaper_test.is_file():
+        die("Missing clean theme background regression tests.")
+    wallpaper_test_result = subprocess.run([sys.executable, str(wallpaper_test)], cwd=ROOT, capture_output=True, text=True)
+    if wallpaper_test_result.returncode != 0:
+        die("Clean theme background regression tests failed: " + wallpaper_test_result.stdout + wallpaper_test_result.stderr)
+    print(wallpaper_test_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:
@@ -404,6 +412,21 @@ def main():
             if quiz_chrome_result.returncode != 0:
                 die("Quiz chrome inset/layout overlay failed: " + quiz_chrome_result.stdout + quiz_chrome_result.stderr)
             print(quiz_chrome_result.stdout.strip())
+            wallpaper_overlay = ROOT / ".github" / "ci" / "rovex_745_remove_theme_wallpapers_overlay.py"
+            if not wallpaper_overlay.is_file():
+                die("Missing exact theme wallpaper removal overlay.")
+            wallpaper_result = subprocess.run([sys.executable, str(wallpaper_overlay), str(project)], capture_output=True, text=True)
+            if wallpaper_result.returncode != 0:
+                die("Theme wallpaper removal overlay failed: " + wallpaper_result.stdout + wallpaper_result.stderr)
+            print(wallpaper_result.stdout.strip())
+            theme_manager = read_text(project / "app/src/main/java/com/localqbank/library/ThemeManager.kt")
+            resilience_source = read_text(project / "app/src/main/java/com/localqbank/library/ResilienceManager.kt")
+            if "RovexBundledVisualAssets" in theme_manager or "RovexPixelExpressiveDrawable" in theme_manager:
+                die("Default theme wallpaper renderer remains active.")
+            if "val bitmap = custom ?: return base" not in theme_manager:
+                die("Explicit user wallpaper opt-in path is missing.")
+            if "RovexBundledVisualAssets.preload" in resilience_source:
+                die("Bundled wallpaper preload remains active.")
             quiz_activity = read_text(project / "app/src/main/java/com/localqbank/library/QuizActivity.kt")
             quiz_layout = read_text(project / "app/src/main/java/com/localqbank/library/QuizLayoutBuilder.kt")
             for marker in ["bars.hide(WindowInsetsCompat.Type.statusBars())", "bars.show(WindowInsetsCompat.Type.navigationBars())", "Type.displayCutout()).top", "Type.navigationBars()).bottom"]:
