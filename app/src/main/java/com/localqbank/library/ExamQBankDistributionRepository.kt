@@ -176,7 +176,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
                 keywordHits.sumOf { 22 + it.split(' ').size.coerceAtMost(4) * 4 }
             ExamQBankMatch(node, score)
         }.sortedWith(compareByDescending<ExamQBankMatch> { it.score }.thenBy { it.topic.path })
-            .distinctBy { it.topic.groupId to it.topic.topic }
+            .distinctBy { Triple(it.topic.groupId, it.topic.topic, it.topic.subtopic) }
             .toList()
         val best = ranked.firstOrNull() ?: return emptyList()
         val competingGroup = ranked.firstOrNull { it.topic.groupId != best.topic.groupId }
