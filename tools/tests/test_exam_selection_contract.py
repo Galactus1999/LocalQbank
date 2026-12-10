@@ -16,6 +16,14 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn("QBankExamTrack.valueOf(selected.name)", overlay)
         self.assertIn('if (active == "qbank")', overlay)
         self.assertIn('if (requested == "qbank")', overlay)
+    def test_global_cursor_deletion_uses_explicit_source_ownership(self):
+        overlay=OVERLAY.read_text()
+        instrumentation=(ROOT/".github/ci/adaptive-instrumentation.sh").read_text()
+        self.assertIn("globalCursorBelongsToSource(sourceId, globalResume)", overlay)
+        self.assertIn("parts.getOrNull(2)?.toLongOrNull()", overlay)
+        self.assertIn('db.putProgressMeta("last_resume_global"', overlay)
+        self.assertIn("globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable", overlay)
+        self.assertIn("for attempt in 1 2 3; do", instrumentation)
     def test_visual_capture_is_opt_in_without_assumption_failure(self):
         overlay=OVERLAY.read_text()
         self.assertIn("if (!explicitlySelected) return", overlay)
