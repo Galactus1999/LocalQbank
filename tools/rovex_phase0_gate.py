@@ -304,6 +304,24 @@ def main():
         baseline.mkdir()
         extract(src, current)
         project = find_project(current)
+        if src.name == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip":
+            firebase_overlay = ROOT / ".github" / "ci" / "rovex_740_optional_firebase_startup_overlay.py"
+            if not firebase_overlay.is_file():
+                die("Missing exact optional-Firebase startup overlay.")
+            firebase_result = subprocess.run(
+                [sys.executable, str(firebase_overlay), str(project)],
+                capture_output=True,
+                text=True,
+            )
+            if firebase_result.returncode != 0:
+                die("Optional-Firebase startup overlay failed: " + firebase_result.stdout + firebase_result.stderr)
+            print(firebase_result.stdout.strip())
+            presence = read_text(project / "app/src/main/java/com/localqbank/library/RovexPresenceManager.kt")
+            online = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnline.kt")
+            if presence.index("FirebaseApp.getApps(app)") > presence.index("FirebaseAuth.getInstance().addAuthStateListener"):
+                die("Presence auth listener is not protected by the Firebase capability gate.")
+            if online.index("FirebaseApp.getApps(app)") > online.index("StudyEventSpine.subscribe(listener)"):
+                die("Online study-event subscription is not protected by the Firebase capability gate.")
         if src.name == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip":
             overlay = ROOT / ".github" / "ci" / "rovex_phase0_overlay.py"
             if not overlay.is_file():
