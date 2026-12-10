@@ -13,9 +13,29 @@ def patch(root):
  gradle=root/"app/build.gradle.kts"; g=gradle.read_text(encoding="utf-8")
  if 'versionCode = 822' in g and 'versionName = "8.3.736"' in g:
   f=(root/B/"FlashcardStudyActivity.kt").read_text(encoding="utf-8")
-  if 'button("SKIP"' not in f and 'installMovableToggle(bookmark,"bookmark",0.025f' in f:
+  p=(root/B/"RovexPremiumPalette.kt").read_text(encoding="utf-8")
+  q=(root/B/"QuizLayoutBuilder.kt").read_text(encoding="utf-8")
+  t=(root/B/"ThemeManager.kt").read_text(encoding="utf-8")
+  d=(root/B/"RovexPixelExpressiveDrawable.kt").read_text(encoding="utf-8")
+  v=(root/B/"RovexVisualSurfaceStyle.kt").read_text(encoding="utf-8")
+  b=(root/B/"RovexVisualButtonStyle.kt").read_text(encoding="utf-8")
+  test=root/"app/src/test/java/com/localqbank/library/RovexPixelExpressiveUiRegressionSourceTest.kt"
+  complete=(
+   "tertiary = rgb(218,88,76)" in p and "tertiary = rgb(255,153,132)" in p and
+   "canvas.drawPath" in d and "RovexPixelExpressiveDrawable(c)" in t and
+   "background = RovexVisualSurfaceStyle.glass(context, 17f, true)" not in q and
+   "background = RovexVisualSurfaceStyle.glass(context, 15f, false)" not in q and
+   "GradientDrawable(GradientDrawable.Orientation.TL_BR" in v and
+   "ThemeManager.get(context) == ThemeManager.PIXEL" in b and
+   "setMargins(dp(58),0,0,0)" in f and
+   'installMovableToggle(bookmark,"bookmark",0.025f' in f and
+   'installMovableToggle(mark,"mark",0.025f' in f and
+   'toggle_'+K+'_x_v2' in f and 'button("SKIP"' not in f and
+   "LinearLayout.LayoutParams(-1,dp(50))" in f and test.is_file()
+  )
+  if complete:
    print("PASS: v8.3.736 overlay already applied");return
-  raise SystemExit("FATAL partial v8.3.736 overlay")
+  raise SystemExit("FATAL: partial v8.3.736 overlay; refusing to skip missing transformations")
  if 'versionCode = 821' not in g or 'versionName = "8.3.735"' not in g:raise SystemExit("FATAL unexpected source baseline")
  gradle.write_text(g.replace('versionCode = 821','versionCode = 822',1).replace('versionName = "8.3.735"','versionName = "8.3.736"',1),encoding="utf-8")
  p=root/B/"RovexPremiumPalette.kt";s=p.read_text(encoding="utf-8")
