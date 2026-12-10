@@ -46,21 +46,21 @@ INI_SS	cardiology	Clinical cardiology	ACS, heart failure, arrhythmias, valvular 
 INI_SS	cardiology	Cardiac investigations and interventions	ECG, echocardiography, cath lab, haemodynamics and devices	ECG|echocardiography|coronary angiography|pacemaker
 INI_SS	neurology	Vascular and epileptic disorders	Stroke, seizures, status epilepticus and neurocritical care	stroke|epilepsy|status epilepticus|thrombolysis
 INI_SS	neurology	Movement, neuromuscular and neuroimmunology	Parkinsonism, neuropathy, myopathy, NMJ and demyelination	Parkinson|GBS|myasthenia|MS|neuropathy
-INI_SS	gastro_hepatology	Oesophagus, stomach and intestine	Motility, IBD, malabsorption, GI bleeding and endoscopy	IBD|Crohn|ulcerative colitis|GI bleed|endoscopy
-INI_SS	gastro_hepatology	Liver and pancreas	Portal hypertension, liver failure, pancreatitis and transplant	cirrhosis|portal hypertension|MELD|pancreatitis|transplant
+INI_SS	gastroenterology	Oesophagus, stomach and intestine	Motility, IBD, malabsorption, GI bleeding and endoscopy	IBD|Crohn|ulcerative colitis|GI bleed|endoscopy
+INI_SS	gastroenterology	Liver and pancreas	Portal hypertension, liver failure, pancreatitis and transplant	cirrhosis|portal hypertension|MELD|pancreatitis|transplant
 INI_SS	nephrology	Renal disease and replacement therapy	Glomerular disease, CKD, dialysis and transplantation	AKI|CKD|glomerulonephritis|dialysis|transplant
 INI_SS	endocrinology	Endocrine glands and metabolic disease	Pituitary, thyroid, adrenal, diabetes, bone and reproductive endocrinology	pituitary|thyroid|adrenal|diabetes|osteoporosis
 INI_SS	haematology	Benign haematology	Anaemia, haemolysis, coagulation, platelet and transfusion disorders	anaemia|hemolysis|ITP|TTP|DIC
 INI_SS	haematology	Haematologic malignancy	Leukaemia, lymphoma, myeloma, stem cell transplantation	AML|ALL|CML|lymphoma|myeloma|HSCT
-INI_SS	oncology	Cancer therapeutics	Cytotoxic, targeted, immune and cellular therapies	chemotherapy|immunotherapy|CAR T|targeted therapy
+INI_SS	medical_oncology	Cancer therapeutics	Cytotoxic, targeted, immune and cellular therapies	chemotherapy|immunotherapy|CAR T|targeted therapy
 INI_SS	critical_care	Critical care medicine	Shock, ventilation, sepsis, organ support and ICU procedures	shock|ventilation|sepsis|ECMO|CRRT
 INI_SS	rheumatology	Systemic autoimmune disease	SLE, vasculitis, inflammatory arthritis, myositis and scleroderma	SLE|vasculitis|RA|myositis|scleroderma
 INI_SS	infectious_disease	Complex infections	HIV, TB, endocarditis, CNS infections, sepsis and antimicrobial stewardship	HIV|TB|endocarditis|meningitis|antimicrobial stewardship
 INI_SS	medical_genetics	Clinical and molecular genetics	Inheritance, cytogenetics, genomic diagnostics and metabolic disorders	inheritance|karyotype|microarray|sequencing|metabolic
-INI_SS	surgical_gastro	Advanced GI and HPB surgery	Oesophageal, gastric, colorectal, pancreatic and hepatobiliary surgery	Whipple|hepatectomy|portal hypertension|colorectal
+INI_SS	surgical_gastroenterology	Advanced GI and HPB surgery	Oesophageal, gastric, colorectal, pancreatic and hepatobiliary surgery	Whipple|hepatectomy|portal hypertension|colorectal
 INI_SS	neurosurgery	Neurosurgical disorders	Neurotrauma, brain and spine tumours, vascular and functional neurosurgery	neurotrauma|glioma|aneurysm|spine|hydrocephalus
 INI_SS	urology	Urologic oncology and reconstruction	Stone disease, uro-oncology, endourology and reconstruction	PCNL|TURP|RCC|bladder cancer|stricture
-INI_SS	paediatric_ss	Paediatric subspecialty care	Neonatal, cardiac, neurologic, renal and GI subspecialty disorders	neonatology|congenital heart|paediatric neurology|CAKUT
+INI_SS	paediatrics	Paediatric subspecialty care	Neonatal, cardiac, neurologic, renal and GI subspecialty disorders	neonatology|congenital heart|paediatric neurology|CAKUT
 NEET_SS	medical	Clinical haematology	Anaemia, haemolysis, marrow failure, coagulation and transfusion medicine	anaemia|hemolysis|hemolytic anemia|aplastic anemia|coagulation|transfusion
 NEET_SS	medical	Clinical immunology and rheumatology	Connective tissue disease, vasculitis, inflammatory arthritis and immune deficiency	SLE|vasculitis|rheumatoid arthritis|spondyloarthritis|immunodeficiency|complement
 NEET_SS	medical	Infectious diseases	HIV, tuberculosis, endocarditis, CNS infection and antimicrobial stewardship	HIV|tuberculosis|endocarditis|meningitis|antimicrobial stewardship|sepsis
@@ -121,16 +121,16 @@ INI_SS	cardiology	Qualifying specialty foundation	General medicine foundations r
 INI_SS	cardiology	Advanced electrophysiology and devices	Complex arrhythmias, ablation, pacing, ICD and cardiac resynchronisation	electrophysiology study|radiofrequency ablation|ICD|CRT
 INI_SS	neurology	Qualifying specialty foundation	General medicine foundations relevant to neurology and acute neurological presentations	clinical neurology|neuroanatomy|neuropharmacology|neurological examination
 INI_SS	neurology	Neuroimmunology and neurogenetics	Autoimmune encephalitis, demyelination, inherited disorders and advanced diagnostics	autoimmune encephalitis|NMOSD|MOGAD|neurogenetics
-INI_SS	gastro_hepatology	Qualifying specialty foundation	General medicine foundations relevant to gastroenterology and hepatology	clinical medicine|GI physiology|liver function|GI pharmacology
-INI_SS	gastro_hepatology	Advanced endoscopy and transplant hepatology	ERCP, EUS, therapeutic endoscopy, portal hypertension and transplant medicine	ERCP|EUS|TIPS|liver transplant|portal pressure
+INI_SS	gastroenterology	Qualifying specialty foundation	General medicine foundations relevant to gastroenterology and hepatology	clinical medicine|GI physiology|liver function|GI pharmacology
+INI_SS	gastroenterology	Advanced endoscopy and transplant hepatology	ERCP, EUS, therapeutic endoscopy, portal hypertension and transplant medicine	ERCP|EUS|TIPS|liver transplant|portal pressure
 INI_SS	nephrology	Qualifying specialty foundation	General medicine foundations relevant to renal and electrolyte disorders	renal physiology|clinical medicine|acid base|electrolytes
 INI_SS	nephrology	Transplant nephrology and glomerular therapeutics	Transplant immunology, rejection, immunosuppression and complex glomerular disease	renal transplant rejection|immunosuppression|glomerular disease|HLA
 INI_SS	endocrinology	Qualifying specialty foundation	General medicine foundations relevant to endocrine and metabolic disease	clinical medicine|endocrine physiology|diabetes pharmacology
 INI_SS	endocrinology	Reproductive, bone and neuroendocrinology	Gonadal disorders, pituitary syndromes, osteoporosis and calcium metabolism	hypogonadism|pituitary adenoma|osteoporosis|hypercalcemia
 INI_SS	haematology	Qualifying specialty foundation	General medicine foundations relevant to haematology, thrombosis and transfusion	clinical medicine|hematopoiesis|coagulation|transfusion medicine
 INI_SS	haematology	Transplantation and cellular therapy	Stem-cell transplantation, graft-versus-host disease and cellular therapies	HSCT|GVHD|CAR T|apheresis
-INI_SS	oncology	Qualifying specialty foundation	General medicine foundations relevant to cancer medicine and systemic therapy	clinical medicine|oncology emergencies|pharmacology|pathology
-INI_SS	oncology	Precision and supportive oncology	Molecularly targeted treatment, immunotherapy toxicity, palliation and survivorship	molecular tumor board|immune related adverse event|palliative oncology|survivorship
+INI_SS	medical_oncology	Qualifying specialty foundation	General medicine foundations relevant to cancer medicine and systemic therapy	clinical medicine|oncology emergencies|pharmacology|pathology
+INI_SS	medical_oncology	Precision and supportive oncology	Molecularly targeted treatment, immunotherapy toxicity, palliation and survivorship	molecular tumor board|immune related adverse event|palliative oncology|survivorship
 INI_SS	critical_care	Qualifying specialty foundation	Foundational feeder-specialty medicine and perioperative physiology relevant to critical care	clinical medicine|anesthesia physiology|emergency medicine|resuscitation
 INI_SS	critical_care	Advanced organ support	ECMO, advanced ventilation, renal replacement and complex haemodynamic support	ECMO|advanced ventilation|CRRT|hemodynamic support
 INI_SS	rheumatology	Qualifying specialty foundation	General medicine foundations relevant to immune-mediated and inflammatory disease	clinical medicine|immunology|inflammation|autoantibody
@@ -139,25 +139,25 @@ INI_SS	infectious_disease	Qualifying specialty foundation	General medicine found
 INI_SS	infectious_disease	Transplant and multidrug-resistant infection	Immunocompromised host, resistant pathogens, stewardship and complex diagnostics	MDR tuberculosis|CRE|transplant infection|antimicrobial stewardship
 INI_SS	medical_genetics	Qualifying specialty foundation	Clinical medicine foundations relevant to inherited disease and dysmorphology	clinical medicine|inheritance|dysmorphology|genetic counseling
 INI_SS	medical_genetics	Genomic medicine and metabolic genetics	Exome/genome sequencing, variant interpretation and inborn errors	whole exome sequencing|variant classification|newborn screening|metabolic genetics
-INI_SS	surgical_gastro	Qualifying specialty foundation	General surgery foundations relevant to GI, hepatobiliary and pancreatic surgery	surgical principles|perioperative care|GI anatomy|surgical oncology
-INI_SS	surgical_gastro	Advanced HPB and transplant surgery	Pancreatic resection, liver resection, biliary reconstruction and transplant surgery	Whipple procedure|hepatectomy|biliary reconstruction|liver transplant
+INI_SS	surgical_gastroenterology	Qualifying specialty foundation	General surgery foundations relevant to GI, hepatobiliary and pancreatic surgery	surgical principles|perioperative care|GI anatomy|surgical oncology
+INI_SS	surgical_gastroenterology	Advanced HPB and transplant surgery	Pancreatic resection, liver resection, biliary reconstruction and transplant surgery	Whipple procedure|hepatectomy|biliary reconstruction|liver transplant
 INI_SS	neurosurgery	Qualifying specialty foundation	General surgery and neurological foundations relevant to neurosurgery	surgical principles|neuroanatomy|neurocritical care|neuroimaging
 INI_SS	neurosurgery	Functional, vascular and skull-base neurosurgery	Epilepsy surgery, movement disorder surgery, vascular lesions and skull-base approaches	epilepsy surgery|DBS|AVM|skull base approach
 INI_SS	urology	Qualifying specialty foundation	General surgery foundations relevant to urology and perioperative care	surgical principles|uroanatomy|renal physiology|oncology
 INI_SS	urology	Endourology, uro-oncology and reconstruction	Stone surgery, robotic oncology, urinary diversion and reconstructive techniques	PCNL|RIRS|radical prostatectomy|urinary diversion
-INI_SS	paediatric_ss	Qualifying specialty foundation	Paediatric foundations relevant to neonatal and organ-specific paediatric super-specialties	growth and development|neonatal physiology|paediatric pharmacology|vaccination
-INI_SS	paediatric_ss	Neonatal and paediatric organ support	Neonatal ventilation, congenital cardiac disease, paediatric renal and neurological emergencies	neonatal ventilation|congenital heart disease|paediatric dialysis|paediatric status epilepticus
+INI_SS	paediatrics	Qualifying specialty foundation	Paediatric foundations relevant to neonatal and organ-specific paediatric super-specialties	growth and development|neonatal physiology|paediatric pharmacology|vaccination
+INI_SS	paediatrics	Neonatal and paediatric organ support	Neonatal ventilation, congenital cardiac disease, paediatric renal and neurological emergencies	neonatal ventilation|congenital heart disease|paediatric dialysis|paediatric status epilepticus
 INI_SS	nephrology	Renal transplantation and immunosuppression	Transplant evaluation, donor-recipient matching, rejection and immunosuppressive complications	renal transplant|ABO incompatibility|HLA|rejection|tacrolimus
 INI_SS	endocrinology	Reproductive and endocrine disorders	PCOS, gonadal axis, disorders of sex development and endocrine infertility	PCOS|hypogonadism|DSD|gonadal axis|hyperprolactinemia
-INI_SS	oncology	Supportive and precision oncology	Oncologic emergencies, biomarkers, targeted therapy, immunotherapy and treatment toxicity	tumor lysis|febrile neutropenia|PD-L1|EGFR|immune checkpoint
+INI_SS	medical_oncology	Supportive and precision oncology	Oncologic emergencies, biomarkers, targeted therapy, immunotherapy and treatment toxicity	tumor lysis|febrile neutropenia|PD-L1|EGFR|immune checkpoint
 INI_SS	critical_care	Advanced organ support and monitoring	Hemodynamic monitoring, ECMO, renal replacement and ventilator liberation	ECMO|PiCCO|CRRT|weaning|vasopressor
 INI_SS	rheumatology	Vasculitis and systemic autoimmune disease	Large, medium and small vessel vasculitis; connective tissue disease and biologics	ANCA|GPA|MPA|SLE|biologics
 INI_SS	infectious_disease	Antimicrobial stewardship and resistant infections	Antibiotic selection, resistance mechanisms, source control and stewardship	antimicrobial stewardship|ESBL|CRE|MRSA|source control
 INI_SS	medical_genetics	Clinical cytogenetics and variant interpretation	Chromosomal disorders, pathogenicity classification, penetrance and genetic counselling	karyotype|microarray|variant of uncertain significance|penetrance
-INI_SS	surgical_gastro	GI oncology and minimally invasive surgery	Esophageal, gastric and colorectal cancer; minimally invasive and robotic approaches	esophagectomy|gastrectomy|colorectal cancer|laparoscopy|robotic surgery
+INI_SS	surgical_gastroenterology	GI oncology and minimally invasive surgery	Esophageal, gastric and colorectal cancer; minimally invasive and robotic approaches	esophagectomy|gastrectomy|colorectal cancer|laparoscopy|robotic surgery
 INI_SS	neurosurgery	Neurotrauma and neuro-oncology	Traumatic brain injury, spinal trauma, glioma and metastatic CNS disease	TBI|spinal trauma|glioma|brain metastasis|ICP
 INI_SS	urology	Andrology, functional and reconstructive urology	Male infertility, erectile dysfunction, urethral stricture and urinary incontinence	male infertility|azoospermia|urethral stricture|incontinence|andrology
-INI_SS	paediatric_ss	Paediatric critical care and complex multisystem disease	Paediatric shock, ventilation, extracorporeal support and complex metabolic disease	paediatric shock|PALS|paediatric ventilation|ECMO|metabolic crisis
+INI_SS	paediatrics	Paediatric critical care and complex multisystem disease	Paediatric shock, ventilation, extracorporeal support and complex metabolic disease	paediatric shock|PALS|paediatric ventilation|ECMO|metabolic crisis
 INI_SS	addiction_psychiatry	Substance use disorders	Alcohol, opioid, nicotine and stimulant use disorders; screening and diagnosis	AUDIT|opioid use disorder|nicotine dependence|stimulant
 INI_SS	addiction_psychiatry	Withdrawal and intoxication	Delirium tremens, opioid withdrawal, overdose and toxic syndromes	CIWA-Ar|naloxone|buprenorphine|withdrawal
 INI_SS	addiction_psychiatry	Relapse prevention and rehabilitation	Motivational interviewing, pharmacotherapy and psychosocial rehabilitation	naltrexone|acamprosate|motivational interviewing|relapse
