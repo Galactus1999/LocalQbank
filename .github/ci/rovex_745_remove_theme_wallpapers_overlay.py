@@ -61,6 +61,14 @@ def patch(root: Path):
          'else "Built-in background for "+labels[i]+". "',
          'else "No custom image active; using clean theme colours for "+labels[i]+". "',
          "remove built-in wallpaper status claim")
+    once(settings,
+         "Controls moving theme wallpapers and flowing Home background/card layers. Turning this off keeps the selected theme colours and tap feedback, but stops live background motion.",
+         "Controls flowing Home card layers and theme-adaptive motion accents. Turning this off keeps the selected theme colours and tap feedback, but stops live motion.",
+         "clarify live motion is not a theme wallpaper")
+    once(settings,
+         "Animated wallpaper is independent of the surface style. Turn it off to keep the wallpaper still; Android animation accessibility settings are respected.",
+         "Background motion is independent of the surface style. Turn it off to keep the theme background still; Android animation accessibility settings are respected.",
+         "clarify motion settings copy")
 
     bundled = root / BASE / "RovexBundledVisualAssets.kt"
     if bundled.exists():
