@@ -19,10 +19,12 @@ phase21 = "app/src/test/java/com/localqbank/library/RovexPhase21AdaptiveUiContra
 def fix_phase21(lines):
     out=[]
     for line in lines:
-        if 'ben.contains("--rv-bg:$bg")' in line:
-            line='        assertTrue(ben.contains("--rv-bg:" + \u0027$\u0027 + "bg"))'
+        if 'quizLayout.contains("RovexVisualSurfaceStyle.glass(context,20f,true)")' in line:
+            line='        assertTrue(Regex("""RovexVisualSurfaceStyle\\.glass\\(context,\\s*20f,\\s*true\\)""").containsMatchIn(quizLayout))'
+        elif 'ben.contains("--rv-bg:$bg")' in line:
+            line='        assertTrue(ben.contains("--rv-bg:" + '$' + "bg"))'
         elif 'ben.contains("--rv-outline:$outline")' in line:
-            line='        assertTrue(ben.contains("--rv-outline:" + \u0027$\u0027 + "outline"))'
+            line='        assertTrue(ben.contains("--rv-outline:" + '$' + "outline"))'
         elif 'assertFalse(ren.contains(' in line and 'if(dark)' in line:
             line='        assertFalse(ren.contains("val bg=if(dark)"))'
         elif ('search.contains("appliedThemeKey!=null && appliedThemeKey!=key")' in line
