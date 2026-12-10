@@ -200,23 +200,29 @@ if old_resume in deletion_source:
 elif "globalCursorBelongsToSource(sourceId, globalResume)" not in deletion_source:
     raise SystemExit("ROVEX_EXAM_DISTRIBUTION_GLOBAL_CURSOR_OWNERSHIP_ANCHOR_MISSING")
 helper_anchor = """    private fun progressMeta(key: String): String? = db.rawQuery("""
-helper = """    /**
-     * Cursor format: testId|position|sourceId|timestamp.
-     * Prefer its explicit owner even after the test row has been physically removed.
-     * Legacy two-field cursors still resolve their owner through the test table and the
-     * existing legacy ownership policy.
+helper = """/**
+     * Resolve cursor ownership using the relational test->source mapping while it exists.
+     * The persisted source ID is the recovery fallback when a test row has already gone.
+     * This mirrors the four-field cursor contract used by MainRepository and ProgressStore.
      */
     private fun globalCursorBelongsToSource(sourceId: Long, value: String): Boolean {
-        val parts = value.split('|')
-        val testId = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: return false
-        // Only the four-field cursor carries an explicit source id. A legacy three-field
-        // value is testId|position|timestamp; never mistake its timestamp for sourceId.
-        val hasExplicitOwner = parts.size == 4 && parts[3].toLongOrNull() != null
-        val testOwner = if (hasExplicitOwner) null else db.rawQuery(
+        if (sourceId <= 0L || value.isBlank()) return false
+        val parts = value.split('|', limit = 4)
+        val testId = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return false
+        val explicitSourceId = if (
+            parts.size == 4 &&
+            parts[1].toIntOrNull() != null &&
+            parts[3].toLongOrNull() != null
+        ) parts[2].toLongOrNull() else null
+
+        // The test table is the authoritative relationship whenever the row still exists.
+        // This prevents a stale encoded source ID from clearing another source's cursor.
+        // The encoded ID is needed only for recovery after the test row has gone.
+        val testOwner = db.rawQuery(
             "SELECT source_id FROM test WHERE id=? LIMIT 1",
             arrayOf(testId)
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
-        return QBankProgressMetaOwnership.globalCursorBelongsToSource(sourceId, value, testOwner)
+        return testOwner?.let { it == sourceId } ?: (explicitSourceId == sourceId)
     }
 
 """
@@ -263,8 +269,8 @@ OWNERSHIP.write_text(ownership_source, encoding="utf-8")
 # implementation observe the same connection/transaction path.
 DELETE_TEST = PROJECT / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
 delete_test_source = DELETE_TEST.read_text(encoding="utf-8")
-old_seed = """        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_resume_global','delete-test|0|1|3000')")
-        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_solved_global','delete-test|0|1|3000')")"""
+old_seed = """        db.putProgressMeta("last_resume_global", "delete-test|0|1|3000")
+        db.putProgressMeta("last_solved_global", "delete-test|0|1|3000")"""
 new_seed = """        db.putProgressMeta("last_resume_global", "delete-test|0|1|3000")
         db.putProgressMeta("last_solved_global", "delete-test|0|1|3000")"""
 if old_seed in delete_test_source:
@@ -292,5 +298,12 @@ if "globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable" no
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TEST_METHOD_ANCHOR_MISSING")
     delete_test_source = delete_test_source.replace(anchor_test, ownership_test + anchor_test, 1)
 DELETE_TEST.write_text(delete_test_source, encoding="utf-8")
+
+patch("app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt",
+      `        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_resume_global','other-test|0|1|4000')")
+        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_solved_global','other-test|0|1|4000')")`,
+      `        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_resume_global','other-test|0|2|4000')")
+        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_solved_global','other-test|0|2|4000')")`,
+      'other-test|0|2|4000')
 
 print("ROVEX_EXAM_DISTRIBUTION_OVERLAY_APPLIED")
