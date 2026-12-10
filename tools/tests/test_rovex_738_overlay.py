@@ -16,6 +16,12 @@ assert SPEC and SPEC.loader
 OVERLAY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(OVERLAY)
 
+MOTION_OVERLAY_PATH = ROOT / ".github/ci/rovex_739_motion_theme_token_overlay.py"
+MOTION_SPEC = importlib.util.spec_from_file_location("rovex_739_motion_overlay", MOTION_OVERLAY_PATH)
+assert MOTION_SPEC and MOTION_SPEC.loader
+MOTION_OVERLAY = importlib.util.module_from_spec(MOTION_SPEC)
+MOTION_SPEC.loader.exec_module(MOTION_OVERLAY)
+
 ARCHIVE_NAME = "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip"
 TEST_PATH = Path("app/src/test/java/com/localqbank/library/RovexCompactGlassAccessibilityContractTest.kt")
 OLD_PATTERN = re.compile(
@@ -78,6 +84,25 @@ class HomeAccessibilityOverlayTest(unittest.TestCase):
         self.test_file.write_text(source + "\n" + match.group(0) + "\n", encoding="utf-8")
         with self.assertRaises(SystemExit):
             OVERLAY.patch(self.project)
+
+
+    def test_motion_instrumentation_uses_supported_theme_token(self):
+        motion_test = self.project / "app/src/androidTest/java/com/localqbank/library/RovexHomeCardMotionPaletteRegressionTest.kt"
+        source = motion_test.read_text(encoding="utf-8")
+        self.assertEqual(source.count("ThemeManager.SPACE"), 2)
+        MOTION_OVERLAY.patch(self.project)
+        repaired = motion_test.read_text(encoding="utf-8")
+        self.assertEqual(repaired.count("ThemeManager.PANDORA"), 2)
+        self.assertNotIn("ThemeManager.SPACE", repaired)
+        MOTION_OVERLAY.patch(self.project)
+        self.assertEqual(repaired, motion_test.read_text(encoding="utf-8"))
+
+    def test_motion_overlay_rejects_missing_or_duplicate_legacy_tokens(self):
+        motion_test = self.project / "app/src/androidTest/java/com/localqbank/library/RovexHomeCardMotionPaletteRegressionTest.kt"
+        source = motion_test.read_text(encoding="utf-8")
+        motion_test.write_text(source.replace("ThemeManager.SPACE", "ThemeManager.PIXEL"), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            MOTION_OVERLAY.patch(self.project)
 
 
 if __name__ == "__main__":
