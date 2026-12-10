@@ -35,7 +35,16 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         critical=next(r for r in self.groups if r["exam"]=="NEET_SS" and r["group_id"]=="critical_care")
         medical=next(r for r in self.groups if r["exam"]=="NEET_SS" and r["group_id"]=="medical")
         ent=next(r for r in self.groups if r["exam"]=="NEET_SS" and r["group_id"]=="ent")
-        self.assertIn("Multiple eligible",critical["feeder_specialty"])
+        self.assertEqual(
+            {
+                "MD/DNB General Medicine",
+                "MD/DNB Paediatrics",
+                "MD/DNB Respiratory Medicine",
+                "MD/DNB Anaesthesiology",
+                "MD/DNB Emergency Medicine",
+            },
+            {value.strip() for value in critical["feeder_specialty"].split(";")},
+        )
         self.assertIn("Endocrinology",medical["super_specialty_courses"])
         self.assertIn("Head & Neck Surgery",ent["super_specialty_courses"])
     def test_ini_ss_has_fifty_one_course_family_buckets(self):
@@ -59,8 +68,11 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
 
     def test_cursor_parser_does_not_confuse_legacy_timestamp_with_source_id(self):
         overlay=(ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py").read_text(encoding="utf-8")
-        self.assertIn("parts.size == 4 && parts[3].toLongOrNull() != null",overlay)
-        self.assertIn("return parts.size == 2 &&",overlay)
+        self.assertIn("parts.size == 4 &&",overlay)
+        self.assertIn("parts[3].toLongOrNull() != null",overlay)
+        self.assertIn("parts[1].toIntOrNull() != null",overlay)
+        self.assertIn("return testOwnerSourceId?.let { it == sourceId } ?: (explicitSourceId == sourceId)",overlay)
+        self.assertIn('sourceId, progressMeta("last_resume_global").orEmpty()',overlay)
 
     def test_no_duplicate_topic_keys(self):
         keys=[(r["exam"],r["group_id"],r["topic"],r["subtopic"]) for r in self.rows]
