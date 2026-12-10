@@ -33,13 +33,14 @@ object QBankExamTrackStore {
     }
 
     /**
-     * Called by the existing Settings exam-profile setter. NEET-PG, NEET-SS and INI-SS
-     * share one QBank lane preference; INI-CET and unrelated profiles intentionally do not
-     * overwrite that postgraduate/super-specialty QBank choice.
+     * Called by the existing Settings exam-profile setter. Each supported exam profile maps
+     * to its own QBank lane; INI-CET and NEET-PG reuse the existing MBBS taxonomy, while the
+     * two super-specialty tracks use their independent specialty/course catalogs.
      */
     fun syncFromBenProfile(context: Context, profile: BenExamProfile) {
         val track = when (profile) {
             BenExamProfile.NEET_PG -> QBankExamTrack.NEET_PG
+            BenExamProfile.INI_CET -> QBankExamTrack.INI_CET
             BenExamProfile.NEET_SS -> QBankExamTrack.NEET_SS
             BenExamProfile.INI_SS -> QBankExamTrack.INI_SS
             else -> null
@@ -211,7 +212,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
         return when (exam) {
             QBankExamTrack.NEET_SS -> ids.size == 15 &&
                 setOf("critical_care", "medical_oncology").all(ids::contains)
-            QBankExamTrack.INI_SS -> ids.size >= 20
+            QBankExamTrack.INI_SS -> ids.size >= 15
             QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET -> true
         }
     }
