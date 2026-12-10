@@ -118,7 +118,7 @@ def patch(root: Path) -> None:
     # Tint the feature icon well with the same distinct accent as its containing tile.
     once(home_path,
          'val iconFrame = FrameLayout(a).apply {\n            background = GradientDrawable().apply {\n                shape = GradientDrawable.OVAL\n                setColor(RovexVisualColors.primaryContainer(a))\n                if (ThemeManager.get(a) != ThemeManager.PIXEL) setStroke(d(1,a), RovexVisualColors.border(a, true))\n            }',
-         'val iconFrame = FrameLayout(a).apply {\n            val iconAccent = RovexVisualSurfaceStyle.dashboardAccent(a, when(title) { 'QBank' -> 0; 'Flashcards' -> 1; 'Performance Lab' -> 2; 'Study Health' -> 3; else -> 4 })\n            background = GradientDrawable().apply {\n                shape = GradientDrawable.OVAL\n                setColor(Color.argb(if (ThemeManager.isDark(a)) 76 else 42, Color.red(iconAccent), Color.green(iconAccent), Color.blue(iconAccent)))\n                setStroke(d(1,a), Color.argb(145, Color.red(iconAccent), Color.green(iconAccent), Color.blue(iconAccent)))\n            }',
+         'val iconFrame = FrameLayout(a).apply {\n            val iconAccent = RovexVisualSurfaceStyle.dashboardAccent(a, iconKind)\n            background = GradientDrawable().apply {\n                shape = GradientDrawable.OVAL\n                setColor(Color.argb(if (ThemeManager.isDark(a)) 76 else 42, Color.red(iconAccent), Color.green(iconAccent), Color.blue(iconAccent)))\n                setStroke(d(1,a), Color.argb(145, Color.red(iconAccent), Color.green(iconAccent), Color.blue(iconAccent)))\n            }',
          "feature icon accent well")
 
     tests = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
