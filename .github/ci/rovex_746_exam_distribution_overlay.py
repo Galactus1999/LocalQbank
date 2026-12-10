@@ -84,7 +84,7 @@ BEN_PROFILE.write_text(profile_source, encoding="utf-8")
 setter_files = []
 for candidate in PKG.rglob("*.kt"):
     candidate_source = candidate.read_text(encoding="utf-8")
-    if re.search(r"fun\\s+setBenExamProfile\\s*\\(", candidate_source):
+    if re.search(r"fun\s+setBenExamProfile\s*\(", candidate_source):
         setter_files.append((candidate, candidate_source))
 if len(setter_files) != 1:
     raise SystemExit(f"ROVEX_EXAM_DISTRIBUTION_PROFILE_SETTER_COUNT: {len(setter_files)}")
