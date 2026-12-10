@@ -45,6 +45,8 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertTrue(any("DM Cardiology" in r["super_specialty_courses"] for r in groups))
         self.assertTrue(any("MCh Neurosurgery" in r["super_specialty_courses"] for r in groups))
         self.assertEqual(283,sum(r["exam"]=="INI_SS" for r in self.rows))
+        courses={course.strip() for row in groups for course in row["super_specialty_courses"].split(";") if course.strip()}
+        self.assertEqual(84,len(courses))
     def test_every_ini_course_group_has_at_least_three_nodes(self):
         for group in {r["group_id"] for r in self.groups if r["exam"]=="INI_SS"}:
             nodes={(r["topic"],r["subtopic"]) for r in self.rows if r["exam"]=="INI_SS" and r["group_id"]==group}
