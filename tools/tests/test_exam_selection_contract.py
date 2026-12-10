@@ -16,6 +16,7 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn("QBankExamTrack.valueOf(selected.name)", overlay)
         self.assertIn('if (active == "qbank")', overlay)
         self.assertIn('if (requested == "qbank")', overlay)
+        self.assertIn("a.startActivity(Intent(a, ExamQBankDistributionActivity::class.java))", overlay)
     def test_mixed_neet_ss_and_ini_ss_metadata_is_not_auto_assigned(self):
         repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
         self.assertIn("hasNeetSsMarker && hasIniSsMarker", repo)
