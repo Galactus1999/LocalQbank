@@ -12,7 +12,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with CATALOG.open(encoding="utf-8", newline="") as handle:
-            cls.rows = list(csv.DictReader(handle, delimiter="\\t"))
+            cls.rows = list(csv.DictReader(handle, delimiter="\t"))
 
     def test_schema_and_required_values(self):
         required = {"exam", "group_id", "group_name", "feeder_specialty",
