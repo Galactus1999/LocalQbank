@@ -94,6 +94,48 @@ def patch(root: Path):
         data["generatedBy"] = "Rovex clean theme backgrounds; bundled wallpaper defaults removed"
         manifest.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
+    # Keep source-level regression contracts aligned with the deliberate clean-background policy
+    # and the Pixel/quiz/Home transformations applied earlier in this same overlay chain.
+    tests = root / "app/src/test/java/com/localqbank/library"
+    once(tests / "RovexLivingGlassRegressionSourceTest.kt",
+         'assertTrue(home.contains("interactiveGlass(a,18f,true)"))',
+         'assertTrue(home.contains("homeInteractiveSurface(a,18f,false)"))',
+         "Home interactive surface contract")
+    once(tests / "RovexPhase21AdaptiveUiContractTest.kt",
+         'assertTrue(quizLayout.contains("RovexVisualSurfaceStyle.glass(context, 17f, true)"))',
+         'assertTrue(quizLayout.contains("RovexVisualSurfaceStyle.glass(context, 24f, true)"))',
+         "quiz header wrapper contract")
+    once(tests / "RovexPhase22HomeAndStudyToolsContractTest.kt",
+         'assertTrue(gradle.contains("versionCode = 821"))',
+         'assertTrue(gradle.contains("versionCode = 822"))',
+         "version code contract")
+    once(tests / "RovexPhase22HomeAndStudyToolsContractTest.kt",
+         'assertTrue(gradle.contains("versionName = \\"8.3.735\\""))',
+         'assertTrue(gradle.contains("versionName = \\"8.3.736\\""))',
+         "version name contract")
+
+    pixel_test = tests / "RovexPixelExpressiveUiRegressionSourceTest.kt"
+    pixel_source = pixel_test.read_text(encoding="utf-8")
+    old_pixel_test = ''' @Test fun pixelPaletteIsChromaticAndHasGeometry(){
+  val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(218,88,76)"));assertTrue(p.contains("tertiary = rgb(255,153,132)"));assertTrue(p.contains("bg = rgb(15,27,48)"))
+  val d=source("RovexPixelExpressiveDrawable.kt");assertTrue(d.contains("canvas.drawOval"));assertTrue(d.contains("canvas.drawRoundRect"));assertTrue(d.contains("canvas.drawPath"))
+ }
+'''
+    new_pixel_test = ''' @Test fun pixelPaletteIsChromaticAndThemeBackgroundRemainsClean(){
+  val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(218,88,76)"));assertTrue(p.contains("tertiary = rgb(255,153,132)"));assertTrue(p.contains("bg = rgb(15,27,48)"))
+  val theme=source("ThemeManager.kt");assertTrue(theme.contains("val bitmap = custom ?: return base"));assertFalse(theme.contains("RovexPixelExpressiveDrawable"));assertFalse(theme.contains("RovexBundledVisualAssets"))
+ }
+'''
+    once(pixel_test, old_pixel_test, new_pixel_test, "Pixel clean-background contract")
+    once(tests / "RovexThemeProfileTest.kt",
+         "assertEquals(0xFF1A73E8.toInt(), pixel.primary)",
+         "assertEquals(0xFF2368EB.toInt(), pixel.primary)",
+         "Pixel primary palette contract")
+    once(tests / "RovexThemeProfileTest.kt",
+         "assertEquals(0xFF137C8B.toInt(), pixel.secondary)",
+         "assertEquals(0xFF008B91.toInt(), pixel.secondary)",
+         "Pixel secondary palette contract")
+
     final_theme = theme.read_text(encoding="utf-8")
     if "RovexBundledVisualAssets" in final_theme or "RovexPixelExpressiveDrawable" in final_theme:
         raise SystemExit("FATAL theme manager still references a default wallpaper renderer")
