@@ -52,7 +52,11 @@ if "NEET_SS(" not in profile_source:
     profile_replacement = '    NEET_PG("NEET-PG", "Indian postgraduate medical entrance exam; emphasize high-yield concepts, common distractors and NEET-PG-style recall/application."),\n    NEET_SS("NEET-SS", "NBEMS NEET-SS; reason at PG-exit level within the selected super-specialty group, including feeder-specialty basics and subspecialty systems."),\n    INI_SS("INI-SS", "AIIMS INI-SS; emphasize the qualifying specialty general/basic component plus course-specific subspecialty systems, clinical cases, investigations and image interpretation."),\n    INI_CET("INI-CET",'
     if profile_anchor not in profile_source:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_ANCHOR_MISSING")
-    BEN_PROFILE.write_text(profile_source.replace(profile_anchor, profile_replacement, 1), encoding="utf-8")
+    profile_source = profile_source.replace(profile_anchor, profile_replacement, 1)
+    BEN_PROFILE.write_text(profile_source, encoding="utf-8")
+
+if "NEET_SS(" not in profile_source or "INI_SS(" not in profile_source:
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_ENUM_POSTCONDITION_FAILED")
 
 
 # Keep QBank's active exam lane aligned when the existing Adaptive Engine / Ben
@@ -207,17 +211,12 @@ helper = """    /**
         val testId = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: return false
         // Only the four-field cursor carries an explicit source id. A legacy three-field
         // value is testId|position|timestamp; never mistake its timestamp for sourceId.
-        val explicitSourceId = if (parts.size == 4 && parts[3].toLongOrNull() != null) {
-            parts[2].toLongOrNull()
-        } else null
-        if (explicitSourceId != null) return explicitSourceId == sourceId
-        val testOwner = db.rawQuery(
+        val hasExplicitOwner = parts.size == 4 && parts[3].toLongOrNull() != null
+        val testOwner = if (hasExplicitOwner) null else db.rawQuery(
             "SELECT source_id FROM test WHERE id=? LIMIT 1",
             arrayOf(testId)
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
-        if (testOwner != null) return testOwner == sourceId
-        return parts.size == 2 &&
-            QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(sourceId, value, null)
+        return QBankProgressMetaOwnership.globalCursorBelongsToSource(sourceId, value, testOwner)
     }
 
 """
@@ -241,8 +240,15 @@ elif new_seed not in delete_test_source:
     raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TEST_SEED_ANCHOR_MISSING")
 ownership_test = """    @Test
     fun globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable() {
-        assertTrue(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(1L, "delete-test|0|1|3000", null))
-        assertFalse(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(2L, "delete-test|0|1|3000", null))
+        assertTrue(QBankProgressMetaOwnership.globalCursorBelongsToSource(1L, "delete-test|0|1|3000", null))
+        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(2L, "delete-test|0|1|3000", null))
+        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(3000L, "delete-test|0|1|3000", null))
+    }
+
+    @Test
+    fun legacyThreeFieldCursorUsesTestOwnerNotTimestampAsSourceId() {
+        assertTrue(QBankProgressMetaOwnership.globalCursorBelongsToSource(1L, "legacy-test|0|3000", 1L))
+        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(3000L, "legacy-test|0|3000", null))
     }
 
 """
