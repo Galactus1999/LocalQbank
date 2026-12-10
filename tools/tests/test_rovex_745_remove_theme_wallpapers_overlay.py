@@ -49,6 +49,11 @@ class ThemeWallpaperRemovalTest(unittest.TestCase):
         for name in ("rovex_wallpaper_light.jpg", "rovex_wallpaper_amoled.jpg",
                      "rovex_wallpaper_mint.jpg", "rovex_wallpaper_pandora.jpg"):
             self.assertFalse((self.root / "app/src/main/res/drawable-nodpi" / name).exists())
+        manifest = self.root / "app/src/main/assets/rovex/RovexVisualAssetManifest.json"
+        if manifest.exists():
+            import json
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            self.assertFalse(any(item.get("type") == "wallpaper" for item in data.get("assets", [])))
 
     def test_bundled_wallpaper_decode_is_not_started_at_application_boot(self):
         resilience = (self.root / BASE / "ResilienceManager.kt").read_text(encoding="utf-8")
