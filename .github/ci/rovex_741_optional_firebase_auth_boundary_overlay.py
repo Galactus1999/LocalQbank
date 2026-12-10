@@ -9,11 +9,15 @@ import sys
 
 BASE = Path("app/src/main/java/com/localqbank/library")
 
+
 def once(s, old, new, label):
     n = s.count(old)
-    if n == 0 and new in s: return s
-    if n != 1: raise SystemExit(f"FATAL: {label}: expected exactly one anchor, found {n}")
+    if n == 0 and new in s:
+        return s
+    if n != 1:
+        raise SystemExit(f"FATAL: {label}: expected exactly one anchor, found {n}")
     return s.replace(old, new, 1)
+
 
 def patch(project):
     p = project / BASE / "RovexOnline.kt"
@@ -36,11 +40,19 @@ def patch(project):
 
     fun currentUser(context: Context): FirebaseUser? = authOrNull(context)?.currentUser
 """, "RovexOnlineAuth boundary")
-    s = s.replace("""        val manager = CredentialManager.create(activity)
-""", """        val configuredAuth = authOrNull(activity)
+
+    auth_guard = """        val configuredAuth = authOrNull(activity)
             ?: throw IllegalStateException("Rovex Online is not configured. Add Firebase configuration before signing in.")
-        val manager = CredentialManager.create(activity)
-""", 1)
+"""
+    manager_anchor = "        val manager = CredentialManager.create(activity)\n"
+    if auth_guard in s:
+        if s.count(auth_guard) != 1:
+            raise SystemExit("FATAL: duplicate configured-auth guard in sign-in path")
+        if s.count(manager_anchor) != 1:
+            raise SystemExit("FATAL: configured-auth guard exists but CredentialManager anchor is not unique")
+    else:
+        s = once(s, manager_anchor, auth_guard + manager_anchor, "sign-in Firebase capability guard")
+
     s = s.replace("Tasks.await(auth.signInWithCredential(firebaseCredential), 30, TimeUnit.SECONDS).user",
                   "Tasks.await(configuredAuth.signInWithCredential(firebaseCredential), 30, TimeUnit.SECONDS).user", 1)
     s = once(s, """    suspend fun signOut(activity: Activity) {
@@ -86,6 +98,8 @@ def patch(project):
             raise SystemExit(f"FATAL: context-free currentUser() remains in {rel}")
     print("PASS: optional Firebase auth boundary covers Home, Online UI, repository, sign-in, and persisted workers")
 
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2: raise SystemExit("usage: rovex_741_optional_firebase_auth_boundary_overlay.py PROJECT_DIR")
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: rovex_741_optional_firebase_auth_boundary_overlay.py PROJECT_DIR")
     patch(Path(sys.argv[1]))
