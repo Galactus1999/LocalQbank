@@ -79,7 +79,7 @@ def patch(root: Path):
             background=android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
 """,
          """            setPadding(dp(8), dp(4), dp(8), dp(4))
-            background = RovexVisualSurfaceStyle.glass(context, 24f, true)
+            background = if (ThemeManager.get(context) == ThemeManager.PIXEL) RovexVisualSurfaceStyle.glass(context, 24f, true) else RovexVisualSurfaceStyle.glass(context, 20f, true)
 """, "footer single capsule"),
         ("""            setPadding(dp(2), 0, dp(2), 0)
             background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
