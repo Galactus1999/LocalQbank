@@ -253,7 +253,7 @@ class RovexPixelExpressiveUiRegressionSourceTest {
   val q=source("QuizLayoutBuilder.kt");assertTrue(q.contains("tag = \"quiz:header\""));assertTrue(q.contains("tag = \"quiz:footer\""));assertFalse(q.contains("background = RovexVisualSurfaceStyle.glass(context, 17f, true)"));assertFalse(q.contains("background = RovexVisualSurfaceStyle.glass(context, 15f, false)"))
  }
  @Test fun flashcardControlsStartLeftAndFooterHasNoSkip(){
-  val f=source("FlashcardStudyActivity.kt");assertTrue(f.contains("installMovableToggle(bookmark,\"bookmark\",0.025f"));assertTrue(f.contains("installMovableToggle(mark,\"mark\",0.025f"));assertTrue(f.contains("toggle_"+"$"+"{keyName}_x_v2"));assertFalse(f.contains("button(\"SKIP\""));assertTrue(f.contains("LinearLayout.LayoutParams(-1,dp(50))"))
+  val f=source("FlashcardStudyActivity.kt");assertTrue(f.contains("installMovableToggle(bookmark,\"bookmark\",0.025f"));assertTrue(f.contains("installMovableToggle(mark,\"mark\",0.025f"));assertTrue(f.contains("setMargins(dp(58),0,0,0)"));assertTrue(f.contains("toggle_"+"$"+"{keyName}_x_v2"));assertFalse(f.contains("button(\"SKIP\""));assertTrue(f.contains("LinearLayout.LayoutParams(-1,dp(50))"))
  }
 }
 ''',encoding="utf-8")
