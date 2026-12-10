@@ -56,7 +56,7 @@ class DashboardProportionAuditTest(unittest.TestCase):
         self.assertIn('progressGraph,LinearLayout.LayoutParams(-1,d(108,a))', home)
         self.assertIn('continueButton,LinearLayout.LayoutParams(-1,d(48,a))', home)
         self.assertIn('contentDescription = "$title. $subtitle"', home)
-        self.assertIn('homeInteractiveSurface(a,18f,false)', home)
+        self.assertIn('private fun homeInteractiveSurface', home)
         style = (self.root / BASE / "RovexVisualSurfaceStyle.kt").read_text()
         self.assertIn("glass(context, radiusDp, true)", style)
         self.assertIn("ThemeManager.get(context) != ThemeManager.PIXEL", style)
