@@ -44,7 +44,42 @@ if "NEET_SS(" not in profile_source:
     profile_replacement = '    NEET_PG("NEET-PG", "Indian postgraduate medical entrance exam; emphasize high-yield concepts, common distractors and NEET-PG-style recall/application."),\n    NEET_SS("NEET-SS", "NBEMS NEET-SS; reason at PG-exit level within the selected super-specialty group, including feeder-specialty basics and subspecialty systems."),\n    INI_SS("INI-SS", "AIIMS INI-SS; emphasize the qualifying specialty general/basic component plus course-specific subspecialty systems, clinical cases, investigations and image interpretation."),\n    INI_CET("INI-CET",'
     if profile_anchor not in profile_source:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_ANCHOR_MISSING")
-    BEN_PROFILE.write_text(profile_source.replace(profile_anchor, profile_replacement, 1), encoding="utf-8")
+    profile_source = profile_source.replace(profile_anchor, profile_replacement, 1)
+
+# Keep the existing Settings exam-profile chooser as the single source of user intent.
+# Its setter also updates the active QBank lane, without routing INI-CET into INI-SS.
+def inject_profile_sync(source: str) -> str:
+    if "QBankExamTrackStore.syncFromBenProfile" in source:
+        return source
+    match = re.search(r"fun\\s+setBenExamProfile\\s*\\(([^)]*)\\)\\s*\\{", source)
+    if not match:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROFILE_SETTER_MISSING")
+    params = match.group(1)
+    context_match = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*Context", params)
+    profile_match = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*BenExamProfile", params)
+    if not context_match or not profile_match:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROFILE_SETTER_SIGNATURE_UNSUPPORTED")
+    brace = match.end() - 1
+    depth = 0
+    close = None
+    for index in range(brace, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                close = index
+                break
+    if close is None:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROFILE_SETTER_UNBALANCED")
+    statement = (
+        "\\n    QBankExamTrackStore.syncFromBenProfile("
+        + context_match.group(1) + ", " + profile_match.group(1) + ")\\n"
+    )
+    return source[:close] + statement + source[close:]
+
+profile_source = inject_profile_sync(profile_source)
+BEN_PROFILE.write_text(profile_source, encoding="utf-8")
 
 main = MAIN.read_text(encoding="utf-8")
 anchor = """    override fun onCreate(b: Bundle?) {
