@@ -255,7 +255,19 @@ internal class RovexPixelExpressiveDrawable(context: Context) : Drawable() {
         }
         root.addView(ratingRow,LinearLayout.LayoutParams(-1,dp(50)))
 '''
- once(flash,oldfooter,newfooter,"compact SRS footer without Skip")
+ start_token = "        ratingRow=LinearLayout(this).apply{\\n"
+ end_token = "        AdaptiveTypographyManager.apply(root)\\n"
+ source = flash.read_text(encoding="utf-8")
+ if source.count(start_token) != 1 or source.count(end_token) != 1:
+  raise SystemExit("FATAL compact SRS footer boundaries are ambiguous")
+ start = source.index(start_token)
+ end = source.index(end_token, start)
+ current_footer = source[start:end]
+ if "val skip=button(\"SKIP\"" not in current_footer and "val ratingLabels=" not in current_footer:
+  if newfooter.strip() not in current_footer:
+   raise SystemExit("FATAL compact SRS footer state is unknown")
+ else:
+  flash.write_text(source[:start] + newfooter + source[end:], encoding="utf-8")
  test=root/"app/src/test/java/com/localqbank/library/RovexPixelExpressiveUiRegressionSourceTest.kt"
  test.parent.mkdir(parents=True,exist_ok=True)
  test.write_text(r'''package com.localqbank.library
