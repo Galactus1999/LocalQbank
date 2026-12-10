@@ -51,12 +51,12 @@ if "NEET_SS(" not in profile_source:
 def inject_profile_sync(source: str) -> str:
     if "QBankExamTrackStore.syncFromBenProfile" in source:
         return source
-    match = re.search(r"fun\\s+setBenExamProfile\\s*\\(([^)]*)\\)\\s*\\{", source)
+    match = re.search(r"fun\s+setBenExamProfile\s*\(([^)]*)\)\s*\{", source)
     if not match:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROFILE_SETTER_MISSING")
     params = match.group(1)
-    context_match = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*Context", params)
-    profile_match = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*BenExamProfile", params)
+    context_match = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\s*:\s*Context", params)
+    profile_match = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\s*:\s*BenExamProfile", params)
     if not context_match or not profile_match:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROFILE_SETTER_SIGNATURE_UNSUPPORTED")
     brace = match.end() - 1
@@ -73,8 +73,8 @@ def inject_profile_sync(source: str) -> str:
     if close is None:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROFILE_SETTER_UNBALANCED")
     statement = (
-        "\\n    QBankExamTrackStore.syncFromBenProfile("
-        + context_match.group(1) + ", " + profile_match.group(1) + ")\\n"
+        "\n    QBankExamTrackStore.syncFromBenProfile("
+        + context_match.group(1) + ", " + profile_match.group(1) + ")\n"
     )
     return source[:close] + statement + source[close:]
 
