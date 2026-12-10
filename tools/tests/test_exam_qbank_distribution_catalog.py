@@ -5,7 +5,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "app/src/main/assets/exam_qbank_distribution.tsv"
 REPOSITORY = ROOT / "app/src/main/java/com/localqbank/library/ExamQBankDistributionRepository.kt"
-OVERLAY = ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py"
+OVERLAY = ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py"\nACTIVITY = ROOT / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt"
 
 
 class ExamQBankDistributionCatalogTest(unittest.TestCase):
