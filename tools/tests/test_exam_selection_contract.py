@@ -16,7 +16,8 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn("QBankExamTrack.valueOf(selected.name)", overlay)
         self.assertIn('if (active == "qbank")', overlay)
         self.assertIn('if (requested == "qbank")', overlay)
-        self.assertIn("a.startActivity(Intent(a, ExamQBankDistributionActivity::class.java))", overlay)
+        self.assertIn("Intent(a, MainQBankLibraryActivity::class.java).putExtra(\"showImported\", true)", overlay)
+        self.assertIn("startActivity(Intent(this, ExamQBankDistributionActivity::class.java))", overlay)
     def test_explicit_exam_markers_prevent_cross_track_leakage(self):
         repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
         activity=(JAVA/"ExamQBankDistributionActivity.kt").read_text()
