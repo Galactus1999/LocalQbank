@@ -103,9 +103,9 @@ def patch(root: Path) -> None:
         'continueButton,LinearLayout.LayoutParams(-1,d(48,a))',
         'minHeight=d(48,a)',
         'd(80,a),d(58,a)',
-        'Today\\'s Progress\\",13.5f',
-        'Loading calibrated progress…\\",19f',
-        'Using saved answers only\\",11f',
+        'tv(a,"Today\'s Progress",13.5f',
+        'tv(a,"Loading calibrated progress…",19f',
+        'tv(a,"Using saved answers only",11f',
         'progressGraph,LinearLayout.LayoutParams(-1,d(108,a))',
     ]
     missing = [x for x in required if x not in home]
