@@ -54,7 +54,7 @@ class ChromaticDashboardOverlayTest(unittest.TestCase):
         self.assertIn("Color.rgb(255, 180, 66)", style)
         self.assertIn("Color.TRANSPARENT", style)
         self.assertIn("RovexVisualSurfaceStyle.homePanel(c,18f,index)", home)
-        self.assertIn("RovexVisualSurfaceStyle.homeFeature(a,18f,iconKind)", home)
+        self.assertIn("RovexVisualSurfaceStyle.homeFeature(a,18f,when(title)", home)
         self.assertIn("background=card(a,0)", home)
         self.assertIn("background=card(a,5)", home)
         self.assertIn("ThemeManager.text(a)", home)
