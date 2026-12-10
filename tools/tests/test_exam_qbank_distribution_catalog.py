@@ -53,9 +53,9 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
 
     def test_topic_asset_is_strictly_five_column_tsv(self):
         lines=(ASSETS / "exam_qbank_distribution.tsv").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(["exam","group_id","topic","subtopic","keywords"],lines[0].split("\\t"))
+        self.assertEqual(["exam","group_id","topic","subtopic","keywords"],lines[0].split("\t"))
         for number,line in enumerate(lines[1:],start=2):
-            self.assertEqual(5,len(line.split("\\t")),f"invalid TSV row {number}")
+            self.assertEqual(5,len(line.split("\t")),f"invalid TSV row {number}")
 
     def test_subtopic_classification_requires_specific_evidence(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
