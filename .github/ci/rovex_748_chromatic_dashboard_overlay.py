@@ -105,7 +105,8 @@ def patch(root: Path) -> None:
     once(home_path,
          """background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,true);setPadding(0,0,0,0)""",
          """background=RovexVisualSurfaceStyle.homeFeature(a,18f,when(title) { "QBank" -> 0; "Flashcards" -> 1; "Performance Lab" -> 2; "Study Health" -> 3; else -> 4 });setPadding(0,0,0,0)""",
-         "distinct chromatic feature tiles")    once(home_path,
+         "distinct chromatic feature tiles")
+    once(home_path,
          "background=card(a,2)}\n        quote.addView",
          "background=card(a,2)}\n        quote.addView",
          "daily motivation card anchor")  # explicit presence guard; its variant is already coral
