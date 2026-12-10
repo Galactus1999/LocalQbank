@@ -69,7 +69,7 @@ class ChromaticDashboardOverlayTest(unittest.TestCase):
         style_path = self.root / BASE / "RovexVisualSurfaceStyle.kt"
         first_home = home_path.read_text()
         first_style = style_path.read_text()
-        self.apply_chain()
+        load("o748_repeat", CHAIN[-1][1]).patch(self.root)
         self.assertEqual(first_home, home_path.read_text())
         self.assertEqual(first_style, style_path.read_text())
 
