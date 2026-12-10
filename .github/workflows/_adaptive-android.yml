@@ -93,6 +93,11 @@ jobs:
         run: |
           set -euo pipefail
           config="$RUNNER_TEMP/rovex-google-services.json"
+          if [[ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]]; then
+            echo "FIREBASE_SECRET_PRESENT=true"
+          else
+            echo "FIREBASE_SECRET_PRESENT=false"
+          fi
           if [[ -z "${GOOGLE_SERVICES_JSON_B64:-}" ]]; then
             echo "FIREBASE_CONFIGURED=false" >> "$GITHUB_ENV"
             if [[ "$STRICT_MODE" == "true" && "$ADAPTIVE_IS_APPLICATION" == "true" ]]; then
