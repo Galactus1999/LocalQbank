@@ -17,6 +17,13 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn('if (active == "qbank")', overlay)
         self.assertIn('if (requested == "qbank")', overlay)
         self.assertIn("a.startActivity(Intent(a, ExamQBankDistributionActivity::class.java))", overlay)
+    def test_explicit_exam_markers_prevent_cross_track_leakage(self):
+        repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
+        activity=(JAVA/"ExamQBankDistributionActivity.kt").read_text()
+        for marker in ("hasNeetPgMarker","hasIniCetMarker","hasNeetSsMarker","hasIniSsMarker"):
+            self.assertIn(marker,repo)
+        self.assertIn("fun isCompatibleTrack(exam: QBankExamTrack, text: String)",repo)
+        self.assertIn("examCatalog.isCompatibleTrack(active, metadata)",activity)
     def test_mixed_neet_ss_and_ini_ss_metadata_is_not_auto_assigned(self):
         repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
         self.assertIn("hasNeetSsMarker && hasIniSsMarker", repo)
