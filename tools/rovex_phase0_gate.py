@@ -336,6 +336,14 @@ def main():
         die("Pixel Expressive UI overlay regression tests failed: " + ui_test_result.stdout + ui_test_result.stderr)
     print(ui_test_result.stdout.strip())
 
+    home_ui_test = ROOT / "tools" / "tests" / "test_rovex_743_pixel_home_surface_hierarchy_overlay.py"
+    if not home_ui_test.is_file():
+        die("Missing Pixel Home surface hierarchy regression tests.")
+    home_ui_result = subprocess.run([sys.executable, str(home_ui_test)], cwd=ROOT, capture_output=True, text=True)
+    if home_ui_result.returncode != 0:
+        die("Pixel Home surface hierarchy regression tests failed: " + home_ui_result.stdout + home_ui_result.stderr)
+    print(home_ui_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:
@@ -374,6 +382,17 @@ def main():
             if ui_result.returncode != 0:
                 die("Pixel Expressive UI overlay failed: " + ui_result.stdout + ui_result.stderr)
             print(ui_result.stdout.strip())
+            home_ui_overlay = ROOT / ".github" / "ci" / "rovex_743_pixel_home_surface_hierarchy_overlay.py"
+            if not home_ui_overlay.is_file():
+                die("Missing exact Pixel Home surface hierarchy overlay.")
+            home_ui_result = subprocess.run([sys.executable, str(home_ui_overlay), str(project)], capture_output=True, text=True)
+            if home_ui_result.returncode != 0:
+                die("Pixel Home surface hierarchy overlay failed: " + home_ui_result.stdout + home_ui_result.stderr)
+            print(home_ui_result.stdout.strip())
+            home_ui_source = read_text(project / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt")
+            for marker in ["private fun homeInteractiveSurface", "background=homeInteractiveSurface(a,18f,false)", "rovex_home_daily_motivation"]:
+                if marker not in home_ui_source:
+                    die("Pixel Home surface hierarchy contract is missing: " + marker)
             ui_test_source = read_text(project / "app/src/test/java/com/localqbank/library/RovexPixelExpressiveUiRegressionSourceTest.kt")
             for marker in ["pixelPaletteIsChromaticAndHasGeometry", "quizChromeUsesFloatingControls", "flashcardControlsStartLeftAndFooterHasNoSkip"]:
                 if marker not in ui_test_source:
