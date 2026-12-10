@@ -101,6 +101,15 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_741_optional_firebase_auth_boundary_overlay.py" "$project"
   fi
 
+  # Pixel Expressive UI is a separate, version-pinned presentation chain.
+  # Keep the existing Firebase/source-boundary overlays above intact.
+  if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
+    python3 "$ROOT/.github/ci/rovex_742_pixel_expressive_ui_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_743_pixel_home_surface_hierarchy_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_744_quiz_chrome_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_745_remove_theme_wallpapers_overlay.py" "$project"
+  fi
+
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase0_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase1_import_flashcard_performance_overlay.py" "$project"
