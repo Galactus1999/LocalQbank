@@ -1,232 +1,213 @@
 exam	group_id	topic	subtopic	keywords
-NEET_SS,medical,Cardiology,Coronary syndromes, chronic coronary disease and revascularisation,ACS|STEMI|NSTEMI|PCI|CABG|FFR
-NEET_SS,medical,Cardiology,Heart failure, cardiomyopathies and transplant,HFrEF|HFpEF|cardiomyopathy|LVAD|heart transplant
-NEET_SS,medical,Cardiology,Arrhythmias, conduction disease and electrophysiology,AF|SVT|VT|AV block|ablation|pacemaker
-NEET_SS,medical,Cardiology,Valvular, pericardial and adult congenital heart disease,aortic stenosis|mitral regurgitation|tamponade|Eisenmenger
-NEET_SS,medical,Clinical Haematology,Anaemia, haemolysis and marrow failure,aplastic anaemia|PNH|hemolysis|thalassemia|sickle cell
-NEET_SS,medical,Clinical Haematology,Leukaemia, lymphoma, myeloma and cellular therapy,AML|ALL|CML|CLL|lymphoma|myeloma|CAR T|HSCT
-NEET_SS,medical,Clinical Haematology,Haemostasis, thrombosis and transfusion medicine,DIC|TTP|HIT|ITP|vWD|anticoagulation
-NEET_SS,medical,Clinical Immunology & Rheumatology,Inflammatory arthritis and connective tissue disease,RA|SLE|spondyloarthritis|Sjogren|scleroderma
-NEET_SS,medical,Clinical Immunology & Rheumatology,Vasculitis, autoinflammation and immune deficiency,ANCA|Takayasu|GCA|Behcet|primary immunodeficiency
-NEET_SS,medical,Endocrinology,Pituitary, hypothalamic and neuroendocrine disorders,acromegaly|Cushing disease|prolactinoma|DI|hypopituitarism
-NEET_SS,medical,Endocrinology,Thyroid, adrenal and parathyroid disorders,thyrotoxicosis|thyroid cancer|Addison|Conn|hyperparathyroidism
-NEET_SS,medical,Endocrinology,Diabetes, obesity, metabolic bone and reproductive endocrinology,DKA|HHS|insulin|osteoporosis|PCOS|hypogonadism
-NEET_SS,medical,Medical Gastroenterology,Oesophagus, stomach, small bowel and IBD,achalasia|GERD|celiac|Crohn|ulcerative colitis|GI bleed
-NEET_SS,medical,Medical Gastroenterology,Pancreatic, biliary and luminal GI disorders,acute pancreatitis|chronic pancreatitis|PSC|PBC|ERCP
-NEET_SS,medical,Hepatology,Cirrhosis, portal hypertension and liver failure,MELD|variceal bleed|hepatorenal|acute liver failure|TIPS
-NEET_SS,medical,Hepatology,Viral, autoimmune, metabolic and transplant hepatology,HBV|HCV|AIH|Wilson|NAFLD|liver transplant
-NEET_SS,medical,Infectious Diseases,HIV, opportunistic infection and transplant infections,HIV|IRIS|CMV|PJP|fungal infection|transplant infection
-NEET_SS,medical,Infectious Diseases,Antimicrobial stewardship, resistance and complex bacterial infection,MDR|XDR|CRE|MRSA|endocarditis|antibiogram
-NEET_SS,medical,Medical Genetics,Clinical dysmorphology, inheritance and chromosomal disorders,inheritance|karyotype|microdeletion|aneuploidy|dysmorphism
-NEET_SS,medical,Medical Genetics,Molecular diagnosis, genomics and inborn errors of metabolism,exome|genome|microarray|newborn screening|metabolic disorder
-NEET_SS,medical,Nephrology,Glomerular, tubulointerstitial and systemic renal disease,nephritic|nephrotic|vasculitis|interstitial nephritis|RPGN
-NEET_SS,medical,Nephrology,Dialysis, transplantation, electrolyte and acid-base disorders,HD|peritoneal dialysis|CRRT|transplant rejection|hyponatremia
-NEET_SS,medical,Neurology,Cerebrovascular disease, epilepsy and neurocritical care,stroke|thrombectomy|status epilepticus|SAH|neurocritical
-NEET_SS,medical,Neurology,Movement, neuromuscular, neuroimmunology and dementia,Parkinson|dystonia|GBS|myasthenia|MS|Alzheimer
-NEET_SS,medical,General Medicine core,Rheumatology, allergy and systemic inflammatory disease,vasculitis|connective tissue|arthritis|allergy
-NEET_SS,medical,General Medicine core,Clinical pharmacology, toxicology and therapeutics,toxidrome|antidote|drug interaction|therapeutic drug monitoring
-NEET_SS,surgical,Core General Surgery,Perioperative medicine, surgical physiology and nutrition,perioperative|fluid therapy|nutrition|wound healing|surgical stress
-NEET_SS,surgical,Core General Surgery,Trauma, shock, burns and surgical critical care,ATLS|polytrauma|burns|hemorrhagic shock|damage control
-NEET_SS,surgical,Cardiothoracic and Vascular Surgery,Coronary, valvular and congenital cardiac surgery,CABG|valve replacement|Bentall|TOF repair|aortic dissection
-NEET_SS,surgical,Cardiothoracic and Vascular Surgery,Thoracic surgery, lung resection and pleural procedures,lobectomy|pneumonectomy|VATS|empyema|mediastinum
-NEET_SS,surgical,Paediatric Cardiothoracic Vascular Surgery,Paediatric cardiac lesions and staged palliation,Norwood|Glenn|Fontan|TGA|single ventricle
-NEET_SS,surgical,Paediatric Surgery,Neonatal surgical emergencies and congenital anomalies,TEF|CDH|gastroschisis|omphalocele|Hirschsprung
-NEET_SS,surgical,Paediatric Surgery,Paediatric GI, urology, oncology and minimally invasive surgery,intussusception|Wilms|neuroblastoma|PUV|laparoscopy
-NEET_SS,surgical,Surgical Gastroenterology,Oesophageal, gastric and colorectal surgery,esophagectomy|gastric cancer|rectal cancer|anastomosis|IBD surgery
-NEET_SS,surgical,Surgical Gastroenterology,Bariatric, minimally invasive and inflammatory bowel surgery,bariatric|sleeve gastrectomy|bypass|Crohn surgery
-NEET_SS,surgical,Hepato Pancreato Biliary Surgery,Liver resection, portal hypertension and transplantation,hepatectomy|portal hypertension|living donor|transplant
-NEET_SS,surgical,Hepato Pancreato Biliary Surgery,Pancreatic and biliary malignancy and reconstruction,Whipple|periampullary|cholangiocarcinoma|hepaticojejunostomy
-NEET_SS,surgical,Neurosurgery,Neurotrauma, hydrocephalus and neurocritical emergencies,TBI|EDH|SDH|hydrocephalus|ICP
-NEET_SS,surgical,Neurosurgery,Brain, spine, vascular and functional neurosurgery,glioma|meningioma|aneurysm|AVM|spinal cord compression
-NEET_SS,surgical,Plastic and Reconstructive Surgery,Flaps, grafts, microsurgery and reconstructive principles,free flap|skin graft|replantation|microvascular
-NEET_SS,surgical,Plastic and Reconstructive Surgery,Craniofacial, hand, burn and congenital reconstruction,cleft lip|craniosynostosis|hand trauma|burn contracture
-NEET_SS,surgical,Urology,Uro-oncology, renal masses and prostate disease,RCC|urothelial carcinoma|prostate cancer|TURP
-NEET_SS,surgical,Urology,Stone disease, endourology, reconstruction and andrology,PCNL|URS|hypospadias|stricture|infertility
-NEET_SS,surgical,Vascular Surgery,Aortic, peripheral arterial and cerebrovascular disease,AAA|PAD|carotid stenosis|acute limb ischemia
-NEET_SS,surgical,Vascular Surgery,Venous, lymphatic access and endovascular interventions,DVT|varicose veins|EVAR|TEVAR|dialysis access
-NEET_SS,surgical,Surgical Oncology,Principles of surgical oncology and multidisciplinary care,TNM|sentinel node|margin|neoadjuvant|adjuvant
-NEET_SS,surgical,Surgical Oncology,Breast, GI, endocrine and soft-tissue malignancy surgery,breast conservation|sarcoma|GIST|thyroid cancer
-NEET_SS,surgical,Endocrine Surgery,Thyroid, parathyroid and adrenal surgery,thyroidectomy|parathyroidectomy|pheochromocytoma|adrenalectomy
-NEET_SS,surgical,Thoracic Surgery,Lung, oesophageal, mediastinal and chest wall surgery,lung cancer|esophageal cancer|thymoma|chest wall
-NEET_SS,orthopaedics,Trauma and reconstruction,Pelvic, acetabular and periarticular trauma,pelvic fracture|acetabulum|external fixation|damage control
-NEET_SS,orthopaedics,Spine,Degenerative, deformity, infection and trauma of spine,spondylolisthesis|scoliosis|Pott disease|spinal trauma
-NEET_SS,orthopaedics,Arthroplasty,Hip and knee replacement, revision and complications,THA|TKA|loosening|periprosthetic fracture
-NEET_SS,orthopaedics,Sports medicine,Ligament, meniscus, cartilage and arthroscopy,ACL|PCL|meniscus|rotator cuff|arthroscopy
-NEET_SS,orthopaedics,Bone and soft tissue tumour,Primary bone tumour, metastasis and limb salvage,osteosarcoma|Ewing|chondrosarcoma|limb salvage
-NEET_SS,paediatric,Neonatology,Neonatal ventilation, nutrition and extreme prematurity,RDS|BPD|TPN|NEC|prematurity
-NEET_SS,paediatric,Neonatology,Neonatal neurology, infection and metabolic emergencies,HIE|seizure|neonatal sepsis|hypoglycemia
-NEET_SS,paediatric,Paediatric Cardiology,Congenital heart disease, fetal cardiology and intervention,VSD|TOF|TGA|fetal echo|catheter intervention
-NEET_SS,paediatric,Paediatric Cardiology,Paediatric arrhythmia, cardiomyopathy and heart failure,SVT|long QT|cardiomyopathy|heart failure
-NEET_SS,paediatric,Paediatric Neurology,Epilepsy, neuromuscular and neurogenetic disease,Dravet|Duchenne|SMA|neurometabolic
-NEET_SS,paediatric,Paediatric Neurology,Neurodevelopment, movement and neuroimmunology,autism|CP|developmental regression|ADEM
-NEET_SS,paediatric,Paediatric Nephrology,CAKUT, glomerular disease and renal replacement,CAKUT|HUS|nephrotic|dialysis
-NEET_SS,paediatric,Paediatric Gastroenterology and Hepatology,Cholestasis, IBD, malabsorption and liver failure,biliary atresia|IBD|celiac|liver transplant
-NEET_SS,paediatric,Paediatric Oncology and Haemato-Oncology,Leukaemia, lymphoma, solid tumour and HSCT,ALL|neuroblastoma|Wilms|HSCT
-NEET_SS,paediatric,Paediatric Critical Care,Paediatric shock, ventilation, sepsis and organ support,PALS|septic shock|PARDS|ECMO
-NEET_SS,obgyn,Reproductive Medicine,Ovarian reserve, infertility evaluation and ovulation induction,AMH|AFC|ovulation induction|PCOS
-NEET_SS,obgyn,Reproductive Medicine,ART, IVF, ICSI, implantation and recurrent pregnancy loss,IVF|ICSI|OHSS|embryo transfer
-NEET_SS,obgyn,Gynaecologic Oncology,Cervical, endometrial, ovarian and vulval cancer,FIGO|HPV|debulking|sentinel node
-NEET_SS,obgyn,Gynaecologic Oncology,Radical pelvic surgery, chemotherapy and survivorship,radical hysterectomy|lymphadenectomy|fertility sparing
-NEET_SS,anaesthesia,Cardiac Anaesthesia,Cardiopulmonary bypass, myocardial protection and TEE,CPB|cardioplegia|TEE|heparin reversal
-NEET_SS,anaesthesia,Cardiac Anaesthesia,Haemodynamic management of valvular and aortic surgery,aortic stenosis|mitral stenosis|aortic dissection
-NEET_SS,anaesthesia,Neuroanaesthesia,Cerebral physiology, ICP, CPP and neuroprotection,ICP|CPP|brain relaxation|cerebral oximetry
-NEET_SS,anaesthesia,Neuroanaesthesia,Anaesthesia for neurovascular, spine and functional surgery,aneurysm clipping|awake craniotomy|prone position
-NEET_SS,anaesthesia,Transplant Anaesthesia,Liver, renal and multiorgan transplant anaesthesia,liver transplant|renal transplant|reperfusion
-NEET_SS,anaesthesia,Paediatric Anaesthesia,Neonatal physiology, airway and perioperative emergencies,neonatal airway|laryngospasm|paediatric resuscitation
-NEET_SS,radiology,Neuroradiology,Stroke, vascular, tumour and epilepsy imaging,DWI|ADC|MRA|glioma|epilepsy MRI
-NEET_SS,radiology,Neuroradiology,Head-neck, spine and paediatric neuroradiology,sellar|neck spaces|spinal cord|paediatric brain
-NEET_SS,radiology,Interventional Radiology,Vascular intervention, embolisation and aortic procedures,embolisation|TIPS|EVAR|thrombectomy
-NEET_SS,radiology,Interventional Radiology,Nonvascular intervention, biopsy and image-guided drainage,biopsy|ablation|drainage|biliary intervention
-NEET_SS,respiratory,Pulmonary Medicine,Advanced airway disease, bronchiectasis and bronchoscopy,COPD|asthma|bronchiectasis|EBUS
-NEET_SS,respiratory,Pulmonary Medicine,ILD, pulmonary vascular disease and pulmonary hypertension,ILD|CTEPH|PAH|right heart catheterization
-NEET_SS,respiratory,Pulmonary Medicine,Sleep-disordered breathing, pleural and critical respiratory care,OSA|polysomnography|pleural infection|NIV
-NEET_SS,microbiology,Virology,Viral diagnostics, molecular testing and antiviral resistance,PCR|viral load|genotype|antiviral resistance
-NEET_SS,microbiology,Virology,Emerging viruses, transplant and immunocompromised-host virology,CMV|EBV|BK virus|dengue|viral hemorrhagic
-NEET_SS,microbiology,Virology,Vaccine immunology, viral epidemiology and infection control,vaccine|serology|outbreak|infection control
-NEET_SS,pathology,Onco-Pathology,Haematolymphoid neoplasms and marrow pathology,lymphoma|leukemia|myeloma|flow cytometry
-NEET_SS,pathology,Onco-Pathology,Solid tumour morphology, IHC and molecular classification,IHC|FISH|molecular pathology|PD-L1
-NEET_SS,pathology,Onco-Pathology,Predictive biomarkers, companion diagnostics and reporting,HER2|EGFR|ALK|BRCA|mismatch repair
-NEET_SS,psychiatry,Child and Adolescent Psychiatry,Neurodevelopmental, learning and behavioural disorders,autism|ADHD|learning disorder|conduct disorder
-NEET_SS,psychiatry,Child and Adolescent Psychiatry,Childhood mood, psychosis, trauma and psychopharmacology,child depression|early psychosis|trauma
-NEET_SS,psychiatry,Geriatric Mental Health,Dementia, delirium and neuropsychiatric disorders,Alzheimer|Lewy body|delirium|BPSD
-NEET_SS,pharmacology,Clinical Pharmacology,Clinical trial design, biostatistics and evidence appraisal,phase trial|randomization|noninferiority|survival analysis
-NEET_SS,pharmacology,Clinical Pharmacology,Pharmacokinetics, pharmacogenomics and dose individualisation,AUC|clearance|CYP|pharmacogenomics
-NEET_SS,pharmacology,Clinical Pharmacology,Pharmacovigilance, medication safety and regulatory science,ADR|signal detection|causality|bioequivalence
-NEET_SS,ent,Head and Neck Surgery,Oral cavity, oropharynx, larynx and hypopharynx malignancy,oral cancer|laryngeal cancer|TORS|neck dissection
-NEET_SS,ent,Head and Neck Surgery,Thyroid, salivary, skull-base and reconstructive surgery,parotid|thyroid|skull base|free flap
-NEET_SS,ent,Head and Neck Oncology,Staging, multimodality treatment and organ preservation,HPV|EBV|chemoradiation|organ preservation
-NEET_SS,critical_care,Critical Care Medicine,Advanced mechanical ventilation and respiratory failure,ARDS|PEEP|driving pressure|proning|ECMO
-NEET_SS,critical_care,Critical Care Medicine,Shock phenotyping, haemodynamics and vasoactive therapy,vasopressor|inotrope|fluid responsiveness|lactate
-NEET_SS,critical_care,Critical Care Medicine,Sepsis, antimicrobial strategy and ICU infections,sepsis|VAP|CLABSI|antibiotic stewardship
-NEET_SS,critical_care,Critical Care Medicine,Renal, hepatic, neurologic and haematologic organ support,CRRT|acute liver failure|neurocritical|DIC
-NEET_SS,critical_care,Critical Care Medicine,POCUS, invasive monitoring, airway and ICU procedures,POCUS|Swan Ganz|arterial line|intubation
-NEET_SS,medical_oncology,Medical Oncology,Thoracic, breast, GI and genitourinary cancers,NSCLC|breast cancer|colorectal|prostate cancer
-NEET_SS,medical_oncology,Medical Oncology,Haematologic malignancy, CNS, head-neck and rare tumours,lymphoma|myeloma|glioma|head neck cancer
-NEET_SS,medical_oncology,Medical Oncology,Cytotoxic, targeted, immune and cellular therapy,chemotherapy|TKI|checkpoint inhibitor|CAR T
-NEET_SS,medical_oncology,Medical Oncology,Cancer genomics, biomarkers and precision oncology,NGS|EGFR|ALK|HER2|PD-L1
-NEET_SS,medical_oncology,Medical Oncology,Oncologic emergencies, toxicity and supportive/palliative care,febrile neutropenia|TLS|cord compression|irAE|palliation
-INI_SS,cardiology,Coronary and structural heart disease,ACS, chronic coronary syndrome, PCI and structural intervention,ACS|PCI|TAVR|structural heart
-INI_SS,cardiology,Heart failure and electrophysiology,Advanced HF, devices, arrhythmias and EP procedures,CRT|ICD|VT|ablation
-INI_SS,cardiology,Advanced cardiac imaging,Echo, CT, MRI, nuclear cardiology and invasive haemodynamics,echo|cardiac MRI|CT coronary|haemodynamics
-INI_SS,cardiology,Clinical decision pathways,Guideline-directed prevention, acute decisions and device selection,guideline|risk stratification|device
-INI_SS,paediatrics,Neonatal and paediatric critical care,Neonatal support, PICU, shock and ventilation,NICU|PICU|ventilation
-INI_SS,paediatrics,Paediatric multisystem subspecialty,Cardiac, renal, neuro, GI and oncology cases,CHD|CAKUT|epilepsy|IBD|oncology
-INI_SS,paediatrics,Congenital and fetal cardiology,Complex CHD, fetal echo, catheter and surgical palliation,TOF|TGA|Fontan|fetal echocardiography
-INI_SS,paediatrics,Paediatric cardiac physiology,Arrhythmia, cardiomyopathy, pulmonary hypertension and failure,SVT|long QT|cardiomyopathy|PAH
-INI_SS,paediatrics,High-risk newborn,Prematurity, respiratory support, nutrition and neonatal infection,RDS|BPD|NEC|TPN|sepsis
-INI_SS,paediatrics,Neonatal neurology and development,HIE, seizures, metabolic disorders and follow-up,HIE|neonatal seizure|hypoglycemia|development
-INI_SS,paediatrics,Epilepsy and neurocritical care,Epileptic encephalopathy, status and EEG,Dravet|West syndrome|status epilepticus|EEG
-INI_SS,paediatrics,Neuromuscular and neurogenetic disease,SMA, muscular dystrophy, neuropathy and metabolic disease,SMA|Duchenne|neuropathy|metabolic
-INI_SS,paediatrics,Paediatric renal disease,CAKUT, nephrotic/nephritic syndromes and HUS,CAKUT|nephrotic|HUS|RPGN
-INI_SS,paediatrics,Renal replacement and transplant,Dialysis, transplantation, hypertension and electrolyte disorders,dialysis|transplant|hypertension|electrolyte
-INI_SS,critical_care,Advanced ventilation and organ support,ARDS phenotypes, ECMO, CRRT and haemodynamic support,ARDS|ECMO|CRRT
-INI_SS,critical_care,ICU infection and post-intensive care,Sepsis, antimicrobial stewardship and rehabilitation,sepsis|VAP|post ICU
-INI_SS,critical_care,Advanced ventilation and organ support,ARDS phenotypes, ECMO, CRRT and hemodynamic support,ARDS|ECMO|CRRT
-INI_SS,critical_care,ICU infection and post-intensive care,Sepsis, antimicrobial stewardship and rehabilitation,sepsis|VAP|post ICU
-INI_SS,gastroenterology,Advanced endoscopy and luminal GI,ERCP, EUS, IBD, motility and GI bleeding,ERCP|EUS|IBD|motility
-INI_SS,gastroenterology,Advanced hepatology,Portal hypertension, liver failure and transplant medicine,MELD|TIPS|liver transplant
-INI_SS,gastroenterology,Advanced hepatobiliary medicine,Portal hypertension, liver failure and transplant medicine,MELD|TIPS|transplant
-INI_SS,gastroenterology,Endoscopy and motility,ERCP, EUS, capsule, motility and therapeutic endoscopy,ERCP|EUS|manometry
-INI_SS,nephrology,Glomerular and systemic renal disease,RPGN, complement disease and renal pathology,RPGN|complement|renal biopsy
-INI_SS,nephrology,Transplant and dialysis,Transplant immunology, rejection and renal replacement,transplant rejection|HD|CRRT
-INI_SS,nephrology,Glomerular and systemic renal disease,Biopsy patterns, complement and systemic renal disease,renal biopsy|complement|RPGN
-INI_SS,nephrology,Renal replacement and transplant,Dialysis prescription, transplant immunology and complications,dialysis|transplant rejection|CRRT
-INI_SS,endocrinology,Pituitary and adrenal disorders,Pituitary tumours, adrenal insufficiency and Cushing syndrome,pituitary|Cushing|Addison
-INI_SS,endocrinology,Diabetes and metabolic bone,Complex diabetes, obesity and metabolic bone disease,DKA|HHS|osteoporosis
-INI_SS,endocrinology,Pituitary and adrenal disorders,Pituitary tumours, adrenal insufficiency and Cushing syndrome,pituitary|Cushing|Addison
-INI_SS,endocrinology,Diabetes and metabolic bone,Complex diabetes, obesity and metabolic bone disease,DKA|HHS|osteoporosis
-INI_SS,anaesthesiology,Cardiopulmonary bypass,Circuit physiology, anticoagulation, cardioplegia and bypass complications,CPB|ACT|cardioplegia|protamine
-INI_SS,anaesthesiology,Perioperative cardiac care,Valve, aortic, congenital and mechanical circulatory support,TEE|TAVR|aortic surgery|LVAD
-INI_SS,anaesthesiology,Neurophysiology and monitoring,Cerebral blood flow, ICP, CPP and neuromonitoring,ICP|CPP|EEG|SSEP
-INI_SS,anaesthesiology,Neuroanaesthesia practice,Neurovascular, spine, awake craniotomy and neurocritical care,aneurysm|awake craniotomy|prone|neurocritical
-INI_SS,anaesthesiology,General and regional anaesthesia,Airway, regional blocks, perioperative physiology and complications,airway|regional anaesthesia|neuraxial
-INI_SS,anaesthesiology,Transplant and paediatric anaesthesia,Transplant physiology, neonatal airway and paediatric perioperative care,transplant|neonatal airway|paediatric anaesthesia
-INI_SS,medical_oncology,Solid tumour systemic therapy,Site-based chemotherapy, targeted and immune therapy,chemotherapy|TKI|immunotherapy
-INI_SS,medical_oncology,Oncologic emergencies and palliation,Toxicity, febrile neutropenia, TLS and symptom control,febrile neutropenia|TLS|irAE
-INI_SS,medical_oncology,Solid tumour systemic therapy,Site-based chemotherapy, targeted and immune therapy,chemotherapy|TKI|immunotherapy
-INI_SS,medical_oncology,Oncologic emergencies and palliation,Toxicity, febrile neutropenia, TLS and symptom control,febrile neutropenia|TLS|irAE
-INI_SS,pulmonology,Airway and obstructive disease,Asthma, COPD, bronchiectasis and advanced bronchoscopy,COPD|asthma|EBUS|bronchoscopy
-INI_SS,pulmonology,ILD and pulmonary vascular disease,Interstitial lung disease, PAH, CTEPH and sleep medicine,ILD|PAH|CTEPH|OSA
-INI_SS,pulmonology,Sleep and pleural medicine,Sleep-disordered breathing, pleural disease and interventions,OSA|polysomnography|pleural
-INI_SS,pulmonology,Pulmonary vascular medicine,PAH, CTEPH and right-heart catheterisation,PAH|CTEPH|right heart catheterization
-INI_SS,neurology,Cerebrovascular and neurocritical disease,Stroke systems, thrombectomy, SAH and neurocritical care,stroke|thrombectomy|SAH
-INI_SS,neurology,Movement and neuromuscular disorders,Movement disorders, NMJ, neuropathy and myopathy,Parkinson|myasthenia|GBS|myopathy
-INI_SS,neurology,Neurodiagnostics,EEG, EMG, evoked potentials and advanced neuroimaging,EEG|EMG|evoked potential
-INI_SS,neurology,Neurotherapeutics,Immunotherapy, neurogenetics and evidence-based acute treatment,immunotherapy|neurogenetics|thrombolysis
-INI_SS,rheumatology,Systemic vasculitis and connective tissue disease,Large, medium and small vessel vasculitis; CTD,ANCA|SLE|Takayasu
-INI_SS,rheumatology,Immunomodulation and biologics,Biologic therapy, immune monitoring and adverse effects,rituximab|TNF inhibitor|JAK inhibitor
-INI_SS,rheumatology,Systemic vasculitis and connective tissue disease,Large, medium and small vessel vasculitis; CTD,ANCA|SLE|Takayasu
-INI_SS,rheumatology,Immunomodulation and biologics,Biologic therapy, immune monitoring and adverse effects,rituximab|TNF inhibitor|JAK inhibitor
-INI_SS,haematology,Coagulation and transfusion,Bleeding, thrombosis, transfusion and haemostasis,DIC|TTP|HIT|transfusion
-INI_SS,haematology,Stem cell transplantation,HSCT, GVHD and cellular therapy,HSCT|GVHD|CAR T
-INI_SS,haematology,Coagulation and transfusion,Bleeding, thrombosis, transfusion and haemostasis,DIC|TTP|HIT|transfusion
-INI_SS,haematology,Stem cell transplantation,HSCT, GVHD and cellular therapy,HSCT|GVHD|CAR T
-INI_SS,pathology,Advanced diagnostic pathology,Haematolymphoid, solid tumour and molecular pathology,IHC|FISH|flow cytometry|NGS
-INI_SS,pathology,Translational pathology,Biomarkers, companion diagnostics and integrated reporting,HER2|PD-L1|EGFR|mismatch repair
-INI_SS,pathology,Molecular and predictive pathology,Molecular classification, biomarkers and companion diagnostics,NGS|HER2|PD-L1
-INI_SS,pathology,Integrated diagnostic reporting,WHO classification, staging and multidisciplinary reporting,WHO|grading|staging
-INI_SS,clinical_pharmacology,Drug development and evidence,Clinical trials, bioequivalence, pharmacovigilance and regulation,phase trial|bioequivalence|ADR
-INI_SS,clinical_pharmacology,Precision therapeutics,Pharmacokinetics, pharmacogenomics and therapeutic drug monitoring,AUC|CYP|TDM|pharmacogenomics
-INI_SS,clinical_pharmacology,Therapeutic drug monitoring and pharmacogenomics,Dose individualisation, genotype and exposure-response,TDM|CYP|AUC
-INI_SS,clinical_pharmacology,Clinical trials and drug safety,Trial interpretation, pharmacovigilance and regulation,randomization|ADR|signal detection
-INI_SS,infectious_disease,Complex bacterial and fungal infection,Endocarditis, CNS infection and invasive fungal disease,endocarditis|meningitis|aspergillosis
-INI_SS,infectious_disease,Antimicrobial resistance and stewardship,MDR organisms, diagnostics and antimicrobial optimisation,CRE|MDR|stewardship
-INI_SS,infectious_disease,Complex bacterial and fungal infection,Endocarditis, CNS infection and invasive fungal disease,endocarditis|meningitis|aspergillosis
-INI_SS,infectious_disease,Antimicrobial resistance and stewardship,MDR organisms, diagnostics and antimicrobial optimisation,CRE|MDR|stewardship
-INI_SS,radiology,Diagnostic imaging,Neuro, thoracic, abdominal, vascular and paediatric imaging,MRI|CT|DWI|angiography
-INI_SS,radiology,Image-guided intervention,Embolisation, vascular access, biopsy, drainage and ablation,embolisation|TIPS|biopsy|ablation
-INI_SS,radiology,Advanced neuroimaging,Brain, spine, vascular and head-neck imaging,DWI|ADC|MRA|spine MRI
-INI_SS,radiology,Neurointervention,Stroke thrombectomy, aneurysm and vascular malformation intervention,thrombectomy|coiling|AVM
-INI_SS,medical_genetics,Genomic medicine,Variant interpretation, exome/genome and counselling,variant|exome|genetic counselling
-INI_SS,medical_genetics,Inborn errors and metabolic disease,Metabolic crises, screening and targeted therapies,IEM|newborn screening|metabolic
-INI_SS,acute_care_emergency,Resuscitation and emergency systems,Airway, shock, trauma, toxicology and resuscitation,ATLS|ACLS|shock|toxidrome
-INI_SS,acute_care_emergency,Critical emergency pathways,Stroke, ACS, sepsis, acute abdomen and disaster medicine,stroke|ACS|sepsis|acute abdomen
-INI_SS,acute_care_emergency,Emergency diagnostics and procedures,POCUS, airway, vascular access and procedural sedation,POCUS|airway|vascular access
-INI_SS,acute_care_emergency,Toxicology and environmental emergencies,Poisoning, envenomation, heat and cold injury,poisoning|envenomation|heat stroke
-INI_SS,psychiatry,Addiction medicine,Substance use disorders, withdrawal, intoxication and pharmacotherapy,opioid|alcohol withdrawal|buprenorphine
-INI_SS,psychiatry,Psychiatric emergencies,Dual diagnosis, suicidality, delirium and comorbidity,suicidality|delirium|dual diagnosis
-INI_SS,psychiatry,Addiction pharmacotherapy and rehabilitation,Medication-assisted treatment, relapse prevention and rehabilitation,buprenorphine|naltrexone|relapse
-INI_SS,psychiatry,Dual diagnosis and behavioural emergencies,Psychiatric comorbidity, agitation and withdrawal,dual diagnosis|agitation|withdrawal
-INI_SS,surgical_gastroenterology,Advanced oesophagogastric and colorectal surgery,Cancer, IBD, motility and minimally invasive surgery,esophagectomy|colorectal|IBD
-INI_SS,surgical_gastroenterology,HPB and transplant surgery,Pancreas, liver, biliary reconstruction and transplant,Whipple|hepatectomy|transplant
-INI_SS,surgical_gastroenterology,Advanced oesophagogastric and colorectal surgery,Cancer, IBD, motility and minimally invasive surgery,esophagectomy|colorectal|IBD
-INI_SS,surgical_gastroenterology,HPB and transplant surgery,Pancreas, liver, biliary reconstruction and transplant,Whipple|hepatectomy|transplant
-INI_SS,urology,Uro-oncology and reconstruction,Prostate, bladder, kidney cancer and urinary reconstruction,RCC|TURBT|prostate|reconstruction
-INI_SS,urology,Endourology and functional urology,Stones, BPH, incontinence and male infertility,PCNL|URS|BPH|incontinence
-INI_SS,urology,Uro-oncology and reconstruction,Prostate, bladder, kidney cancer and urinary reconstruction,RCC|TURBT|prostate|reconstruction
-INI_SS,urology,Endourology and functional urology,Stones, BPH, incontinence and male infertility,PCNL|URS|BPH|incontinence
-INI_SS,surgical_oncology,Oncologic principles and staging,Tumour biology, staging, margins and multimodality care,TNM|margin|sentinel node|neoadjuvant
-INI_SS,surgical_oncology,Site-specific cancer surgery,Breast, GI, thoracic, endocrine and soft-tissue oncology,breast|colorectal|sarcoma|lung cancer
-INI_SS,surgical_oncology,Site-specific cancer surgery,Breast, GI, thoracic, endocrine and soft-tissue oncology,breast|colorectal|sarcoma|lung cancer
-INI_SS,surgical_oncology,Perioperative oncology,Neoadjuvant/adjuvant treatment, complications and survivorship,neoadjuvant|adjuvant|survivorship
-INI_SS,endocrine_surgery,Thyroid and parathyroid surgery,Thyroid malignancy, hyperparathyroidism and reoperative surgery,thyroidectomy|parathyroidectomy|MEN
-INI_SS,endocrine_surgery,Adrenal and neuroendocrine surgery,Pheochromocytoma, adrenal mass and pancreatic NET,pheochromocytoma|adrenalectomy|NET
-INI_SS,endocrine_surgery,Adrenal and neuroendocrine surgery,Pheochromocytoma, adrenal mass and pancreatic NET,pheochromocytoma|adrenalectomy|NET
-INI_SS,endocrine_surgery,Endocrine surgical decision-making,Localization, MEN syndromes and reoperative surgery,MEN|localization|reoperative
-INI_SS,plastic_surgery,Reconstructive microsurgery,Flaps, grafts, replantation and microsurgical reconstruction,free flap|replantation|microvascular
-INI_SS,plastic_surgery,Craniofacial, hand and burn surgery,Cleft, craniosynostosis, hand trauma and burn reconstruction,cleft|craniosynostosis|hand|burn
-INI_SS,plastic_surgery,Craniofacial and hand reconstruction,Cleft, craniosynostosis, hand trauma and congenital reconstruction,cleft|craniosynostosis|hand
-INI_SS,plastic_surgery,Burn and soft-tissue reconstruction,Burn resuscitation, contracture release and wound coverage,burn|contracture|wound coverage
-INI_SS,ctvs_vascular,Adult cardiac surgery,CABG, valve, aortic and mechanical support surgery,CABG|valve|Bentall|LVAD
-INI_SS,ctvs_vascular,Thoracic and congenital surgery,Lung, oesophagus, mediastinum and congenital cardiac repair,lobectomy|VATS|TOF|Fontan
-INI_SS,ctvs_vascular,Arterial and aortic disease,AAA, dissection, PAD, carotid and acute limb ischaemia,AAA|EVAR|PAD|carotid
-INI_SS,ctvs_vascular,Venous and endovascular disease,DVT, venous insufficiency, access and endovascular therapy,DVT|varicose|dialysis access|TEVAR
-INI_SS,neurosurgery,Vascular and skull-base neurosurgery,Aneurysm, AVM, skull-base and pituitary surgery,aneurysm|AVM|skull base
-INI_SS,neurosurgery,Spine and functional neurosurgery,Spinal tumours, deformity, epilepsy and movement surgery,spine|DBS|epilepsy surgery
-INI_SS,neurosurgery,Vascular and skull-base neurosurgery,Aneurysm, AVM, skull-base and pituitary surgery,aneurysm|AVM|skull base
-INI_SS,neurosurgery,Spine and functional neurosurgery,Spinal tumours, deformity, epilepsy and movement surgery,spine|DBS|epilepsy surgery
-INI_SS,paediatric_surgery,Neonatal and congenital surgery,TEF, CDH, abdominal wall and neonatal emergencies,TEF|CDH|gastroschisis|Hirschsprung
-INI_SS,paediatric_surgery,Paediatric GI, urology and oncology,Intussusception, Wilms tumour, PUV and minimally invasive surgery,intussusception|Wilms|PUV|laparoscopy
-INI_SS,paediatric_surgery,Paediatric urology and oncology,PUV, Wilms tumour, neuroblastoma and reconstruction,PUV|Wilms|neuroblastoma
-INI_SS,paediatric_surgery,Paediatric minimally invasive surgery,Laparoscopy, thoracoscopy and neonatal procedures,laparoscopy|thoracoscopy|neonatal
-INI_SS,head_neck_surgery,Head and neck malignancy,Oral, pharyngeal, laryngeal and thyroid cancer,oral cancer|larynx|HPV|thyroid
-INI_SS,head_neck_surgery,Neck and skull-base reconstruction,Neck dissection, salivary gland, skull base and reconstruction,neck dissection|parotid|skull base|flap
-INI_SS,head_neck_surgery,Skull-base and salivary surgery,Skull-base lesions, parotid and salivary reconstruction,skull base|parotid|salivary
-INI_SS,head_neck_surgery,Functional and reconstructive head-neck surgery,Airway, swallowing, free-flap and organ-preserving surgery,airway|swallowing|free flap
-INI_SS,gynae_oncology,Gynaecologic cancer,Cervical, ovarian, endometrial and vulval malignancy,cervical|ovarian|endometrial|FIGO
-INI_SS,gynae_oncology,Oncologic pelvic surgery,Radical surgery, sentinel mapping, fertility sparing and systemic therapy,radical hysterectomy|sentinel|fertility sparing
-INI_SS,gynae_oncology,Gynaecologic cancer staging and systemic therapy,Staging, biomarkers, chemotherapy and targeted therapy,FIGO|biomarker|chemotherapy
-INI_SS,gynae_oncology,Fertility-sparing and survivorship,Fertility preservation, surveillance and survivorship,fertility sparing|surveillance
+NEET_SS	medical	Cardiology	Coronary syndromes, chronic coronary disease and revascularisation	ACS|STEMI|NSTEMI|PCI|CABG|FFR
+NEET_SS	medical	Cardiology	Heart failure, cardiomyopathies and transplant	HFrEF|HFpEF|cardiomyopathy|LVAD|heart transplant
+NEET_SS	medical	Cardiology	Arrhythmias, conduction disease and electrophysiology	AF|SVT|VT|AV block|ablation|pacemaker
+NEET_SS	medical	Cardiology	Valvular, pericardial and adult congenital heart disease	aortic stenosis|mitral regurgitation|tamponade|Eisenmenger
+NEET_SS	medical	Clinical Haematology	Anaemia, haemolysis and marrow failure	aplastic anaemia|PNH|hemolysis|thalassemia|sickle cell
+NEET_SS	medical	Clinical Haematology	Leukaemia, lymphoma, myeloma and cellular therapy	AML|ALL|CML|CLL|lymphoma|myeloma|CAR T|HSCT
+NEET_SS	medical	Clinical Haematology	Haemostasis, thrombosis and transfusion medicine	DIC|TTP|HIT|ITP|vWD|anticoagulation
+NEET_SS	medical	Clinical Immunology & Rheumatology	Inflammatory arthritis and connective tissue disease	RA|SLE|spondyloarthritis|Sjogren|scleroderma
+NEET_SS	medical	Clinical Immunology & Rheumatology	Vasculitis, autoinflammation and immune deficiency	ANCA|Takayasu|GCA|Behcet|primary immunodeficiency
+NEET_SS	medical	Endocrinology	Pituitary, hypothalamic and neuroendocrine disorders	acromegaly|Cushing disease|prolactinoma|DI|hypopituitarism
+NEET_SS	medical	Endocrinology	Thyroid, adrenal and parathyroid disorders	thyrotoxicosis|thyroid cancer|Addison|Conn|hyperparathyroidism
+NEET_SS	medical	Endocrinology	Diabetes, obesity, metabolic bone and reproductive endocrinology	DKA|HHS|insulin|osteoporosis|PCOS|hypogonadism
+NEET_SS	medical	Medical Gastroenterology	Oesophagus, stomach, small bowel and IBD	achalasia|GERD|celiac|Crohn|ulcerative colitis|GI bleed
+NEET_SS	medical	Medical Gastroenterology	Pancreatic, biliary and luminal GI disorders	acute pancreatitis|chronic pancreatitis|PSC|PBC|ERCP
+NEET_SS	medical	Hepatology	Cirrhosis, portal hypertension and liver failure	MELD|variceal bleed|hepatorenal|acute liver failure|TIPS
+NEET_SS	medical	Hepatology	Viral, autoimmune, metabolic and transplant hepatology	HBV|HCV|AIH|Wilson|NAFLD|liver transplant
+NEET_SS	medical	Infectious Diseases	HIV, opportunistic infection and transplant infections	HIV|IRIS|CMV|PJP|fungal infection|transplant infection
+NEET_SS	medical	Infectious Diseases	Antimicrobial stewardship, resistance and complex bacterial infection	MDR|XDR|CRE|MRSA|endocarditis|antibiogram
+NEET_SS	medical	Medical Genetics	Clinical dysmorphology, inheritance and chromosomal disorders	inheritance|karyotype|microdeletion|aneuploidy|dysmorphism
+NEET_SS	medical	Medical Genetics	Molecular diagnosis, genomics and inborn errors of metabolism	exome|genome|microarray|newborn screening|metabolic disorder
+NEET_SS	medical	Nephrology	Glomerular, tubulointerstitial and systemic renal disease	nephritic|nephrotic|vasculitis|interstitial nephritis|RPGN
+NEET_SS	medical	Nephrology	Dialysis, transplantation, electrolyte and acid-base disorders	HD|peritoneal dialysis|CRRT|transplant rejection|hyponatremia
+NEET_SS	medical	Neurology	Cerebrovascular disease, epilepsy and neurocritical care	stroke|thrombectomy|status epilepticus|SAH|neurocritical
+NEET_SS	medical	Neurology	Movement, neuromuscular, neuroimmunology and dementia	Parkinson|dystonia|GBS|myasthenia|MS|Alzheimer
+NEET_SS	medical	General Medicine core	Rheumatology, allergy and systemic inflammatory disease	vasculitis|connective tissue|arthritis|allergy
+NEET_SS	medical	General Medicine core	Clinical pharmacology, toxicology and therapeutics	toxidrome|antidote|drug interaction|therapeutic drug monitoring
+NEET_SS	surgical	Core General Surgery	Perioperative medicine, surgical physiology and nutrition	perioperative|fluid therapy|nutrition|wound healing|surgical stress
+NEET_SS	surgical	Core General Surgery	Trauma, shock, burns and surgical critical care	ATLS|polytrauma|burns|hemorrhagic shock|damage control
+NEET_SS	surgical	Cardiothoracic and Vascular Surgery	Coronary, valvular and congenital cardiac surgery	CABG|valve replacement|Bentall|TOF repair|aortic dissection
+NEET_SS	surgical	Cardiothoracic and Vascular Surgery	Thoracic surgery, lung resection and pleural procedures	lobectomy|pneumonectomy|VATS|empyema|mediastinum
+NEET_SS	surgical	Paediatric Cardiothoracic Vascular Surgery	Paediatric cardiac lesions and staged palliation	Norwood|Glenn|Fontan|TGA|single ventricle
+NEET_SS	surgical	Paediatric Surgery	Neonatal surgical emergencies and congenital anomalies	TEF|CDH|gastroschisis|omphalocele|Hirschsprung
+NEET_SS	surgical	Paediatric Surgery	Paediatric GI, urology, oncology and minimally invasive surgery	intussusception|Wilms|neuroblastoma|PUV|laparoscopy
+NEET_SS	surgical	Surgical Gastroenterology	Oesophageal, gastric and colorectal surgery	esophagectomy|gastric cancer|rectal cancer|anastomosis|IBD surgery
+NEET_SS	surgical	Surgical Gastroenterology	Bariatric, minimally invasive and inflammatory bowel surgery	bariatric|sleeve gastrectomy|bypass|Crohn surgery
+NEET_SS	surgical	Hepato Pancreato Biliary Surgery	Liver resection, portal hypertension and transplantation	hepatectomy|portal hypertension|living donor|transplant
+NEET_SS	surgical	Hepato Pancreato Biliary Surgery	Pancreatic and biliary malignancy and reconstruction	Whipple|periampullary|cholangiocarcinoma|hepaticojejunostomy
+NEET_SS	surgical	Neurosurgery	Neurotrauma, hydrocephalus and neurocritical emergencies	TBI|EDH|SDH|hydrocephalus|ICP
+NEET_SS	surgical	Neurosurgery	Brain, spine, vascular and functional neurosurgery	glioma|meningioma|aneurysm|AVM|spinal cord compression
+NEET_SS	surgical	Plastic and Reconstructive Surgery	Flaps, grafts, microsurgery and reconstructive principles	free flap|skin graft|replantation|microvascular
+NEET_SS	surgical	Plastic and Reconstructive Surgery	Craniofacial, hand, burn and congenital reconstruction	cleft lip|craniosynostosis|hand trauma|burn contracture
+NEET_SS	surgical	Urology	Uro-oncology, renal masses and prostate disease	RCC|urothelial carcinoma|prostate cancer|TURP
+NEET_SS	surgical	Urology	Stone disease, endourology, reconstruction and andrology	PCNL|URS|hypospadias|stricture|infertility
+NEET_SS	surgical	Vascular Surgery	Aortic, peripheral arterial and cerebrovascular disease	AAA|PAD|carotid stenosis|acute limb ischemia
+NEET_SS	surgical	Vascular Surgery	Venous, lymphatic access and endovascular interventions	DVT|varicose veins|EVAR|TEVAR|dialysis access
+NEET_SS	surgical	Surgical Oncology	Principles of surgical oncology and multidisciplinary care	TNM|sentinel node|margin|neoadjuvant|adjuvant
+NEET_SS	surgical	Surgical Oncology	Breast, GI, endocrine and soft-tissue malignancy surgery	breast conservation|sarcoma|GIST|thyroid cancer
+NEET_SS	surgical	Endocrine Surgery	Thyroid, parathyroid and adrenal surgery	thyroidectomy|parathyroidectomy|pheochromocytoma|adrenalectomy
+NEET_SS	surgical	Thoracic Surgery	Lung, oesophageal, mediastinal and chest wall surgery	lung cancer|esophageal cancer|thymoma|chest wall
+NEET_SS	orthopaedics	Trauma and reconstruction	Pelvic, acetabular and periarticular trauma	pelvic fracture|acetabulum|external fixation|damage control
+NEET_SS	orthopaedics	Spine	Degenerative, deformity, infection and trauma of spine	spondylolisthesis|scoliosis|Pott disease|spinal trauma
+NEET_SS	orthopaedics	Arthroplasty	Hip and knee replacement, revision and complications	THA|TKA|loosening|periprosthetic fracture
+NEET_SS	orthopaedics	Sports medicine	Ligament, meniscus, cartilage and arthroscopy	ACL|PCL|meniscus|rotator cuff|arthroscopy
+NEET_SS	orthopaedics	Bone and soft tissue tumour	Primary bone tumour, metastasis and limb salvage	osteosarcoma|Ewing|chondrosarcoma|limb salvage
+NEET_SS	paediatric	Neonatology	Neonatal ventilation, nutrition and extreme prematurity	RDS|BPD|TPN|NEC|prematurity
+NEET_SS	paediatric	Neonatology	Neonatal neurology, infection and metabolic emergencies	HIE|seizure|neonatal sepsis|hypoglycemia
+NEET_SS	paediatric	Paediatric Cardiology	Congenital heart disease, fetal cardiology and intervention	VSD|TOF|TGA|fetal echo|catheter intervention
+NEET_SS	paediatric	Paediatric Cardiology	Paediatric arrhythmia, cardiomyopathy and heart failure	SVT|long QT|cardiomyopathy|heart failure
+NEET_SS	paediatric	Paediatric Neurology	Epilepsy, neuromuscular and neurogenetic disease	Dravet|Duchenne|SMA|neurometabolic
+NEET_SS	paediatric	Paediatric Neurology	Neurodevelopment, movement and neuroimmunology	autism|CP|developmental regression|ADEM
+NEET_SS	paediatric	Paediatric Nephrology	CAKUT, glomerular disease and renal replacement	CAKUT|HUS|nephrotic|dialysis
+NEET_SS	paediatric	Paediatric Gastroenterology and Hepatology	Cholestasis, IBD, malabsorption and liver failure	biliary atresia|IBD|celiac|liver transplant
+NEET_SS	paediatric	Paediatric Oncology and Haemato-Oncology	Leukaemia, lymphoma, solid tumour and HSCT	ALL|neuroblastoma|Wilms|HSCT
+NEET_SS	paediatric	Paediatric Critical Care	Paediatric shock, ventilation, sepsis and organ support	PALS|septic shock|PARDS|ECMO
+NEET_SS	obgyn	Reproductive Medicine	Ovarian reserve, infertility evaluation and ovulation induction	AMH|AFC|ovulation induction|PCOS
+NEET_SS	obgyn	Reproductive Medicine	ART, IVF, ICSI, implantation and recurrent pregnancy loss	IVF|ICSI|OHSS|embryo transfer
+NEET_SS	obgyn	Gynaecologic Oncology	Cervical, endometrial, ovarian and vulval cancer	FIGO|HPV|debulking|sentinel node
+NEET_SS	obgyn	Gynaecologic Oncology	Radical pelvic surgery, chemotherapy and survivorship	radical hysterectomy|lymphadenectomy|fertility sparing
+NEET_SS	anaesthesia	Cardiac Anaesthesia	Cardiopulmonary bypass, myocardial protection and TEE	CPB|cardioplegia|TEE|heparin reversal
+NEET_SS	anaesthesia	Cardiac Anaesthesia	Haemodynamic management of valvular and aortic surgery	aortic stenosis|mitral stenosis|aortic dissection
+NEET_SS	anaesthesia	Neuroanaesthesia	Cerebral physiology, ICP, CPP and neuroprotection	ICP|CPP|brain relaxation|cerebral oximetry
+NEET_SS	anaesthesia	Neuroanaesthesia	Anaesthesia for neurovascular, spine and functional surgery	aneurysm clipping|awake craniotomy|prone position
+NEET_SS	anaesthesia	Transplant Anaesthesia	Liver, renal and multiorgan transplant anaesthesia	liver transplant|renal transplant|reperfusion
+NEET_SS	anaesthesia	Paediatric Anaesthesia	Neonatal physiology, airway and perioperative emergencies	neonatal airway|laryngospasm|paediatric resuscitation
+NEET_SS	radiology	Neuroradiology	Stroke, vascular, tumour and epilepsy imaging	DWI|ADC|MRA|glioma|epilepsy MRI
+NEET_SS	radiology	Neuroradiology	Head-neck, spine and paediatric neuroradiology	sellar|neck spaces|spinal cord|paediatric brain
+NEET_SS	radiology	Interventional Radiology	Vascular intervention, embolisation and aortic procedures	embolisation|TIPS|EVAR|thrombectomy
+NEET_SS	radiology	Interventional Radiology	Nonvascular intervention, biopsy and image-guided drainage	biopsy|ablation|drainage|biliary intervention
+NEET_SS	respiratory	Pulmonary Medicine	Advanced airway disease, bronchiectasis and bronchoscopy	COPD|asthma|bronchiectasis|EBUS
+NEET_SS	respiratory	Pulmonary Medicine	ILD, pulmonary vascular disease and pulmonary hypertension	ILD|CTEPH|PAH|right heart catheterization
+NEET_SS	respiratory	Pulmonary Medicine	Sleep-disordered breathing, pleural and critical respiratory care	OSA|polysomnography|pleural infection|NIV
+NEET_SS	microbiology	Virology	Viral diagnostics, molecular testing and antiviral resistance	PCR|viral load|genotype|antiviral resistance
+NEET_SS	microbiology	Virology	Emerging viruses, transplant and immunocompromised-host virology	CMV|EBV|BK virus|dengue|viral hemorrhagic
+NEET_SS	microbiology	Virology	Vaccine immunology, viral epidemiology and infection control	vaccine|serology|outbreak|infection control
+NEET_SS	pathology	Onco-Pathology	Haematolymphoid neoplasms and marrow pathology	lymphoma|leukemia|myeloma|flow cytometry
+NEET_SS	pathology	Onco-Pathology	Solid tumour morphology, IHC and molecular classification	IHC|FISH|molecular pathology|PD-L1
+NEET_SS	pathology	Onco-Pathology	Predictive biomarkers, companion diagnostics and reporting	HER2|EGFR|ALK|BRCA|mismatch repair
+NEET_SS	psychiatry	Child and Adolescent Psychiatry	Neurodevelopmental, learning and behavioural disorders	autism|ADHD|learning disorder|conduct disorder
+NEET_SS	psychiatry	Child and Adolescent Psychiatry	Childhood mood, psychosis, trauma and psychopharmacology	child depression|early psychosis|trauma
+NEET_SS	psychiatry	Geriatric Mental Health	Dementia, delirium and neuropsychiatric disorders	Alzheimer|Lewy body|delirium|BPSD
+NEET_SS	pharmacology	Clinical Pharmacology	Clinical trial design, biostatistics and evidence appraisal	phase trial|randomization|noninferiority|survival analysis
+NEET_SS	pharmacology	Clinical Pharmacology	Pharmacokinetics, pharmacogenomics and dose individualisation	AUC|clearance|CYP|pharmacogenomics
+NEET_SS	pharmacology	Clinical Pharmacology	Pharmacovigilance, medication safety and regulatory science	ADR|signal detection|causality|bioequivalence
+NEET_SS	ent	Head and Neck Surgery	Oral cavity, oropharynx, larynx and hypopharynx malignancy	oral cancer|laryngeal cancer|TORS|neck dissection
+NEET_SS	ent	Head and Neck Surgery	Thyroid, salivary, skull-base and reconstructive surgery	parotid|thyroid|skull base|free flap
+NEET_SS	ent	Head and Neck Oncology	Staging, multimodality treatment and organ preservation	HPV|EBV|chemoradiation|organ preservation
+NEET_SS	critical_care	Critical Care Medicine	Advanced mechanical ventilation and respiratory failure	ARDS|PEEP|driving pressure|proning|ECMO
+NEET_SS	critical_care	Critical Care Medicine	Shock phenotyping, haemodynamics and vasoactive therapy	vasopressor|inotrope|fluid responsiveness|lactate
+NEET_SS	critical_care	Critical Care Medicine	Sepsis, antimicrobial strategy and ICU infections	sepsis|VAP|CLABSI|antibiotic stewardship
+NEET_SS	critical_care	Critical Care Medicine	Renal, hepatic, neurologic and haematologic organ support	CRRT|acute liver failure|neurocritical|DIC
+NEET_SS	critical_care	Critical Care Medicine	POCUS, invasive monitoring, airway and ICU procedures	POCUS|Swan Ganz|arterial line|intubation
+NEET_SS	medical_oncology	Medical Oncology	Thoracic, breast, GI and genitourinary cancers	NSCLC|breast cancer|colorectal|prostate cancer
+NEET_SS	medical_oncology	Medical Oncology	Haematologic malignancy, CNS, head-neck and rare tumours	lymphoma|myeloma|glioma|head neck cancer
+NEET_SS	medical_oncology	Medical Oncology	Cytotoxic, targeted, immune and cellular therapy	chemotherapy|TKI|checkpoint inhibitor|CAR T
+NEET_SS	medical_oncology	Medical Oncology	Cancer genomics, biomarkers and precision oncology	NGS|EGFR|ALK|HER2|PD-L1
+NEET_SS	medical_oncology	Medical Oncology	Oncologic emergencies, toxicity and supportive/palliative care	febrile neutropenia|TLS|cord compression|irAE|palliation
+INI_SS	cardiology	Coronary and structural heart disease	ACS, chronic coronary syndrome, PCI and structural intervention	ACS|PCI|TAVR|structural heart
+INI_SS	cardiology	Heart failure and electrophysiology	Advanced HF, devices, arrhythmias and EP procedures	CRT|ICD|VT|ablation
+INI_SS	cardiology	Advanced cardiac imaging	Echo, CT, MRI, nuclear cardiology and invasive haemodynamics	echo|cardiac MRI|CT coronary|haemodynamics
+INI_SS	cardiology	Clinical decision pathways	Guideline-directed prevention, acute decisions and device selection	guideline|risk stratification|device
+INI_SS	paediatrics	Neonatal and paediatric critical care	Neonatal support, PICU, shock and ventilation	NICU|PICU|ventilation
+INI_SS	paediatrics	Paediatric multisystem subspecialty	Cardiac, renal, neuro, GI and oncology cases	CHD|CAKUT|epilepsy|IBD|oncology
+INI_SS	paediatrics	Congenital and fetal cardiology	Complex CHD, fetal echo, catheter and surgical palliation	TOF|TGA|Fontan|fetal echocardiography
+INI_SS	paediatrics	Paediatric cardiac physiology	Arrhythmia, cardiomyopathy, pulmonary hypertension and failure	SVT|long QT|cardiomyopathy|PAH
+INI_SS	paediatrics	High-risk newborn	Prematurity, respiratory support, nutrition and neonatal infection	RDS|BPD|NEC|TPN|sepsis
+INI_SS	paediatrics	Neonatal neurology and development	HIE, seizures, metabolic disorders and follow-up	HIE|neonatal seizure|hypoglycemia|development
+INI_SS	paediatrics	Epilepsy and neurocritical care	Epileptic encephalopathy, status and EEG	Dravet|West syndrome|status epilepticus|EEG
+INI_SS	paediatrics	Neuromuscular and neurogenetic disease	SMA, muscular dystrophy, neuropathy and metabolic disease	SMA|Duchenne|neuropathy|metabolic
+INI_SS	paediatrics	Paediatric renal disease	CAKUT, nephrotic/nephritic syndromes and HUS	CAKUT|nephrotic|HUS|RPGN
+INI_SS	paediatrics	Renal replacement and transplant	Dialysis, transplantation, hypertension and electrolyte disorders	dialysis|transplant|hypertension|electrolyte
+INI_SS	critical_care	Advanced ventilation and organ support	ARDS phenotypes, ECMO, CRRT and haemodynamic support	ARDS|ECMO|CRRT
+INI_SS	critical_care	ICU infection and post-intensive care	Sepsis, antimicrobial stewardship and rehabilitation	sepsis|VAP|post ICU
+INI_SS	critical_care	Advanced ventilation and organ support	ARDS phenotypes, ECMO, CRRT and hemodynamic support	ARDS|ECMO|CRRT
+INI_SS	gastroenterology	Advanced endoscopy and luminal GI	ERCP, EUS, IBD, motility and GI bleeding	ERCP|EUS|IBD|motility
+INI_SS	gastroenterology	Advanced hepatology	Portal hypertension, liver failure and transplant medicine	MELD|TIPS|liver transplant
+INI_SS	gastroenterology	Advanced hepatobiliary medicine	Portal hypertension, liver failure and transplant medicine	MELD|TIPS|transplant
+INI_SS	gastroenterology	Endoscopy and motility	ERCP, EUS, capsule, motility and therapeutic endoscopy	ERCP|EUS|manometry
+INI_SS	nephrology	Glomerular and systemic renal disease	RPGN, complement disease and renal pathology	RPGN|complement|renal biopsy
+INI_SS	nephrology	Transplant and dialysis	Transplant immunology, rejection and renal replacement	transplant rejection|HD|CRRT
+INI_SS	nephrology	Glomerular and systemic renal disease	Biopsy patterns, complement and systemic renal disease	renal biopsy|complement|RPGN
+INI_SS	nephrology	Renal replacement and transplant	Dialysis prescription, transplant immunology and complications	dialysis|transplant rejection|CRRT
+INI_SS	endocrinology	Pituitary and adrenal disorders	Pituitary tumours, adrenal insufficiency and Cushing syndrome	pituitary|Cushing|Addison
+INI_SS	endocrinology	Diabetes and metabolic bone	Complex diabetes, obesity and metabolic bone disease	DKA|HHS|osteoporosis
+INI_SS	anaesthesiology	Cardiopulmonary bypass	Circuit physiology, anticoagulation, cardioplegia and bypass complications	CPB|ACT|cardioplegia|protamine
+INI_SS	anaesthesiology	Perioperative cardiac care	Valve, aortic, congenital and mechanical circulatory support	TEE|TAVR|aortic surgery|LVAD
+INI_SS	anaesthesiology	Neurophysiology and monitoring	Cerebral blood flow, ICP, CPP and neuromonitoring	ICP|CPP|EEG|SSEP
+INI_SS	anaesthesiology	Neuroanaesthesia practice	Neurovascular, spine, awake craniotomy and neurocritical care	aneurysm|awake craniotomy|prone|neurocritical
+INI_SS	anaesthesiology	General and regional anaesthesia	Airway, regional blocks, perioperative physiology and complications	airway|regional anaesthesia|neuraxial
+INI_SS	anaesthesiology	Transplant and paediatric anaesthesia	Transplant physiology, neonatal airway and paediatric perioperative care	transplant|neonatal airway|paediatric anaesthesia
+INI_SS	medical_oncology	Solid tumour systemic therapy	Site-based chemotherapy, targeted and immune therapy	chemotherapy|TKI|immunotherapy
+INI_SS	medical_oncology	Oncologic emergencies and palliation	Toxicity, febrile neutropenia, TLS and symptom control	febrile neutropenia|TLS|irAE
+INI_SS	pulmonology	Airway and obstructive disease	Asthma, COPD, bronchiectasis and advanced bronchoscopy	COPD|asthma|EBUS|bronchoscopy
+INI_SS	pulmonology	ILD and pulmonary vascular disease	Interstitial lung disease, PAH, CTEPH and sleep medicine	ILD|PAH|CTEPH|OSA
+INI_SS	pulmonology	Sleep and pleural medicine	Sleep-disordered breathing, pleural disease and interventions	OSA|polysomnography|pleural
+INI_SS	pulmonology	Pulmonary vascular medicine	PAH, CTEPH and right-heart catheterisation	PAH|CTEPH|right heart catheterization
+INI_SS	neurology	Cerebrovascular and neurocritical disease	Stroke systems, thrombectomy, SAH and neurocritical care	stroke|thrombectomy|SAH
+INI_SS	neurology	Movement and neuromuscular disorders	Movement disorders, NMJ, neuropathy and myopathy	Parkinson|myasthenia|GBS|myopathy
+INI_SS	neurology	Neurodiagnostics	EEG, EMG, evoked potentials and advanced neuroimaging	EEG|EMG|evoked potential
+INI_SS	neurology	Neurotherapeutics	Immunotherapy, neurogenetics and evidence-based acute treatment	immunotherapy|neurogenetics|thrombolysis
+INI_SS	rheumatology	Systemic vasculitis and connective tissue disease	Large, medium and small vessel vasculitis; CTD	ANCA|SLE|Takayasu
+INI_SS	rheumatology	Immunomodulation and biologics	Biologic therapy, immune monitoring and adverse effects	rituximab|TNF inhibitor|JAK inhibitor
+INI_SS	haematology	Coagulation and transfusion	Bleeding, thrombosis, transfusion and haemostasis	DIC|TTP|HIT|transfusion
+INI_SS	haematology	Stem cell transplantation	HSCT, GVHD and cellular therapy	HSCT|GVHD|CAR T
+INI_SS	pathology	Advanced diagnostic pathology	Haematolymphoid, solid tumour and molecular pathology	IHC|FISH|flow cytometry|NGS
+INI_SS	pathology	Translational pathology	Biomarkers, companion diagnostics and integrated reporting	HER2|PD-L1|EGFR|mismatch repair
+INI_SS	pathology	Molecular and predictive pathology	Molecular classification, biomarkers and companion diagnostics	NGS|HER2|PD-L1
+INI_SS	pathology	Integrated diagnostic reporting	WHO classification, staging and multidisciplinary reporting	WHO|grading|staging
+INI_SS	clinical_pharmacology	Drug development and evidence	Clinical trials, bioequivalence, pharmacovigilance and regulation	phase trial|bioequivalence|ADR
+INI_SS	clinical_pharmacology	Precision therapeutics	Pharmacokinetics, pharmacogenomics and therapeutic drug monitoring	AUC|CYP|TDM|pharmacogenomics
+INI_SS	clinical_pharmacology	Therapeutic drug monitoring and pharmacogenomics	Dose individualisation, genotype and exposure-response	TDM|CYP|AUC
+INI_SS	clinical_pharmacology	Clinical trials and drug safety	Trial interpretation, pharmacovigilance and regulation	randomization|ADR|signal detection
+INI_SS	infectious_disease	Complex bacterial and fungal infection	Endocarditis, CNS infection and invasive fungal disease	endocarditis|meningitis|aspergillosis
+INI_SS	infectious_disease	Antimicrobial resistance and stewardship	MDR organisms, diagnostics and antimicrobial optimisation	CRE|MDR|stewardship
+INI_SS	radiology	Diagnostic imaging	Neuro, thoracic, abdominal, vascular and paediatric imaging	MRI|CT|DWI|angiography
+INI_SS	radiology	Image-guided intervention	Embolisation, vascular access, biopsy, drainage and ablation	embolisation|TIPS|biopsy|ablation
+INI_SS	radiology	Advanced neuroimaging	Brain, spine, vascular and head-neck imaging	DWI|ADC|MRA|spine MRI
+INI_SS	radiology	Neurointervention	Stroke thrombectomy, aneurysm and vascular malformation intervention	thrombectomy|coiling|AVM
+INI_SS	medical_genetics	Genomic medicine	Variant interpretation, exome/genome and counselling	variant|exome|genetic counselling
+INI_SS	medical_genetics	Inborn errors and metabolic disease	Metabolic crises, screening and targeted therapies	IEM|newborn screening|metabolic
+INI_SS	acute_care_emergency	Resuscitation and emergency systems	Airway, shock, trauma, toxicology and resuscitation	ATLS|ACLS|shock|toxidrome
+INI_SS	acute_care_emergency	Critical emergency pathways	Stroke, ACS, sepsis, acute abdomen and disaster medicine	stroke|ACS|sepsis|acute abdomen
+INI_SS	acute_care_emergency	Emergency diagnostics and procedures	POCUS, airway, vascular access and procedural sedation	POCUS|airway|vascular access
+INI_SS	acute_care_emergency	Toxicology and environmental emergencies	Poisoning, envenomation, heat and cold injury	poisoning|envenomation|heat stroke
+INI_SS	psychiatry	Addiction medicine	Substance use disorders, withdrawal, intoxication and pharmacotherapy	opioid|alcohol withdrawal|buprenorphine
+INI_SS	psychiatry	Psychiatric emergencies	Dual diagnosis, suicidality, delirium and comorbidity	suicidality|delirium|dual diagnosis
+INI_SS	psychiatry	Addiction pharmacotherapy and rehabilitation	Medication-assisted treatment, relapse prevention and rehabilitation	buprenorphine|naltrexone|relapse
+INI_SS	psychiatry	Dual diagnosis and behavioural emergencies	Psychiatric comorbidity, agitation and withdrawal	dual diagnosis|agitation|withdrawal
+INI_SS	surgical_gastroenterology	Advanced oesophagogastric and colorectal surgery	Cancer, IBD, motility and minimally invasive surgery	esophagectomy|colorectal|IBD
+INI_SS	surgical_gastroenterology	HPB and transplant surgery	Pancreas, liver, biliary reconstruction and transplant	Whipple|hepatectomy|transplant
+INI_SS	urology	Uro-oncology and reconstruction	Prostate, bladder, kidney cancer and urinary reconstruction	RCC|TURBT|prostate|reconstruction
+INI_SS	urology	Endourology and functional urology	Stones, BPH, incontinence and male infertility	PCNL|URS|BPH|incontinence
+INI_SS	surgical_oncology	Oncologic principles and staging	Tumour biology, staging, margins and multimodality care	TNM|margin|sentinel node|neoadjuvant
+INI_SS	surgical_oncology	Site-specific cancer surgery	Breast, GI, thoracic, endocrine and soft-tissue oncology	breast|colorectal|sarcoma|lung cancer
+INI_SS	surgical_oncology	Perioperative oncology	Neoadjuvant/adjuvant treatment, complications and survivorship	neoadjuvant|adjuvant|survivorship
+INI_SS	endocrine_surgery	Thyroid and parathyroid surgery	Thyroid malignancy, hyperparathyroidism and reoperative surgery	thyroidectomy|parathyroidectomy|MEN
+INI_SS	endocrine_surgery	Adrenal and neuroendocrine surgery	Pheochromocytoma, adrenal mass and pancreatic NET	pheochromocytoma|adrenalectomy|NET
+INI_SS	endocrine_surgery	Endocrine surgical decision-making	Localization, MEN syndromes and reoperative surgery	MEN|localization|reoperative
+INI_SS	plastic_surgery	Reconstructive microsurgery	Flaps, grafts, replantation and microsurgical reconstruction	free flap|replantation|microvascular
+INI_SS	plastic_surgery	Craniofacial	 hand and burn surgery,Cleft, craniosynostosis, hand trauma and burn reconstruction	cleft|craniosynostosis|hand|burn
+INI_SS	plastic_surgery	Craniofacial and hand reconstruction	Cleft, craniosynostosis, hand trauma and congenital reconstruction	cleft|craniosynostosis|hand
+INI_SS	plastic_surgery	Burn and soft-tissue reconstruction	Burn resuscitation, contracture release and wound coverage	burn|contracture|wound coverage
+INI_SS	ctvs_vascular	Adult cardiac surgery	CABG, valve, aortic and mechanical support surgery	CABG|valve|Bentall|LVAD
+INI_SS	ctvs_vascular	Thoracic and congenital surgery	Lung, oesophagus, mediastinum and congenital cardiac repair	lobectomy|VATS|TOF|Fontan
+INI_SS	ctvs_vascular	Arterial and aortic disease	AAA, dissection, PAD, carotid and acute limb ischaemia	AAA|EVAR|PAD|carotid
+INI_SS	ctvs_vascular	Venous and endovascular disease	DVT, venous insufficiency, access and endovascular therapy	DVT|varicose|dialysis access|TEVAR
+INI_SS	neurosurgery	Vascular and skull-base neurosurgery	Aneurysm, AVM, skull-base and pituitary surgery	aneurysm|AVM|skull base
+INI_SS	neurosurgery	Spine and functional neurosurgery	Spinal tumours, deformity, epilepsy and movement surgery	spine|DBS|epilepsy surgery
+INI_SS	paediatric_surgery	Neonatal and congenital surgery	TEF, CDH, abdominal wall and neonatal emergencies	TEF|CDH|gastroschisis|Hirschsprung
+INI_SS	paediatric_surgery	Paediatric GI	 urology and oncology,Intussusception, Wilms tumour, PUV and minimally invasive surgery	intussusception|Wilms|PUV|laparoscopy
+INI_SS	paediatric_surgery	Paediatric urology and oncology	PUV, Wilms tumour, neuroblastoma and reconstruction	PUV|Wilms|neuroblastoma
+INI_SS	paediatric_surgery	Paediatric minimally invasive surgery	Laparoscopy, thoracoscopy and neonatal procedures	laparoscopy|thoracoscopy|neonatal
+INI_SS	head_neck_surgery	Head and neck malignancy	Oral, pharyngeal, laryngeal and thyroid cancer	oral cancer|larynx|HPV|thyroid
+INI_SS	head_neck_surgery	Neck and skull-base reconstruction	Neck dissection, salivary gland, skull base and reconstruction	neck dissection|parotid|skull base|flap
+INI_SS	head_neck_surgery	Skull-base and salivary surgery	Skull-base lesions, parotid and salivary reconstruction	skull base|parotid|salivary
+INI_SS	head_neck_surgery	Functional and reconstructive head-neck surgery	Airway, swallowing, free-flap and organ-preserving surgery	airway|swallowing|free flap
+INI_SS	gynae_oncology	Gynaecologic cancer	Cervical, ovarian, endometrial and vulval malignancy	cervical|ovarian|endometrial|FIGO
+INI_SS	gynae_oncology	Oncologic pelvic surgery	Radical surgery, sentinel mapping, fertility sparing and systemic therapy	radical hysterectomy|sentinel|fertility sparing
+INI_SS	gynae_oncology	Gynaecologic cancer staging and systemic therapy	Staging, biomarkers, chemotherapy and targeted therapy	FIGO|biomarker|chemotherapy
+INI_SS	gynae_oncology	Fertility-sparing and survivorship	Fertility preservation, surveillance and survivorship	fertility sparing|surveillance
 INI_SS	addiction_psychiatry	Addiction assessment and diagnosis	Substance-use screening, diagnostic criteria, severity and comorbidity	AUDIT|ASSIST|substance use disorder|dual diagnosis
 INI_SS	addiction_psychiatry	Withdrawal and pharmacotherapy	Alcohol, opioid and sedative withdrawal; agonist and antagonist treatment	alcohol withdrawal|opioid withdrawal|buprenorphine|naltrexone
 INI_SS	addiction_psychiatry	Relapse prevention and rehabilitation	Motivational interviewing, psychosocial treatment, harm reduction and relapse prevention	motivational interviewing|relapse prevention|harm reduction|rehabilitation
