@@ -15,6 +15,7 @@ MAIN = PKG / "MainQBankLibraryActivity.kt"
 FILES = (
     ("app/src/main/java/com/localqbank/library/ExamQBankDistributionRepository.kt", PKG / "ExamQBankDistributionRepository.kt"),
     ("app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt", PKG / "ExamQBankDistributionActivity.kt"),
+    ("app/src/main/assets/exam_qbank_groups.tsv", ASSETS / "exam_qbank_groups.tsv"),
     ("app/src/main/assets/exam_qbank_distribution.tsv", ASSETS / "exam_qbank_distribution.tsv"),
 )
 
