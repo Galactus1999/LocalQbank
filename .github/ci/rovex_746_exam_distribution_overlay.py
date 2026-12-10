@@ -3,6 +3,7 @@
 from pathlib import Path
 import shutil
 import sys
+import re
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = Path(sys.argv[1]).resolve()
@@ -28,7 +29,7 @@ if not MANIFEST.is_file() or not MAIN.is_file():
     raise SystemExit("ROVEX_EXAM_DISTRIBUTION_TARGET_MISSING: manifest or MainQBankLibraryActivity")
 
 manifest = MANIFEST.read_text(encoding="utf-8")
-activity_pattern = re.compile(r'(?m)^([ \\t]*)<activity android:name="\\.MainQBankLibraryActivity" android:exported="false" \\s*/>')
+activity_pattern = re.compile(r'(?m)^([ \\t]*)<activity android:name="\\.MainQBankLibraryActivity" android:exported="false"\\s*/>')
 new_line = r'\\1<activity android:name=".ExamQBankDistributionActivity" android:exported="false" />'
 if 'android:name=".ExamQBankDistributionActivity"' not in manifest:
     manifest, replacements = activity_pattern.subn(lambda m: m.group(1) + '<activity android:name=".ExamQBankDistributionActivity" android:exported="false" />\\n' + m.group(0), manifest, count=1)
