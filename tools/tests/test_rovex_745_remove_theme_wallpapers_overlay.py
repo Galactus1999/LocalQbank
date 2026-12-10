@@ -65,6 +65,9 @@ class ThemeWallpaperRemovalTest(unittest.TestCase):
         self.assertIn("No custom image active; using clean theme colours", settings)
         self.assertIn("RovexWallpaperManager.isEnabled", settings)
         self.assertIn("clearRovexWallpaper", settings)
+        self.assertNotIn("Controls moving theme wallpapers", settings)
+        self.assertNotIn("Animated wallpaper is independent", settings)
+        self.assertIn("Background motion is independent of the surface style", settings)
 
     def test_overlay_chain_is_idempotent(self):
         before = {
