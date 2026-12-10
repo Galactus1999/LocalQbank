@@ -9,27 +9,40 @@ def once(path, old, new, label):
     if n!=1: raise SystemExit(f"FATAL {label}: expected exactly one anchor, found {n}")
     path.write_text(s.replace(old,new,1),encoding="utf-8")
 def patch(root):
+    styles=root/BASE/"RovexVisualSurfaceStyle.kt"
+    once(styles, """    fun apply(view: View, context: Context, radiusDp: Float, prominent: Boolean = false, touch: Boolean = true) {
+""", """    /** Shared Home/Daily Hub surface policy; remains owned by the existing visual style system. */
+    fun homeInteractive(context: Context, radiusDp: Float, filled: Boolean = false): Drawable {
+        if (ThemeManager.get(context) != ThemeManager.PIXEL) return interactiveGlass(context, radiusDp, filled)
+        val radius = radiusPx(context, radiusDp)
+        val roles = ThemeManager.colorRoles(context)
+        val content = GradientDrawable().apply { cornerRadius = radius; setColor(if (filled) roles.surfaceElevated else Color.TRANSPARENT) }
+        val mask = GradientDrawable().apply { cornerRadius = radius; setColor(Color.WHITE) }
+        val accent = ThemeManager.accent(context)
+        return RippleDrawable(ColorStateList.valueOf(Color.argb(if (ThemeManager.isDark(context)) 54 else 34,
+            Color.red(accent), Color.green(accent), Color.blue(accent))), content, mask)
+    }
+
+    fun homePanel(context: Context, radiusDp: Float): Drawable {
+        if (ThemeManager.get(context) != ThemeManager.PIXEL) return glass(context, radiusDp, true)
+        val roles = ThemeManager.colorRoles(context)
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(roles.surfaceContainer, roles.surfaceElevated)).apply { cornerRadius = radiusPx(context, radiusDp) }
+    }
+
+    fun apply(view: View, context: Context, radiusDp: Float, prominent: Boolean = false, touch: Boolean = true) {
+""", "shared Home surface API")
     home=root/BASE/"RovexHomeRevolution.kt"
+    val daily=root/BASE/"RovexDailyStudyHub.kt"
+    once(daily, "    private fun card(c: Context, index: Int = 0): android.graphics.drawable.Drawable =\n        RovexVisualSurfaceStyle.glass(c, 22f, true)\n", "    private fun card(c: Context, index: Int = 0): android.graphics.drawable.Drawable =\n        RovexVisualSurfaceStyle.homePanel(c, 22f)\n", "Daily Study Hub shared panel policy")
+    once(daily, "elevation = dp(c, 7).toFloat()", "elevation = if (ThemeManager.get(c) == ThemeManager.PIXEL) 0f else dp(c, 7).toFloat()", "Daily Study Hub elevation")
     once(home, """    private fun card(c:Context,index:Int=0):android.graphics.drawable.Drawable {
         return RovexVisualSurfaceStyle.glass(c,18f,true)
     }
-""", """    /** Home-only hierarchy: Pixel uses layout/tonal contrast first, surfaces only when useful. */
-    private fun homeInteractiveSurface(c:Context, radiusDp:Float, fill:Boolean=false):android.graphics.drawable.Drawable {
-        if (ThemeManager.get(c) != ThemeManager.PIXEL) return RovexVisualSurfaceStyle.interactiveGlass(c,radiusDp,fill)
-        val radius = d(radiusDp.toInt(),c).toFloat()
-        val content = GradientDrawable().apply { cornerRadius=radius; setColor(if(fill) ThemeManager.elevated(c) else Color.TRANSPARENT) }
-        val mask = GradientDrawable().apply { cornerRadius=radius; setColor(Color.WHITE) }
-        return android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(Color.argb(if(ThemeManager.isDark(c))54 else 34,
-                Color.red(ThemeManager.accent(c)),Color.green(ThemeManager.accent(c)),Color.blue(ThemeManager.accent(c)))), content, mask)
-    }
-    private fun card(c:Context,index:Int=0):android.graphics.drawable.Drawable {
-        if (ThemeManager.get(c) == ThemeManager.PIXEL) {
-            val roles=ThemeManager.colorRoles(c)
-            return GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(roles.surfaceContainer,roles.surfaceElevated)).apply { cornerRadius=d(18,c).toFloat() }
-        }
-        return RovexVisualSurfaceStyle.glass(c,18f,true)
-    }
+""", """    private fun homeInteractiveSurface(c:Context, radiusDp:Float, fill:Boolean=false):android.graphics.drawable.Drawable =
+        RovexVisualSurfaceStyle.homeInteractive(c,radiusDp,fill)
+    private fun card(c:Context,index:Int=0):android.graphics.drawable.Drawable =
+        RovexVisualSurfaceStyle.homePanel(c,18f)
 ""","Home surface policy")
     once(home, 'val box=FrameLayout(a).apply{background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,true);setPadding(0,0,0,0);clipChildren=true;clipToPadding=true;isClickable=true;isFocusable=true;contentDescription="$title. $sub";elevation=d(3,a).toFloat();setOnClickListener{target()}}',
         'val box=FrameLayout(a).apply{background=homeInteractiveSurface(a,18f,false);setPadding(0,0,0,0);clipChildren=true;clipToPadding=true;isClickable=true;isFocusable=true;contentDescription="$title. $sub";elevation=if(ThemeManager.get(a)==ThemeManager.PIXEL) 0f else d(3,a).toFloat();setOnClickListener{target()}}',"feature tiles")
