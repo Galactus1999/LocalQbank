@@ -91,6 +91,11 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_738_test_palette_repair_overlay.py" "$project"
   fi
+  # The v8.3.735 Home motion instrumentation test still names the retired SPACE theme.
+  # Rebind only those two stale test references to the supported PANDORA theme.
+  if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
+    python3 "$ROOT/.github/ci/rovex_739_motion_theme_token_overlay.py" "$project"
+  fi
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase0_overlay.py" "$project"
