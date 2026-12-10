@@ -55,4 +55,13 @@ INI-SS seat/course eligibility is institute- and session-specific. The current I
 
 ## Known implementation boundary
 
-The current catalog contains the 15 NEET-SS groups and an independent INI-SS specialty map. The NEET-PG lane reuses the existing 19-subject `medical_taxonomy.tsv`. Actual completeness of imported content is bounded by the user's imported files: the catalog does not fabricate questions or manufacture PYQ provenance.
+The current catalog contains 15 NEET-SS groups with at least four distinct topic areas per group, plus an independent 15-group INI-SS course/specialty index with qualifying-specialty foundation and course-specific depth. The NEET-PG lane reuses the existing 19-subject `medical_taxonomy.tsv`. Actual completeness of imported content is bounded by the user's imported files: the catalog does not fabricate questions or manufacture PYQ provenance. The topic index is an expandable curriculum navigation layer, not a claim that every course is offered in every INI in every session.
+
+## External preparation-resource cross-check (not copied content)
+
+- Marrow's NEET-SS Medicine course publicly describes a structure combining general-medicine foundation with 13 super-specialty subjects, clinical case discussions, mini/grand tests, a QBank and recalled NEET-SS/INI-SS PYQs. This supports a two-layer design (feeder foundation + destination specialty) rather than a flat list of super-specialty names: https://www.marrow.com/neet-ss/medicine
+- Careers360's NEET-SS 2023–2025 recall analysis describes 183 recalled items, deduplicated to about 135 concepts, with notable cardiology, nephrology, gastro-hepatology, neurology, infectious disease, oncology, endocrine/genetics and neonatal coverage. These are sample-dependent recall counts, not official NBEMS weightage; they are used only as a cross-check that the index does not omit commonly discussed domains: https://medicine.careers360.com/articles/neet-ss-high-weightage-chapters-2026
+- Careers360's NEET-SS question-paper guidance states that available PYQs are memory-based because NBEMS does not ordinarily publish the full paper or official answer key. Recall-derived questions and answers must therefore carry provenance and independent clinical verification: https://medicine.careers360.com/articles/neet-ss-memory-based-questions-2026
+- Careers360's INI-SS analysis describes both the qualifying-specialty general component and the selected course specialty component, and notes that no official question-wise ratio is published. This supports keeping the two components visible without inventing a fixed percentage split: https://medicine.careers360.com/articles/ini-ss-exam-analysis-2026
+
+The taxonomy was expanded to 148 topic/subtopic rows across 15 NEET-SS groups and 15 INI-SS specialty/course groups. These counts describe navigation nodes only; they are not question counts, weightage, or claims of exhaustive syllabus coverage.
