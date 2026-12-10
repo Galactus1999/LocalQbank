@@ -78,7 +78,7 @@ patch(settings,
       '        sectionLabel("Exam & QBank","Choose the active preparation track. The same selection controls QBank distribution and Ben\'s exam framing.")\n'
       '        root.addView(category("Exam selection · ${QBankExamTrackStore.selected(activity)?.label ?: "Choose exam"}", "NEET-PG / INI-CET / NEET-SS / INI-SS", "◎", roleTint(2)) { showExamProfileDialog() })\n\n'
       '        sectionLabel("Appearance & Study","Core presentation, reading, sound and notification controls.")',
-      'Exam selection · ${currentBenExamProfile(activity).label}')
+      'QBankExamTrackStore.selected(activity)')
 patch(settings,
       '    private fun showExamProfileDialog(){\n        val choices=enumValues<BenExamProfile>()',
       '    private fun showExamProfileDialog(){\n        val choices=listOf(BenExamProfile.NEET_PG, BenExamProfile.INI_CET, BenExamProfile.NEET_SS, BenExamProfile.INI_SS)',
