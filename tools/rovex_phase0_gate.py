@@ -307,6 +307,19 @@ def main():
         die("v8.3.735 overlay regression tests failed: " + overlay_result.stdout + overlay_result.stderr)
     print(overlay_result.stdout.strip())
 
+    firebase_test = ROOT / "tools" / "tests" / "test_rovex_740_optional_firebase_startup_overlay.py"
+    if not firebase_test.is_file():
+        die("Missing optional Firebase startup overlay regression tests.")
+    firebase_result = subprocess.run(
+        [sys.executable, str(firebase_test)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if firebase_result.returncode != 0:
+        die("Optional Firebase startup overlay regression tests failed: " + firebase_result.stdout + firebase_result.stderr)
+    print(firebase_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:
@@ -317,6 +330,20 @@ def main():
         baseline.mkdir()
         extract(src, current)
         project = find_project(current)
+        if src.name == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip":
+            firebase_overlay = ROOT / ".github" / "ci" / "rovex_740_optional_firebase_startup_overlay.py"
+            if not firebase_overlay.is_file():
+                die("Missing exact v8.3.735 optional Firebase startup overlay.")
+            result = subprocess.run([sys.executable, str(firebase_overlay), str(project)], capture_output=True, text=True)
+            if result.returncode != 0:
+                die("Optional Firebase startup overlay failed: " + result.stdout + result.stderr)
+            print(result.stdout.strip())
+            presence = read_text(project / "app/src/main/java/com/localqbank/library/RovexPresenceManager.kt")
+            online = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnline.kt")
+            if presence.find("FirebaseApp.getApps(app)") < 0 or presence.find("FirebaseApp.getApps(app)") > presence.find("FirebaseAuth.getInstance().addAuthStateListener"):
+                die("Presence auth listener is not protected by the Firebase capability gate.")
+            if online.find("FirebaseApp.getApps(app)") < 0 or online.find("FirebaseApp.getApps(app)") > online.find("StudyEventSpine.subscribe(listener)"):
+                die("Online study-event subscription is not protected by the Firebase capability gate.")
         if src.name == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip":
             overlay = ROOT / ".github" / "ci" / "rovex_phase0_overlay.py"
             if not overlay.is_file():
