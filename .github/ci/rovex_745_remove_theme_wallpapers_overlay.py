@@ -109,8 +109,8 @@ def patch(root: Path):
          'assertTrue(gradle.contains("versionCode = 821"))',
          'assertTrue(gradle.contains("versionCode = 822"))',
          "version code contract")
-    old_version = 'assertTrue(gradle.contains("versionName = ' + chr(92) + '"8.3.735' + chr(92) + '"))'
-    new_version = 'assertTrue(gradle.contains("versionName = ' + chr(92) + '"8.3.736' + chr(92) + '"))'
+    old_version = 'assertTrue(gradle.contains("versionName = ' + chr(92) + '"8.3.735' + chr(92) + '""))'
+    new_version = 'assertTrue(gradle.contains("versionName = ' + chr(92) + '"8.3.736' + chr(92) + '""))'
     once(tests / "RovexPhase22HomeAndStudyToolsContractTest.kt",
          old_version, new_version, "version name contract")
 
