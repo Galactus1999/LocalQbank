@@ -96,6 +96,11 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_739_motion_theme_token_overlay.py" "$project"
   fi
+  # Firebase-backed presence and study-event projection are optional capabilities.
+  # Keep application startup functional when this archive is built without Firebase config.
+  if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
+    python3 "$ROOT/.github/ci/rovex_740_optional_firebase_startup_overlay.py" "$project"
+  fi
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase0_overlay.py" "$project"
