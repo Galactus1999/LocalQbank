@@ -187,13 +187,19 @@ helper = """    /**
     private fun globalCursorBelongsToSource(sourceId: Long, value: String): Boolean {
         val parts = value.split('|')
         val testId = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: return false
-        val explicitSourceId = parts.getOrNull(2)?.toLongOrNull()
+        // Only the four-field cursor carries an explicit source id. A legacy three-field
+        // value is testId|position|timestamp; never mistake its timestamp for sourceId.
+        val explicitSourceId = if (parts.size == 4 && parts[3].toLongOrNull() != null) {
+            parts[2].toLongOrNull()
+        } else null
         if (explicitSourceId != null) return explicitSourceId == sourceId
         val testOwner = db.rawQuery(
             "SELECT source_id FROM test WHERE id=? LIMIT 1",
             arrayOf(testId)
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
-        return QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(sourceId, value, testOwner)
+        if (testOwner != null) return testOwner == sourceId
+        return parts.size == 2 &&
+            QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(sourceId, value, null)
     }
 
 """
