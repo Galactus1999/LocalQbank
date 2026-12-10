@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Version-pinned v8.3.735 overlay: exam-specific QBank distribution."""
+from pathlib import Path
+import shutil
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+PROJECT = Path(sys.argv[1]).resolve()
+PKG = PROJECT / "app/src/main/java/com/localqbank/library"
+ASSETS = PROJECT / "app/src/main/assets"
+MANIFEST = PROJECT / "app/src/main/AndroidManifest.xml"
+MAIN = PKG / "MainQBankLibraryActivity.kt"
+
+FILES = (
+    ("app/src/main/java/com/localqbank/library/ExamQBankDistributionRepository.kt", PKG / "ExamQBankDistributionRepository.kt"),
+    ("app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt", PKG / "ExamQBankDistributionActivity.kt"),
+    ("app/src/main/assets/exam_qbank_distribution.tsv", ASSETS / "exam_qbank_distribution.tsv"),
+)
+
+for source_rel, target in FILES:
+    source = ROOT / source_rel
+    if not source.is_file():
+        raise SystemExit(f"ROVEX_EXAM_DISTRIBUTION_SOURCE_MISSING: {source_rel}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
+
+if not MANIFEST.is_file() or not MAIN.is_file():
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_TARGET_MISSING: manifest or MainQBankLibraryActivity")
+
+manifest = MANIFEST.read_text(encoding="utf-8")
+activity_line = '    <activity android:name=".MainQBankLibraryActivity" android:exported="false" />'
+new_line = '    <activity android:name=".ExamQBankDistributionActivity" android:exported="false" />'
+if new_line not in manifest:
+    if activity_line not in manifest:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_MANIFEST_ANCHOR_MISSING")
+    manifest = manifest.replace(activity_line, new_line + "\\n" + activity_line, 1)
+    MANIFEST.write_text(manifest, encoding="utf-8")
+
+main = MAIN.read_text(encoding="utf-8")
+anchor = """    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        SystemUi.immersive(this)"""
+replacement = """    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        if (!intent.getBooleanExtra("showImported", false)) {
+            startActivity(Intent(this, ExamQBankDistributionActivity::class.java))
+            finish()
+            return
+        }
+        SystemUi.immersive(this)"""
+if "ExamQBankDistributionActivity::class.java" not in main:
+    if anchor not in main:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_MAIN_ACTIVITY_ANCHOR_MISSING")
+    main = main.replace(anchor, replacement, 1)
+    MAIN.write_text(main, encoding="utf-8")
+
+print("ROVEX_EXAM_DISTRIBUTION_OVERLAY_APPLIED")
