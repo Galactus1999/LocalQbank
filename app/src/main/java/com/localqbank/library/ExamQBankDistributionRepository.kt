@@ -190,21 +190,48 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
      * Conservative group-level classification. It scores independent evidence classes and
      * refuses close ties rather than silently placing a mixed/ambiguous test in one specialty.
      */
-    fun classifyGroup(exam: QBankExamTrack, text: String): ExamQBankGroupMatch? {
-        val hay = normalize(text)
-        if (hay.length < 3) return null
-        val ranked = groupEvidenceByExam[exam].orEmpty().mapNotNull { evidence ->
+    private fun rankedGroups(exam: QBankExamTrack, hay: String): List<Pair<ExamQBankGroup, Int>> =
+        groupEvidenceByExam[exam].orEmpty().mapNotNull { evidence ->
             val score = evidence.terms.asSequence()
                 .filter { (term, _) -> containsPhrase(hay, term) }
                 .take(4)
                 .sumOf { it.second }
             if (score < 28) null else evidence.group to score
         }.sortedWith(compareByDescending<Pair<ExamQBankGroup, Int>> { it.second }.thenBy { it.first.name })
+
+    /**
+     * Exam markers disambiguate shared DM/MCh course names. Without a marker, if the same
+     * metadata is similarly plausible in both super-specialty catalogs, leave it unclassified.
+     */
+    fun classifyGroup(exam: QBankExamTrack, text: String): ExamQBankGroupMatch? {
+        val hay = normalize(text)
+        if (hay.length < 3) return null
+        val hasNeetSsMarker = containsPhrase(hay, "neet ss") ||
+            containsPhrase(hay, "neetss") || containsPhrase(hay, "nbems")
+        val hasIniSsMarker = containsPhrase(hay, "ini ss") || containsPhrase(hay, "iniss")
+        if (hasNeetSsMarker && hasIniSsMarker) return null
+        if (exam == QBankExamTrack.NEET_SS && hasIniSsMarker) return null
+        if (exam == QBankExamTrack.INI_SS && hasNeetSsMarker) return null
+
+        val ranked = rankedGroups(exam, hay)
         val first = ranked.firstOrNull() ?: return null
         val secondScore = ranked.getOrNull(1)?.second ?: 0
-        val margin = first.second - secondScore
-        if (first.second < 28 || (secondScore > 0 && margin < 10)) return null
-        return ExamQBankGroupMatch(first.first, first.second, margin)
+        val explicitExamMarker = when (exam) {
+            QBankExamTrack.NEET_SS -> hasNeetSsMarker
+            QBankExamTrack.INI_SS -> hasIniSsMarker
+            else -> true
+        }
+        val adjustedScore = first.second + if (explicitExamMarker) 30 else 0
+        val margin = adjustedScore - secondScore
+        if (secondScore > 0 && margin < 10) return null
+
+        if (!explicitExamMarker && exam in setOf(QBankExamTrack.NEET_SS, QBankExamTrack.INI_SS)) {
+            val otherExam = if (exam == QBankExamTrack.NEET_SS) QBankExamTrack.INI_SS else QBankExamTrack.NEET_SS
+            val otherBest = rankedGroups(otherExam, hay).firstOrNull()?.second
+            if (otherBest != null && (first.second - otherBest) in -12..12) return null
+        }
+        if (adjustedScore < 28) return null
+        return ExamQBankGroupMatch(first.first, adjustedScore, margin)
     }
 
     fun hasRequiredGroups(exam: QBankExamTrack): Boolean {
