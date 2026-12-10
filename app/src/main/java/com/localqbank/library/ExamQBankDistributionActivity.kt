@@ -23,6 +23,9 @@ class ExamQBankDistributionActivity : Activity() {
     private var rows: List<DashboardTestRow> = emptyList()
     private var selectedGroup: String? = null
     private var selectedTopic: String? = null
+    private var bucketCacheTrack: QBankExamTrack? = null
+    private var bucketCacheRows: List<DashboardTestRow>? = null
+    private var bucketCache: List<Bucket>? = null
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +49,9 @@ class ExamQBankDistributionActivity : Activity() {
             track = persisted
             selectedGroup = null
             selectedTopic = null
+            bucketCacheTrack = null
+            bucketCacheRows = null
+            bucketCache = null
             loadRows()
             return
         }
@@ -82,12 +88,15 @@ class ExamQBankDistributionActivity : Activity() {
         root.addView(status)
         val tabs = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         QBankExamTrack.values().forEach { option ->
-            tabs.addView(action(option.label) {
+            tabs.addView(action(option.label, selected = track == option) {
                 if (track != option) {
                     track = option
                     QBankExamTrackStore.select(this, option)
                     selectedGroup = null
                     selectedTopic = null
+                    bucketCacheTrack = null
+                    bucketCacheRows = null
+                    bucketCache = null
                     render()
                 }
             }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
@@ -100,20 +109,21 @@ class ExamQBankDistributionActivity : Activity() {
         setContentView(root)
     }
 
-    private fun action(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
+    private fun action(label: String, selected: Boolean = false, onClick: () -> Unit): TextView = TextView(this).apply {
         text = label
         textSize = 11.5f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setTextColor(ThemeManager.text(this@ExamQBankDistributionActivity))
-        background = RovexVisualSurfaceStyle.interactiveGlass(this@ExamQBankDistributionActivity, 15f, false)
+        setTextColor(if (selected) ThemeManager.accent(this@ExamQBankDistributionActivity) else ThemeManager.text(this@ExamQBankDistributionActivity))
+        background = if (selected) RovexVisualSurfaceStyle.selection(this@ExamQBankDistributionActivity, 15f)
+            else RovexVisualSurfaceStyle.interactiveGlass(this@ExamQBankDistributionActivity, 15f, false)
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
     }
 
     private fun chooseTrack(initial: Boolean) {
-        val options = arrayOf("NEET-PG", "NEET-SS", "INI-SS")
+        val options = QBankExamTrack.values().map { it.label }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Choose your QBank exam")
             .setMessage("The QBank menu will stay in the selected exam until you switch here.")
@@ -134,6 +144,9 @@ class ExamQBankDistributionActivity : Activity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 rows = loaded
+                bucketCacheTrack = null
+                bucketCacheRows = null
+                bucketCache = null
                 render()
             }
         }
@@ -149,25 +162,35 @@ class ExamQBankDistributionActivity : Activity() {
     )
 
     private fun buckets(active: QBankExamTrack): List<Bucket> {
-        if (active == QBankExamTrack.NEET_PG) {
+        if (bucketCacheTrack == active && bucketCacheRows === rows) return bucketCache.orEmpty()
+        val computed = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
             val taxonomy = MedicalTaxonomyRepository.get(applicationContext)
-            return taxonomy.subjects().map { subject ->
+            val classified = rows.mapNotNull { row ->
+                val subject = taxonomy.classify(listOf(row.source, row.path, row.name).joinToString(" "), 1)
+                    .firstOrNull()?.node?.subject
+                subject?.let { it to row }
+            }.groupBy({ it.first }, { it.second })
+            taxonomy.subjects().map { subject ->
                 val nodes = taxonomy.nodesForSubject(subject)
-                val matched = rows.filter { row ->
-                    taxonomy.classify(listOf(row.source, row.path, row.name).joinToString(" "), 1)
-                        .firstOrNull()?.node?.subject?.equals(subject, true) == true
-                }
-                Bucket(subject, subject, "MBBS broad specialty", emptyList(), nodes.map { it.topic }.distinct(), matched)
+                val subtitle = if (active == QBankExamTrack.INI_CET) "INI-CET • integrated MBBS curriculum" else "NEET-PG • MBBS broad specialty"
+                Bucket(subject, subject, subtitle, emptyList(), nodes.map { it.topic }.distinct(), classified[subject].orEmpty())
+            }
+        } else {
+            val catalog = ExamQBankDistributionRepository.get(applicationContext)
+            val classified = rows.mapNotNull { row ->
+                val groupId = catalog.classifyGroup(active, listOf(row.source, row.path, row.name).joinToString(" "))?.group?.id
+                groupId?.let { it to row }
+            }.groupBy({ it.first }, { it.second })
+            catalog.groups(active).map { group ->
+                val subtitle = if (active == QBankExamTrack.INI_SS) group.courses.joinToString(" • ")
+                    else "Feeder: \${group.feederSpecialty}"
+                Bucket(group.id, group.name, subtitle, group.courses, group.topics.map { it.topic }.distinct(), classified[group.id].orEmpty())
             }
         }
-        val catalog = ExamQBankDistributionRepository.get(applicationContext)
-        return catalog.groups(active).map { group ->
-            val matched = rows.filter { row ->
-                catalog.classify(active, listOf(row.source, row.path, row.name).joinToString(" "), 1)
-                    .firstOrNull()?.topic?.groupId == group.id
-            }
-            Bucket(group.id, group.name, "Feeder: ${group.feederSpecialty}", group.courses, group.topics.map { it.topic }.distinct(), matched)
-        }
+        bucketCacheTrack = active
+        bucketCacheRows = rows
+        bucketCache = computed
+        return computed
     }
 
     private fun render() {
@@ -178,29 +201,32 @@ class ExamQBankDistributionActivity : Activity() {
         }
         val available = buckets(active)
         status.text = when (active) {
-            QBankExamTrack.NEET_PG -> "NEET-PG • 19 broad MBBS subjects • imported question sets mapped by metadata"
+            QBankExamTrack.NEET_PG -> "NEET-PG • 19 MBBS subjects • curriculum-indexed imported QBanks"
+            QBankExamTrack.INI_CET -> "INI-CET • 19 integrated MBBS subjects • curriculum-indexed imported QBanks"
             QBankExamTrack.NEET_SS -> "NEET-SS • 15 NBEMS question-paper groups • 2026 structure"
-            QBankExamTrack.INI_SS -> "INI-SS • specialty/course-oriented preparation • institute prospectus structure"
+            QBankExamTrack.INI_SS -> "INI-SS • DM/MCh course-oriented preparation • session-specific eligibility"
         }
         if (selectedGroup == null) {
-            addHeading(if (active == QBankExamTrack.NEET_PG) "MBBS subjects" else "Question-paper groups")
+            addHeading(if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) "MBBS subjects" else if (active == QBankExamTrack.NEET_SS) "NBEMS question-paper groups" else "DM / MCh specialty courses")
             available.forEach { bucket ->
-                addCard(bucket.name, "${bucket.subtitle} • ${bucket.topicLabels.size} topic areas • ${bucket.matchingRows.size} matched tests") {
+                val totalQuestions = bucket.matchingRows.sumOf { it.total.coerceAtLeast(0) }
+                val solvedQuestions = bucket.matchingRows.sumOf { it.solved.coerceAtLeast(0) }
+                addCard(bucket.name, "${bucket.subtitle} • ${bucket.topicLabels.size} topic areas • ${bucket.matchingRows.size} tests • $solvedQuestions/$totalQuestions solved") {
                     selectedGroup = bucket.id
                     selectedTopic = null
                     render()
                 }
             }
-            if (active != QBankExamTrack.NEET_PG) {
+            if (active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) {
                 val note = if (active == QBankExamTrack.NEET_SS)
-                    "NBEMS defines 13 groups by PG-exit-level feeder-specialty curriculum; Critical Care Medicine and Medical Oncology use their own specialty topics."
-                else "INI-SS has a course-specific syllabus and institute-specific prospectus. This lane is a specialty study map, not a claim that INI-SS uses NEET-SS groups."
+                    "NBEMS defines 15 question-paper groups. Topic/subtopic labels are a curriculum-derived study index, not an official chapter-wise syllabus or weightage. Test matching is metadata-based; ambiguous mixed QBanks stay in Imported QBanks."
+                else "INI-SS is course-oriented, not the NEET-SS 15-group structure. Course availability and feeder eligibility vary by institute/session; verify the current Part-B prospectus. Topic labels are a study index, not official chapter-wise weightage."
                 addNote(note)
             }
             return
         }
         val bucket = available.firstOrNull { it.id == selectedGroup } ?: run { selectedGroup = null; render(); return }
-        addCard("← All ${if (active == QBankExamTrack.NEET_PG) "subjects" else "groups"}", "Back to distribution") {
+        addCard("← Back to ${if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) "subjects" else "groups"}", "Back to distribution") {
             selectedGroup = null; selectedTopic = null; render()
         }
         addHeading(bucket.name)
@@ -209,26 +235,33 @@ class ExamQBankDistributionActivity : Activity() {
             addHeading(if (active == QBankExamTrack.NEET_SS) "Super-specialty courses covered" else "Courses / specialties")
             addNote(bucket.courseLabels.joinToString(" • "))
         }
-        addCard("All topics", "${bucket.matchingRows.size} matching imported tests") {
+        val groupTotal = bucket.matchingRows.sumOf { it.total.coerceAtLeast(0) }
+        val groupSolved = bucket.matchingRows.sumOf { it.solved.coerceAtLeast(0) }
+        addCard("All topics", "${bucket.matchingRows.size} tests • $groupSolved/$groupTotal solved") {
             selectedTopic = null
             showTests(bucket.matchingRows)
         }
-        bucket.topicLabels.forEach { topic ->
-            val topicRows = bucket.matchingRows.filter { row ->
-                val text = listOf(row.source, row.path, row.name).joinToString(" ")
-                if (active == QBankExamTrack.NEET_PG) {
-                    MedicalTaxonomyRepository.get(applicationContext).classify(text, 5).any { it.node.subject == bucket.id && it.node.topic == topic }
-                } else {
-                    ExamQBankDistributionRepository.get(applicationContext).classify(active, text, 5)
-                        .any { it.topic.groupId == bucket.id && it.topic.topic == topic }
-                }
+        val topicMatches = bucket.matchingRows.associate { row ->
+            val text = listOf(row.source, row.path, row.name).joinToString(" ")
+            val matchedTopics = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
+                MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)
+                    .filter { it.node.subject == bucket.id }.map { it.node.topic }.toSet()
+            } else {
+                ExamQBankDistributionRepository.get(applicationContext).classify(active, text, 5)
+                    .filter { it.topic.groupId == bucket.id }.map { it.topic.topic }.toSet()
             }
-            addCard(topic, "${topicRows.size} matching tests") {
+            row.testId to matchedTopics
+        }
+        bucket.topicLabels.forEach { topic ->
+            val topicRows = bucket.matchingRows.filter { topic in topicMatches[it.testId].orEmpty() }
+            val topicTotal = topicRows.sumOf { it.total.coerceAtLeast(0) }
+            val topicSolved = topicRows.sumOf { it.solved.coerceAtLeast(0) }
+            addCard(topic, "${topicRows.size} tests • $topicSolved/$topicTotal solved") {
                 selectedTopic = topic
                 showTests(topicRows)
             }
         }
-        if (bucket.matchingRows.isEmpty()) addNote("No imported tests are currently classified into this group. Import a QBank with subject/topic names in its file or section metadata; unclassified material remains available under Imported QBanks.")
+        if (bucket.matchingRows.isEmpty()) addNote("No imported tests are currently classified into this group. Import a QBank with specialty/topic names in its file or section metadata; unclassified material remains available under Imported QBanks. Counts reflect conservative test-level metadata matching, not question-level tagging.")
     }
 
     private fun showTests(matches: List<DashboardTestRow>) {
