@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Remove bundled theme wallpaper layers while retaining explicitly imported user images."""
 from pathlib import Path
+import json
 import sys
 
 BASE = Path("app/src/main/java/com/localqbank/library")
@@ -74,6 +75,16 @@ def patch(root: Path):
     pixel_drawable = root / BASE / "RovexPixelExpressiveDrawable.kt"
     if pixel_drawable.exists():
         pixel_drawable.unlink()
+
+    manifest = root / "app/src/main/assets/rovex/RovexVisualAssetManifest.json"
+    if manifest.exists():
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        assets = data.get("assets", [])
+        data["assets"] = [item for item in assets if item.get("type") != "wallpaper"]
+        policy = data.setdefault("qualityPolicy", {})
+        policy["decodePolicy"] = "optional user-imported image only; theme defaults use semantic gradients"
+        data["generatedBy"] = "Rovex clean theme backgrounds; bundled wallpaper defaults removed"
+        manifest.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
 
     final_theme = theme.read_text(encoding="utf-8")
     if "RovexBundledVisualAssets" in final_theme or "RovexPixelExpressiveDrawable" in final_theme:
