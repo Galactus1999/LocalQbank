@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Exercise the progress overlay after its real production prerequisites."""
 import importlib.util
 import tempfile
 import unittest
@@ -7,13 +8,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip"
-OVERLAY = ROOT / ".github/ci/rovex_747_home_progress_compaction_overlay.py"
-SPEC = importlib.util.spec_from_file_location("rovex_747_overlay", OVERLAY)
-assert SPEC and SPEC.loader
-MOD = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(MOD)
-HOME = Path("app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt")
+BASE = Path("app/src/main/java/com/localqbank/library")
+HOME = BASE / "RovexHomeRevolution.kt"
 GRADLE = Path("app/build.gradle.kts")
+PREVIOUS = [
+    ("o742", ".github/ci/rovex_742_pixel_expressive_ui_overlay.py"),
+    ("o743", ".github/ci/rovex_743_pixel_home_surface_hierarchy_overlay.py"),
+    ("o744", ".github/ci/rovex_744_quiz_chrome_overlay.py"),
+    ("o745", ".github/ci/rovex_745_remove_theme_wallpapers_overlay.py"),
+]
+TARGET = ".github/ci/rovex_747_home_progress_compaction_overlay.py"
+
+def load(name, relative):
+    spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 class HomeProgressCompactionTest(unittest.TestCase):
     def setUp(self):
@@ -22,16 +33,18 @@ class HomeProgressCompactionTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name) / "project"
         self.root.mkdir()
-        with zipfile.ZipFile(ARCHIVE) as z:
-            z.extractall(self.root)
-        gradle = (self.root / GRADLE).read_text()
-        gradle = gradle.replace("versionCode = 821", "versionCode = 822", 1)
-        gradle = gradle.replace('versionName = "8.3.735"', 'versionName = "8.3.736"', 1)
-        (self.root / GRADLE).write_text(gradle)
+        with zipfile.ZipFile(ARCHIVE) as archive:
+            archive.extractall(self.root)
+        # Reproduce the exact production chain. The previous fixture silently edited
+        # Gradle/test versions by hand, bypassing the actual 742-745 prerequisites.
+        for name, relative in PREVIOUS:
+            load(name, relative).patch(self.root)
+        self.target = load("o747", TARGET)
+
     def test_chart_and_action_are_rebalanced_without_changing_resume(self):
-        MOD.patch(self.root)
+        self.target.patch(self.root)
         home = (self.root / HOME).read_text()
-        self.assertIn('Today\'s Progress",13.5f', home)
+        self.assertIn('Today\\'s Progress",13.5f', home)
         self.assertIn('Loading calibrated progress…",19f', home)
         self.assertIn('Using saved answers only",11f', home)
         self.assertIn('▶  Continue QBank",11.5f', home)
@@ -46,9 +59,9 @@ class HomeProgressCompactionTest(unittest.TestCase):
         self.assertIn('versionName = "8.3.737"', gradle)
 
     def test_overlay_is_idempotent(self):
-        MOD.patch(self.root)
+        self.target.patch(self.root)
         first = (self.root / HOME).read_text()
-        MOD.patch(self.root)
+        self.target.patch(self.root)
         self.assertEqual(first, (self.root / HOME).read_text())
 
 if __name__ == "__main__":
