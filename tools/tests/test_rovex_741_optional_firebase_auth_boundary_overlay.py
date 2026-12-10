@@ -40,6 +40,15 @@ class OptionalFirebaseAuthBoundaryTest(unittest.TestCase):
         self.assertNotIn("FirebaseAuth.getInstance()", activity)
         self.assertIn("RovexOnlineAuth.currentUser(this)", activity)
 
+    def test_phase0_gate_reloads_online_after_auth_overlay(self):
+        gate = (ROOT / "tools/rovex_phase0_gate.py").read_text(encoding="utf-8")
+        overlay_call = gate.index("auth_result = subprocess.run")
+        refreshed_read = gate.index('online = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnline.kt")', overlay_call)
+        validation = gate.index('if "fun currentUser(context: Context): FirebaseUser? = authOrNull(context)?.currentUser" not in online:', refreshed_read)
+        self.assertLess(overlay_call, refreshed_read)
+        self.assertLess(refreshed_read, validation)
+        self.assertIn(r'FirebaseAuth\\.getInstance\\s*\\(\\s*\\)', gate)
+
     def test_overlay_is_idempotent(self):
         OVERLAY.patch(self.project)
         first = {name: (self.project / BASE / name).read_text(encoding="utf-8") for name in ("RovexOnline.kt", "RovexHomeRevolution.kt", "RovexOnlineActivity.kt")}
