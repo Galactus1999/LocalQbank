@@ -87,6 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          bash -n .github/ci/adaptive-instrumentation.sh
           python3 -m py_compile \
             .github/ci/rovex_742_pixel_expressive_ui_overlay.py \
             .github/ci/rovex_743_pixel_home_surface_hierarchy_overlay.py \
