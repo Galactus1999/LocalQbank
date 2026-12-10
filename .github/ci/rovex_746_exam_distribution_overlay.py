@@ -54,6 +54,24 @@ if "NEET_SS(" not in profile_source:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_ANCHOR_MISSING")
     BEN_PROFILE.write_text(profile_source.replace(profile_anchor, profile_replacement, 1), encoding="utf-8")
 
+
+# Keep QBank's active exam lane aligned when the existing Adaptive Engine / Ben
+# exam-profile selector changes the profile outside the QBank screen.
+profile_sync_anchor = """fun setBenExamProfile(context: Context, profile: BenExamProfile) {
+    context.applicationContext.getSharedPreferences(BEN_EXAM_PROFILE_PREFS,Context.MODE_PRIVATE)
+        .edit().putString(BEN_EXAM_PROFILE_KEY,profile.name).apply()
+}"""
+profile_sync_replacement = """fun setBenExamProfile(context: Context, profile: BenExamProfile) {
+    context.applicationContext.getSharedPreferences(BEN_EXAM_PROFILE_PREFS,Context.MODE_PRIVATE)
+        .edit().putString(BEN_EXAM_PROFILE_KEY,profile.name).apply()
+    QBankExamTrackStore.syncFromBenProfile(context, profile)
+}"""
+if "QBankExamTrackStore.syncFromBenProfile(context, profile)" not in profile_source:
+    if profile_sync_anchor not in profile_source:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_SYNC_ANCHOR_MISSING")
+    profile_source = profile_source.replace(profile_sync_anchor, profile_sync_replacement, 1)
+    BEN_PROFILE.write_text(profile_source, encoding="utf-8")
+
 main = PKG / "MainQBankLibraryActivity.kt"
 main_source = main.read_text(encoding="utf-8")
 main_anchor = """    override fun onCreate(b: Bundle?) {
