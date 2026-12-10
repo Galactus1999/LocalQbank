@@ -258,10 +258,12 @@ internal class RovexPixelExpressiveDrawable(context: Context) : Drawable() {
  start_token = "        ratingRow=LinearLayout(this).apply{\n"
  end_token = "        AdaptiveTypographyManager.apply(root)\n"
  source = flash.read_text(encoding="utf-8")
- if source.count(start_token) != 1 or source.count(end_token) != 1:
-  raise SystemExit("FATAL compact SRS footer boundaries are ambiguous")
+ if source.count(start_token) != 1:
+  raise SystemExit("FATAL compact SRS footer start boundary is ambiguous")
  start = source.index(start_token)
- end = source.index(end_token, start)
+ end = source.find(end_token, start + len(start_token))
+ if end < 0:
+  raise SystemExit("FATAL compact SRS footer end boundary is missing")
  current_footer = source[start:end]
  if "val skip=button(\"SKIP\"" not in current_footer and "val ratingLabels=" not in current_footer:
   if newfooter.strip() not in current_footer:
