@@ -328,6 +328,14 @@ def main():
         die("Optional Firebase authentication-boundary regression tests failed: " + auth_test_result.stdout + auth_test_result.stderr)
     print(auth_test_result.stdout.strip())
 
+    ui_test = ROOT / "tools" / "tests" / "test_rovex_742_pixel_expressive_ui_overlay.py"
+    if not ui_test.is_file():
+        die("Missing Pixel Expressive UI overlay regression tests.")
+    ui_test_result = subprocess.run([sys.executable, str(ui_test)], cwd=ROOT, capture_output=True, text=True)
+    if ui_test_result.returncode != 0:
+        die("Pixel Expressive UI overlay regression tests failed: " + ui_test_result.stdout + ui_test_result.stderr)
+    print(ui_test_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:
@@ -359,6 +367,20 @@ def main():
             if auth_result.returncode != 0:
                 die("Optional-Firebase authentication-boundary overlay failed: " + auth_result.stdout + auth_result.stderr)
             print(auth_result.stdout.strip())
+            ui_overlay = ROOT / ".github" / "ci" / "rovex_742_pixel_expressive_ui_overlay.py"
+            if not ui_overlay.is_file():
+                die("Missing exact Pixel Expressive UI overlay.")
+            ui_result = subprocess.run([sys.executable, str(ui_overlay), str(project)], capture_output=True, text=True)
+            if ui_result.returncode != 0:
+                die("Pixel Expressive UI overlay failed: " + ui_result.stdout + ui_result.stderr)
+            print(ui_result.stdout.strip())
+            ui_test_source = read_text(project / "app/src/test/java/com/localqbank/library/RovexPixelExpressiveUiRegressionSourceTest.kt")
+            for marker in ["pixelPaletteIsChromaticAndHasGeometry", "quizChromeUsesFloatingControls", "flashcardControlsStartLeftAndFooterHasNoSkip"]:
+                if marker not in ui_test_source:
+                    die("Pixel Expressive regression source is missing: " + marker)
+            ui_gradle = read_text(project / "app/build.gradle.kts")
+            if 'versionName = "8.3.736"' not in ui_gradle or "versionCode = 822" not in ui_gradle:
+                die("Pixel Expressive candidate version increment is missing.")
             home = read_text(project / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt")
             online_activity = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnlineActivity.kt")
             if "fun currentUser(context: Context): FirebaseUser? = authOrNull(context)?.currentUser" not in online:
