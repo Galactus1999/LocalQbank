@@ -24,6 +24,7 @@ def patch(root: Path) -> None:
         raise SystemExit("FATAL unexpected source baseline; expected v8.3.738 / code 824")
 
     home_path = root / BASE / "RovexHomeRevolution.kt"
+    hub_path = root / BASE / "RovexDailyStudyHub.kt"
 
     # QBank workflow cards: keep a comfortable 64dp touch target, reduce the oversized
     # icon/text/chevron stack, and use short visible labels. Full semantic descriptions
@@ -82,6 +83,75 @@ def patch(root: Path) -> None:
          "continueButton,LinearLayout.LayoutParams(-1,d(48,a)).apply{topMargin=d(5,a)}",
          "Continue QBank touch height")
 
+    # Hero/search/secondary panels: avoid long single-line copy and oversized sub-headings.
+    once(home_path,
+         'copy.addView(tv(a,"Build momentum, one question at a time.",16f,ThemeManager.text(a),true)',
+         'copy.addView(tv(a,"One question at a time.",15.5f,ThemeManager.text(a),true)',
+         "clinical hero copy density")
+    once(home_path,
+         'tv(a,"⌕   Search questions, topics, anything…   ✦",14f,ThemeManager.text(a),false).apply{gravity=Gravity.CENTER_VERTICAL;',
+         'tv(a,"⌕   Search questions or topics…   ✦",13.5f,ThemeManager.text(a),false).apply{maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END;gravity=Gravity.CENTER_VERTICAL;',
+         "search field text density")
+    once(home_path,
+         'tv(a,"Rovex Online",14.5f,ThemeManager.text(a),true)',
+         'tv(a,"Rovex Online",14f,ThemeManager.text(a),true)',
+         "online card title scale")
+    once(home_path,
+         'val onlineStatus=tv(a,if(RovexOnlineAuth.currentUser(a)!=null)"Connected • progress & friends" else "Optional • friends, streak & synced progress",12f,ThemeManager.muted(a),false).apply{tag="rovex_home_online_status"}',
+         'val onlineStatus=tv(a,if(RovexOnlineAuth.currentUser(a)!=null)"Connected • progress & friends" else "Optional • friends, streak & synced progress",11.5f,ThemeManager.muted(a),false).apply{tag="rovex_home_online_status";maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END}',
+         "online status single-line density")
+    once(home_path,
+         'tv(a,"“$dailyQuote”",13.5f,ThemeManager.text(a),true).apply{tag="rovex_home_daily_quote";includeFontPadding=false}',
+         'tv(a,"“$dailyQuote”",13f,ThemeManager.text(a),true).apply{tag="rovex_home_daily_quote";includeFontPadding=false;maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END}',
+         "daily motivation quote line cap")
+    once(home_path,
+         'tv(a,"🏆  Weekly Goal",17f,ThemeManager.text(a),true)',
+         'tv(a,"🏆  Weekly Goal",15.5f,ThemeManager.text(a),true)',
+         "weekly goal heading hierarchy")
+
+    # Daily Study Hub: its long Today/28-day summary previously occupied a fixed 28dp
+    # row despite containing two metrics. Give it two readable lines and rebalance graph height.
+    once(hub_path,
+         'text(c, "✦  Daily Progress", 18f)',
+         'text(c, "✦  Daily Progress", 16.5f)',
+         "daily progress heading scale")
+    once(hub_path,
+         'val summary = text(c, "Loading saved answer history…", 12.5f, ThemeManager.text(c), true)',
+         'val summary = text(c, "Loading saved answer history…", 11.5f, ThemeManager.text(c), true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }',
+         "daily summary typography and line cap")
+    once(hub_path,
+         'LinearLayout.LayoutParams(-1, dp(c, 28)).apply { topMargin = dp(c, 3) }',
+         'LinearLayout.LayoutParams(-1, dp(c, 40)).apply { topMargin = dp(c, 3) }',
+         "daily summary vertical allocation")
+    once(hub_path,
+         'LinearLayout.LayoutParams(-1, dp(c, 190)).apply { topMargin = dp(c, 2) }',
+         'LinearLayout.LayoutParams(-1, dp(c, 176)).apply { topMargin = dp(c, 2) }',
+         "daily heatmap chart balance")
+    once(hub_path,
+         'box.addView(text(c, "◈  Today’s Mission", 18f))',
+         'box.addView(text(c, "◈  Today’s Mission", 16.5f))',
+         "mission heading hierarchy")
+    once(hub_path,
+         'text(c, "PLAN MY DAY", 12f)',
+         'text(c, "PLAN MY DAY", 11.5f)',
+         "planner action label scale")
+    once(hub_path,
+         'text(c, "VIEW CALENDAR", 12f)',
+         'text(c, "VIEW CALENDAR", 11.5f)',
+         "calendar action label scale")
+    once(hub_path,
+         'text(c, "MIX REVISION", 12f)',
+         'text(c, "MIX REVISION", 11.5f)',
+         "revision action label scale")
+    once(hub_path,
+         "log = text(c, \"✓  LOG TODAY'S STUDY\", 12f)",
+         "log = text(c, \"✓  LOG TODAY'S STUDY\", 11.5f)",
+         "study log label scale")
+    once(hub_path,
+         'LinearLayout.LayoutParams(-1, dp(c, 44)).apply { topMargin = dp(c, 7) }',
+         'LinearLayout.LayoutParams(-1, dp(c, 48)).apply { topMargin = dp(c, 7) }',
+         "study log minimum touch target")
+
     tests = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     once(tests, 'assertTrue(gradle.contains("versionCode = 824"))',
          'assertTrue(gradle.contains("versionCode = 825"))', "version code contract")
@@ -107,13 +177,29 @@ def patch(root: Path) -> None:
         'tv(a,"Loading calibrated progress…",19f',
         'tv(a,"Using saved answers only",11f',
         'progressGraph,LinearLayout.LayoutParams(-1,d(108,a))',
+        'One question at a time.',
+        'maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END',
+        'maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END',
+        'Weekly Goal",15.5f',
     ]
     missing = [x for x in required if x not in home]
     if missing:
         raise SystemExit("FATAL dashboard proportion postconditions missing: " + repr(missing))
     if "withMotionSurface(" not in home or "homeInteractiveSurface(" not in home:
         raise SystemExit("FATAL existing motion/glass surface policy missing")
-    print("PASS: Home proportion audit corrections: QBank action 64dp, 34dp icons, 12.5/10.5sp labels; Quick Access 80x58dp/11.5sp; Continue QBank 48dp touch target; glass/motion owners preserved")
+    hub = hub_path.read_text(encoding="utf-8")
+    hub_required = [
+        'Daily Progress", 16.5f',
+        'ThemeManager.text(c), true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }',
+        'LinearLayout.LayoutParams(-1, dp(c, 40))',
+        'LinearLayout.LayoutParams(-1, dp(c, 176))',
+        'Today’s Mission", 16.5f',
+        'LinearLayout.LayoutParams(-1, dp(c, 48)).apply { topMargin = dp(c, 7) }',
+    ]
+    missing_hub = [x for x in hub_required if x not in hub]
+    if missing_hub:
+        raise SystemExit("FATAL Daily Study Hub proportion postconditions missing: " + repr(missing_hub))
+    print("PASS: Home proportion audit corrections: Home and Daily Study Hub typography/geometry balanced; text caps, 48dp minimum actions and glass/motion owners preserved")
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
