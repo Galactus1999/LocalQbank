@@ -66,8 +66,7 @@ class ThemeWallpaperRemovalTest(unittest.TestCase):
             str(p.relative_to(self.root)): p.read_bytes()
             for p in self.root.rglob("*") if p.is_file()
         }
-        for overlay in OVERLAYS:
-            overlay.patch(self.root)
+        OVERLAYS[-1].patch(self.root)
         after = {
             str(p.relative_to(self.root)): p.read_bytes()
             for p in self.root.rglob("*") if p.is_file()
