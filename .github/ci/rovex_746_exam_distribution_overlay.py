@@ -158,4 +158,76 @@ patch(visual,
       '        // Return normally for the suite; explicit class selection still performs capture.\n'
       '        if (!explicitlySelected) return',
       'if (!explicitlySelected) return')
+
+# Global progress cursor ownership must use the source ID already encoded in the cursor.
+# The old lookup depended on a test row that may already be tombstoned/removed by deletion.
+DELETION_MANAGER = PKG / "QBankSourceDeletionManager.kt"
+deletion_source = DELETION_MANAGER.read_text(encoding="utf-8")
+old_resume = """                val globalResumeBelongsToSource = db.rawQuery(
+                    "SELECT EXISTS(SELECT 1 FROM test WHERE source_id=? AND id=substr(?,1,instr(?,'|')-1))",
+                    arrayOf(sourceId.toString(), globalResume, globalResume)
+                ).use { it.moveToFirst() && it.getInt(0) == 1 }
+                val globalSolvedBelongsToSource = db.rawQuery(
+                    "SELECT EXISTS(SELECT 1 FROM test WHERE source_id=? AND id=substr(?,1,instr(?,'|')-1))",
+                    arrayOf(sourceId.toString(), globalSolved, globalSolved)
+                ).use { it.moveToFirst() && it.getInt(0) == 1 }"""
+new_resume = """                val globalResumeBelongsToSource = globalCursorBelongsToSource(sourceId, globalResume)
+                val globalSolvedBelongsToSource = globalCursorBelongsToSource(sourceId, globalSolved)"""
+if old_resume in deletion_source:
+    deletion_source = deletion_source.replace(old_resume, new_resume, 1)
+elif "globalCursorBelongsToSource(sourceId, globalResume)" not in deletion_source:
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_GLOBAL_CURSOR_OWNERSHIP_ANCHOR_MISSING")
+helper_anchor = """    private fun progressMeta(key: String): String? = db.rawQuery("""
+helper = """    /**
+     * Cursor format: testId|position|sourceId|timestamp.
+     * Prefer its explicit owner even after the test row has been physically removed.
+     * Legacy two-field cursors still resolve their owner through the test table and the
+     * existing legacy ownership policy.
+     */
+    private fun globalCursorBelongsToSource(sourceId: Long, value: String): Boolean {
+        val parts = value.split('|')
+        val testId = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: return false
+        val explicitSourceId = parts.getOrNull(2)?.toLongOrNull()
+        if (explicitSourceId != null) return explicitSourceId == sourceId
+        val testOwner = db.rawQuery(
+            "SELECT source_id FROM test WHERE id=? LIMIT 1",
+            arrayOf(testId)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+        return QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(sourceId, value, testOwner)
+    }
+
+"""
+if "private fun globalCursorBelongsToSource" not in deletion_source:
+    if helper_anchor not in deletion_source:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROGRESS_META_ANCHOR_MISSING")
+    deletion_source = deletion_source.replace(helper_anchor, helper + helper_anchor, 1)
+DELETION_MANAGER.write_text(deletion_source, encoding="utf-8")
+
+# Seed the regression through the authoritative QBankDb facade so the test and deletion
+# implementation observe the same connection/transaction path.
+DELETE_TEST = PROJECT / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
+delete_test_source = DELETE_TEST.read_text(encoding="utf-8")
+old_seed = """        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_resume_global','delete-test|0|1|3000')")
+        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_solved_global','delete-test|0|1|3000')")"""
+new_seed = """        db.putProgressMeta("last_resume_global", "delete-test|0|1|3000")
+        db.putProgressMeta("last_solved_global", "delete-test|0|1|3000")"""
+if old_seed in delete_test_source:
+    delete_test_source = delete_test_source.replace(old_seed, new_seed, 1)
+elif new_seed not in delete_test_source:
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TEST_SEED_ANCHOR_MISSING")
+ownership_test = """    @Test
+    fun globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable() {
+        assertTrue(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(1L, "delete-test|0|1|3000", null))
+        assertFalse(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(2L, "delete-test|0|1|3000", null))
+    }
+
+"""
+if "globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable" not in delete_test_source:
+    anchor_test = """    @Test
+    fun deleteClearsOnlyDeletedSourcesGlobalResumeAndSolvedCursors() {"""
+    if anchor_test not in delete_test_source:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TEST_METHOD_ANCHOR_MISSING")
+    delete_test_source = delete_test_source.replace(anchor_test, ownership_test + anchor_test, 1)
+DELETE_TEST.write_text(delete_test_source, encoding="utf-8")
+
 print("ROVEX_EXAM_DISTRIBUTION_OVERLAY_APPLIED")
