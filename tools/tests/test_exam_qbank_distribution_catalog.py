@@ -3,6 +3,7 @@ import csv
 import unittest
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "app/src/main/assets"
+JAVA = ROOT / "app/src/main/java/com/localqbank/library"
 class ExamQBankDistributionCatalogTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -37,7 +38,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertIn("Head & Neck Surgery",ent["super_specialty_courses"])
     def test_ini_ss_is_course_oriented_and_broader_than_legacy_seed(self):
         groups=[r for r in self.groups if r["exam"]=="INI_SS"]
-        self.assertGreaterEqual(len(groups),25)
+        self.assertGreaterEqual(len(groups),50)
         self.assertTrue(all("session-specific" in r["feeder_specialty"] for r in groups))
         self.assertTrue(any("DM Cardiology" in r["super_specialty_courses"] for r in groups))
         self.assertTrue(any("MCh Neurosurgery" in r["super_specialty_courses"] for r in groups))
@@ -45,6 +46,23 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         for group in {r["group_id"] for r in self.groups if r["exam"]=="INI_SS"}:
             nodes={(r["topic"],r["subtopic"]) for r in self.rows if r["exam"]=="INI_SS" and r["group_id"]==group}
             self.assertGreaterEqual(len(nodes),3,group)
+    def test_every_distribution_group_has_topic_coverage(self):
+        group_keys={(r["exam"],r["group_id"]) for r in self.groups}
+        topic_group_keys={(r["exam"],r["group_id"]) for r in self.rows}
+        self.assertEqual(group_keys,topic_group_keys)
+
+    def test_topic_asset_is_strictly_five_column_tsv(self):
+        lines=(ASSETS / "exam_qbank_distribution.tsv").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(["exam","group_id","topic","subtopic","keywords"],lines[0].split("\\t"))
+        for number,line in enumerate(lines[1:],start=2):
+            self.assertEqual(5,len(line.split("\\t")),f"invalid TSV row {number}")
+
+    def test_subtopic_classification_requires_specific_evidence(self):
+        repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
+        activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("requireSubtopicEvidence && !subtopicHit && keywordHits.size < 2",repository)
+        self.assertIn("requireSubtopicEvidence = true",activity)
+
     def test_no_duplicate_topic_keys(self):
         keys=[(r["exam"],r["group_id"],r["topic"],r["subtopic"]) for r in self.rows]
         self.assertEqual(len(keys),len(set(keys)))
