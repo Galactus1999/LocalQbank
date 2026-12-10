@@ -128,8 +128,8 @@ def patch(root: Path) -> None:
     tests = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     once(tests, 'assertTrue(gradle.contains("versionCode = 823"))',
          'assertTrue(gradle.contains("versionCode = 824"))', "version code contract")
-    once(tests, r'assertTrue(gradle.contains("versionName = \\"8.3.737\\""))',
-         r'assertTrue(gradle.contains("versionName = \\"8.3.738\\""))', "version name contract")
+    once(tests, 'assertTrue(gradle.contains("versionName = \\\"8.3.737\\\""))',
+         'assertTrue(gradle.contains("versionName = \\\"8.3.738\\\""))', "version name contract")
 
     gradle.write_text(g.replace('versionCode = 823', 'versionCode = 824', 1).replace('versionName = "8.3.737"', 'versionName = "8.3.738"', 1), encoding="utf-8")
     print("PASS: dashboard panels and feature tiles now use six distinct chromatic washes; base surfaces/text roles and click behaviour remain unchanged")
