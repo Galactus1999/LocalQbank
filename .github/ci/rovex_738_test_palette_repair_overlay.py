@@ -57,9 +57,8 @@ def patch(project):
         val progress = home.indexOf("tag=\\"rovex_home_today_progress\\"")
         val features = home.indexOf("val grid=GridLayout(a)")
         val quick = home.indexOf("content.addView(tv(a,\\"Quick Access\\"")
-        // Home intentionally has no duplicate Ben panel; keep primary study actions ordered.
-        assertTrue(progress >= 0 && features > progress && quick > features)
-        assertFalse(home.contains("benPanel"))
+        val ben = home.indexOf("content.addView(withMotionSurface(benPanel")
+        assertTrue(progress >= 0 && features > progress && quick > features && ben > quick)
         assertTrue(home.contains("benActions.addView(benAction(\\"ASK BEN\\",\\"__INPUT__\\",true),LinearLayout.LayoutParams(0,d(48,a)"))
         assertTrue(home.contains("minHeight = d(48,a)"))
         assertTrue(home.contains("minimumHeight=d(48,a)"))
