@@ -22,6 +22,12 @@ class PixelHomeSurfaceHierarchyTest(unittest.TestCase):
  def test_home_sections_use_open_pixel_surface_hierarchy(self):
   MOD.patch(self.root); s=(self.root/HOME).read_text()
   self.assertIn("private fun homeInteractiveSurface",s)
+  style=(self.root/"app/src/main/java/com/localqbank/library/RovexVisualSurfaceStyle.kt").read_text()
+  daily=(self.root/"app/src/main/java/com/localqbank/library/RovexDailyStudyHub.kt").read_text()
+  self.assertIn("fun homeInteractive(",style)
+  self.assertIn("fun homePanel(",style)
+  self.assertIn("RovexVisualSurfaceStyle.homePanel(c, 22f)",daily)
+  self.assertIn("ThemeManager.get(c) == ThemeManager.PIXEL) 0f",daily)
   self.assertIn("background=homeInteractiveSurface(a,18f,false)",s)
   self.assertIn("background=homeInteractiveSurface(a,24f,true)",s)
   self.assertIn("background=if(ThemeManager.get(a)==ThemeManager.PIXEL) android.graphics.drawable.ColorDrawable(Color.TRANSPARENT) else card(a,2)",s)
