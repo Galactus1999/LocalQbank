@@ -40,6 +40,9 @@ oauth = client.get("oauth_client") or []
 types = {entry.get("client_type") for entry in oauth}
 if 1 not in types:
     fail("Android OAuth client (client_type=1) is missing")
+android_entries = [entry for entry in oauth if entry.get("client_type") == 1]
+if not any((entry.get("android_info") or {}).get("certificate_hash") for entry in android_entries):
+    fail("Android OAuth client has no signing-certificate SHA-1 registration")
 if 3 not in types:
     fail("Web OAuth client (client_type=3) is missing; Credential Manager needs the Web client ID")
 web_ids = [entry.get("client_id", "") for entry in oauth if entry.get("client_type") == 3]
