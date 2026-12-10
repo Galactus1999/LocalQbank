@@ -20,7 +20,7 @@ def patch(root: Path) -> None:
     if 'versionCode = 824' in g and 'versionName = "8.3.738"' in g:
         style = (root / BASE / "RovexVisualSurfaceStyle.kt").read_text(encoding="utf-8")
         home = (root / BASE / "RovexHomeRevolution.kt").read_text(encoding="utf-8")
-        if all(x in style for x in ("fun dashboardAccent(", "fun homeFeature(", "dashboardPanel(context")) and "homeFeature(a,18f,iconKind)" in home:
+        if all(x in style for x in ("fun dashboardAccent(", "fun homeFeature(", "dashboardPanel(context")) and "homeFeature(a,18f,when(title)" in home:
             print("PASS: v8.3.738 chromatic dashboard layer already applied")
             return
         raise SystemExit("FATAL partial v8.3.738 dashboard palette; refusing to skip missing transformations")
@@ -103,10 +103,9 @@ def patch(root: Path) -> None:
          "RovexVisualSurfaceStyle.homePanel(c,18f,index)",
          "Home card variant propagation")
     once(home_path,
-         "background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,true);setPadding(0,0,0,0)",
-         "background=RovexVisualSurfaceStyle.homeFeature(a,18f,when(title) { "QBank" -> 0; "Flashcards" -> 1; "Performance Lab" -> 2; "Study Health" -> 3; else -> 4 });setPadding(0,0,0,0)",
-         "distinct chromatic feature tiles")
-    once(home_path,
+         """background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,true);setPadding(0,0,0,0)""",
+         """background=RovexVisualSurfaceStyle.homeFeature(a,18f,when(title) { "QBank" -> 0; "Flashcards" -> 1; "Performance Lab" -> 2; "Study Health" -> 3; else -> 4 });setPadding(0,0,0,0)""",
+         "distinct chromatic feature tiles")    once(home_path,
          "background=card(a,2)}\n        quote.addView",
          "background=card(a,2)}\n        quote.addView",
          "daily motivation card anchor")  # explicit presence guard; its variant is already coral
