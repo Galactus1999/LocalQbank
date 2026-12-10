@@ -154,4 +154,39 @@ if "private fun globalCursorBelongsToSource" not in deletion_source:
 DELETION_MANAGER.write_text(deletion_source,encoding="utf-8")
 
 
+
+# Keep Settings as the existing source of exam-profile choices. Its chooser is enum-driven,
+# so adding the two enum values above must surface them without a second settings UI.
+SETTINGS_SCREEN = PKG / "SettingsScreen.kt"
+settings_source = SETTINGS_SCREEN.read_text(encoding="utf-8")
+if not re.search(r"enumValues<BenExamProfile>\(\)", settings_source):
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_SETTINGS_CHOOSER_NOT_ENUM_DRIVEN")
+
+# Seed deletion regression cursors through the authoritative QBankDb facade, not a second
+# raw SQLite handle. This makes the test exercise the same provider/connection path as deletion.
+DELETE_TEST = PROJECT / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
+delete_test_source = DELETE_TEST.read_text(encoding="utf-8")
+old_seed = """        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_resume_global','delete-test|0|1|3000')")
+        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_solved_global','delete-test|0|1|3000')")"""
+new_seed = """        db.putProgressMeta("last_resume_global", "delete-test|0|1|3000")
+        db.putProgressMeta("last_solved_global", "delete-test|0|1|3000")"""
+if old_seed in delete_test_source:
+    delete_test_source = delete_test_source.replace(old_seed, new_seed, 1)
+elif new_seed not in delete_test_source:
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TEST_SEED_ANCHOR_MISSING")
+ownership_test = """    @Test
+    fun globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable() {
+        assertTrue(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(1L, "delete-test|0|1|3000", null))
+        assertFalse(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(2L, "delete-test|0|1|3000", null))
+    }
+
+"""
+if "globalCursorOwnershipUsesExplicitSourceIdEvenWhenTestLookupIsUnavailable" not in delete_test_source:
+    anchor_test = """    @Test
+    fun deleteClearsOnlyDeletedSourcesGlobalResumeAndSolvedCursors() {"""
+    if anchor_test not in delete_test_source:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TEST_METHOD_ANCHOR_MISSING")
+    delete_test_source = delete_test_source.replace(anchor_test, ownership_test + anchor_test, 1)
+DELETE_TEST.write_text(delete_test_source, encoding="utf-8")
+
 print("ROVEX_EXAM_DISTRIBUTION_OVERLAY_APPLIED")
