@@ -170,6 +170,7 @@ internal class RovexPixelExpressiveDrawable(context: Context) : Drawable() {
  once(quiz,'            background=RovexVisualSurfaceStyle.glass(context,20f,true)\n','            background=android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)\n',"quiz footer wrapper")
  once(quiz,'            background = RovexVisualSurfaceStyle.glass(context,20f,true)\n            elevation = dp(4).toFloat()\n','            background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)\n            elevation = 0f\n',"quiz action bar wrapper")
  flash=root/B/"FlashcardStudyActivity.kt"
+ once(flash,'        cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1))\n','        cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1).apply{setMargins(dp(58),0,0,0)})\n',"reserve left options rail")
  once(flash,'            setBackgroundColor(ThemeManager.elevated(this@FlashcardStudyActivity))\n','''            background = GradientDrawable().apply { setColor(ThemeManager.elevated(this@FlashcardStudyActivity)); cornerRadius = dp(22).toFloat() }
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             clipToOutline = true
