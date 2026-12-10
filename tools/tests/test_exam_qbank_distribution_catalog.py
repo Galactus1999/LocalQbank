@@ -64,7 +64,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         source = REPOSITORY.read_text(encoding="utf-8")
         self.assertIn("keywordHits.size < 2", source)
         self.assertIn("best.score - competingGroup.score < 24", source)
-        self.assertIn("Broad feeder/group label is never sufficient", source)
+        self.assertIn("A broad feeder/group label is never sufficient", source)
 
     def test_settings_exam_profiles_sync_to_qbank_without_merging_ini_cet(self):
         overlay = OVERLAY.read_text(encoding="utf-8")
@@ -72,7 +72,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertIn('NEET_SS("NEET-SS"', overlay)
         self.assertIn('INI_SS("INI-SS"', overlay)
         self.assertIn('INI_CET("INI-CET"', overlay)
-        self.assertIn("QBankExamTrackStore.syncFromBenExamProfile", overlay)
+        self.assertIn("QBankExamTrackStore.syncFromBenProfile", overlay)
         self.assertIn("fun syncFromBenProfile", repository)
         self.assertIn("BenExamProfile.INI_SS", repository)
         self.assertIn("BenExamProfile.NEET_SS", repository)
