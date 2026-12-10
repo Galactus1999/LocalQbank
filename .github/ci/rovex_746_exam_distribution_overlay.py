@@ -36,6 +36,16 @@ if 'android:name=".ExamQBankDistributionActivity"' not in manifest:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_MANIFEST_ANCHOR_MISSING")
     MANIFEST.write_text(manifest, encoding="utf-8")
 
+# Add exam profiles only if absent, preserving the existing Ben profile implementation.
+BEN_PROFILE = PKG / "BenExamProfile.kt"
+profile_source = BEN_PROFILE.read_text(encoding="utf-8")
+if "NEET_SS(" not in profile_source:
+    profile_anchor = '    NEET_PG("NEET-PG", "Indian postgraduate medical entrance exam; emphasize high-yield concepts, common distractors and NEET-PG-style recall/application."),\\n    INI_CET("INI-CET",'
+    profile_replacement = '    NEET_PG("NEET-PG", "Indian postgraduate medical entrance exam; emphasize high-yield concepts, common distractors and NEET-PG-style recall/application."),\\n    NEET_SS("NEET-SS", "NBEMS NEET-SS; reason at PG-exit level within the selected super-specialty group, including feeder-specialty basics and subspecialty systems."),\\n    INI_SS("INI-SS", "AIIMS INI-SS; emphasize the qualifying specialty's general/basic component plus course-specific subspecialty systems, clinical cases, investigations and image interpretation."),\\n    INI_CET("INI-CET",'
+    if profile_anchor not in profile_source:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_ANCHOR_MISSING")
+    BEN_PROFILE.write_text(profile_source.replace(profile_anchor, profile_replacement, 1), encoding="utf-8")
+
 main = MAIN.read_text(encoding="utf-8")
 anchor = """    override fun onCreate(b: Bundle?) {
         super.onCreate(b)
