@@ -84,7 +84,7 @@ def patch(root: Path):
         policy = data.setdefault("qualityPolicy", {})
         policy["decodePolicy"] = "optional user-imported image only; theme defaults use semantic gradients"
         data["generatedBy"] = "Rovex clean theme backgrounds; bundled wallpaper defaults removed"
-        manifest.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+        manifest.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
     final_theme = theme.read_text(encoding="utf-8")
     if "RovexBundledVisualAssets" in final_theme or "RovexPixelExpressiveDrawable" in final_theme:
