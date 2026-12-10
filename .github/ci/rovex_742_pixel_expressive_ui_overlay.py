@@ -229,7 +229,7 @@ internal class RovexPixelExpressiveDrawable(context: Context) : Drawable() {
         skipRow.addView(skip,LinearLayout.LayoutParams(dp(72),dp(48)))
         ratingRow.addView(skipRow,LinearLayout.LayoutParams(-1,dp(48)).apply{setMargins(0,0,0,dp(2))})
         val ratingButtons=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        val ratingLabels=arrayOf("AGAIN\\\\n10m","HARD\\\\n1d","GOOD\\\\n3d","EASY\\\\n7d")
+        val ratingLabels=arrayOf("AGAIN\\n10m","HARD\\n1d","GOOD\\n3d","EASY\\n7d")
         val roles=ThemeManager.colorRoles(this@FlashcardStudyActivity)
         val fills=intArrayOf(roles.errorContainer,roles.warningContainer,roles.infoContainer,roles.selectedContainer)
         for(i in 0..3){val r=button(ratingLabels[i],fills[i]){if(it.isEnabled){it.isEnabled=false;rateAndNext(i+1)}};r.textSize=12f;ratingButtons.addView(r,LinearLayout.LayoutParams(0,dp(48),1f).apply{if(i>0)setMargins(dp(4),0,0,0)})}
@@ -243,7 +243,7 @@ internal class RovexPixelExpressiveDrawable(context: Context) : Drawable() {
             background=android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
             visibility=LinearLayout.GONE
         }
-        val ratingLabels=arrayOf("AGAIN\\\\n10m","HARD\\\\n1d","GOOD\\\\n3d","EASY\\\\n7d")
+        val ratingLabels=arrayOf("AGAIN\\n10m","HARD\\n1d","GOOD\\n3d","EASY\\n7d")
         val roles=ThemeManager.colorRoles(this@FlashcardStudyActivity)
         val fills=intArrayOf(roles.errorContainer,roles.warningContainer,roles.infoContainer,roles.selectedContainer)
         for(i in 0..3){
