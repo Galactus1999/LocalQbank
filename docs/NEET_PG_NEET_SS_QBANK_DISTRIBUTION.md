@@ -15,7 +15,7 @@ Fine-grained topic/subtopic rows are a curriculum-derived navigation index. Grou
 
 ## INI-SS course map
 
-INI-SS is not represented as the NEET-SS 15-group structure. The catalog is course-oriented and includes 29 DM/MCh specialty-family groups with 188 topic/subtopic nodes, cross-checked against public preparation-course module lists. It is not a permanent national list of courses or feeder qualifications: actual course availability and eligibility vary by institute and session and must be verified against the current AIIMS Part-A and institute-specific Part-B prospectuses.
+INI-SS is not represented as the NEET-SS 15-group structure. The catalog is course-oriented and includes 51 DM/MCh specialty-family course groups with 180 topic/subtopic nodes, cross-checked against public preparation-course module lists. It is not a permanent national list of courses or feeder qualifications: actual course availability and eligibility vary by institute and session and must be verified against the current AIIMS Part-A and institute-specific Part-B prospectuses.
 
 The January 2027 AIIMS Part-A prospectus describes Stage-I as 80 single-best-answer questions over 90 minutes, +1/−1/3/0, with syllabus from the general/basic component of the qualifying degree and the relevant subspecialty/systems/course component. Stage-II departmental assessment applies to AIIMS/PGIMER Chandigarh seats, not universally to every participating institute.
 
