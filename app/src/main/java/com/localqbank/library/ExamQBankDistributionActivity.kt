@@ -168,9 +168,11 @@ class ExamQBankDistributionActivity : Activity() {
         if (bucketCacheTrack == active && bucketCacheRows === rows) return bucketCache.orEmpty()
         val computed = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
             val taxonomy = MedicalTaxonomyRepository.get(applicationContext)
+            val examCatalog = ExamQBankDistributionRepository.get(applicationContext)
             val classified = rows.mapNotNull { row ->
-                val subject = taxonomy.classify(listOf(row.source, row.path, row.name).joinToString(" "), 1)
-                    .firstOrNull()?.node?.subject
+                val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
+                if (!examCatalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
+                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
                 subject?.let { it to row }
             }.groupBy({ it.first }, { it.second })
             taxonomy.subjects().map { subject ->
