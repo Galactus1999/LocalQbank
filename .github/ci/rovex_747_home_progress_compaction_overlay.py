@@ -66,10 +66,11 @@ def patch(root: Path) -> None:
          'assertTrue(gradle.contains("versionCode = 822"))'),
         'assertTrue(gradle.contains("versionCode = 823"))',
         "Home/version contract code")
+    slash = chr(92)
     replace_one_of(tests,
-        (r'assertTrue(gradle.contains("versionName = \\"8.3.735\\""))',
-         r'assertTrue(gradle.contains("versionName = \\"8.3.736\\""))'),
-        r'assertTrue(gradle.contains("versionName = \\"8.3.737\\""))',
+        ('assertTrue(gradle.contains("versionName = ' + slash + '"8.3.735' + slash + '"))',
+         'assertTrue(gradle.contains("versionName = ' + slash + '"8.3.736' + slash + '"))'),
+        'assertTrue(gradle.contains("versionName = ' + slash + '"8.3.737' + slash + '"))',
         "Home/version contract name")
 
     updated = home_path.read_text(encoding="utf-8")
