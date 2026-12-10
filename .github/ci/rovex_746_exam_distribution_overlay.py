@@ -299,8 +299,8 @@ OWNERSHIP.write_text(ownership_source, encoding="utf-8")
 # implementation observe the same connection/transaction path.
 DELETE_TEST = PROJECT / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
 delete_test_source = DELETE_TEST.read_text(encoding="utf-8")
-old_seed = """        db.putProgressMeta("last_resume_global", "delete-test|0|1|3000")
-        db.putProgressMeta("last_solved_global", "delete-test|0|1|3000")"""
+old_seed = """        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_resume_global','delete-test|0|1|3000')")
+        raw.execSQL("INSERT INTO progress_meta(meta_key,meta_value) VALUES('last_solved_global','delete-test|0|1|3000')")"""
 new_seed = """        db.putProgressMeta("last_resume_global", "delete-test|0|1|3000")
         db.putProgressMeta("last_solved_global", "delete-test|0|1|3000")"""
 if old_seed in delete_test_source:
