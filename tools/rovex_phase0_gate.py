@@ -294,6 +294,40 @@ def write_manifest(out: Path, src: Path, project: Path, source_version: str, sou
     (ROOT / "phase0-selected-source.txt").write_text(str(src) + "\n", encoding="utf-8")
 
 def main():
+    overlay_test = ROOT / "tools" / "tests" / "test_rovex_738_overlay.py"
+    if not overlay_test.is_file():
+        die("Missing v8.3.735 Home accessibility overlay regression tests.")
+    overlay_result = subprocess.run(
+        [sys.executable, str(overlay_test)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if overlay_result.returncode != 0:
+        die("v8.3.735 overlay regression tests failed: " + overlay_result.stdout + overlay_result.stderr)
+    print(overlay_result.stdout.strip())
+
+    firebase_test = ROOT / "tools" / "tests" / "test_rovex_740_optional_firebase_startup_overlay.py"
+    if not firebase_test.is_file():
+        die("Missing optional Firebase startup overlay regression tests.")
+    firebase_result = subprocess.run(
+        [sys.executable, str(firebase_test)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if firebase_result.returncode != 0:
+        die("Optional Firebase startup overlay regression tests failed: " + firebase_result.stdout + firebase_result.stderr)
+    print(firebase_result.stdout.strip())
+
+    auth_test = ROOT / "tools" / "tests" / "test_rovex_741_optional_firebase_auth_boundary_overlay.py"
+    if not auth_test.is_file():
+        die("Missing optional Firebase authentication-boundary regression tests.")
+    auth_test_result = subprocess.run([sys.executable, str(auth_test)], cwd=ROOT, capture_output=True, text=True)
+    if auth_test_result.returncode != 0:
+        die("Optional Firebase authentication-boundary regression tests failed: " + auth_test_result.stdout + auth_test_result.stderr)
+    print(auth_test_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:
@@ -304,6 +338,37 @@ def main():
         baseline.mkdir()
         extract(src, current)
         project = find_project(current)
+        if src.name == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip":
+            firebase_overlay = ROOT / ".github" / "ci" / "rovex_740_optional_firebase_startup_overlay.py"
+            if not firebase_overlay.is_file():
+                die("Missing exact v8.3.735 optional Firebase startup overlay.")
+            result = subprocess.run([sys.executable, str(firebase_overlay), str(project)], capture_output=True, text=True)
+            if result.returncode != 0:
+                die("Optional Firebase startup overlay failed: " + result.stdout + result.stderr)
+            print(result.stdout.strip())
+            presence = read_text(project / "app/src/main/java/com/localqbank/library/RovexPresenceManager.kt")
+            online = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnline.kt")
+            if presence.find("FirebaseApp.getApps(app)") < 0 or presence.find("FirebaseApp.getApps(app)") > presence.find("FirebaseAuth.getInstance().addAuthStateListener"):
+                die("Presence auth listener is not protected by the Firebase capability gate.")
+            if online.find("FirebaseApp.getApps(app)") < 0 or online.find("FirebaseApp.getApps(app)") > online.find("StudyEventSpine.subscribe(listener)"):
+                die("Online study-event subscription is not protected by the Firebase capability gate.")
+            auth_overlay = ROOT / ".github" / "ci" / "rovex_741_optional_firebase_auth_boundary_overlay.py"
+            if not auth_overlay.is_file():
+                die("Missing exact optional-Firebase authentication-boundary overlay.")
+            auth_result = subprocess.run([sys.executable, str(auth_overlay), str(project)], capture_output=True, text=True)
+            if auth_result.returncode != 0:
+                die("Optional-Firebase authentication-boundary overlay failed: " + auth_result.stdout + auth_result.stderr)
+            print(auth_result.stdout.strip())
+            # Re-read after the overlay: the earlier snapshot predates this transformation.
+            online = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnline.kt")
+            home = read_text(project / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt")
+            online_activity = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnlineActivity.kt")
+            if "fun currentUser(context: Context): FirebaseUser? = authOrNull(context)?.currentUser" not in online:
+                die("Rovex Online current-user lookup is not routed through the optional Firebase boundary.")
+            if re.search(r"FirebaseAuth\.getInstance\s*\(\s*\)", online):
+                die("No-argument FirebaseAuth.getInstance() remains in RovexOnline.")
+            if "RovexOnlineAuth.currentUser(a)" not in home or "RovexOnlineAuth.currentUser(this)" not in online_activity:
+                die("Home/Online UI does not use context-aware optional Firebase auth lookup.")
         if src.name == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip":
             overlay = ROOT / ".github" / "ci" / "rovex_phase0_overlay.py"
             if not overlay.is_file():

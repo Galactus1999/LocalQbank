@@ -174,14 +174,31 @@ jobs:
         run: |
           echo "CAPABILITY SKIPPED: no Android test APK was discovered."
 
+      - name: Collect adaptive diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/adaptive-diagnostics"
+          mkdir -p "$out"
+          if [[ -n "${ADAPTIVE_PROJECT:-}" && -d "${ADAPTIVE_PROJECT:-}" ]]; then
+            if [[ -d "$ADAPTIVE_PROJECT/app/build/reports" ]]; then
+              cp -a "$ADAPTIVE_PROJECT/app/build/reports" "$out/app-reports"
+            fi
+            if [[ -d "$ADAPTIVE_PROJECT/build/reports" ]]; then
+              cp -a "$ADAPTIVE_PROJECT/build/reports" "$out/project-reports"
+            fi
+          fi
+          if [[ -f "$GITHUB_WORKSPACE/.adaptive-instrumentation.log" ]]; then
+            cp -f "$GITHUB_WORKSPACE/.adaptive-instrumentation.log" "$out/"
+          fi
+
       - name: Upload adaptive diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: adaptive-android-diagnostics
-          path: |
-            .adaptive-instrumentation.log
-            $RUNNER_TEMP/adaptive-android/reports/**
+          path: adaptive-diagnostics/**
           if-no-files-found: ignore
           retention-days: 14
 
