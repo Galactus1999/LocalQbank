@@ -16,6 +16,17 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn("QBankExamTrack.valueOf(selected.name)", overlay)
         self.assertIn('if (active == "qbank")', overlay)
         self.assertIn('if (requested == "qbank")', overlay)
+    def test_mixed_neet_ss_and_ini_ss_metadata_is_not_auto_assigned(self):
+        repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
+        self.assertIn("hasNeetSsMarker && hasIniSsMarker", repo)
+        self.assertIn("exam == QBankExamTrack.NEET_SS && hasIniSsMarker", repo)
+        self.assertIn("exam == QBankExamTrack.INI_SS && hasNeetSsMarker", repo)
+        self.assertIn("(first.second - otherBest) in -12..12", repo)
+    def test_settings_changes_refresh_active_distribution(self):
+        activity=(JAVA/"ExamQBankDistributionActivity.kt").read_text()
+        self.assertIn("QBankExamTrack.values().map { it.label }", activity)
+        self.assertIn("val persisted = QBankExamTrackStore.selected(this)", activity)
+        self.assertIn("track = persisted", activity)
     def test_global_cursor_deletion_uses_explicit_source_ownership(self):
         overlay=OVERLAY.read_text()
         instrumentation=(ROOT/".github/ci/adaptive-instrumentation.sh").read_text()
