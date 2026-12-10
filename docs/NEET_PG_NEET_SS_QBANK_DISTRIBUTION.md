@@ -9,13 +9,13 @@
 
 ## NEET-SS 2026 official structure
 
-NBEMS specifies 15 question-paper groups: 13 feeder-specialty groups plus separate Critical Care Medicine and Medical Oncology groups. The current curriculum index contains 149 NEET-SS topic/subtopic nodes across those 15 groups. The 13 feeder groups use the broad-specialty general/basic component plus relevant subspecialty/system topics at PG-exit level. Multiple-feeder eligibility is not collapsed into a one-to-one relationship.
+NBEMS specifies 15 question-paper groups: 13 feeder-specialty groups plus separate Critical Care Medicine and Medical Oncology groups. The current curriculum index contains 99 NEET-SS topic/subtopic nodes across those 15 groups. The 13 feeder groups use the broad-specialty general/basic component plus relevant subspecialty/system topics at PG-exit level. Multiple-feeder eligibility is not collapsed into a one-to-one relationship.
 
 Fine-grained topic/subtopic rows are a curriculum-derived navigation index. Group metadata is normalised separately in `exam_qbank_groups.tsv` to avoid repeating feeder/course data on every topic row in `exam_qbank_distribution.tsv`. These rows are not an official NBEMS chapter-wise syllabus, question-weightage table or prediction.
 
 ## INI-SS course map
 
-INI-SS is not represented as the NEET-SS 15-group structure. The catalog is course-oriented and includes 29 DM/MCh specialty-family groups with 129 topic/subtopic nodes, cross-checked against public preparation-course module lists. It is not a permanent national list of courses or feeder qualifications: actual course availability and eligibility vary by institute and session and must be verified against the current AIIMS Part-A and institute-specific Part-B prospectuses.
+INI-SS is not represented as the NEET-SS 15-group structure. The catalog is course-oriented and includes 29 DM/MCh specialty-family groups with 188 topic/subtopic nodes, cross-checked against public preparation-course module lists. It is not a permanent national list of courses or feeder qualifications: actual course availability and eligibility vary by institute and session and must be verified against the current AIIMS Part-A and institute-specific Part-B prospectuses.
 
 The January 2027 AIIMS Part-A prospectus describes Stage-I as 80 single-best-answer questions over 90 minutes, +1/−1/3/0, with syllabus from the general/basic component of the qualifying degree and the relevant subspecialty/systems/course component. Stage-II departmental assessment applies to AIIMS/PGIMER Chandigarh seats, not universally to every participating institute.
 
@@ -29,8 +29,8 @@ The January 2027 AIIMS Part-A prospectus describes Stage-I as 80 single-best-ans
 
 ## External curriculum breadth checks
 
-- [AmbiusMed](https://www.ambiusmed.in/) publicly describes specialty/topic/subtopic-organised clinical QBank and Harrison-mapped question collections. Used only as a taxonomy breadth check; no questions or explanations copied.
-- [Speed Learning App course outline](https://www.youtube.com/watch?v=Qiukw1cc0S8) lists DM and MCh specialty modules and topic-wise MCQ discussion. Used only to identify missing course families; it is not an official eligibility source.
+- [AmbiusMed](https://www.ambiusmed.in/) publicly describes a specialty/topic/subtopic-organised clinical QBank, Harrison-mapped questions and DM/DrNB mock tests. Used only as a taxonomy breadth check; no questions or explanations copied.
+- [Speed Learning App](https://www.speedlearningapp.com/learning-app) and its [INI-SS course catalogue](https://www.speedlearningapp.com/choose-neet-course?choosedCourseId=2&currentPageSubCourseId=1) publish separate DM/MCh course modules, topic-wise MCQ discussion and specialty grand tests. Used to cross-check course-family breadth; course listings are not an official eligibility source.
 - [Careers360 NEET-SS Cardiology analysis, 4 December 2026](https://medicine.careers360.com/articles/neet-ss-2026-cardiology-dm-preparation-strategy-and-high-yield-topics) distinguishes official NBEMS group structure from unofficial recalled-question counts. No recalled-question counts are used as weightage.
 - [NBEMS NEET-SS notice board](https://natboard.edu.in/viewnbeexam?exam=neetss) and [AIIMS prospectus portal](https://www.aiimsexams.ac.in/) remain the official sources for exam structure and session-specific course/eligibility updates.
 
