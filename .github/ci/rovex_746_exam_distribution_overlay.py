@@ -76,7 +76,7 @@ settings = "app/src/main/java/com/localqbank/library/SettingsScreen.kt"
 patch(settings,
       '        sectionLabel("Appearance & Study","Core presentation, reading, sound and notification controls.")',
       '        sectionLabel("Exam & QBank","Choose the active preparation track. The same selection controls QBank distribution and Ben\'s exam framing.")\n'
-      '        root.addView(category("Exam selection · ${currentBenExamProfile(activity).label}", "NEET-PG / INI-CET / NEET-SS / INI-SS", "◎", roleTint(2)) { showExamProfileDialog() })\n\n'
+      '        root.addView(category("Exam selection · ${QBankExamTrackStore.selected(activity)?.label ?: "Choose exam"}", "NEET-PG / INI-CET / NEET-SS / INI-SS", "◎", roleTint(2)) { showExamProfileDialog() })\n\n'
       '        sectionLabel("Appearance & Study","Core presentation, reading, sound and notification controls.")',
       'Exam selection · ${currentBenExamProfile(activity).label}')
 patch(settings,
