@@ -344,6 +344,21 @@ def main():
                 die("Presence auth listener is not protected by the Firebase capability gate.")
             if online.find("FirebaseApp.getApps(app)") < 0 or online.find("FirebaseApp.getApps(app)") > online.find("StudyEventSpine.subscribe(listener)"):
                 die("Online study-event subscription is not protected by the Firebase capability gate.")
+            auth_overlay = ROOT / ".github" / "ci" / "rovex_741_optional_firebase_auth_boundary_overlay.py"
+            if not auth_overlay.is_file():
+                die("Missing exact optional-Firebase authentication-boundary overlay.")
+            auth_result = subprocess.run([sys.executable, str(auth_overlay), str(project)], capture_output=True, text=True)
+            if auth_result.returncode != 0:
+                die("Optional-Firebase authentication-boundary overlay failed: " + auth_result.stdout + auth_result.stderr)
+            print(auth_result.stdout.strip())
+            home = read_text(project / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt")
+            online_activity = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnlineActivity.kt")
+            if "fun currentUser(context: Context): FirebaseUser? = authOrNull(context)?.currentUser" not in online:
+                die("Rovex Online current-user lookup is not routed through the optional Firebase boundary.")
+            if "FirebaseAuth.getInstance()" in online:
+                die("No-argument FirebaseAuth.getInstance() remains in RovexOnline.")
+            if "RovexOnlineAuth.currentUser(a)" not in home or "RovexOnlineAuth.currentUser(this)" not in online_activity:
+                die("Home/Online UI does not use context-aware optional Firebase auth lookup.")
         if src.name == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip":
             overlay = ROOT / ".github" / "ci" / "rovex_phase0_overlay.py"
             if not overlay.is_file():
