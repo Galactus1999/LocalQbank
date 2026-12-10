@@ -143,6 +143,7 @@ class ExamQBankDistributionActivity : Activity() {
         val id: String,
         val name: String,
         val subtitle: String,
+        val courseLabels: List<String>,
         val topicLabels: List<String>,
         val matchingRows: List<DashboardTestRow>
     )
@@ -156,7 +157,7 @@ class ExamQBankDistributionActivity : Activity() {
                     taxonomy.classify(listOf(row.source, row.path, row.name).joinToString(" "), 1)
                         .firstOrNull()?.node?.subject?.equals(subject, true) == true
                 }
-                Bucket(subject, subject, "MBBS broad specialty", nodes.map { it.topic }.distinct(), matched)
+                Bucket(subject, subject, "MBBS broad specialty", emptyList(), nodes.map { it.topic }.distinct(), matched)
             }
         }
         val catalog = ExamQBankDistributionRepository.get(applicationContext)
@@ -165,7 +166,7 @@ class ExamQBankDistributionActivity : Activity() {
                 catalog.classify(active, listOf(row.source, row.path, row.name).joinToString(" "), 1)
                     .firstOrNull()?.topic?.groupId == group.id
             }
-            Bucket(group.id, group.name, "Feeder: ${group.feederSpecialty}", group.topics.map { it.topic }.distinct(), matched)
+            Bucket(group.id, group.name, "Feeder: ${group.feederSpecialty}", group.courses, group.topics.map { it.topic }.distinct(), matched)
         }
     }
 
@@ -204,6 +205,10 @@ class ExamQBankDistributionActivity : Activity() {
         }
         addHeading(bucket.name)
         addNote(bucket.subtitle)
+        if (bucket.courseLabels.isNotEmpty()) {
+            addHeading(if (active == QBankExamTrack.NEET_SS) "Super-specialty courses covered" else "Courses / specialties")
+            addNote(bucket.courseLabels.joinToString(" • "))
+        }
         addCard("All topics", "${bucket.matchingRows.size} matching imported tests") {
             selectedTopic = null
             showTests(bucket.matchingRows)
