@@ -365,7 +365,7 @@ def main():
             online_activity = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnlineActivity.kt")
             if "fun currentUser(context: Context): FirebaseUser? = authOrNull(context)?.currentUser" not in online:
                 die("Rovex Online current-user lookup is not routed through the optional Firebase boundary.")
-            if re.search(r"FirebaseAuth\\.getInstance\\s*\\(\\s*\\)", online):
+            if re.search(r"FirebaseAuth\.getInstance\s*\(\s*\)", online):
                 die("No-argument FirebaseAuth.getInstance() remains in RovexOnline.")
             if "RovexOnlineAuth.currentUser(a)" not in home or "RovexOnlineAuth.currentUser(this)" not in online_activity:
                 die("Home/Online UI does not use context-aware optional Firebase auth lookup.")
