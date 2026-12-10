@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Remove bundled theme wallpaper layers while retaining explicitly imported user images."""
+from pathlib import Path
+import sys
+
+BASE = Path("app/src/main/java/com/localqbank/library")
+
+def once(path: Path, old: str, new: str, label: str):
+    source = path.read_text(encoding="utf-8")
+    count = source.count(old)
+    if count == 0 and new in source:
+        return
+    if count != 1:
+        raise SystemExit(f"FATAL {label}: expected exactly one anchor, found {count}")
+    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+def patch(root: Path):
+    theme = root / BASE / "ThemeManager.kt"
+    old = """        if (selectedTheme == PIXEL && custom == null && bundled == null) {
+            return LayerDrawable(arrayOf(base, RovexPixelExpressiveDrawable(c)))
+        }
+        val bitmap = custom ?: bundled ?: return base
+"""
+    new = """        // Theme defaults are clean semantic gradients. Only an image explicitly imported
+        // by the user is allowed to add a bitmap layer over the theme background.
+        val bitmap = custom ?: return base
+"""
+    once(theme, old, new, "remove Pixel decorative wallpaper and bundled wallpaper fallback")
+
+    resilience = root / BASE / "ResilienceManager.kt"
+    once(resilience,
+         "        runCatching { RovexBundledVisualAssets.preload(this) }\n",
+         "",
+         "remove bundled wallpaper startup preload")
+
+    settings = root / BASE / "SettingsScreen.kt"
+    once(settings,
+         'category("Background wallpaper","Choose a local image from Gallery, or remove the current wallpaper"',
+         'category("Custom background image","Import an optional local image, or clear it to use clean theme colours"',
+         "custom background settings label")
+    once(settings,
+         'contentDescription="Theme wallpapers. Choose a theme and import its wallpaper. The original stays on this device; nothing is uploaded."',
+         'contentDescription="Optional custom background images. Choose a theme, import a local image, or remove it to restore the clean theme background."',
+         "custom background dialog accessibility description")
+    once(settings,
+         'text="Theme wallpapers"',
+         'text="Custom background images"',
+         "custom background dialog title")
+    once(settings,
+         'text="Wallpaper target"',
+         'text="Theme target"',
+         "custom background target label")
+    once(settings,
+         'else "Built-in background for "+labels[i]+". "',
+         'else "No custom image active; using clean theme colours for "+labels[i]+". "',
+         "remove built-in wallpaper status claim")
+
+    bundled = root / BASE / "RovexBundledVisualAssets.kt"
+    if bundled.exists():
+        bundled.unlink()
+    drawable_dir = root / "app/src/main/res/drawable-nodpi"
+    for name in ("rovex_wallpaper_light.jpg", "rovex_wallpaper_amoled.jpg",
+                 "rovex_wallpaper_mint.jpg", "rovex_wallpaper_pandora.jpg"):
+        asset = drawable_dir / name
+        if asset.exists():
+            asset.unlink()
+
+    pixel_drawable = root / BASE / "RovexPixelExpressiveDrawable.kt"
+    if pixel_drawable.exists():
+        pixel_drawable.unlink()
+
+    final_theme = theme.read_text(encoding="utf-8")
+    if "RovexBundledVisualAssets" in final_theme or "RovexPixelExpressiveDrawable" in final_theme:
+        raise SystemExit("FATAL theme manager still references a default wallpaper renderer")
+    if "val bitmap = custom ?: return base" not in final_theme:
+        raise SystemExit("FATAL user-selected wallpaper fallback contract missing")
+    if "RovexWallpaperManager.bitmap(c, get(c))" not in final_theme:
+        raise SystemExit("FATAL custom wallpaper path was unexpectedly removed")
+    print("PASS: theme defaults use clean gradients; bundled wallpaper assets/preload removed; imported user images remain opt-in")
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: overlay.py PROJECT_DIR")
+    patch(Path(sys.argv[1]).resolve())
