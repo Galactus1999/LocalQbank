@@ -30,6 +30,22 @@ object QBankExamTrackStore {
         setBenExamProfile(context, profile)
     }
 
+    /**
+     * Called by the existing Settings exam-profile setter. NEET-PG, NEET-SS and INI-SS
+     * share one QBank lane preference; INI-CET and unrelated profiles intentionally do not
+     * overwrite that postgraduate/super-specialty QBank choice.
+     */
+    fun syncFromBenProfile(context: Context, profile: BenExamProfile) {
+        val track = when (profile) {
+            BenExamProfile.NEET_PG -> QBankExamTrack.NEET_PG
+            BenExamProfile.NEET_SS -> QBankExamTrack.NEET_SS
+            BenExamProfile.INI_SS -> QBankExamTrack.INI_SS
+            else -> null
+        } ?: return
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, track.name).apply()
+    }
+
     fun clear(context: Context) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
     }
