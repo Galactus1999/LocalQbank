@@ -41,6 +41,7 @@ class PixelExpressiveUiOverlayTest(unittest.TestCase):
         self.assertNotIn("background = RovexVisualSurfaceStyle.glass(context, 15f, false)", quiz)
         self.assertIn('installMovableToggle(bookmark,"bookmark",0.025f', flash)
         self.assertIn('installMovableToggle(mark,"mark",0.025f', flash)
+        self.assertIn("setMargins(dp(58),0,0,0)", flash)
         self.assertNotIn('button("SKIP"', flash)
         self.assertIn('versionName = "8.3.736"', gradle)
         self.assertIn("versionCode = 822", gradle)
