@@ -186,7 +186,7 @@ class ExamQBankDistributionActivity : Activity() {
             }.groupBy({ it.first }, { it.second })
             catalog.groups(active).map { group ->
                 val subtitle = if (active == QBankExamTrack.INI_SS) group.courses.joinToString(" • ")
-                    else "Feeder: \${group.feederSpecialty}"
+                    else "Feeder: ${group.feederSpecialty}"
                 Bucket(group.id, group.name, subtitle, group.courses, group.topics.map { it.topic }.distinct(), classified[group.id].orEmpty())
             }
         }
