@@ -9,7 +9,7 @@
 
 ## NEET-SS 2026 official structure
 
-NBEMS specifies 15 question-paper groups: 13 feeder-specialty groups plus separate Critical Care Medicine and Medical Oncology groups. The current curriculum index contains 99 NEET-SS topic/subtopic nodes across those 15 groups. The 13 feeder groups use the broad-specialty general/basic component plus relevant subspecialty/system topics at PG-exit level. Multiple-feeder eligibility is not collapsed into a one-to-one relationship.
+NBEMS specifies 15 question-paper groups: 13 feeder-specialty groups plus separate Critical Care Medicine and Medical Oncology groups. The current curriculum index contains 149 NEET-SS topic/subtopic nodes across those 15 groups. The 13 feeder groups use the broad-specialty general/basic component plus relevant subspecialty/system topics at PG-exit level. Multiple-feeder eligibility is not collapsed into a one-to-one relationship.
 
 Fine-grained topic/subtopic rows are a curriculum-derived navigation index. Group metadata is normalised separately in `exam_qbank_groups.tsv` to avoid repeating feeder/course data on every topic row in `exam_qbank_distribution.tsv`. These rows are not an official NBEMS chapter-wise syllabus, question-weightage table or prediction.
 
