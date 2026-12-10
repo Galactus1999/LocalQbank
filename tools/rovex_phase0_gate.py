@@ -320,6 +320,14 @@ def main():
         die("Optional Firebase startup overlay regression tests failed: " + firebase_result.stdout + firebase_result.stderr)
     print(firebase_result.stdout.strip())
 
+    auth_test = ROOT / "tools" / "tests" / "test_rovex_741_optional_firebase_auth_boundary_overlay.py"
+    if not auth_test.is_file():
+        die("Missing optional Firebase authentication-boundary regression tests.")
+    auth_test_result = subprocess.run([sys.executable, str(auth_test)], cwd=ROOT, capture_output=True, text=True)
+    if auth_test_result.returncode != 0:
+        die("Optional Firebase authentication-boundary regression tests failed: " + auth_test_result.stdout + auth_test_result.stderr)
+    print(auth_test_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:
