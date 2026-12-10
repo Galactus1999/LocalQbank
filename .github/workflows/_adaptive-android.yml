@@ -101,8 +101,9 @@ jobs:
           python3 tools/tests/test_rovex_743_pixel_home_surface_hierarchy_overlay.py
           python3 tools/tests/test_rovex_744_quiz_chrome_overlay.py
           python3 tools/tests/test_rovex_745_remove_theme_wallpapers_overlay.py
-          python3 -m py_compile .github/ci/rovex_746_exam_distribution_overlay.py tools/tests/test_exam_qbank_distribution_catalog.py
+          python3 -m py_compile .github/ci/rovex_746_exam_distribution_overlay.py tools/tests/test_exam_qbank_distribution_catalog.py tools/tests/test_exam_selection_contract.py
           python3 tools/tests/test_exam_qbank_distribution_catalog.py
+          python3 tools/tests/test_exam_selection_contract.py
 
       - name: Test Firebase configuration validator
         shell: bash
