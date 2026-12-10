@@ -102,15 +102,15 @@ def patch(root: Path) -> None:
     if len(online_rows) != 1:
         raise SystemExit(f"FATAL online status audit: expected one tagged row, found {len(online_rows)}")
     online_line = home_lines[online_rows[0]]
-    online_line, changed = re.subn(r",\\s*12f(?=,\\s*ThemeManager\\.muted\\(a\\))", ",11.5f", online_line, count=1)
-    if changed == 0 and not re.search(r",\\s*11.5f(?=,\\s*ThemeManager\\.muted\\(a\\))", online_line):
+    online_line, changed = re.subn(r",\s*12f(?=,\s*ThemeManager\.muted\(a\))", ",11.5f", online_line, count=1)
+    if changed == 0 and not re.search(r",\s*11.5f(?=,\s*ThemeManager\.muted\(a\))", online_line):
         raise SystemExit("FATAL online status audit: unrecognized font-size contract")
     if "maxLines=1" not in online_line:
-        online_line, wrapped = re.subn(r"apply\\s*\\{", lambda m: m.group(0) + "maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END;", online_line, count=1)
+        online_line, wrapped = re.subn(r"apply\s*\{", lambda m: m.group(0) + "maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END;", online_line, count=1)
         if wrapped == 0:
             raise SystemExit("FATAL online status audit: cannot attach one-line ellipsis policy")
     home_lines[online_rows[0]] = online_line
-    home_path.write_text("\\n".join(home_lines) + "\\n", encoding="utf-8")
+    home_path.write_text("\n".join(home_lines) + "\n", encoding="utf-8")
     once(home_path,
          'tv(a,"“$dailyQuote”",13.5f,ThemeManager.text(a),true).apply{tag="rovex_home_daily_quote";includeFontPadding=false}',
          'tv(a,"“$dailyQuote”",13f,ThemeManager.text(a),true).apply{tag="rovex_home_daily_quote";includeFontPadding=false;maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END}',
