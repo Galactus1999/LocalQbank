@@ -104,7 +104,7 @@ def patch(root: Path) -> None:
          "Home card variant propagation")
     once(home_path,
          "background=RovexVisualSurfaceStyle.interactiveGlass(a,18f,true);setPadding(0,0,0,0)",
-         "background=RovexVisualSurfaceStyle.homeFeature(a,18f,iconKind);setPadding(0,0,0,0)",
+         "background=RovexVisualSurfaceStyle.homeFeature(a,18f,when(title) { "QBank" -> 0; "Flashcards" -> 1; "Performance Lab" -> 2; "Study Health" -> 3; else -> 4 });setPadding(0,0,0,0)",
          "distinct chromatic feature tiles")
     once(home_path,
          "background=card(a,2)}\n        quote.addView",
