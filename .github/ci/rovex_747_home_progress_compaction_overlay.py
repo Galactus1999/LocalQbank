@@ -68,9 +68,9 @@ def patch(root: Path) -> None:
         "Home/version contract code")
     slash = chr(92)
     replace_one_of(tests,
-        ('assertTrue(gradle.contains("versionName = ' + slash + '"8.3.735' + slash + '"))',
-         'assertTrue(gradle.contains("versionName = ' + slash + '"8.3.736' + slash + '"))'),
-        'assertTrue(gradle.contains("versionName = ' + slash + '"8.3.737' + slash + '"))',
+        (f'versionName = {slash}"8.3.735{slash}"',
+         f'versionName = {slash}"8.3.736{slash}"'),
+        f'versionName = {slash}"8.3.737{slash}"',
         "Home/version contract name")
 
     updated = home_path.read_text(encoding="utf-8")
