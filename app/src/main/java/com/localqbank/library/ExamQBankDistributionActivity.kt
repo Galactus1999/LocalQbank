@@ -38,7 +38,18 @@ class ExamQBankDistributionActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!isFinishing && !isDestroyed && track != null && rows.isNotEmpty()) render()
+        if (isFinishing || isDestroyed) return
+        // Settings can change the Ben exam profile while this activity is stopped.
+        // Re-read the shared exam lane so returning from Settings cannot show stale content.
+        val persisted = QBankExamTrackStore.selected(this)
+        if (persisted != null && persisted != track) {
+            track = persisted
+            selectedGroup = null
+            selectedTopic = null
+            loadRows()
+            return
+        }
+        if (track != null && rows.isNotEmpty()) render()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
