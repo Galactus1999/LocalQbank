@@ -44,7 +44,7 @@ class HomeProgressCompactionTest(unittest.TestCase):
     def test_chart_and_action_are_rebalanced_without_changing_resume(self):
         self.target.patch(self.root)
         home = (self.root / HOME).read_text()
-        self.assertRegex(home, r'progressTitle=tv\\(a,"Today.*13\\.5f,ThemeManager\\.text\\(a\\),true\\)')
+        self.assertRegex(home, r'progressTitle=tv\(a,"Today.*13\.5f,ThemeManager\.text\(a\),true\)')
         self.assertIn('Loading calibrated progress…",19f', home)
         self.assertIn('Using saved answers only",11f', home)
         self.assertIn('▶  Continue QBank",11.5f', home)
