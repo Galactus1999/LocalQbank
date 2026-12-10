@@ -344,6 +344,14 @@ def main():
         die("Pixel Home surface hierarchy regression tests failed: " + home_ui_result.stdout + home_ui_result.stderr)
     print(home_ui_result.stdout.strip())
 
+    quiz_chrome_test = ROOT / "tools" / "tests" / "test_rovex_744_quiz_chrome_overlay.py"
+    if not quiz_chrome_test.is_file():
+        die("Missing quiz chrome inset/layout regression tests.")
+    quiz_chrome_test_result = subprocess.run([sys.executable, str(quiz_chrome_test)], cwd=ROOT, capture_output=True, text=True)
+    if quiz_chrome_test_result.returncode != 0:
+        die("Quiz chrome inset/layout regression tests failed: " + quiz_chrome_test_result.stdout + quiz_chrome_test_result.stderr)
+    print(quiz_chrome_test_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:
@@ -389,6 +397,21 @@ def main():
             if home_ui_result.returncode != 0:
                 die("Pixel Home surface hierarchy overlay failed: " + home_ui_result.stdout + home_ui_result.stderr)
             print(home_ui_result.stdout.strip())
+            quiz_chrome_overlay = ROOT / ".github" / "ci" / "rovex_744_quiz_chrome_overlay.py"
+            if not quiz_chrome_overlay.is_file():
+                die("Missing exact quiz chrome inset/layout overlay.")
+            quiz_chrome_result = subprocess.run([sys.executable, str(quiz_chrome_overlay), str(project)], capture_output=True, text=True)
+            if quiz_chrome_result.returncode != 0:
+                die("Quiz chrome inset/layout overlay failed: " + quiz_chrome_result.stdout + quiz_chrome_result.stderr)
+            print(quiz_chrome_result.stdout.strip())
+            quiz_activity = read_text(project / "app/src/main/java/com/localqbank/library/QuizActivity.kt")
+            quiz_layout = read_text(project / "app/src/main/java/com/localqbank/library/QuizLayoutBuilder.kt")
+            for marker in ["bars.hide(WindowInsetsCompat.Type.statusBars())", "bars.show(WindowInsetsCompat.Type.navigationBars())", "Type.displayCutout()).top", "Type.navigationBars()).bottom"]:
+                if marker not in quiz_activity:
+                    die("Quiz window safe-inset contract is missing: " + marker)
+            for marker in ["dp(48)", "dp(42)", "RovexVisualSurfaceStyle.glass(context, 24f, true)", "dp(44)"]:
+                if marker not in quiz_layout:
+                    die("Quiz header/footer geometry contract is missing: " + marker)
             home_ui_source = read_text(project / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt")
             home_style_source = read_text(project / "app/src/main/java/com/localqbank/library/RovexVisualSurfaceStyle.kt")
             daily_hub_source = read_text(project / "app/src/main/java/com/localqbank/library/RovexDailyStudyHub.kt")
