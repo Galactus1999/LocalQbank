@@ -85,28 +85,37 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
 
     fun allTopics(exam: QBankExamTrack): List<ExamQBankTopic> = topics.filter { it.exam == exam }
 
+    /**
+     * Conservative metadata classifier. A broad feeder/group label is never sufficient
+     * evidence by itself: mixed tests and generic filenames must remain unclassified.
+     * Topic/subtopic matches are strong evidence; keyword-only matches require corroboration.
+     * Near-tied matches across distinct exam groups are treated as ambiguous.
+     */
     fun classify(exam: QBankExamTrack, text: String, limit: Int = 1): List<ExamQBankMatch> {
         val hay = normalize(text)
         if (hay.length < 2) return emptyList()
-        return topics.asSequence().filter { it.exam == exam }.mapNotNull { node ->
-            val terms = (listOf(node.groupName, node.feederSpecialty, node.topic, node.subtopic) +
-                node.superSpecialtyCourses + node.keywords).map(::normalize).filter { it.length >= 2 }.distinct()
-            val matched = terms.filter { containsPhrase(hay, it) }
-            if (matched.isEmpty()) return@mapNotNull null
-            val score = matched.sumOf { term ->
-                when {
-                    normalize(node.subtopic) == term -> 90
-                    normalize(node.topic) == term -> 70
-                    node.superSpecialtyCourses.any { normalize(it) == term } -> 65
-                    normalize(node.feederSpecialty) == term -> 45
-                    normalize(node.groupName) == term -> 40
-                    else -> 25
-                } + term.split(' ').size.coerceAtMost(4) * 4
-            }
+        val ranked = topics.asSequence().filter { it.exam == exam }.mapNotNull { node ->
+            val topicHit = containsPhrase(hay, normalize(node.topic))
+            val subtopicHit = containsPhrase(hay, normalize(node.subtopic))
+            val keywordHits = node.keywords.map(::normalize)
+                .filter { it.length >= 2 }
+                .distinct()
+                .filter { containsPhrase(hay, it) }
+            // Topic names can independently classify a record. Generic keywords cannot:
+            // require two independent keyword hits to avoid accidental acronym collisions.
+            if (!topicHit && !subtopicHit && keywordHits.size < 2) return@mapNotNull null
+            val score = (if (subtopicHit) 110 else 0) +
+                (if (topicHit) 78 else 0) +
+                keywordHits.sumOf { 22 + it.split(' ').size.coerceAtMost(4) * 4 }
             ExamQBankMatch(node, score)
         }.sortedWith(compareByDescending<ExamQBankMatch> { it.score }.thenBy { it.topic.path })
             .distinctBy { it.topic.groupId to it.topic.topic }
-            .take(limit.coerceIn(1, 10)).toList()
+            .toList()
+        val best = ranked.firstOrNull() ?: return emptyList()
+        val competingGroup = ranked.firstOrNull { it.topic.groupId != best.topic.groupId }
+        // A mixed test with similar evidence for two paper groups is not auto-assigned.
+        if (competingGroup != null && best.score - competingGroup.score < 24) return emptyList()
+        return ranked.take(limit.coerceIn(1, 10))
     }
 
     fun hasRequiredGroups(exam: QBankExamTrack): Boolean {
