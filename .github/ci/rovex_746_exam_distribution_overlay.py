@@ -239,7 +239,8 @@ cursor_reads = """                val globalResume = progressMeta("last_resume_g
                 val globalSolvedBelongsToSource = globalCursorBelongsToSource(sourceId, globalSolved)"""
 if cursor_reads in deletion_source:
     deletion_source = deletion_source.replace(cursor_reads, "", 1)
-elif "globalCursorBelongsToSource(sourceId, progressMeta(" not in deletion_source:
+
+if "val globalResumeBelongsToSource = globalCursorBelongsToSource(" not in deletion_source:
     transaction_anchor = """                        db.beginTransactionNonExclusive()
                         transactionStarted = true
                         // Keep this set-based: large imports can have thousands of tests, and"""
@@ -255,6 +256,8 @@ elif "globalCursorBelongsToSource(sourceId, progressMeta(" not in deletion_sourc
     if transaction_anchor not in deletion_source:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TRANSACTION_ANCHOR_MISSING")
     deletion_source = deletion_source.replace(transaction_anchor, transaction_replacement, 1)
+if "val globalResumeBelongsToSource = globalCursorBelongsToSource(" not in deletion_source:
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_CURSOR_OWNERSHIP_NOT_TRANSACTIONAL")
 DELETION_MANAGER.write_text(deletion_source, encoding="utf-8")
 
 DELETION_MANAGER.write_text(deletion_source, encoding="utf-8")
