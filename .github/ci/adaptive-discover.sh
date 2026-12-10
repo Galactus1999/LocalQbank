@@ -109,6 +109,9 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_744_quiz_chrome_overlay.py" "$project"
   fi
+  if [[ "$(basename "$candidate")" == "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" ]]; then
+    python3 "$ROOT/.github/ci/rovex_745_remove_theme_wallpapers_overlay.py" "$project"
+  fi
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase0_overlay.py" "$project"
