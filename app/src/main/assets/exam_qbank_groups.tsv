@@ -1,19 +1,19 @@
 exam	group_id	group_name	feeder_specialty	super_specialty_courses
-NEET_SS	medical	Medical Group	MD/DNB General Medicine	DM Cardiology;DM Clinical Haematology;DM Clinical Immunology & Rheumatology;DM Endocrinology;DM Gastroenterology;DM Hepatology;DM Infectious Diseases;DM Medical Genetics;DM Nephrology;DM Neurology
-NEET_SS	surgical	Surgical Group	MS/DNB General Surgery	MCh Cardiothoracic and Vascular Surgery;MCh Endocrine Surgery;MCh Hepato Pancreato Biliary Surgery;MCh Neurosurgery;MCh Paediatric Cardiothoracic Vascular Surgery;MCh Paediatric Surgery;MCh Plastic and Reconstructive Surgery;MCh Surgical Gastroenterology;MCh Surgical Oncology;MCh Urology;MCh Vascular Surgery
-NEET_SS	orthopaedics	Orthopaedics Group	MS/DNB Orthopaedics	DNB Orthopaedics;MCh Orthopaedics subspecialty courses
-NEET_SS	paediatric	Paediatric Group	MD/DNB Paediatrics	DM Neonatology;DM Paediatric Cardiology;DM Paediatric Critical Care;DM Paediatric Gastroenterology and Hepatology;DM Paediatric Haemato-Oncology;DM Paediatric Nephrology;DM Paediatric Neurology
-NEET_SS	obgyn	Obstetrics & Gynaecology Group	MD/MS/DNB Obstetrics & Gynaecology	MCh Gynaecological Oncology;MCh Reproductive Medicine
-NEET_SS	anaesthesia	Anaesthesia Group	MD/DNB Anaesthesiology	DM Cardiac Anaesthesia;DM Neuroanaesthesia;DM Transplant Anaesthesia
-NEET_SS	radiology	Radiodiagnosis Group	MD/DNB Radiodiagnosis	DM Interventional Radiology;DM Neuroimaging and Interventions
+NEET_SS	medical	Medical Group	MD/DNB General Medicine	DM Cardiology;DM Clinical Haematology;DM Clinical Immunology & Rheumatology;DM Endocrinology;DM Medical Gastroenterology;DM Hepatology;DM Infectious Diseases;DM Medical Genetics;DM Nephrology;DM Neurology
+NEET_SS	surgical	Surgical Group	MS/DNB General Surgery	MCh Cardiovascular & Thoracic Surgery;MCh Paediatric Cardiothoracic Vascular Surgery;MCh Paediatric Surgery;MCh Surgical Gastroenterology;MCh Hepato Pancreato Biliary Surgery;MCh Neurosurgery;MCh Plastic & Reconstructive Surgery;MCh Urology;MCh Vascular Surgery;MCh Surgical Oncology;MCh Endocrine Surgery;DrNB Thoracic Surgery
+NEET_SS	orthopaedics	Orthopaedics Group	MS/DNB Orthopaedics	MCh Hand Surgery;MCh Paediatric Orthopaedics
+NEET_SS	paediatric	Paediatric Group	MD/DNB Paediatrics	DM Neonatology;DM Paediatric Hepatology;DM Paediatric Nephrology;DM Paediatric Oncology;DM Paediatric Neurology;DM Paediatric Cardiology;DM Paediatric Gastroenterology;DM Paediatric Critical Care;DrNB Paediatric Hemato Oncology
+NEET_SS	obgyn	Obstetrics & Gynaecology Group	MD/MS/DNB Obstetrics & Gynaecology	MCh Gynaecological Oncology;MCh Reproductive Medicine & Surgery
+NEET_SS	anaesthesia	Anaesthesia Group	MD/DNB Anaesthesiology	DM Cardiac Anaesthesia;DM Neuroanaesthesia;DM Organ Transplant Anaesthesia & Critical Care;DM Paediatric & Neonatal Anaesthesia
+NEET_SS	radiology	Radiodiagnosis Group	MD/DNB Radiology	DM Neuro Radiology;DM Interventional Radiology
 NEET_SS	respiratory	Respiratory Medicine Group	MD/DNB Respiratory Medicine	DM Pulmonary Medicine
 NEET_SS	microbiology	Microbiology Group	MD/DNB Microbiology	DM Virology
 NEET_SS	pathology	Pathology Group	MD/DNB Pathology	DM Onco-Pathology
 NEET_SS	psychiatry	Psychiatry Group	MD/DNB Psychiatry	DM Child and Adolescent Psychiatry;DM Geriatric Mental Health
 NEET_SS	pharmacology	Pharmacology Group	MD/DNB Pharmacology	DM Clinical Pharmacology
-NEET_SS	ent	ENT Group	MS/DNB ENT	MCh Head & Neck Surgery;MCh Head and Neck Oncology
-NEET_SS	critical_care	Critical Care Medicine Group	Multiple eligible feeder specialties as specified by NBEMS	DM Critical Care Medicine
-NEET_SS	medical_oncology	Medical Oncology Group	Eligible feeder specialties as specified by NBEMS	DM Medical Oncology
+NEET_SS	ent	ENT Group	MS/DNB ENT	MCh Head & Neck Surgery;DrNB Head & Neck Oncology
+NEET_SS	critical_care	Critical Care Medicine Group	MD/DNB General Medicine;MD/DNB Paediatrics;MD/DNB Respiratory Medicine;MD/DNB Anaesthesiology;MD/DNB Emergency Medicine	DM Critical Care Medicine
+NEET_SS	medical_oncology	Medical Oncology Group	MD/DNB General Medicine;MD/DNB Paediatrics;MD/DNB Radiation Oncology	DM Medical Oncology
 INI_SS	cardiology	DM Cardiology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Cardiology;DM Paediatric Cardiology
 INI_SS	paediatrics	DM Paediatrics and Paediatric Subspecialties	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Neonatology;DM Developmental & Behavioural Paediatrics
 INI_SS	critical_care	DM Critical Care Medicine	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Critical Care Medicine;DM Hospital Medicine & Critical Care
