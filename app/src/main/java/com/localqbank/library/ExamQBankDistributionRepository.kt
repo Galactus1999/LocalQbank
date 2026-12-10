@@ -21,6 +21,13 @@ object QBankExamTrackStore {
     fun select(context: Context, track: QBankExamTrack) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY, track.name).apply()
+        // Keep Ben's exam framing aligned with the QBank lane the user explicitly selected.
+        val profile = when (track) {
+            QBankExamTrack.NEET_PG -> BenExamProfile.NEET_PG
+            QBankExamTrack.NEET_SS -> BenExamProfile.NEET_SS
+            QBankExamTrack.INI_SS -> BenExamProfile.INI_SS
+        }
+        setBenExamProfile(context, profile)
     }
 
     fun clear(context: Context) {
