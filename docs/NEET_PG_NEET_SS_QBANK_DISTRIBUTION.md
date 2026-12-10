@@ -17,7 +17,7 @@ Fine-grained topic/subtopic rows are a curriculum-derived navigation index. Grou
 
 INI-SS is not represented as the NEET-SS 15-group structure. The catalog is course-oriented and includes 51 DM/MCh specialty-family course groups with 180 topic/subtopic nodes, cross-checked against public preparation-course module lists. It is not a permanent national list of courses or feeder qualifications: actual course availability and eligibility vary by institute and session and must be verified against the current AIIMS Part-A and institute-specific Part-B prospectuses.
 
-The January 2027 AIIMS Part-A prospectus describes Stage-I as 80 single-best-answer questions over 90 minutes, +1/−1/3/0, with syllabus from the general/basic component of the qualifying degree and the relevant subspecialty/systems/course component. Stage-II departmental assessment applies to AIIMS/PGIMER Chandigarh seats, not universally to every participating institute.
+The January 2027 AIIMS Part-A prospectus describes Stage-I as 80 single-best-answer questions over 90 minutes, +1/−1/3/0, with syllabus from the general/basic component of the qualifying degree and the relevant subspecialty/systems/course component. Stage-II departmental assessment applies to AIIMS/PGIMER Chandigarh seats, not universally to every participating institute. The 51 local buckets are a navigation taxonomy derived from the session's DM/M.Ch. course families; they are not 51 official examination groups. The January 2027 prospectus lists 61 DM and 23 M.Ch. courses across participating institutes, with course availability and feeder eligibility varying by institute. The index deliberately groups related courses while retaining the course names in group metadata.
 
 ## Classification policy
 
@@ -26,6 +26,13 @@ The January 2027 AIIMS Part-A prospectus describes Stage-I as 80 single-best-ans
 - A test-level classification is a navigation aid, not proof that every question in a mixed test belongs to that specialty. Question-level classification requires question-level evidence or manual curation.
 - Counts and progress shown in a group are scoped to the currently selected exam and its confidently matched imported tests.
 - No question is fabricated, and no PYQ provenance is inferred from a topic match.
+
+## Official INI-SS course source
+
+The taxonomy is cross-checked against the AIIMS INI-SS January 2027 Part-A prospectus and the session-specific Part-B seat/course matrix. The prospectus lists participating institutes, course-wise eligibility and the examination syllabus; corrigenda/addenda can change seats and course availability. The current index is a learning/navigation projection, not an eligibility engine. Always verify a candidate's institute/course feeder eligibility against the current Part-A/Part-B prospectus and addenda.
+
+- AIIMS INI-SS January 2027 Part-A prospectus: https://www.aiimsmangalagiri.edu.in/wp-content/uploads/2026/10/INI-SS-PROSPECTUS-Part-A.pdf
+- AIIMS examination notice and prospectus portal: https://www.aiimsexams.ac.in/landingpage/notice
 
 ## External curriculum breadth checks
 
