@@ -109,4 +109,49 @@ if "ExamQBankDistributionActivity::class.java" not in main:
     main = main.replace(anchor, replacement, 1)
     MAIN.write_text(main, encoding="utf-8")
 
+
+# Fix global progress-cursor ownership using the persisted source ID carried by the
+# cursor format. The previous SQL substring ownership check was fragile and left
+# last_resume_global / last_solved_global pointing at a deleted test.
+DELETION_MANAGER = PKG / "QBankSourceDeletionManager.kt"
+deletion_source = DELETION_MANAGER.read_text(encoding="utf-8")
+old_resume = """                val globalResumeBelongsToSource = db.rawQuery(
+                    "SELECT EXISTS(SELECT 1 FROM test WHERE source_id=? AND id=substr(?,1,instr(?,'|')-1))",
+                    arrayOf(sourceId.toString(), globalResume, globalResume)
+                ).use { it.moveToFirst() && it.getInt(0) == 1 }
+                val globalSolvedBelongsToSource = db.rawQuery(
+                    "SELECT EXISTS(SELECT 1 FROM test WHERE source_id=? AND id=substr(?,1,instr(?,'|')-1))",
+                    arrayOf(sourceId.toString(), globalSolved, globalSolved)
+                ).use { it.moveToFirst() && it.getInt(0) == 1 }"""
+new_resume = """                val globalResumeBelongsToSource = globalCursorBelongsToSource(sourceId, globalResume)
+                val globalSolvedBelongsToSource = globalCursorBelongsToSource(sourceId, globalSolved)"""
+if old_resume in deletion_source:
+    deletion_source = deletion_source.replace(old_resume, new_resume, 1)
+elif "globalCursorBelongsToSource(sourceId, globalResume)" not in deletion_source:
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_GLOBAL_CURSOR_OWNERSHIP_ANCHOR_MISSING")
+helper_anchor = """    private fun progressMeta(key: String): String? = db.rawQuery("""
+helper = """    /**
+     * Global cursor values are stored as testId|position|sourceId|timestamp.
+     * Prefer the explicit persisted owner; legacy two-field values resolve through test.id.
+     * This avoids relying on SQLite substring coercion while deletion is tombstoning rows.
+     */
+    private fun globalCursorBelongsToSource(sourceId: Long, value: String): Boolean {
+        val parts = value.split('|')
+        val testId = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: return false
+        val explicitSourceId = parts.getOrNull(2)?.toLongOrNull()
+        if (explicitSourceId != null) return explicitSourceId == sourceId
+        val testOwner = db.rawQuery(
+            "SELECT source_id FROM test WHERE id=? LIMIT 1",
+            arrayOf(testId)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+        return QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(sourceId, value, testOwner)
+    }
+
+"""
+if "private fun globalCursorBelongsToSource" not in deletion_source:
+    if helper_anchor not in deletion_source: raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROGRESS_META_ANCHOR_MISSING")
+    deletion_source=deletion_source.replace(helper_anchor,helper+helper_anchor,1)
+DELETION_MANAGER.write_text(deletion_source,encoding="utf-8")
+
+
 print("ROVEX_EXAM_DISTRIBUTION_OVERLAY_APPLIED")
