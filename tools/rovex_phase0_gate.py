@@ -359,11 +359,13 @@ def main():
             if auth_result.returncode != 0:
                 die("Optional-Firebase authentication-boundary overlay failed: " + auth_result.stdout + auth_result.stderr)
             print(auth_result.stdout.strip())
+            # Re-read after the overlay: the earlier snapshot predates this transformation.
+            online = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnline.kt")
             home = read_text(project / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt")
             online_activity = read_text(project / "app/src/main/java/com/localqbank/library/RovexOnlineActivity.kt")
             if "fun currentUser(context: Context): FirebaseUser? = authOrNull(context)?.currentUser" not in online:
                 die("Rovex Online current-user lookup is not routed through the optional Firebase boundary.")
-            if "FirebaseAuth.getInstance()" in online:
+            if re.search(r"FirebaseAuth\\.getInstance\\s*\\(\\s*\\)", online):
                 die("No-argument FirebaseAuth.getInstance() remains in RovexOnline.")
             if "RovexOnlineAuth.currentUser(a)" not in home or "RovexOnlineAuth.currentUser(this)" not in online_activity:
                 die("Home/Online UI does not use context-aware optional Firebase auth lookup.")
