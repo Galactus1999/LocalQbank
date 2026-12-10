@@ -76,13 +76,14 @@ if ! grep -Eq '^INSTRUMENTATION_STATUS_CODE: 0$' "$LOG"; then
   exit 1
 fi
 
-# Repeat the source-deletion cursor isolation case in a fresh instrumentation invocation.
-# The previous main run exposed one stale global cursor; repeat it to detect timing-sensitive regressions.
+# Repeat the deletion-cursor regression independently to detect intermittent failures.
 for attempt in 1 2 3; do
   repeat_log="$ROOT/.delete-cursor-isolation-$attempt.log"
   echo "===== delete cursor isolation repeat $attempt/3 =====" | tee -a "$LOG"
   set +e
-  timeout 180s adb -s "$SERIAL" shell am instrument -w -r -e class 'com.localqbank.library.QBankDeletionIsolationTest#deleteClearsOnlyDeletedSourcesGlobalResumeAndSolvedCursors' "$runner" > "$repeat_log" 2>&1
+  timeout 180s adb -s "$SERIAL" shell am instrument -w -r \
+    -e class 'com.localqbank.library.QBankDeletionIsolationTest#deleteClearsOnlyDeletedSourcesGlobalResumeAndSolvedCursors' \
+    "$runner" > "$repeat_log" 2>&1
   repeat_rc=$?
   set -e
   cat "$repeat_log" | tee -a "$LOG"
