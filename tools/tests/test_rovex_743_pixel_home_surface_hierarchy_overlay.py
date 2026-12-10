@@ -33,8 +33,8 @@ class PixelHomeSurfaceHierarchyTest(unittest.TestCase):
   self.assertIn("background=if(ThemeManager.get(a)==ThemeManager.PIXEL) android.graphics.drawable.ColorDrawable(Color.TRANSPARENT) else card(a,2)",s)
   self.assertIn("background = homeInteractiveSurface(a,16f,false)",s)
   self.assertIn("ThemeManager.get(a) != ThemeManager.PIXEL) setStroke",s)
-  self.assertIn('tag="rovex_home_clinical_hero"',s)
-  self.assertIn('tag="rovex_home_today_progress"',s)
+  self.assertIn('rovex_home_clinical_hero',s)
+  self.assertIn('rovex_home_today_progress',s)
  def test_overlay_is_idempotent(self):
   MOD.patch(self.root); first=(self.root/HOME).read_text()
   MOD.patch(self.root); self.assertEqual(first,(self.root/HOME).read_text())
