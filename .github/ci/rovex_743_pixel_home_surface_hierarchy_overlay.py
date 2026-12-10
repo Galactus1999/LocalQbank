@@ -33,7 +33,7 @@ def patch(root):
     fun apply(view: View, context: Context, radiusDp: Float, prominent: Boolean = false, touch: Boolean = true) {
 """, "shared Home surface API")
     home=root/BASE/"RovexHomeRevolution.kt"
-    val daily=root/BASE/"RovexDailyStudyHub.kt"
+    daily=root/BASE/"RovexDailyStudyHub.kt"
     once(daily, "    private fun card(c: Context, index: Int = 0): android.graphics.drawable.Drawable =\n        RovexVisualSurfaceStyle.glass(c, 22f, true)\n", "    private fun card(c: Context, index: Int = 0): android.graphics.drawable.Drawable =\n        RovexVisualSurfaceStyle.homePanel(c, 22f)\n", "Daily Study Hub shared panel policy")
     daily_source=daily.read_text(encoding="utf-8")
     elevation_anchor="elevation = dp(c, 7).toFloat()"
