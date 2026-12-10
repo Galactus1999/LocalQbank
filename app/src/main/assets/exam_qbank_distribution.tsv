@@ -278,3 +278,11 @@ INI_SS	head_neck_surgery	Salivary, neck and endocrine disorders	Salivary tumours
 INI_SS	gynae_oncology	Gynaecological malignancy	Cervical, ovarian, endometrial and vulval cancer	cervical cancer|ovarian cancer|endometrial cancer|vulval
 INI_SS	gynae_oncology	Cytoreductive and minimally invasive surgery	Debulking, staging, sentinel node and laparoscopic oncology	debulking|sentinel node|staging laparotomy|laparoscopy
 INI_SS	gynae_oncology	Gynae-oncology systemic and radiation therapy	Chemotherapy, targeted therapy, brachytherapy and survivorship	cisplatin|bevacizumab|brachytherapy|PARP
+INI_SS	endocrinology	Reproductive and metabolic endocrinology	Gonadal axis, PCOS, reproductive hormone disorders and metabolic bone disease	PCOS|hypogonadism|gonadal axis|osteoporosis
+INI_SS	medical_oncology	Cancer survivorship and supportive oncology	Late toxicity, fertility, cardio-oncology, palliation and survivorship	survivorship|cardio-oncology|fertility preservation|palliative oncology
+INI_SS	rheumatology	Immune deficiency and targeted immunotherapy	Primary immune deficiency, complement disorders, biologics and JAK inhibitors	primary immunodeficiency|complement|biologic DMARD|JAK inhibitor
+INI_SS	haematology	Haemostasis and transfusion medicine	Coagulation disorders, thrombosis, transfusion reactions and blood component therapy	coagulation|thrombosis|transfusion reaction|blood components
+INI_SS	infectious_disease	Tropical and emerging infections	Malaria, dengue, rickettsial disease, fungal infection and emerging pathogens	malaria|dengue|rickettsia|emerging infection
+INI_SS	surgical_gastroenterology	Advanced HPB and transplant surgery	Pancreatic resection, liver transplantation, biliary reconstruction and portal hypertension	Whipple|hepatectomy|liver transplant|biliary reconstruction
+INI_SS	urology	Andrology and reconstructive urology	Male infertility, erectile dysfunction, urethral stricture and urinary diversion	male infertility|azoospermia|urethral stricture|urinary diversion
+INI_SS	neurosurgery	Functional and complex spine surgery	Epilepsy surgery, movement disorder surgery, spinal deformity and instrumentation	epilepsy surgery|DBS|spinal deformity|instrumentation
