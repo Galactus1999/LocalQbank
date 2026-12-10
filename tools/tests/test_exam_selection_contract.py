@@ -36,6 +36,10 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn("fun select(context: Context, track: QBankExamTrack)", repo)
         self.assertIn("setBenExamProfile(context, profile)", repo)
         self.assertIn("QBankExamTrackStore.select(activity, QBankExamTrack.valueOf(selected.name))", overlay)
+    def test_existing_ben_profile_setter_syncs_qbank_track(self):
+        overlay=OVERLAY.read_text()
+        self.assertIn("QBankExamTrackStore.syncFromBenProfile(context, profile)", overlay)
+        self.assertIn("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_SYNC_ANCHOR_MISSING", overlay)
     def test_settings_changes_refresh_active_distribution(self):
         activity=(JAVA/"ExamQBankDistributionActivity.kt").read_text()
         self.assertIn("QBankExamTrack.values().map { it.label }", activity)
