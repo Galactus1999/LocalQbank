@@ -91,7 +91,7 @@ jobs:
           config="$RUNNER_TEMP/rovex-google-services.json"
           if [[ -z "${GOOGLE_SERVICES_JSON_B64:-}" ]]; then
             echo "FIREBASE_CONFIGURED=false" >> "$GITHUB_ENV"
-            if [[ "$STRICT_MODE" == "true" && "$ADAPTIVE_IS_ROVEX" == "true" ]]; then
+            if [[ "$STRICT_MODE" == "true" && "$ADAPTIVE_IS_APPLICATION" == "true" ]]; then
               echo "FAIL: strict Rovex build requires repository secret ROVEX_GOOGLE_SERVICES_JSON_BASE64."
               exit 1
             fi
