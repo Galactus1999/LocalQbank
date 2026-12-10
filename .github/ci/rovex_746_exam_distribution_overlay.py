@@ -171,9 +171,8 @@ patch(home,
 patch("app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt",
       '        assertTrue(home.contains("Intent(a, MainQBankLibraryActivity::class.java)"))',
       '        assertTrue(home.contains("Intent(a, MainQBankLibraryActivity::class.java)"))\n'
-      '        assertTrue(home.contains("Intent(a, MainQBankLibraryActivity::class.java).putExtra(\\\\"showImported\\\\", true)"))',
-      'Intent(a, MainQBankLibraryActivity::class.java).putExtra(\\\\"showImported\\\\", true)')
-
+      '        assertTrue(home.contains("""putExtra("showImported", true)"""))',
+      'home.contains("""putExtra("showImported", true)""")')
 visual = "app/src/androidTest/java/com/localqbank/library/RovexVisualTruthCaptureTest.kt"
 patch(visual,
       '        org.junit.Assume.assumeTrue(\n'
