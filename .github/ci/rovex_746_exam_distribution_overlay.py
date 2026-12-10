@@ -226,6 +226,39 @@ if "private fun globalCursorBelongsToSource" not in deletion_source:
     deletion_source = deletion_source.replace(helper_anchor, helper + helper_anchor, 1)
 DELETION_MANAGER.write_text(deletion_source, encoding="utf-8")
 
+# Centralize cursor ownership parsing so production cleanup and regression tests exercise
+# the same rule. The fourth field proves that the third field is a source ID; in older
+# three-field values the third field is a timestamp and must never be treated as an owner.
+OWNERSHIP = PKG / "QBankProgressMetaOwnership.kt"
+ownership_source = OWNERSHIP.read_text(encoding="utf-8")
+old_owner_parse = "val explicitSourceId = parts.getOrNull(2)?.toLongOrNull()"
+new_owner_parse = "val explicitSourceId = parts.getOrNull(2)?.takeIf { parts.size == 4 && parts.getOrNull(3)?.toLongOrNull() != null }?.toLongOrNull()"
+if old_owner_parse in ownership_source:
+    ownership_source = ownership_source.replace(old_owner_parse, new_owner_parse)
+if ownership_source.count(new_owner_parse) < 2:
+    raise SystemExit("ROVEX_EXAM_DISTRIBUTION_CURSOR_PARSE_POSTCONDITION_FAILED")
+new_cursor_owner = """    /**
+     * Global cursor ownership is explicit only in testId|position|sourceId|timestamp.
+     * Older testId|position|timestamp values must resolve through the live test row.
+     */
+    internal fun globalCursorBelongsToSource(sourceId: Long, value: String, testOwnerSourceId: Long?): Boolean {
+        if (sourceId <= 0L) return false
+        val parts = value.split('|')
+        if (parts.firstOrNull().isNullOrBlank()) return false
+        val explicitSourceId = if (parts.size == 4 && parts[3].toLongOrNull() != null) {
+            parts[2].toLongOrNull()
+        } else null
+        return explicitSourceId?.let { it == sourceId } ?: (testOwnerSourceId == sourceId)
+    }
+
+"""
+if "internal fun globalCursorBelongsToSource(" not in ownership_source:
+    ownership_anchor = "internal object QBankProgressMetaOwnership {\n"
+    if ownership_anchor not in ownership_source:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_OWNERSHIP_OBJECT_ANCHOR_MISSING")
+    ownership_source = ownership_source.replace(ownership_anchor, ownership_anchor + new_cursor_owner, 1)
+OWNERSHIP.write_text(ownership_source, encoding="utf-8")
+
 # Seed the regression through the authoritative QBankDb facade so the test and deletion
 # implementation observe the same connection/transaction path.
 DELETE_TEST = PROJECT / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
