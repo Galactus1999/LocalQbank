@@ -47,7 +47,7 @@ class OptionalFirebaseAuthBoundaryTest(unittest.TestCase):
         validation = gate.index('if "fun currentUser(context: Context): FirebaseUser? = authOrNull(context)?.currentUser" not in online:', refreshed_read)
         self.assertLess(overlay_call, refreshed_read)
         self.assertLess(refreshed_read, validation)
-        self.assertIn(r'FirebaseAuth\\.getInstance\\s*\\(\\s*\\)', gate)
+        self.assertIn(r'FirebaseAuth\.getInstance\s*\(\s*\)', gate)
 
     def test_overlay_is_idempotent(self):
         OVERLAY.patch(self.project)
