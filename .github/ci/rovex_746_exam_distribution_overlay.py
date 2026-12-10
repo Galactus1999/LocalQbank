@@ -230,6 +230,33 @@ if "private fun globalCursorBelongsToSource" not in deletion_source:
     if helper_anchor not in deletion_source:
         raise SystemExit("ROVEX_EXAM_DISTRIBUTION_PROGRESS_META_ANCHOR_MISSING")
     deletion_source = deletion_source.replace(helper_anchor, helper + helper_anchor, 1)
+# Keep the owner lookup and cursor clearing in one write transaction. This closes the
+# TOCTOU window where a concurrent answer could replace the global cursor after the
+# ownership decision but before the delete transaction commits.
+cursor_reads = """                val globalResume = progressMeta("last_resume_global").orEmpty()
+                val globalSolved = progressMeta("last_solved_global").orEmpty()
+                val globalResumeBelongsToSource = globalCursorBelongsToSource(sourceId, globalResume)
+                val globalSolvedBelongsToSource = globalCursorBelongsToSource(sourceId, globalSolved)"""
+if cursor_reads in deletion_source:
+    deletion_source = deletion_source.replace(cursor_reads, "", 1)
+elif "globalCursorBelongsToSource(sourceId, progressMeta(" not in deletion_source:
+    transaction_anchor = """                        db.beginTransactionNonExclusive()
+                        transactionStarted = true
+                        // Keep this set-based: large imports can have thousands of tests, and"""
+    transaction_replacement = """                        db.beginTransactionNonExclusive()
+                        transactionStarted = true
+                        val globalResumeBelongsToSource = globalCursorBelongsToSource(
+                            sourceId, progressMeta("last_resume_global").orEmpty()
+                        )
+                        val globalSolvedBelongsToSource = globalCursorBelongsToSource(
+                            sourceId, progressMeta("last_solved_global").orEmpty()
+                        )
+                        // Keep this set-based: large imports can have thousands of tests, and"""
+    if transaction_anchor not in deletion_source:
+        raise SystemExit("ROVEX_EXAM_DISTRIBUTION_DELETE_TRANSACTION_ANCHOR_MISSING")
+    deletion_source = deletion_source.replace(transaction_anchor, transaction_replacement, 1)
+DELETION_MANAGER.write_text(deletion_source, encoding="utf-8")
+
 DELETION_MANAGER.write_text(deletion_source, encoding="utf-8")
 
 # Centralize cursor ownership parsing so production cleanup and regression tests exercise
