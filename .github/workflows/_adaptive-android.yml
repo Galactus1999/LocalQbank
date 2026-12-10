@@ -92,6 +92,8 @@ jobs:
             .github/ci/rovex_743_pixel_home_surface_hierarchy_overlay.py \
             .github/ci/rovex_744_quiz_chrome_overlay.py \
             .github/ci/rovex_745_remove_theme_wallpapers_overlay.py \
+            .github/ci/rovex_747_home_progress_compaction_overlay.py \
+            tools/tests/test_rovex_747_home_progress_compaction_overlay.py \
             tools/tests/test_rovex_742_pixel_expressive_ui_overlay.py \
             tools/tests/test_rovex_743_pixel_home_surface_hierarchy_overlay.py \
             tools/tests/test_rovex_744_quiz_chrome_overlay.py \
@@ -100,6 +102,7 @@ jobs:
           python3 tools/tests/test_rovex_743_pixel_home_surface_hierarchy_overlay.py
           python3 tools/tests/test_rovex_744_quiz_chrome_overlay.py
           python3 tools/tests/test_rovex_745_remove_theme_wallpapers_overlay.py
+          python3 tools/tests/test_rovex_747_home_progress_compaction_overlay.py
 
       - name: Test Firebase configuration validator
         shell: bash
