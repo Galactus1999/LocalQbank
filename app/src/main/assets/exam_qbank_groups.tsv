@@ -57,3 +57,25 @@ INI_SS	musculoskeletal_surgery	Orthopaedic & Musculoskeletal Surgery	Session-spe
 INI_SS	minimal_access_surgery	Minimal Access & General Surgery	Session-specific; qualifying feeder varies by institute/course prospectus	MCh Minimal Access Surgery & General Surgery
 INI_SS	renal_transplant_surgery	Renal Transplant Surgery	Session-specific; qualifying feeder varies by institute/course prospectus	MCh Renal Transplant Surgery
 INI_SS	vascular_surgery	Vascular Surgery	Session-specific; qualifying feeder varies by institute/course prospectus	MCh Vascular Surgery
+INI_SS	addiction_psychiatry	Addiction Psychiatry	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Addiction Psychiatry
+INI_SS	cardiac_anaesthesia	Cardiac Anaesthesia	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Cardiac Anaesthesia and related specialties
+INI_SS	child_adolescent_psychiatry	Child & Adolescent Psychiatry	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Child and Adolescent Psychiatry
+INI_SS	interventional_radiology	Interventional Radiology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Interventional Radiology
+INI_SS	pain_medicine	Pain Medicine	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Pain Medicine
+INI_SS	pulmonary_critical_care	Pulmonary Critical Care & Sleep Medicine	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Pulmonary Critical Care & Sleep Medicine
+INI_SS	nuclear_medicine	Therapeutic Nuclear Medicine	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Therapeutic Nuclear Medicine
+INI_SS	global_health	Global Health & Clinical Epidemiology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Global Health and Clinical Epidemiology
+INI_SS	metabolic_medicine	Metabolic Medicine	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Metabolic Medicine
+INI_SS	virology	Virology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Virology
+INI_SS	neuroanaesthesia	Neuroanaesthesiology & Neurocritical Care	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Neuro-Anaesthesiology / Neurocritical Care
+INI_SS	paediatric_anaesthesia	Paediatric Anaesthesia & Intensive Care	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Paediatric Anaesthesia; DM Pediatric Anaesthesia & Intensive Care
+INI_SS	paediatric_emergency	Paediatric Emergency & Critical Care	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Paediatric Emergency Medicine; DM Paediatrics Critical Care & Emergency Medicine
+INI_SS	ophthalmic_surgery	Cornea, Cataract & Vitreo-Retinal Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Cornea, Cataract and Refractive Surgery; MCh Vitreo-Retinal Surgery
+INI_SS	hand_microvascular	Hand & Microvascular Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Hand and Micro-Vascular Surgery
+INI_SS	head_neck_oncology	Head-Neck Surgery & Oncology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Head-Neck Surgery & Oncology
+INI_SS	joint_reconstruction	Joint Replacement & Reconstruction	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Joint Replacement & Reconstruction
+INI_SS	paediatric_orthopaedics	Paediatric Orthopaedic Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Paediatric Orthopedics Surgery
+INI_SS	trauma_surgery	Trauma Surgery & Critical Care	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Trauma Surgery and Critical Care
+INI_SS	spine_surgery	Spine Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Spine Surgery
+INI_SS	thoracic_surgery	Thoracic & General Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Thoracic & General Surgery
+INI_SS	sports_injury	Sports Injury & Arthroscopy	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Sports Injury
