@@ -83,6 +83,10 @@ jobs:
           bash -n .github/ci/adaptive-discover.sh
           bash .github/ci/adaptive-discover.sh
 
+      - name: Test Firebase configuration validator
+        shell: bash
+        run: python3 tools/test_validate_google_services.py
+
       - name: Configure and validate Firebase for Google Sign-In
         id: firebase
         shell: bash
