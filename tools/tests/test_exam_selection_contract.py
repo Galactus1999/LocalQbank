@@ -22,6 +22,10 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn("exam == QBankExamTrack.NEET_SS && hasIniSsMarker", repo)
         self.assertIn("exam == QBankExamTrack.INI_SS && hasNeetSsMarker", repo)
         self.assertIn("(first.second - otherBest) in -12..12", repo)
+    def test_ben_exam_profile_setter_syncs_qbank_track(self):
+        overlay=OVERLAY.read_text()
+        self.assertIn("QBankExamTrackStore.syncFromBenProfile(context, profile)", overlay)
+        self.assertIn("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_SYNC_ANCHOR_MISSING", overlay)
     def test_settings_changes_refresh_active_distribution(self):
         activity=(JAVA/"ExamQBankDistributionActivity.kt").read_text()
         self.assertIn("QBankExamTrack.values().map { it.label }", activity)
