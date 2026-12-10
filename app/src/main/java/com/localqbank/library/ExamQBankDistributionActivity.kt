@@ -217,6 +217,7 @@ class ExamQBankDistributionActivity : Activity() {
                 addCard(bucket.name, "${bucket.subtitle} • ${bucket.topicLabels.size} topic areas • ${bucket.matchingRows.size} tests • $solvedQuestions/$totalQuestions solved") {
                     selectedGroup = bucket.id
                     selectedTopic = null
+                    selectedSubtopic = null
                     render()
                 }
             }
@@ -230,7 +231,7 @@ class ExamQBankDistributionActivity : Activity() {
         }
         val bucket = available.firstOrNull { it.id == selectedGroup } ?: run { selectedGroup = null; render(); return }
         addCard("← Back to ${if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) "subjects" else "groups"}", "Back to distribution") {
-            selectedGroup = null; selectedTopic = null; render()
+            selectedGroup = null; selectedTopic = null; selectedSubtopic = null; render()
         }
         addHeading(bucket.name)
         addNote(bucket.subtitle)
@@ -251,7 +252,7 @@ class ExamQBankDistributionActivity : Activity() {
                 .map { it.subtopic }.distinct()
             val rowsBySubtopic = bucket.matchingRows.associate { row ->
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
-                val matched = catalog.classify(active, metadata, 10)
+                val matched = catalog.classify(active, metadata, 10, requireSubtopicEvidence = true)
                     .filter { it.topic.groupId == bucket.id && it.topic.topic == selectedTopic }
                     .map { it.topic.subtopic }.toSet()
                 row.testId to matched
