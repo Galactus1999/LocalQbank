@@ -98,7 +98,7 @@ def patch(root: Path) -> None:
          'tv(a,"Rovex Online",14f,ThemeManager.text(a),true)',
          "online card title scale")
     home_lines = home_path.read_text(encoding="utf-8").splitlines()
-    online_rows = [i for i, line in enumerate(home_lines) if "rovex_home_online_status" in line]
+    online_rows = [i for i, line in enumerate(home_lines) if "rovex_home_online_status" in line and "ThemeManager.muted(a)" in line]
     if len(online_rows) != 1:
         raise SystemExit(f"FATAL online status audit: expected one tagged row, found {len(online_rows)}")
     online_line = home_lines[online_rows[0]]
