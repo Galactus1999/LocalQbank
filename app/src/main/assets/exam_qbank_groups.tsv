@@ -14,35 +14,35 @@ NEET_SS	pharmacology	Pharmacology Group	MD/DNB Pharmacology	DM Clinical Pharmaco
 NEET_SS	ent	ENT Group	MS/DNB ENT	MCh Head & Neck Surgery;MCh Head and Neck Oncology
 NEET_SS	critical_care	Critical Care Medicine Group	Multiple eligible feeder specialties as specified by NBEMS	DM Critical Care Medicine
 NEET_SS	medical_oncology	Medical Oncology Group	Eligible feeder specialties as specified by NBEMS	DM Medical Oncology
-INI_SS	cardiology	DM Cardiology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Cardiology
-INI_SS	paediatrics	DM Paediatrics and Paediatric Subspecialties	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Neonatology;DM Paediatric Cardiology;DM Paediatric Medicine;DM Paediatric Nephrology;DM Paediatric Neurology
-INI_SS	critical_care	DM Critical Care Medicine	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Critical Care Medicine
-INI_SS	gastroenterology	DM Medical Gastroenterology / DM Hepatology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Hepatology;DM Medical Gastroenterology
-INI_SS	nephrology	DM Nephrology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Nephrology
-INI_SS	endocrinology	DM Endocrinology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Endocrinology
-INI_SS	anaesthesiology	DM Anaesthesiology / Cardiac Anaesthesia	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Anaesthesiology;DM Cardiac Anaesthesia;DM Neuroanaesthesia
-INI_SS	medical_oncology	DM Medical Oncology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Medical Oncology
-INI_SS	pulmonology	DM Pulmonary Medicine	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Pulmonary Medicine
-INI_SS	neurology	DM Neurology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Neurology
-INI_SS	rheumatology	DM Clinical Immunology & Rheumatology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Clinical Immunology & Rheumatology
-INI_SS	haematology	DM Clinical Haematology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Clinical Haematology
-INI_SS	pathology	DM Pathology / Oncopathology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Oncopathology;DM Pathology
-INI_SS	clinical_pharmacology	DM Clinical Pharmacology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Clinical Pharmacology
-INI_SS	infectious_disease	DM Infectious Diseases	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Infectious Diseases
-INI_SS	radiology	DM Radiology / Neuroimaging and Interventions	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Interventional Radiology;DM Neuroimaging and Interventions;DM Radiology
-INI_SS	medical_genetics	DM Medical Genetics	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Medical Genetics
-INI_SS	acute_care_emergency	DM Acute Care / Emergency Medicine	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Acute Care / Emergency Medicine
-INI_SS	psychiatry	DM Addiction Psychiatry	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Addiction Psychiatry
-INI_SS	surgical_gastroenterology	MCh Surgical Gastroenterology / HPB Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Hepato Pancreato Biliary Surgery;MCh Surgical Gastroenterology
-INI_SS	urology	MCh Urology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Urology
-INI_SS	surgical_oncology	MCh Surgical Oncology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Surgical Oncology
-INI_SS	endocrine_surgery	MCh Endocrine Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Endocrine Surgery
-INI_SS	plastic_surgery	MCh Plastic Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Plastic Surgery
-INI_SS	ctvs_vascular	MCh CTVS and Vascular Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Cardiothoracic and Vascular Surgery;MCh Vascular Surgery
-INI_SS	neurosurgery	MCh Neurosurgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Neurosurgery
-INI_SS	paediatric_surgery	MCh Paediatric Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Paediatric Surgery
-INI_SS	head_neck_surgery	MCh Head and Neck Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Head and Neck Surgery
-INI_SS	gynae_oncology	MCh Gynaecological Oncology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Gynaecological Oncology
+INI_SS	cardiology	DM Cardiology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Cardiology
+INI_SS	paediatrics	DM Paediatrics and Paediatric Subspecialties	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Neonatology;DM Paediatric Cardiology;DM Paediatric Medicine;DM Paediatric Nephrology;DM Paediatric Neurology
+INI_SS	critical_care	DM Critical Care Medicine	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Critical Care Medicine
+INI_SS	gastroenterology	DM Medical Gastroenterology / DM Hepatology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Hepatology;DM Medical Gastroenterology
+INI_SS	nephrology	DM Nephrology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Nephrology
+INI_SS	endocrinology	DM Endocrinology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Endocrinology
+INI_SS	anaesthesiology	DM Anaesthesiology / Cardiac Anaesthesia	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Anaesthesiology;DM Cardiac Anaesthesia;DM Neuroanaesthesia
+INI_SS	medical_oncology	DM Medical Oncology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Medical Oncology
+INI_SS	pulmonology	DM Pulmonary Medicine	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Pulmonary Medicine
+INI_SS	neurology	DM Neurology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Neurology
+INI_SS	rheumatology	DM Clinical Immunology & Rheumatology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Clinical Immunology & Rheumatology
+INI_SS	haematology	DM Clinical Haematology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Clinical Haematology
+INI_SS	pathology	DM Pathology / Oncopathology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Oncopathology;DM Pathology
+INI_SS	clinical_pharmacology	DM Clinical Pharmacology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Clinical Pharmacology
+INI_SS	infectious_disease	DM Infectious Diseases	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Infectious Diseases
+INI_SS	radiology	DM Radiology / Neuroimaging and Interventions	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Interventional Radiology;DM Neuroimaging and Interventions;DM Radiology
+INI_SS	medical_genetics	DM Medical Genetics	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Medical Genetics
+INI_SS	acute_care_emergency	DM Acute Care / Emergency Medicine	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Acute Care / Emergency Medicine
+INI_SS	psychiatry	DM Addiction Psychiatry	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Addiction Psychiatry
+INI_SS	surgical_gastroenterology	MCh Surgical Gastroenterology / HPB Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Hepato Pancreato Biliary Surgery;MCh Surgical Gastroenterology
+INI_SS	urology	MCh Urology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Urology
+INI_SS	surgical_oncology	MCh Surgical Oncology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Surgical Oncology
+INI_SS	endocrine_surgery	MCh Endocrine Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Endocrine Surgery
+INI_SS	plastic_surgery	MCh Plastic Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Plastic Surgery
+INI_SS	ctvs_vascular	MCh CTVS and Vascular Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Cardiothoracic and Vascular Surgery;MCh Vascular Surgery
+INI_SS	neurosurgery	MCh Neurosurgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Neurosurgery
+INI_SS	paediatric_surgery	MCh Paediatric Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Paediatric Surgery
+INI_SS	head_neck_surgery	MCh Head and Neck Surgery	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Head and Neck Surgery
+INI_SS	gynae_oncology	MCh Gynaecological Oncology	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	MCh Gynaecological Oncology
 INI_SS	addiction_psychiatry	Addiction Psychiatry	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Addiction Psychiatry
 INI_SS	cardiac_anaesthesia	Cardiac Anaesthesia	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Cardiac Anaesthesia and related specialties
 INI_SS	child_adolescent_psychiatry	Child & Adolescent Psychiatry	Session-specific eligibility; verify AIIMS Part-A/Part-B prospectus	DM Child and Adolescent Psychiatry
