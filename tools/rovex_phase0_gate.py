@@ -390,9 +390,16 @@ def main():
                 die("Pixel Home surface hierarchy overlay failed: " + home_ui_result.stdout + home_ui_result.stderr)
             print(home_ui_result.stdout.strip())
             home_ui_source = read_text(project / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt")
+            home_style_source = read_text(project / "app/src/main/java/com/localqbank/library/RovexVisualSurfaceStyle.kt")
+            daily_hub_source = read_text(project / "app/src/main/java/com/localqbank/library/RovexDailyStudyHub.kt")
             for marker in ["private fun homeInteractiveSurface", "background=homeInteractiveSurface(a,18f,false)", "rovex_home_daily_motivation"]:
                 if marker not in home_ui_source:
                     die("Pixel Home surface hierarchy contract is missing: " + marker)
+            for marker in ["fun homeInteractive(", "fun homePanel("]:
+                if marker not in home_style_source:
+                    die("Shared Pixel Home surface owner is missing: " + marker)
+            if "RovexVisualSurfaceStyle.homePanel(c, 22f)" not in daily_hub_source:
+                die("Daily Study Hub does not use the shared Pixel panel policy.")
             ui_test_source = read_text(project / "app/src/test/java/com/localqbank/library/RovexPixelExpressiveUiRegressionSourceTest.kt")
             for marker in ["pixelPaletteIsChromaticAndHasGeometry", "quizChromeUsesFloatingControls", "flashcardControlsStartLeftAndFooterHasNoSkip"]:
                 if marker not in ui_test_source:
