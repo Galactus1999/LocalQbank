@@ -3,6 +3,7 @@ import csv
 import unittest
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "app/src/main/assets"
+JAVA = ROOT / "app/src/main/java/com/localqbank/library"
 class ExamQBankDistributionCatalogTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -48,6 +49,17 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         for group in {r["group_id"] for r in self.groups if r["exam"]=="INI_SS"}:
             nodes={(r["topic"],r["subtopic"]) for r in self.rows if r["exam"]=="INI_SS" and r["group_id"]==group}
             self.assertGreaterEqual(len(nodes),3,group)
+    def test_subtopic_matching_requires_specific_evidence(self):
+        repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
+        activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("requireSubtopicEvidence && !subtopicHit && keywordHits.size < 2",repository)
+        self.assertIn("requireSubtopicEvidence = true",activity)
+
+    def test_cursor_parser_does_not_confuse_legacy_timestamp_with_source_id(self):
+        overlay=(ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py").read_text(encoding="utf-8")
+        self.assertIn("parts.size == 4 && parts[3].toLongOrNull() != null",overlay)
+        self.assertIn("return parts.size == 2 &&",overlay)
+
     def test_no_duplicate_topic_keys(self):
         keys=[(r["exam"],r["group_id"],r["topic"],r["subtopic"]) for r in self.rows]
         self.assertEqual(len(keys),len(set(keys)))
