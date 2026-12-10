@@ -77,6 +77,9 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertIn("fun syncFromBenProfile", repository)
         self.assertIn("BenExamProfile.INI_SS", repository)
         self.assertIn("BenExamProfile.NEET_SS", repository)
+        activity = ACTIVITY.read_text(encoding="utf-8")
+        self.assertIn("val persisted = QBankExamTrackStore.selected(this)", activity)
+        self.assertIn("track = persisted", activity)
 
 
 if __name__ == "__main__":
