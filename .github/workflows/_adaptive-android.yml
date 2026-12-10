@@ -27,6 +27,9 @@ on:
       ROVEX_SIGNING_CERT_SHA256:
         description: "Expected persistent Rovex release certificate SHA-256, lowercase hex without colons."
         required: false
+      ROVEX_GOOGLE_SERVICES_JSON_BASE64:
+        description: "Base64-encoded Firebase google-services.json for com.localqbank.library."
+        required: false
 
 permissions:
   contents: read
@@ -49,6 +52,7 @@ jobs:
       KEY_ALIAS: "${{ secrets.ROVEX_SIGNING_KEY_ALIAS }}"
       KEY_PASSWORD: "${{ secrets.ROVEX_SIGNING_KEY_PASSWORD }}"
       EXPECTED_SIGNING_CERT_SHA256: "${{ secrets.ROVEX_SIGNING_CERT_SHA256 || vars.ROVEX_SIGNING_CERT_SHA256 || '8decbeac906a40546b332f35629313ef6ba6860d1006aad07b761538228c0153' }}"
+      GOOGLE_SERVICES_JSON_B64: "${{ secrets.ROVEX_GOOGLE_SERVICES_JSON_BASE64 }}"
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -78,6 +82,47 @@ jobs:
           set -euo pipefail
           bash -n .github/ci/adaptive-discover.sh
           bash .github/ci/adaptive-discover.sh
+
+      - name: Test Firebase configuration validator
+        shell: bash
+        run: python3 tools/test_validate_google_services.py
+
+      - name: Configure and validate Firebase for Google Sign-In
+        id: firebase
+        shell: bash
+        run: |
+          set -euo pipefail
+          config="$RUNNER_TEMP/rovex-google-services.json"
+          if [[ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]]; then
+            echo "FIREBASE_SECRET_PRESENT=true"
+          else
+            echo "FIREBASE_SECRET_PRESENT=false"
+          fi
+          if [[ -z "${GOOGLE_SERVICES_JSON_B64:-}" ]]; then
+            echo "FIREBASE_CONFIGURED=false" >> "$GITHUB_ENV"
+            if [[ "$STRICT_MODE" == "true" && "$ADAPTIVE_IS_APPLICATION" == "true" ]]; then
+              echo "FAIL: strict Rovex build requires repository secret ROVEX_GOOGLE_SERVICES_JSON_BASE64."
+              exit 1
+            fi
+            echo "CAPABILITY BLOCKED: Firebase config is absent; Google sign-in will not work in this APK."
+            echo "Configure ROVEX_GOOGLE_SERVICES_JSON_BASE64 to enable Firebase initialization and the Web OAuth client resource."
+            {
+              echo "### Firebase / Google Sign-In"
+              echo "- BLOCKED: no Firebase client configuration was supplied to this build."
+              echo "- The APK can build offline, but Google sign-in is unavailable."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > "$config"
+          python3 tools/validate_google_services.py "$config" "com.localqbank.library"
+          install -D -m 600 "$config" "$ADAPTIVE_PROJECT/app/google-services.json"
+          echo "FIREBASE_CONFIGURED=true" >> "$GITHUB_ENV"
+          echo "PASS: Firebase Android client configuration validated and staged for Gradle."
+          {
+            echo "### Firebase / Google Sign-In"
+            echo "- PASS: matching Android client and Android + Web OAuth clients are present."
+            echo "- Firebase configuration was injected into the ephemeral build workspace."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Discover Gradle tasks
         id: tasks
