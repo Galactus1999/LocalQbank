@@ -1,0 +1,140 @@
+package com.localqbank.library
+
+import android.content.Context
+import java.util.Locale
+
+enum class QBankExamTrack(val label: String) {
+    NEET_PG("NEET-PG"),
+    NEET_SS("NEET-SS"),
+    INI_SS("INI-SS")
+}
+
+object QBankExamTrackStore {
+    private const val PREFS = "qbank_exam_distribution"
+    private const val KEY = "active_track"
+
+    fun selected(context: Context): QBankExamTrack? = runCatching {
+        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+        raw?.let(QBankExamTrack::valueOf)
+    }.getOrNull()
+
+    fun select(context: Context, track: QBankExamTrack) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, track.name).apply()
+    }
+
+    fun clear(context: Context) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
+    }
+}
+
+data class ExamQBankTopic(
+    val exam: QBankExamTrack,
+    val groupId: String,
+    val groupName: String,
+    val feederSpecialty: String,
+    val superSpecialtyCourses: List<String>,
+    val topic: String,
+    val subtopic: String,
+    val keywords: List<String>
+) {
+    val path: String get() = listOf(groupName, topic, subtopic).joinToString(" › ")
+}
+
+data class ExamQBankMatch(val topic: ExamQBankTopic, val score: Int)
+
+class ExamQBankDistributionRepository private constructor(context: Context) {
+    private val topics: List<ExamQBankTopic> = context.applicationContext.assets
+        .open("exam_qbank_distribution.tsv").bufferedReader().useLines { lines ->
+            lines.drop(1).mapNotNull { line ->
+                val p = line.split('\t')
+                if (p.size != 8) return@mapNotNull null
+                val exam = runCatching { QBankExamTrack.valueOf(p[0].trim()) }.getOrNull()
+                    ?: return@mapNotNull null
+                ExamQBankTopic(
+                    exam = exam,
+                    groupId = p[1].trim(),
+                    groupName = p[2].trim(),
+                    feederSpecialty = p[3].trim(),
+                    superSpecialtyCourses = p[4].split(';').map(String::trim).filter(String::isNotBlank),
+                    topic = p[5].trim(),
+                    subtopic = p[6].trim(),
+                    keywords = p[7].split('|').map(String::trim).filter(String::isNotBlank)
+                ).takeIf { it.groupId.isNotBlank() && it.groupName.isNotBlank() && it.topic.isNotBlank() && it.subtopic.isNotBlank() }
+            }.toList()
+        }
+
+    fun groups(exam: QBankExamTrack): List<ExamQBankGroup> =
+        topics.filter { it.exam == exam }.groupBy { it.groupId }.values.map { rows ->
+            val first = rows.first()
+            ExamQBankGroup(
+                id = first.groupId,
+                name = first.groupName,
+                feederSpecialty = first.feederSpecialty,
+                courses = rows.flatMap { it.superSpecialtyCourses }.distinct(),
+                topics = rows
+            )
+        }
+
+    fun allTopics(exam: QBankExamTrack): List<ExamQBankTopic> = topics.filter { it.exam == exam }
+
+    fun classify(exam: QBankExamTrack, text: String, limit: Int = 1): List<ExamQBankMatch> {
+        val hay = normalize(text)
+        if (hay.length < 2) return emptyList()
+        return topics.asSequence().filter { it.exam == exam }.mapNotNull { node ->
+            val terms = (listOf(node.groupName, node.feederSpecialty, node.topic, node.subtopic) +
+                node.superSpecialtyCourses + node.keywords).map(::normalize).filter { it.length >= 2 }.distinct()
+            val matched = terms.filter { containsPhrase(hay, it) }
+            if (matched.isEmpty()) return@mapNotNull null
+            val score = matched.sumOf { term ->
+                when {
+                    normalize(node.subtopic) == term -> 90
+                    normalize(node.topic) == term -> 70
+                    node.superSpecialtyCourses.any { normalize(it) == term } -> 65
+                    normalize(node.feederSpecialty) == term -> 45
+                    normalize(node.groupName) == term -> 40
+                    else -> 25
+                } + term.split(' ').size.coerceAtMost(4) * 4
+            }
+            ExamQBankMatch(node, score)
+        }.sortedWith(compareByDescending<ExamQBankMatch> { it.score }.thenBy { it.topic.path })
+            .distinctBy { it.topic.groupId to it.topic.topic }
+            .take(limit.coerceIn(1, 10)).toList()
+    }
+
+    fun hasRequiredGroups(exam: QBankExamTrack): Boolean {
+        val ids = groups(exam).map { it.id }.toSet()
+        return when (exam) {
+            QBankExamTrack.NEET_SS -> ids.size == 15 &&
+                setOf("critical_care", "medical_oncology").all(ids::contains)
+            QBankExamTrack.INI_SS -> ids.isNotEmpty()
+            QBankExamTrack.NEET_PG -> true
+        }
+    }
+
+    companion object {
+        @Volatile private var instance: ExamQBankDistributionRepository? = null
+        fun get(context: Context): ExamQBankDistributionRepository =
+            instance ?: synchronized(this) {
+                instance ?: ExamQBankDistributionRepository(context).also { instance = it }
+            }
+
+        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
+            .replace('&', ' ')
+            .replace(Regex("[^a-z0-9]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        private fun containsPhrase(hay: String, term: String): Boolean =
+            term.isNotBlank() && (hay == term ||
+                Regex("(?:^|\\s)${Regex.escape(term)}(?:\\s|$)").containsMatchIn(hay))
+    }
+}
+
+data class ExamQBankGroup(
+    val id: String,
+    val name: String,
+    val feederSpecialty: String,
+    val courses: List<String>,
+    val topics: List<ExamQBankTopic>
+)
