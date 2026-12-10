@@ -37,9 +37,15 @@ def patch(root):
     once(daily, "    private fun card(c: Context, index: Int = 0): android.graphics.drawable.Drawable =\n        RovexVisualSurfaceStyle.glass(c, 22f, true)\n", "    private fun card(c: Context, index: Int = 0): android.graphics.drawable.Drawable =\n        RovexVisualSurfaceStyle.homePanel(c, 22f)\n", "Daily Study Hub shared panel policy")
     daily_source=daily.read_text(encoding="utf-8")
     elevation_anchor="elevation = dp(c, 7).toFloat()"
-    if daily_source.count(elevation_anchor) != 2:
-        raise SystemExit("FATAL Daily Study Hub elevation anchors changed")
-    daily.write_text(daily_source.replace(elevation_anchor,"elevation = if (ThemeManager.get(c) == ThemeManager.PIXEL) 0f else dp(c, 7).toFloat()"),encoding="utf-8")
+    pixel_elevation="elevation = if (ThemeManager.get(c) == ThemeManager.PIXEL) 0f else dp(c, 7).toFloat()"
+    old_count=daily_source.count(elevation_anchor)
+    new_count=daily_source.count(pixel_elevation)
+    if old_count == 2:
+        daily.write_text(daily_source.replace(elevation_anchor,pixel_elevation),encoding="utf-8")
+    elif new_count == 2:
+        pass
+    else:
+        raise SystemExit(f"FATAL Daily Study Hub elevation anchors changed: old={old_count}, pixel={new_count}")
     once(home, """    private fun card(c:Context,index:Int=0):android.graphics.drawable.Drawable {
         return RovexVisualSurfaceStyle.glass(c,18f,true)
     }
