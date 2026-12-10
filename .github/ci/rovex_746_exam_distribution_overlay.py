@@ -209,20 +209,13 @@ helper = """/**
         if (sourceId <= 0L || value.isBlank()) return false
         val parts = value.split('|', limit = 4)
         val testId = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return false
-        val explicitSourceId = if (
-            parts.size == 4 &&
-            parts[1].toIntOrNull() != null &&
-            parts[3].toLongOrNull() != null
-        ) parts[2].toLongOrNull() else null
-
-        // The test table is the authoritative relationship whenever the row still exists.
-        // This prevents a stale encoded source ID from clearing another source's cursor.
-        // The encoded ID is needed only for recovery after the test row has gone.
+        // The live relational test->source mapping is authoritative. The encoded source ID
+        // is only a recovery fallback after the test row has been physically removed.
         val testOwner = db.rawQuery(
             "SELECT source_id FROM test WHERE id=? LIMIT 1",
             arrayOf(testId)
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
-        return testOwner?.let { it == sourceId } ?: (explicitSourceId == sourceId)
+        return QBankProgressMetaOwnership.globalCursorBelongsToSource(sourceId, value, testOwner)
     }
 
 """
@@ -260,8 +253,6 @@ if "val globalResumeBelongsToSource = globalCursorBelongsToSource(" not in delet
     raise SystemExit("ROVEX_EXAM_DISTRIBUTION_CURSOR_OWNERSHIP_NOT_TRANSACTIONAL")
 DELETION_MANAGER.write_text(deletion_source, encoding="utf-8")
 
-DELETION_MANAGER.write_text(deletion_source, encoding="utf-8")
-
 # Centralize cursor ownership parsing so production cleanup and regression tests exercise
 # the same rule. The fourth field proves that the third field is a source ID; in older
 # three-field values the third field is a timestamp and must never be treated as an owner.
@@ -278,13 +269,17 @@ new_cursor_owner = """    /**
      * Older testId|position|timestamp values must resolve through the live test row.
      */
     internal fun globalCursorBelongsToSource(sourceId: Long, value: String, testOwnerSourceId: Long?): Boolean {
-        if (sourceId <= 0L) return false
-        val parts = value.split('|')
+        if (sourceId <= 0L || value.isBlank()) return false
+        val parts = value.split('|', limit = 4)
         if (parts.firstOrNull().isNullOrBlank()) return false
-        val explicitSourceId = if (parts.size == 4 && parts[3].toLongOrNull() != null) {
-            parts[2].toLongOrNull()
-        } else null
-        return explicitSourceId?.let { it == sourceId } ?: (testOwnerSourceId == sourceId)
+        val explicitSourceId = if (
+            parts.size == 4 &&
+            parts[1].toIntOrNull() != null &&
+            parts[3].toLongOrNull() != null
+        ) parts[2].toLongOrNull() else null
+        // A live test->source relation outranks possibly stale metadata. Use the encoded
+        // source ID only after the test row has been physically removed.
+        return testOwnerSourceId?.let { it == sourceId } ?: (explicitSourceId == sourceId)
     }
 
 """
@@ -314,5 +309,34 @@ patch("app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTes
       "    fun deletePreservesUnrelatedGlobalResumeAndSolvedCursors() {",
       "    fun deletePreservesGlobalCursorsWhenEncodedSourceIdConflictsWithTestOwner() {",
       "deletePreservesGlobalCursorsWhenEncodedSourceIdConflictsWithTestOwner")
+
+patch("app/src/test/java/com/localqbank/library/BenDeletionAiArchitectureRegressionTest.kt",
+      """    @Test
+    fun explicitSourceIdInLegacyValueWinsOverMissingTestRow() {
+        assertTrue(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(22L, "test-1|3|22|1700000000", null))
+        assertFalse(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(11L, "test-1|3|22|1700000000", null))
+    }
+
+""",
+      """    @Test
+    fun explicitSourceIdInLegacyValueWinsOverMissingTestRow() {
+        assertTrue(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(22L, "test-1|3|22|1700000000", null))
+        assertFalse(QBankProgressMetaOwnership.legacyResumeKeyBelongsToSource(11L, "test-1|3|22|1700000000", null))
+    }
+
+    @Test
+    fun globalCursorUsesLiveTestOwnerBeforeEncodedFallback() {
+        val conflicting = "other-test|0|1|4000"
+        assertTrue(QBankProgressMetaOwnership.globalCursorBelongsToSource(2L, conflicting, 2L))
+        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(1L, conflicting, 2L))
+
+        val deletedTest = "deleted-test|0|1|4000"
+        assertTrue(QBankProgressMetaOwnership.globalCursorBelongsToSource(1L, deletedTest, null))
+        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(2L, deletedTest, null))
+        assertFalse(QBankProgressMetaOwnership.globalCursorBelongsToSource(2L, "legacy-test|0|2", null))
+    }
+
+""",
+      "globalCursorUsesLiveTestOwnerBeforeEncodedFallback")
 
 print("ROVEX_EXAM_DISTRIBUTION_OVERLAY_APPLIED")
