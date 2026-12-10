@@ -28,12 +28,6 @@ class HomeProgressCompactionTest(unittest.TestCase):
         gradle = gradle.replace("versionCode = 821", "versionCode = 822", 1)
         gradle = gradle.replace('versionName = "8.3.735"', 'versionName = "8.3.736"', 1)
         (self.root / GRADLE).write_text(gradle)
-        contract = self.root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
-        source_test = contract.read_text()
-        source_test = source_test.replace("versionCode = 821", "versionCode = 822", 1)
-        source_test = source_test.replace('versionName = "8.3.735"', 'versionName = "8.3.736"', 1)
-        contract.write_text(source_test)
-
     def test_chart_and_action_are_rebalanced_without_changing_resume(self):
         MOD.patch(self.root)
         home = (self.root / HOME).read_text()
