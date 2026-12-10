@@ -76,7 +76,7 @@ def patch(project):
         assertTrue(home.contains("minHeight = d(48,a)"))
         assertTrue(home.contains("minimumHeight=d(48,a)"))
         assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(48,a))"))
-        assertTrue(home.contains("LinearLayout.LayoutParams(-1,d(72,a))"))
+        assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(72, a))"))
     }'''
         return once(t,old,new,"Home primary-action contract")
 
