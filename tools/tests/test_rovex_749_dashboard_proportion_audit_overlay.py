@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Verify dashboard geometry, type hierarchy, tap targets and retained glass policy."""
+import importlib.util
+import tempfile
+import zipfile
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+ARCHIVE = ROOT / "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip"
+BASE = Path("app/src/main/java/com/localqbank/library")
+CHAIN = [
+    ("o742", ".github/ci/rovex_742_pixel_expressive_ui_overlay.py"),
+    ("o743", ".github/ci/rovex_743_pixel_home_surface_hierarchy_overlay.py"),
+    ("o744", ".github/ci/rovex_744_quiz_chrome_overlay.py"),
+    ("o745", ".github/ci/rovex_745_remove_theme_wallpapers_overlay.py"),
+    ("o747", ".github/ci/rovex_747_home_progress_compaction_overlay.py"),
+    ("o748", ".github/ci/rovex_748_chromatic_dashboard_overlay.py"),
+    ("o749", ".github/ci/rovex_749_dashboard_proportion_audit_overlay.py"),
+]
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, ROOT / path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+class DashboardProportionAuditTest(unittest.TestCase):
+    def setUp(self):
+        self.assertTrue(ARCHIVE.is_file(), f"Missing pinned source archive: {ARCHIVE}")
+        self.tmp = tempfile.TemporaryDirectory(prefix="rovex-749-")
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "project"
+        self.root.mkdir()
+        with zipfile.ZipFile(ARCHIVE) as archive:
+            archive.extractall(self.root)
+
+    def apply_chain(self):
+        for name, path in CHAIN:
+            load(name, path).patch(self.root)
+
+    def test_action_and_quick_access_proportions(self):
+        self.apply_chain()
+        home = (self.root / BASE / "RovexHomeRevolution.kt").read_text()
+        self.assertIn('LinearLayout.LayoutParams(0, d(64, a), 1f)', home)
+        self.assertIn('row.addView(iconFrame, LinearLayout.LayoutParams(d(34, a), d(34, a))', home)
+        self.assertIn('copy.addView(tv(a, visibleTitle, 12.5f', home)
+        self.assertIn('else "Open imports", 10.5f', home)
+        self.assertIn('LinearLayout.LayoutParams(d(80,a),d(58,a))', home)
+        self.assertIn('tv(a,p.first,11.5f', home)
+        self.assertIn('minHeight=d(48,a)', home)
+        self.assertIn('continueButton,LinearLayout.LayoutParams(-1,d(48,a))', home)
+        self.assertIn('contentDescription = "$title. $subtitle"', home)
+        self.assertIn('homeInteractiveSurface(a,18f,false)', home)
+        self.assertIn('RovexVisualSurfaceStyle.homeFeature(a,18f,when(title)', home)
+        gradle = (self.root / "app/build.gradle.kts").read_text()
+        self.assertIn('versionCode = 825', gradle)
+        self.assertIn('versionName = "8.3.739"', gradle)
+
+    def test_all_tappable_dashboard_controls_respect_minimum_height(self):
+        self.apply_chain()
+        home = (self.root / BASE / "RovexHomeRevolution.kt").read_text()
+        # The compact controls in this dashboard pass are explicitly bounded at >=48dp.
+        self.assertRegex(home, r'continueButton,LinearLayout\.LayoutParams\(-1,d\(48,a\)\)')
+        self.assertRegex(home, r'LinearLayout\.LayoutParams\(d\(80,a\),d\(58,a\)\)')
+        self.assertRegex(home, r'LinearLayout\.LayoutParams\(0, d\(64, a\), 1f\)')
+        self.assertNotIn('d(40,a)).apply{topMargin=d(5,a)}', home)
+
+    def test_overlay_chain_is_idempotent_for_proportion_layer(self):
+        self.apply_chain()
+        home_path = self.root / BASE / "RovexHomeRevolution.kt"
+        style_path = self.root / BASE / "RovexVisualSurfaceStyle.kt"
+        first_home = home_path.read_text()
+        first_style = style_path.read_text()
+        load("o749_repeat", CHAIN[-1][1]).patch(self.root)
+        self.assertEqual(first_home, home_path.read_text())
+        self.assertEqual(first_style, style_path.read_text())
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
