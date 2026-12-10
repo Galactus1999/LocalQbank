@@ -159,7 +159,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
     }
 
     fun allTopics(exam: QBankExamTrack): List<ExamQBankTopic> = topics.filter { it.exam == exam }
-    fun classify(exam: QBankExamTrack, text: String, limit: Int = 1): List<ExamQBankMatch> {
+    fun classify(exam: QBankExamTrack, text: String, limit: Int = 1, requireSubtopicEvidence: Boolean = false): List<ExamQBankMatch> {
         val hay = normalize(text)
         if (hay.length < 2) return emptyList()
         val ranked = topics.asSequence().filter { it.exam == exam }.mapNotNull { node ->
@@ -169,8 +169,10 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
                 .filter { it.length >= 2 }
                 .distinct()
                 .filter { containsPhrase(hay, it) }
-            // Topic names can independently classify a record. Generic keywords cannot:
-            // require two independent keyword hits to avoid accidental acronym collisions.
+            // Topic names can classify a broad topic card. Subtopic cards require a direct
+            // subtopic phrase or at least two independent keyword hits; a broad topic label
+            // alone must never populate every child subtopic.
+            if (requireSubtopicEvidence && !subtopicHit && keywordHits.size < 2) return@mapNotNull null
             if (!topicHit && !subtopicHit && keywordHits.size < 2) return@mapNotNull null
             val score = (if (subtopicHit) 110 else 0) +
                 (if (topicHit) 78 else 0) +
@@ -239,7 +241,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
         return when (exam) {
             QBankExamTrack.NEET_SS -> ids.size == 15 &&
                 setOf("critical_care", "medical_oncology").all(ids::contains)
-            QBankExamTrack.INI_SS -> ids.size >= 15
+            QBankExamTrack.INI_SS -> ids.size >= 50
             QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET -> true
         }
     }
