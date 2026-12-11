@@ -179,9 +179,10 @@ object RovexThemeEngine {
     private fun text(v: TextView, a: Activity) {
         val id = runCatching { v.resources.getResourceEntryName(v.id).lowercase() }.getOrDefault("")
         when {
+            // Preserve screen-owned semantic/status colours before applying any generic fallback.
+            hasChromaticForeground(v.currentTextColor) -> Unit
             id.contains("ai") || id.contains("ben") || id.contains("franken") ->
                 v.setTextColor(ThemeManager.aiText(a))
-            hasChromaticForeground(v.currentTextColor) -> Unit
             id.contains("hint") || id.contains("sub") || id.contains("muted") ->
                 v.setTextColor(ThemeManager.muted(a))
             else -> v.setTextColor(ThemeManager.text(a))
