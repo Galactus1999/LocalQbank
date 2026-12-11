@@ -3,6 +3,7 @@
 import importlib.util
 import tempfile
 import zipfile
+import sys
 from pathlib import Path
 import unittest
 
@@ -42,7 +43,21 @@ class SemanticColorOwnershipTest(unittest.TestCase):
 
     def apply_chain(self):
         for index, path in enumerate(CHAIN):
-            load(f"prior_{index}", path).patch(self.root)
+            if path.endswith("rovex_746_exam_distribution_overlay.py"):
+                # This overlay intentionally runs as a script and consumes PROJECT from argv.
+                # Reproduce adaptive-discover.sh rather than importing it without its argument.
+                module_path = ROOT / path
+                spec = importlib.util.spec_from_file_location(f"prior_{index}", module_path)
+                assert spec and spec.loader
+                module = importlib.util.module_from_spec(spec)
+                previous_argv = sys.argv
+                try:
+                    sys.argv = [str(module_path), str(self.root)]
+                    spec.loader.exec_module(module)
+                finally:
+                    sys.argv = previous_argv
+            else:
+                load(f"prior_{index}", path).patch(self.root)
         load("semantic_753", ".github/ci/rovex_753_semantic_color_ownership_overlay.py").patch(self.root)
 
     def test_pixel_accent_slots_are_chromatic_and_semantically_paired(self):
