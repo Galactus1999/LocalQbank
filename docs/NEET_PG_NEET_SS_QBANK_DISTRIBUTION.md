@@ -7,6 +7,12 @@
 - NEET-PG and INI-CET reuse the existing 19-subject MBBS taxonomy in separate exam contexts; NEET-SS and INI-SS use separate specialty/course taxonomies.
 - Changing the active context does not modify imported question rows, test IDs, answer history or progress. Unmatched/mixed tests remain in Imported QBanks.
 
+## NEET-PG and INI-CET MBBS coverage index
+
+The shared MBBS navigation scaffold retains the application's existing 19-subject MedicalTaxonomyRepository as the primary subject taxonomy. The normalized exam catalogue now also carries 19 exam-scoped subject groups per track and 228 curated topic/subtopic nodes per track (four topic areas and three subtopic facets per area). This provides additional searchable navigation and cross-catalog discovery without creating a second question store.
+
+The topic scaffold is aligned to the NMC CBME 2024 subject/competency volumes and integrated horizontal/vertical curriculum approach. NMC CBME is an undergraduate curriculum and is used here as a breadth/coverage reference, **not** represented as an official NEET-PG or INI-CET chapter list, examination blueprint, or weightage. The existing MedicalTaxonomyRepository remains the authority for its native MBBS subject/topic classification; catalogue nodes are supplementary navigation facets. Duplicate question rows are not created, and no question availability is inferred from a catalogue node.
+
 ## NEET-SS 2026 official structure
 
 NBEMS specifies 15 question-paper groups: 13 feeder-specialty groups plus separate Critical Care Medicine and Medical Oncology groups. The current curriculum index contains 149 NEET-SS topic/subtopic nodes across those 15 groups. The 13 feeder groups use the broad-specialty general/basic component plus relevant subspecialty/system topics at PG-exit level. Multiple-feeder eligibility is not collapsed into a one-to-one relationship.
