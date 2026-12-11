@@ -86,6 +86,18 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         for group in {r["group_id"] for r in self.groups if r["exam"]=="INI_SS"}:
             nodes={(r["topic"],r["subtopic"]) for r in self.rows if r["exam"]=="INI_SS" and r["group_id"]==group}
             self.assertGreaterEqual(len(nodes),3,group)
+    def test_mbbs_catalogue_uses_specific_subject_group_evidence(self):
+        repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
+        self.assertIn(
+            "add(group.name, if (group.exam == QBankExamTrack.NEET_PG || group.exam == QBankExamTrack.INI_CET) 34 else 18)",
+            repository,
+        )
+        for exam in ("NEET_PG", "INI_CET"):
+            for row in (r for r in self.rows if r["exam"] == exam):
+                terms = [term for term in row["keywords"].split("|") if term]
+                self.assertGreaterEqual(len(terms), 2)
+                self.assertFalse(any(term in {"and", "the", "for", "with", "from", "into", "of", "in", "on", "to"} for term in terms))
+
     def test_subtopic_matching_requires_specific_evidence(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
         activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
