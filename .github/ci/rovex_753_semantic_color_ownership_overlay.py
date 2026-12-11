@@ -72,8 +72,8 @@ def patch(root: Path) -> None:
     once(manager_path, old_fill, new_fill, "Pixel semantic accent slot mapping")
 
     palette_path = root / BASE / "RovexPremiumPalette.kt"
-    once(palette_path, "tertiary = Color.rgb(82,104,126)", "tertiary = Color.rgb(213,82,102)", "Pixel light tertiary accent")
-    once(palette_path, "tertiary = Color.rgb(176,190,197)", "tertiary = Color.rgb(255,143,160)", "Pixel dark tertiary accent")
+    once(palette_path, "tertiary = rgb(218,88,76)", "tertiary = rgb(213,82,102)", "Pixel light tertiary accent")
+    once(palette_path, "tertiary = rgb(255,153,132)", "tertiary = rgb(255,143,160)", "Pixel dark tertiary accent")
 
     engine_path = root / BASE / "RovexThemeEngine.kt"
     engine = """package com.localqbank.library
@@ -251,8 +251,8 @@ object RovexThemeEngine {
         "roles.successContainer;else->roles.warningContainer" in manager,
         "roles.onSuccessContainer;else->roles.onWarningContainer" in manager,
         "mix(profile(c).panel,profile(c).accentSecondary" in manager,
-        "tertiary = Color.rgb(213,82,102)" in palette,
-        "tertiary = Color.rgb(255,143,160)" in palette,
+        "tertiary = rgb(213,82,102)" in palette,
+        "tertiary = rgb(255,143,160)" in palette,
         "hasChromaticForeground" in engine_now,
         "v.background == null" in engine_now,
         "v.progressTintList == null" in engine_now,
