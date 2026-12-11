@@ -46,7 +46,9 @@ class DashboardProportionAuditTest(unittest.TestCase):
         accessibility = (self.root / "app/src/test/java/com/localqbank/library/RovexCompactGlassAccessibilityContractTest.kt").read_text()
         self.assertIn('assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))', accessibility)
         self.assertIn('assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))', accessibility)
-        self.assertIn('LinearLayout.LayoutParams(-1,d(64,a))', accessibility)
+        # Assert the real Home source geometry; the Kotlin contract intentionally keeps
+        # its spaced spelling and must not be normalized to a nonexistent token.
+        self.assertIn('LinearLayout.LayoutParams(-1, d(64, a))', home)
         self.assertNotIn('LinearLayout.LayoutParams(-1,d(72,a))', accessibility)
         self.assertIn('LinearLayout.LayoutParams(0, d(64, a), 1f)', home)
         self.assertIn('row.addView(iconFrame, LinearLayout.LayoutParams(d(34, a), d(34, a))', home)
