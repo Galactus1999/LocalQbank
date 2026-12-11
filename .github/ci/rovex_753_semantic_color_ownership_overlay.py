@@ -181,10 +181,10 @@ object RovexThemeEngine {
         when {
             id.contains("ai") || id.contains("ben") || id.contains("franken") ->
                 v.setTextColor(ThemeManager.aiText(a))
+            hasChromaticForeground(v.currentTextColor) -> Unit
             id.contains("hint") || id.contains("sub") || id.contains("muted") ->
                 v.setTextColor(ThemeManager.muted(a))
-            !hasChromaticForeground(v.currentTextColor) ->
-                v.setTextColor(ThemeManager.text(a))
+            else -> v.setTextColor(ThemeManager.text(a))
         }
         if (v.textSize >= 16f) v.typeface = Typeface.create(v.typeface, Typeface.BOLD)
     }
