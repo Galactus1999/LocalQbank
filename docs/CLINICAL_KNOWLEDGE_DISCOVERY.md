@@ -4,7 +4,7 @@
 
 v8.3.744 adds alternate browse routes over the existing medical taxonomy. It does **not** create a second taxonomy, question store, attempt store, or progress manager.
 
-The same concept can be reached through:
+The route selector is a lifecycle-aware Jetpack Compose Material 3 surface embedded incrementally in the existing Activity. The surrounding QBank list and import/data flows remain stable while this new surface uses Compose state and FilterChips.\n\nThe same concept can be reached through:
 - its subject/topic/subtopic path;
 - an organ-system pathway (including cross-system concepts);
 - anatomy/structure;
@@ -68,7 +68,7 @@ The current MBBS taxonomy asset has 121 canonical rows. Initial lexical coverage
 
 - NMC Modified CBME Curriculum 2024: https://www.nmc.org.in/wp-content/uploads/2026/02/12bCompetencyBasedMedicalEducationCBMECurriculum12092024.pdf
 - Android architecture and single-source-of-truth guidance: https://developer.android.com/topic/architecture and https://developer.android.com/topic/architecture/data-layer
-- Android incremental Compose/View interoperability: https://developer.android.com/develop/ui/compose/migrate/interoperability-apis
+- Android incremental Compose/View interoperability: https://developer.android.com/develop/ui/compose/migrate/interoperability-apis and https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/views-in-compose
 - NLM MeSH home, download, and RDF: https://www.nlm.nih.gov/mesh/ and https://www.nlm.nih.gov/databases/download/mesh.html and https://id.nlm.nih.gov/mesh/
 - NLM MeSH entry-term semantics: https://www.nlm.nih.gov/mesh/intro_entry.html
 - NRCeS SNOMED CT licensing FAQ: https://nrces.in/faqs
