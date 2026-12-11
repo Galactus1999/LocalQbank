@@ -62,6 +62,8 @@ internal fun migrateFlashcardDatabase(db: SQLiteDatabase, oldVersion: Int, newVe
     fun cardById(id:Long):Card?=readCard("SELECT id,deck_id,front,back,tags,position,bookmarked,due,interval,ease,reps,lapses,suspended,marked,last_rating FROM card WHERE id=? AND suspended=0",arrayOf(id.toString()))
 
 ''',"replace OFFSET card readers")
+ region(dp,'    fun modeCardAt(', '    fun setMarked(', '', 'retire mode OFFSET reader')
+
  review='''    fun review(cardId:Long,rating:Int):Boolean {
      if(rating !in 1..4)return false
      db.beginTransaction()
