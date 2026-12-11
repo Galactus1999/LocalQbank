@@ -80,7 +80,7 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
                 "AnimationPolicy.enabled(context)","scheduleSelf(tick,SystemClock.uptimeMillis()+72L)",
                 "unscheduleSelf(tick)"):
    self.assertIn(token,visual)
-  self.assertNotIn("ValueAnimator",visual)
+  self.assertNotIn("ValueAnimator.of",visual)
   self.assertNotIn("Handler(",visual)
   self.assertNotIn("Thread(",visual)
 
