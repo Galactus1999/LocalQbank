@@ -89,7 +89,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
     def test_mbbs_catalogue_uses_specific_subject_group_evidence(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
         self.assertIn(
-            "add(group.name, if (group.exam == QBankExamTrack.NEET_PG || group.exam == QBankExamTrack.INI_CET) 34 else 18)",
+            "add(group.name, if (exam == QBankExamTrack.NEET_PG || exam == QBankExamTrack.INI_CET) 34 else 18)",
             repository,
         )
         for exam in ("NEET_PG", "INI_CET"):
