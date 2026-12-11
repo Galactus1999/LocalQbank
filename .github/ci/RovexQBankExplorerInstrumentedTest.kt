@@ -1,5 +1,6 @@
 package com.localqbank.library
 
+import android.content.Context
 import android.os.SystemClock
 import android.widget.EditText
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -19,7 +20,8 @@ class RovexQBankExplorerInstrumentedTest {
     @Test fun explorerLoadsSearchesAndScrollsWithoutNestedVerticalScrollOwners() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        val previousTrack = QBankExamTrackStore.selected(context)
+        val trackPreferences = context.getSharedPreferences("qbank_exam_distribution", Context.MODE_PRIVATE)
+        val previousTrackRaw = trackPreferences.getString("active_track", null)
         val previousProfile = currentBenExamProfile(context)
         QBankExamTrackStore.select(context, QBankExamTrack.NEET_PG)
         try {
@@ -60,8 +62,11 @@ class RovexQBankExplorerInstrumentedTest {
             }
         } finally {
             setBenExamProfile(context, previousProfile)
-            if (previousTrack != null) QBankExamTrackStore.select(context, previousTrack)
-            else QBankExamTrackStore.clear(context)
+            trackPreferences.edit().let { editor ->
+                if (previousTrackRaw == null) editor.remove("active_track")
+                else editor.putString("active_track", previousTrackRaw)
+                editor.apply()
+            }
         }
     }
 }
