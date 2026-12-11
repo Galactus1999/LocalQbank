@@ -271,16 +271,7 @@ import androidx.compose.ui.unit.sp
         root.addView(browseRoutes, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(3) })
 
         list = RecyclerView(this).apply {''', "route selector UI")
-    replace_once(activity, '''    private fun action(label: String, selected: Boolean = false, onClick: () -> Unit): TextView = TextView(this).apply {''', '''    private fun updateBrowseModes() {
-        for (i in 0 until browseModes.childCount) {
-            val mode = MedicalTaxonomyRoute.values()[i]
-            val view = browseModes.getChildAt(i) as? TextView ?: continue
-            view.setTextColor(if (mode == browseRoute) ThemeManager.accent(this) else ThemeManager.text(this))
-            view.background = if (mode == browseRoute) RovexVisualSurfaceStyle.selection(this, 14f) else RovexVisualSurfaceStyle.interactiveGlass(this, 14f, false)
-        }
-    }
-
-    private fun action(label: String, selected: Boolean = false, onClick: () -> Unit): TextView = TextView(this).apply {''', "route selector rendering")
+    replace_once(activity, '''    private fun action(label: String, selected: Boolean = false, onClick: () -> Unit): TextView = TextView(this).apply {''', '''    private fun action(label: String, selected: Boolean = false, onClick: () -> Unit): TextView = TextView(this).apply {''', "route selector rendering")
     replace_once(activity, '''            globalSearch -> globalSearchItems(active)
             selectedTests != null -> testItems(selectedTests!!)
             selectedGroup == null -> groupItems(active)''', '''            globalSearch -> globalSearchItems(active)
@@ -335,8 +326,8 @@ import androidx.compose.ui.unit.sp
 
     private fun groupItems(active: QBankExamTrack): List<DistributionItem> = buildList {''', "multi-route concept projection")
     replace_once(activity, 'MedicalTaxonomyRepository.get(applicationContext).classify(needle, 12).distinctBy { it.node.path }', 'MedicalTaxonomyRepository.get(applicationContext).search(needle, 12).distinctBy { it.node.conceptId }', "ranked clinical search")
-    replace_once(activity, """                selectedGroup = bucket.id; selectedTopic = null; selectedSubtopic = null; selectedTests = null; render()""", """                selectedGroup = bucket.id; selectedTopic = null; selectedSubtopic = null; selectedTests = null; browseRoute = MedicalTaxonomyRoute.ALL; selectedBrowseSystem = null; updateBrowseModes(); render()""", "group navigation reset")
-    replace_once(activity, """                    query = ""; search.setText(""); selectedGroup = bucket.id; selectedTopic = null; selectedSubtopic = null; selectedTests = null; render()""", """                    query = ""; search.setText(""); selectedGroup = bucket.id; selectedTopic = null; selectedSubtopic = null; selectedTests = null; browseRoute = MedicalTaxonomyRoute.ALL; selectedBrowseSystem = null; updateBrowseModes(); render()""", "search-group navigation reset")
+    replace_once(activity, """                selectedGroup = bucket.id; selectedTopic = null; selectedSubtopic = null; selectedTests = null; render()""", """                selectedGroup = bucket.id; selectedTopic = null; selectedSubtopic = null; selectedTests = null; browseRoute = MedicalTaxonomyRoute.ALL; selectedBrowseSystem = null; render()""", "group navigation reset")
+    replace_once(activity, """                    query = ""; search.setText(""); selectedGroup = bucket.id; selectedTopic = null; selectedSubtopic = null; selectedTests = null; render()""", """                    query = ""; search.setText(""); selectedGroup = bucket.id; selectedTopic = null; selectedSubtopic = null; selectedTests = null; browseRoute = MedicalTaxonomyRoute.ALL; selectedBrowseSystem = null; render()""", "search-group navigation reset")
 
     add_concept_ids(root / "app/src/main/assets/medical_taxonomy.tsv")
     gradle_text = gradle.read_text(encoding="utf-8").replace("versionCode = 829", "versionCode = 830", 1).replace('versionName = "8.3.743"', 'versionName = "8.3.744"', 1)
@@ -386,6 +377,9 @@ class MedicalTaxonomyRouteSearchTest {
         assertTrue(activity.contains("routeItems(active)"))
         assertTrue(activity.contains("route-concept:"))
         assertTrue(activity.contains("selectedBrowseSystem"))
+        assertTrue(activity.contains("ComposeView"))
+        assertTrue(activity.contains("FilterChip"))
+        assertTrue(activity.contains("setViewCompositionStrategy"))
 ''', 1)
     contract_text = contract_text.replace("versionCode = 829", "versionCode = 830").replace('versionName = \\"8.3.743\\"', 'versionName = \\"8.3.744\\"')
     contract.write_text(contract_text, encoding="utf-8")
