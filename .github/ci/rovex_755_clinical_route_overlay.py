@@ -51,6 +51,8 @@ def validate(root: Path) -> None:
         raise SystemExit("FATAL clinical route repository contract incomplete")
     if not all(token in activity for token in ("routeItems(active)", "route-concept:", "selectedBrowseSystem", "ComposeView", "FilterChip", "setViewCompositionStrategy")):
         raise SystemExit("FATAL clinical route UI contract incomplete")
+    if "globalSearch = false" in activity:
+        raise SystemExit("FATAL globalSearch is derived inside render(); clear query state instead")
     with (root / "app/src/main/assets/medical_taxonomy.tsv").open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
     ids = [row.get("concept_id", "").strip() for row in rows]
@@ -393,6 +395,7 @@ class MedicalTaxonomyRouteSearchTest {
         assertTrue(activity.contains("ComposeView"))
         assertTrue(activity.contains("FilterChip"))
         assertTrue(activity.contains("setViewCompositionStrategy"))
+        assertFalse(activity.contains("globalSearch = false"))
         assertTrue(activity.contains("ComposeView"))
         assertTrue(activity.contains("FilterChip"))
         assertTrue(activity.contains("setViewCompositionStrategy"))
