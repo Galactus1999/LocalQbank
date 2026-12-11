@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip"
 BASE = Path("app/src/main/java/com/localqbank/library")
 CHAIN = [
+    # The 753 transformation normalizes a glass assertion first introduced by 738.
+    # Reproduce that prerequisite so this test uses the same source contract as CI.
+    ".github/ci/rovex_738_test_palette_repair_overlay.py",
     ".github/ci/rovex_742_pixel_expressive_ui_overlay.py",
     ".github/ci/rovex_743_pixel_home_surface_hierarchy_overlay.py",
     ".github/ci/rovex_744_quiz_chrome_overlay.py",
