@@ -119,6 +119,7 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_754_qbank_explorer_graph_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_756_compose_kotlin_alignment_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_755_clinical_route_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_757_qbank_catalog_terminal_overlay.py" "$project"
   fi
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
