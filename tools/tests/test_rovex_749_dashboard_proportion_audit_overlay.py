@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify dashboard geometry, type hierarchy, tap targets and retained glass policy."""
 import importlib.util
+import re
 import tempfile
 import zipfile
 from pathlib import Path
@@ -49,7 +50,18 @@ class DashboardProportionAuditTest(unittest.TestCase):
         # Assert both the actual Home geometry and the complete normalized Kotlin
         # assertion. A matching geometry token elsewhere must not satisfy this contract.
         self.assertIn('LinearLayout.LayoutParams(-1, d(64, a))', home)
-        self.assertEqual(accessibility.count('home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))")'), 1)
+        # Match the normalized assertion structurally. Its Regex literal may be
+        # escaped or formatted differently in the pinned Kotlin source archive.
+        normalized_64 = re.findall(
+            r'home\\s*\\.\\s*replace\\s*\\(\\s*Regex\\s*\\(.*?\\)\\s*,\\s*""\\s*\\)\\s*\\.\\s*contains\\s*\\(\\s*"LinearLayout\\.LayoutParams\\(-1,d\\(64,a\\)\\)"\\s*\\)',
+            accessibility,
+            re.DOTALL,
+        )
+        self.assertEqual(len(normalized_64), 1)
+        self.assertNotRegex(
+            accessibility,
+            r'home\\s*\\.\\s*replace\\s*\\(\\s*Regex\\s*\\(.*?\\)\\s*,\\s*""\\s*\\)\\s*\\.\\s*contains\\s*\\(\\s*"LinearLayout\\.LayoutParams\\(-1,d\\(72,a\\)\\)"\\s*\\)',
+        )
         self.assertNotIn('LinearLayout.LayoutParams(-1,d(72,a))', accessibility)
         self.assertIn('LinearLayout.LayoutParams(0, d(64, a), 1f)', home)
         self.assertIn('row.addView(iconFrame, LinearLayout.LayoutParams(d(34, a), d(34, a))', home)
