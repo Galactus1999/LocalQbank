@@ -86,7 +86,7 @@ class DashboardProportionAuditTest(unittest.TestCase):
         self.assertIn('LinearLayout.LayoutParams(d(80,a),d(58,a))', home)
         self.assertIn('tv(a,p.first,11.5f', home)
         self.assertIn('minHeight=d(48,a)', home)
-        self.assertIn('tv(a,"Today\\'s Progress",13.5f', home)
+        self.assertIn("tv(a,\"Today's Progress\",13.5f", home)
         self.assertIn('tv(a,"Loading calibrated progress…",19f', home)
         self.assertIn('tv(a,"Using saved answers only",11f', home)
         self.assertIn('progressGraph,LinearLayout.LayoutParams(-1,d(108,a))', home)
