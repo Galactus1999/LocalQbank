@@ -53,7 +53,7 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
                 "showContinueLearningDialog(a)","private fun showContinueLearningDialog"):
    self.assertNotIn(token,home)
 
- def test_today_count_is_inline_and_resume_action_is_at_card_bottom(self):
+ def test_today_count_is_inline_and_resume_action_is_at_home_footer(self):
   self.apply_chain()
   home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
   gradle=(self.root/"app/build.gradle.kts").read_text()
@@ -93,6 +93,7 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   android=(self.root/"app/src/androidTest/java/com/localqbank/library/RovexHomeNoDuplicateSurfaceRegressionTest.kt").read_text()
   phase=(self.root/"app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text()
   compact=(self.root/"app/src/androidTest/java/com/localqbank/library/RovexHomeCompactGeometryRegressionTest.kt").read_text()
+  home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
   self.assertIn("obsoleteBenLauncherAndStudyCockpitAreAbsentAndContinueQBankIsAtBottom",compact)
   self.assertIn("rovex_home_continue_qbank",compact)
   self.assertIn("ROVEX_751_CONTINUE_QBANK_BOTTOM",home)
