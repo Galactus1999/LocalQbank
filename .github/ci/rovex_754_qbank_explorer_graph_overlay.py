@@ -31,7 +31,7 @@ def patch(root: Path) -> None:
         activity = (root / DESTINATIONS["ExamQBankDistributionActivity.kt"]).read_text(encoding="utf-8")
         graph = (root / DESTINATIONS["TodayProgressGraphView.kt"]).read_text(encoding="utf-8")
         home = (root / BASE / "RovexHomeRevolution.kt").read_text(encoding="utf-8")
-        if "RecyclerView" in activity and "Has questions" in activity and "globalSearchItems" in activity and "onTouchEvent" in graph and "intArrayOf(100, 50, 0)" in graph and "ROVEX_754_CONTINUE_QBANK_OUTSIDE_TODAY_PANEL" in home and (root / DESTINATIONS["RovexQBankExplorerAndInteractiveGraphContractTest.kt"]).is_file() and (root / DESTINATIONS["RovexTodayProgressGraphInstrumentedTest.kt"]).is_file():
+        if "RecyclerView" in activity and "Has questions" in activity and "globalSearchItems" in activity and "setSingleLine(true)" in activity and "singleLine = true" not in activity and "onTouchEvent" in graph and "intArrayOf(100, 50, 0)" in graph and "ROVEX_754_CONTINUE_QBANK_OUTSIDE_TODAY_PANEL" in home and (root / DESTINATIONS["RovexQBankExplorerAndInteractiveGraphContractTest.kt"]).is_file() and (root / DESTINATIONS["RovexTodayProgressGraphInstrumentedTest.kt"]).is_file():
             print("PASS: v8.3.743 QBank explorer and interactive graph already applied")
             return
         raise SystemExit("FATAL partial v8.3.743 transformation")
@@ -59,6 +59,19 @@ def patch(root: Path) -> None:
             target = root / destination
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(stream.read())
+
+    # Android TextView exposes setSingleLine(); there is no Kotlin singleLine property.
+    activity_path = root / DESTINATIONS["ExamQBankDistributionActivity.kt"]
+    activity = activity_path.read_text(encoding="utf-8")
+    old_single = "textSize = 14f; singleLine = true"
+    new_single = "textSize = 14f; setSingleLine(true)"
+    if old_single in activity:
+        if activity.count(old_single) != 1:
+            raise SystemExit("FATAL ambiguous EditText single-line anchor")
+        activity = activity.replace(old_single, new_single, 1)
+        activity_path.write_text(activity, encoding="utf-8")
+    elif new_single not in activity or "singleLine = true" in activity:
+        raise SystemExit("FATAL EditText single-line contract changed")
 
     # Kotlin Sequence has no takeLast extension. Materialize the already-sorted,
     # filtered answer events before applying the 240-event retention bound.
