@@ -76,7 +76,7 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
                 "continueGlass.setVisible(AnimationPolicy.enabled(a),true)",
                 "continueGlass.setVisible(false,false)"):
    self.assertIn(token,home)
-  for token in ("class RovexFlowingGlassDrawable","RovexVisualSurfaceStyle.glass(context, radiusDp, true)",
+  for token in ("class RovexFlowingGlassDrawable","RovexVisualSurfaceStyle.glass(context,radiusDp,true)",
                 "AnimationPolicy.enabled(context)","scheduleSelf(tick,SystemClock.uptimeMillis()+72L)",
                 "unscheduleSelf(tick)"):
    self.assertIn(token,visual)
