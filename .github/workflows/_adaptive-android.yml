@@ -107,7 +107,6 @@ jobs:
             tools/tests/test_rovex_743_pixel_home_surface_hierarchy_overlay.py \
             tools/tests/test_rovex_744_quiz_chrome_overlay.py \
             tools/tests/test_rovex_745_remove_theme_wallpapers_overlay.py
-            tools/tests/test_rovex_750_home_today_glass_overlay.py
           python3 tools/tests/test_rovex_742_pixel_expressive_ui_overlay.py
           python3 tools/tests/test_rovex_743_pixel_home_surface_hierarchy_overlay.py
           python3 tools/tests/test_rovex_744_quiz_chrome_overlay.py
