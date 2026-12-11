@@ -400,7 +400,15 @@ class MedicalTaxonomyRouteSearchTest {
         assertTrue(activity.contains("FilterChip"))
         assertTrue(activity.contains("setViewCompositionStrategy"))
 ''', 1)
-    contract_text = contract_text.replace("versionCode = 829", "versionCode = 830").replace('versionName = \\"8.3.743\\"', 'versionName = \\"8.3.744\\"')
+    contract_text = contract_text.replace("versionCode = 829", "versionCode = 830")
+    # Kotlin source embeds the Gradle literal inside a quoted assertion; preserve its
+    # escaped quotes exactly as the preceding v8.3.743 overlay does.
+    contract_text = contract_text.replace(
+        r'versionName = \"8.3.743\"',
+        r'versionName = \"8.3.744\"'
+    )
+    if r'versionName = \"8.3.744\"' not in contract_text:
+        raise SystemExit("FATAL v8.3.744 versionName regression contract was not updated")
     contract.write_text(contract_text, encoding="utf-8")
     validate(root)
     print("PASS: v8.3.744 canonical clinical route index applied")
