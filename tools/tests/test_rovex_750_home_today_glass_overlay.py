@@ -73,11 +73,11 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
   visual=(self.root/BASE/"RovexClinicalDayHomeVisuals.kt").read_text()
   for token in ("RovexFlowingGlassDrawable(a,18f)","rovex_home_continue_qbank",
-                "continueGlass.setVisible(AnimationPolicy.enabled(a),true)",
+                "continueGlass.setVisible(true,true)",
                 "continueGlass.setVisible(false,false)"):
    self.assertIn(token,home)
   for token in ("class RovexFlowingGlassDrawable","RovexVisualSurfaceStyle.glass(context,radiusDp,true)",
-                "AnimationPolicy.enabled(context)","scheduleSelf(tick,SystemClock.uptimeMillis()+72L)",
+                "AnimationPolicy.enabled(context)","active=visible && allowed","scheduleSelf(tick,SystemClock.uptimeMillis()+72L)",
                 "unscheduleSelf(tick)"):
    self.assertIn(token,visual)
   self.assertNotIn("ValueAnimator.of",visual)
