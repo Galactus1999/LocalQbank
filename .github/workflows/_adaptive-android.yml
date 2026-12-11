@@ -84,6 +84,7 @@ jobs:
           python3 -m py_compile .github/ci/rovex_746_exam_distribution_overlay.py
           python3 -m py_compile .github/ci/rovex_750_home_today_glass_overlay.py
           python3 -m py_compile .github/ci/rovex_751_home_continue_qbank_footer_overlay.py
+          python3 -m py_compile .github/ci/rovex_752_aurora_progress_graph_overlay.py
           bash .github/ci/adaptive-discover.sh
 
       - name: Run Pixel Expressive overlay regression tests
@@ -101,6 +102,7 @@ jobs:
             .github/ci/rovex_749_dashboard_proportion_audit_overlay.py \
             .github/ci/rovex_750_home_today_glass_overlay.py \
             .github/ci/rovex_751_home_continue_qbank_footer_overlay.py \
+            .github/ci/rovex_752_aurora_progress_graph_overlay.py \
             tools/tests/test_rovex_750_home_today_glass_overlay.py \
             tools/tests/test_rovex_747_home_progress_compaction_overlay.py \
             tools/tests/test_rovex_748_chromatic_dashboard_overlay.py \
