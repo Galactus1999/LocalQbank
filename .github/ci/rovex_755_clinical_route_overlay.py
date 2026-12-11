@@ -49,7 +49,7 @@ def validate(root: Path) -> None:
     activity = (root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
     if not all(token in repo for token in ("rankNodes", "systemsFor", "matchesRoute", "MedicalTaxonomyRoute")):
         raise SystemExit("FATAL clinical route repository contract incomplete")
-    if not all(token in activity for token in ("routeItems(active)", "route-concept:", "selectedBrowseSystem")):
+    if not all(token in activity for token in ("routeItems(active)", "route-concept:", "selectedBrowseSystem", "ComposeView", "FilterChip", "setViewCompositionStrategy")):
         raise SystemExit("FATAL clinical route UI contract incomplete")
     with (root / "app/src/main/assets/medical_taxonomy.tsv").open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
@@ -200,8 +200,29 @@ enum class MedicalTaxonomyRoute(val label: String) {
 ''', "clinical route and ranking engine")
 
     activity = root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt"
-    replace_once(activity, "    private lateinit var adapter: DistributionAdapter\n", "    private lateinit var adapter: DistributionAdapter\n    private lateinit var browseModes: LinearLayout\n", "route selector view")
-    replace_once(activity, "    private var lens = Lens.ALL\n", "    private var lens = Lens.ALL\n    private var browseRoute = MedicalTaxonomyRoute.ALL\n    private var selectedBrowseSystem: String? = null\n", "route selector state")
+    replace_once(activity, "import android.app.Activity\n", """import androidx.activity.ComponentActivity
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+""", "Compose route imports")
+    replace_once(activity, "class ExamQBankDistributionActivity : Activity() {", "class ExamQBankDistributionActivity : ComponentActivity() {", "lifecycle-aware Compose host")
+    replace_once(activity, "    private var lens = Lens.ALL\n", "    private var lens = Lens.ALL\n    private var browseRoute by mutableStateOf(MedicalTaxonomyRoute.ALL)\n    private var selectedBrowseSystem: String? = null\n", "Compose route state")
     replace_once(activity, '''        selectedGroup = null; selectedTopic = null; selectedSubtopic = null; selectedTests = null
         indexedTrack = null; indexedRows = null; buckets = emptyList()
         rowsByTopic = emptyMap(); rowsBySubtopic = emptyMap(); importedPathFacets = emptyMap()''', '''        selectedGroup = null; selectedTopic = null; selectedSubtopic = null; selectedTests = null
