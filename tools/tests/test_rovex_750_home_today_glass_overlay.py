@@ -20,6 +20,7 @@ CHAIN=[
  ("o748",".github/ci/rovex_748_chromatic_dashboard_overlay.py"),
  ("o749",".github/ci/rovex_749_dashboard_proportion_audit_overlay.py"),
  ("o750",".github/ci/rovex_750_home_today_glass_overlay.py"),
+ ("o751",".github/ci/rovex_751_home_continue_qbank_footer_overlay.py"),
 ]
 
 def load(name,relative):
@@ -63,8 +64,9 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
                 "value.contentDescription=if(today==1)",'meta.text="$accuracy% accuracy'):
    self.assertIn(token,home)
   self.assertNotIn('"$today solved today"',home)
-  self.assertLess(home.index("progress.addView(progressGraph"),home.index("progress.addView(continueButton"))
-  self.assertLess(home.index("progress.addView(progressMeta"),home.index("progress.addView(continueButton"))
+  self.assertNotIn("progress.addView(continueButton",home)
+  self.assertLess(home.index('content.addView(withMotionSurface(quote'),home.index("content.addView(continueButton"))
+  self.assertIn("ROVEX_751_CONTINUE_QBANK_BOTTOM",home)
   self.assertIn("AppManagers.qbankLoading.loadLatestResumeTarget { target ->",home)
   self.assertIn('putExtra("resumeLaunch", true)',home)
 
@@ -90,6 +92,10 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   repair=(self.root/"app/src/test/java/com/localqbank/library/RovexHomeVisualRepairContractTest.kt").read_text()
   android=(self.root/"app/src/androidTest/java/com/localqbank/library/RovexHomeNoDuplicateSurfaceRegressionTest.kt").read_text()
   phase=(self.root/"app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text()
+  compact=(self.root/"app/src/androidTest/java/com/localqbank/library/RovexHomeCompactGeometryRegressionTest.kt").read_text()
+  self.assertIn("obsoleteBenLauncherAndStudyCockpitAreAbsentAndContinueQBankIsAtBottom",compact)
+  self.assertIn("rovex_home_continue_qbank",compact)
+  self.assertIn("ROVEX_751_CONTINUE_QBANK_BOTTOM",home)
   self.assertIn("studyCockpitIsRemovedFromEveryTheme",prod)
   self.assertIn("todayCountIsInlineAndGlowing",prod)
   self.assertIn("continueQBankUsesLifecycleAwareFlowingGlass",repair)
