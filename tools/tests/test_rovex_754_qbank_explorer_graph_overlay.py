@@ -28,6 +28,9 @@ dependencies { implementation("androidx.recyclerview:recyclerview:1.4.0") }''')
         progress.addView(continueButton,LinearLayout.LayoutParams(-1,d(52,a)).apply{topMargin=d(8,a)})
         progress.addView(progressMeta,LinearLayout.LayoutParams(-1,-2).apply{topMargin=d(4,a)})
         content.addView(withMotionSurface(progress,a,"today-progress",18f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(7,a)})''')
+        (self.root / "app/src/androidTest/java/com/localqbank/library/RovexHomeCompactGeometryRegressionTest.kt").write_text("""                check(graph.measuredHeight / activity.resources.displayMetrics.density <= 80f) {
+                    "Home progress graph exceeded compact height budget"
+                }""")
         (self.root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").write_text('assertTrue(gradle.contains("versionCode = 827"))\nassertTrue(gradle.contains("versionName = \\"8.3.741\\""))')
 
     def test_overlay_applies_versioned_explorer_graph_and_home_layout(self):
@@ -62,6 +65,9 @@ dependencies { implementation("androidx.recyclerview:recyclerview:1.4.0") }''')
         self.assertIn("isNestedScrollingEnabled", qbank_instrumented)
         self.assertIn("ROVEX_754_CONTINUE_QBANK_OUTSIDE_TODAY_PANEL", home)
         self.assertIn("d(142,a)", home)
+        geometry_test = (self.root / "app/src/androidTest/java/com/localqbank/library/RovexHomeCompactGeometryRegressionTest.kt").read_text()
+        self.assertIn("graphHeightDp in 138f..146f", geometry_test)
+        self.assertNotIn("<= 80f", geometry_test)
         self.assertNotIn("progress.addView(continueButton", home)
         self.assertNotIn("ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH", home)
         self.assertGreater(home.index("content.addView(continueButton"), home.index("content.addView(withMotionSurface(progress"))
@@ -80,6 +86,7 @@ dependencies { implementation("androidx.recyclerview:recyclerview:1.4.0") }''')
             self.root / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt",
             self.root / "app/src/androidTest/java/com/localqbank/library/RovexTodayProgressGraphInstrumentedTest.kt",
             self.root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt",
+            self.root / "app/src/androidTest/java/com/localqbank/library/RovexHomeCompactGeometryRegressionTest.kt",
         ]
         before = [p.read_bytes() for p in files]
         self.module.patch(self.root)
