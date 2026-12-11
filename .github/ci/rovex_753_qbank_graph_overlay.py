@@ -38,15 +38,15 @@ def patch(root: Path):
     old = """val matches = catalog.classify(active, metadata, 10)
                 topicMatches[row.testId] = matches.filter { it.topic.groupId == group.id }.map { it.topic.topic }.toSet()
                 val matchedNodes = matches.filter { it.topic.groupId == group.id }
-                subtopicTopics[row.testId] = matchedNodes.associate { it.topic.subtopic to it.topic.topic }"""
+                subtopicTopics[row.testId] = matchedNodes.map { it.topic.subtopic to it.topic.topic }.toSet()"""
     new = """val matches = catalog.classify(active, metadata, 64)
                 val subtopicMatches = catalog.classify(active, metadata, 64, requireSubtopicEvidence = true)
                 topicMatches[row.testId] = matches.filter { it.topic.groupId == group.id }.map { it.topic.topic }.toSet()
                 val matchedNodes = subtopicMatches.filter { it.topic.groupId == group.id }
-                subtopicTopics[row.testId] = matchedNodes.associate { it.topic.subtopic to it.topic.topic }"""
+                subtopicTopics[row.testId] = matchedNodes.map { it.topic.subtopic to it.topic.topic }.toSet()"""
     activity = once(activity, old, new, "SS_MULTI_TOPIC_EVIDENCE")
-    activity = once(activity, "old.click === new.click",
-                    "true /* stable item content; callbacks are keyed by navigation identity */", "DIFF_CALLBACK_STABILITY")
+    if "holder.bindingAdapterPosition" not in activity or "areContentsTheSame(old: DistributionItem" not in activity:
+        raise SystemExit("ROVEX_753_DIFFUTIL_BINDING_CONTRACT_MISSING")
     activity = once(activity, 'DistributionItem("back", "← All ',
                     'DistributionItem("back:${bucket.id}", "← All ', "BACK_GROUP_KEY")
     activity = once(activity, 'DistributionItem("back-topic", "← ',
@@ -63,25 +63,28 @@ def patch(root: Path):
 
     graph_path = root / GRAPH
     graph = graph_path.read_text(encoding="utf-8")
-    graph = once(graph,
-        "                invalidate(); performClick(); return true",
-        """                plotted.getOrNull(selectedIndex)?.let { point ->
-                    contentDescription = "${timeFormat.format(Date(point.at))}. ${String.format(Locale.getDefault(), "%.1f", point.accuracy)} percent accuracy. ${point.solved} questions answered. Last answer ${if (point.correct) "correct" else "incorrect"}."
-                }
-                invalidate(); performClick(); return true""",
-        "GRAPH_ACCESSIBILITY_SELECTION")
-    graph_path.write_text(graph, encoding="utf-8")
+    if not all(token in graph for token in ("override fun onTouchEvent", "prepareTooltip()", "updateSelectedDescription()", "AccessibilityEvent.TYPE_VIEW_SELECTED")):
+        raise SystemExit("ROVEX_753_GRAPH_TOUCH_ACCESSIBILITY_CONTRACT_MISSING")
+    if not all(token in graph for token in ('drawText("TIME"', 'drawText("ACCURACY"', 'intArrayOf(100, 50, 0)', 'drawLightCurtain', 'ensureGeometry', 'ensureShaders')):
+        raise SystemExit("ROVEX_753_GRAPH_AXES_CACHE_OR_LIGHT_CURTAIN_MISSING")
 
     home_path = root / HOME
     home = home_path.read_text(encoding="utf-8")
     home = once(home,
+        '        progress.addView(progressGraph,LinearLayout.LayoutParams(-1,d(80,a)).apply{topMargin=d(7,a)})\n',
+        '        progress.addView(progressGraph,LinearLayout.LayoutParams(-1,d(142,a)).apply{topMargin=d(7,a)})\n',
+        "GRAPH_HEIGHT")
+    home = once(home,
         "        // ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH: primary resume action follows the graph.\n        progress.addView(continueButton,LinearLayout.LayoutParams(-1,d(52,a)).apply{topMargin=d(8,a)})\n",
         "", "REMOVE_IN_CARD_CTA")
     anchor = '        content.addView(withMotionSurface(progress,a,"today-progress",18f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(7,a)})\n'
-    home = once(home, anchor, anchor +
-        "        // ROVEX_753_CONTINUE_QBANK_OUTSIDE_TODAY_CARD: resume is a sibling action below the graph panel.\n" +
-        "        content.addView(continueButton,LinearLayout.LayoutParams(-1,d(52,a)).apply{topMargin=d(0,a);bottomMargin=d(9,a)})\n",
-        "PLACE_SIBLING_CTA")
+    if "ROVEX_753_CONTINUE_QBANK_OUTSIDE_TODAY_CARD" not in home:
+        home = once(home, anchor, anchor +
+            "        // ROVEX_753_CONTINUE_QBANK_OUTSIDE_TODAY_CARD: resume is a sibling action below the graph panel.\n" +
+            "        content.addView(continueButton,LinearLayout.LayoutParams(-1,d(52,a)).apply{topMargin=d(0,a);bottomMargin=d(9,a)})\n",
+            "PLACE_SIBLING_CTA")
+    elif home.count("content.addView(continueButton") != 1:
+        raise SystemExit("ROVEX_753_EXTERNAL_CTA_DUPLICATED")
     home_path.write_text(home, encoding="utf-8")
 
     gradle_path = root / GRADLE
@@ -98,14 +101,29 @@ def patch(root: Path):
 
     test_path = root / INSTRUMENTED
     test = test_path.read_text(encoding="utf-8")
+    test = once(test, "graph.measuredHeight / activity.resources.displayMetrics.density <= 80f",
+                "graph.measuredHeight / activity.resources.displayMetrics.density <= 142f", "GRAPH_HEIGHT_BUDGET")
     marker = '''                check(actionLocation[1] >= graphLocation[1] + graph.height) {'''
     replacement = '''                check(action.parent !== graph.parent) {
                     "Continue QBank must be outside the Today graph card, not a child of its panel"
                 }
                 check(actionLocation[1] >= graphLocation[1] + graph.height) {'''
-    test = once(test, marker, replacement, "CTA_PARENT_ASSERTION")
+    if "action.parent !== graph.parent" not in test:
+        test = once(test, marker, replacement, "CTA_PARENT_ASSERTION")
     test_path.write_text(test, encoding="utf-8")
-    print("PASS: QBank explorer, evidence-bounded topic indexing, interactive accuracy graph and external Continue QBank footer applied; version 8.3.743 / code 829")
+    if "holder.bindingAdapterPosition" not in activity or "Set<Pair<String, String>>" not in activity:
+        raise SystemExit("ROVEX_753_QBANK_VIRTUALIZATION_OR_MULTI_PARENT_INDEX_MISSING")
+    if not all(token in activity for token in ("globalSearchItems", "take(120 - size)", "Other tests in this pathway", "Mixed / not confidently classified")):
+        raise SystemExit("ROVEX_753_QBANK_SEARCH_OR_RECOVERY_LANE_MISSING")
+    if not all(token in home for token in ("ROVEX_753_CONTINUE_QBANK_OUTSIDE_TODAY_CARD", "d(142,a)", "content.addView(continueButton)")) or "progress.addView(continueButton" in home:
+        raise SystemExit("ROVEX_753_HOME_CTA_PLACEMENT_FAILED")
+    if not (root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").is_file():
+        raise SystemExit("ROVEX_753_QBANK_JVM_CONTRACT_MISSING")
+    if not (root / "app/src/androidTest/java/com/localqbank/library/RovexTodayProgressGraphInstrumentedTest.kt").is_file():
+        raise SystemExit("ROVEX_753_GRAPH_INSTRUMENTATION_MISSING")
+    if not (root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt").is_file():
+        raise SystemExit("ROVEX_753_QBANK_INSTRUMENTATION_MISSING")
+    print("PASS: QBank Explorer, multi-topic evidence index, background search, virtualized scrolling, accessible Aurora graph and external Continue QBank; v8.3.743/code 829")
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
