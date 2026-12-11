@@ -63,6 +63,15 @@ class SemanticColorOwnershipTest(unittest.TestCase):
                 load(f"prior_{index}", path).patch(self.root)
         load("semantic_753", ".github/ci/rovex_753_semantic_color_ownership_overlay.py").patch(self.root)
 
+    def test_fixture_chain_includes_glass_contract_prerequisite(self):
+        # Overlay 753 normalizes an assertion introduced by 738; the fixture must
+        # replay that prerequisite before the Pixel overlays, matching CI order.
+        self.assertIn(".github/ci/rovex_738_test_palette_repair_overlay.py", CHAIN)
+        self.assertLess(
+            CHAIN.index(".github/ci/rovex_738_test_palette_repair_overlay.py"),
+            CHAIN.index(".github/ci/rovex_742_pixel_expressive_ui_overlay.py"),
+        )
+
     def test_pixel_accent_slots_are_chromatic_and_semantically_paired(self):
         self.apply_chain()
         manager = (self.root / BASE / "ThemeManager.kt").read_text()
