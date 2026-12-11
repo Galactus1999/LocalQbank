@@ -21,9 +21,12 @@ class QBankCatalogOverlayTest(unittest.TestCase):
         (root / "app/build.gradle.kts").write_text(
             f'android {{ defaultConfig {{ applicationId = "com.localqbank.library"; versionCode = {version_code}; versionName = "{version_name}" }} }}\n',
             encoding="utf-8")
+        contract = (
+            f'assertTrue(gradle.contains("versionCode = {version_code}"))\n'
+            f'assertTrue(gradle.contains("versionName = \\"{version_name}\\""))\n'
+        )
         (root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").write_text(
-            f'assertTrue(gradle.contains("versionCode = {version_code}"))\nassertTrue(gradle.contains("versionName = \\\\"{version_name}\\\\""))\n',
-            encoding="utf-8")
+            contract, encoding="utf-8")
         (root / "app/src/main/java/com/localqbank/library/QBankLoadingEngine.kt").write_text(
             '''import java.util.concurrent.atomic.AtomicLong
     /** Fast Home-library source path.
