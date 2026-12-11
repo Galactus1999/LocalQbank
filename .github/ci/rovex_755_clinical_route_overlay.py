@@ -313,10 +313,14 @@ import androidx.compose.ui.unit.sp
             if (browseRoute == MedicalTaxonomyRoute.SYSTEM) add(DistributionItem("system-back", "← All body systems", "Choose another system", 0) { selectedBrowseSystem = null; render() })
             add(DistributionItem("route-heading:${browseRoute.name}", browseRoute.label, "${selected.size} curated concepts • all routes lead to the same imported questions and progress", 1))
             selected.distinctBy { it.id }.take(180).forEach { concept ->
-                val matches = rowsBySubtopic[Triple(concept.groupId, concept.topic, concept.subtopic)].orEmpty().ifEmpty { rowsByTopic[concept.groupId to concept.topic].orEmpty() }
+                // Never inflate a subtopic's question count with its parent's entire topic.
+                val matches = rowsBySubtopic[Triple(concept.groupId, concept.topic, concept.subtopic)].orEmpty()
                 val total = matches.sumOf { it.total.coerceAtLeast(0) }; val solved = matches.sumOf { it.solved.coerceAtLeast(0) }
-                add(DistributionItem("route-concept:${concept.id}", concept.subtopic.ifBlank { concept.topic }, "${concept.groupName} › ${concept.topic} • ${matches.size} test sets • $solved/$total solved", 0, total, (total - solved).coerceAtLeast(0)) {
-                    selectedGroup = concept.groupId; selectedTopic = concept.topic; selectedSubtopic = concept.subtopic; selectedTests = matches
+                val availability = if (matches.isEmpty()) "No direct subtopic mapping • open parent topic" else "${matches.size} test sets • $solved/$total solved"
+                add(DistributionItem("route-concept:${concept.id}", concept.subtopic.ifBlank { concept.topic }, "${concept.groupName} › ${concept.topic} • $availability", 0, total, (total - solved).coerceAtLeast(0)) {
+                    selectedGroup = concept.groupId; selectedTopic = concept.topic
+                    selectedSubtopic = concept.subtopic.takeIf { matches.isNotEmpty() }
+                    selectedTests = matches.takeIf { it.isNotEmpty() }
                     selectedBrowseSystem = null; query = ""; search.setText(""); render()
                 })
             }
