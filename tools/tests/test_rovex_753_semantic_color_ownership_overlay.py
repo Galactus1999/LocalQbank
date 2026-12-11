@@ -53,8 +53,8 @@ class SemanticColorOwnershipTest(unittest.TestCase):
         self.assertIn("roles.onSuccessContainer;else->roles.onWarningContainer", manager)
         self.assertIn("roles.infoContainer", manager)
         self.assertIn("mix(profile(c).panel,profile(c).accentSecondary", manager)
-        self.assertIn("tertiary = Color.rgb(213,82,102)", palette)
-        self.assertIn("tertiary = Color.rgb(255,143,160)", palette)
+        self.assertIn("tertiary = rgb(213,82,102)", palette)
+        self.assertIn("tertiary = rgb(255,143,160)", palette)
         self.assertNotIn("PIXEL -> when(i){0->roles.primaryContainer;1->roles.surfaceContainer;2->roles.infoContainer;else->roles.surfaceElevated}", manager)
 
     def test_global_theme_engine_preserves_existing_semantic_styling(self):
