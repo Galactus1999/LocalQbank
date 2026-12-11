@@ -82,6 +82,7 @@ jobs:
           set -euo pipefail
           bash -n .github/ci/adaptive-discover.sh
           python3 -m py_compile .github/ci/rovex_746_exam_distribution_overlay.py
+          python3 -m py_compile .github/ci/rovex_750_home_today_glass_overlay.py
           bash .github/ci/adaptive-discover.sh
 
       - name: Run Pixel Expressive overlay regression tests
