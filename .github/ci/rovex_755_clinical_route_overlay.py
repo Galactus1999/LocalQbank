@@ -65,14 +65,20 @@ def add_concept_ids(asset: Path) -> None:
 
 def validate(root: Path) -> None:
     gradle = (root / "app/build.gradle.kts").read_text(encoding="utf-8")
-    if 'versionCode = 830' not in gradle or 'versionName = "8.3.744"' not in gradle or 'applicationId = "com.localqbank.library"' not in gradle:
-        raise SystemExit("FATAL v8.3.744 version/package contract invalid")
+    if 'applicationId = "com.localqbank.library"' not in gradle:
+        raise SystemExit("FATAL application identity changed")
+    if 'versionCode = 830' in gradle and 'versionName = "8.3.744"' in gradle:
+        expected_code, expected_name = "830", r'versionName = \\"8.3.744\\"'
+    elif 'versionCode = 831' in gradle and 'versionName = "8.3.745"' in gradle:
+        expected_code, expected_name = "831", r'versionName = \\"8.3.745\\"'
+    else:
+        raise SystemExit("FATAL clinical route overlay accepts only v8.3.744 or validated downstream v8.3.745")
     version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
     version_source = version_test.read_text(encoding="utf-8")
-    if "versionCode = 830" not in version_source or r'versionName = \"8.3.744\"' not in version_source:
-        raise SystemExit("FATAL Phase 22 version contract does not match v8.3.744/code 830")
+    if f"versionCode = {expected_code}" not in version_source or expected_name not in version_source:
+        raise SystemExit("FATAL Phase 22 version contract does not match the selected application version")
     repo = (root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyRepository.kt").read_text(encoding="utf-8")
     activity = (root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
     if not all(token in repo for token in ("rankNodes", "systemsFor", "matchesRoute", "MedicalTaxonomyRoute")):
@@ -91,12 +97,12 @@ def validate(root: Path) -> None:
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     gradle_text = gradle.read_text(encoding="utf-8")
-    if 'versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text:
+    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text):
         validate(root)
-        print("PASS: v8.3.744 clinical route overlay already applied")
+        print("PASS: v8.3.755 clinical route overlay already applied; downstream version preserved")
         return
     if not ('versionCode = 829' in gradle_text and 'versionName = "8.3.743"' in gradle_text):
-        raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829")
+        raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829 or validated downstream v8.3.745")
 
     models = root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyModels.kt"
     replace_once(models, '''    val aliases: List<String>
