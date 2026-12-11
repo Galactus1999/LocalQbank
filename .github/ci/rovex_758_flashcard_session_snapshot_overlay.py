@@ -154,7 +154,7 @@ internal fun migrateFlashcardDatabase(db: SQLiteDatabase, oldVersion: Int, newVe
  '    private fun completeSession(){if(sessionFinished)return;sessionFinished=true;deleteSnapshot(mode,if(mode=="deck")deckId else 0L);finishSession()}\n    private fun finishSession(){AlertDialog.Builder(this).setTitle("Session complete")',"completion")
  once(ap,'setPositiveButton("Again"){_,_->position=0;studied=0;showingBack=false;currentCardCache=null;count=0;show();refreshCardData()}',
  'setPositiveButton("Again"){_,_->sessionFinished=false;position=0;studied=0;showingBack=false;currentCardCache=null;count=0;sessionCardIds?.copyOf()?.let{ids->val m=mode;val d=if(mode=="deck")deckId else 0L;val l=sessionLimit;cardIo.execute{persistSnapshot(m,d,l,ids)}};show();refreshCardData()}',"Again")
- const dollar=chr(36)
+ dollar=chr(36)
  old='MenuItemSpec("Shuffle: '+dollar+'{if(shuffle)"ON"else"OFF"}","Randomise the next card while keeping your session safe"){shuffle=!shuffle;show()},'
  new='MenuItemSpec("Shuffle: "+(if(shuffle)"ON" else "OFF"),"Randomise only unvisited cards"){shuffle=!shuffle;cardLoadGeneration.incrementAndGet();if(shuffle){if(sessionCardIds!=null)shuffleRemainingCards(position+1)else refreshCardData()};show()},'
  once(ap,old,new,"shuffle")
