@@ -56,7 +56,7 @@ def patch(root: Path) -> None:
     once(home_path, 'minHeight=d(48,a);background=GradientDrawable().apply{setColor(ThemeManager.elevated(a))',
          'minHeight=d(40,a);background=GradientDrawable().apply{setColor(ThemeManager.elevated(a))', "resume action minimum touch height")
     once(home_path, 'progressGraph,LinearLayout.LayoutParams(-1,d(68,a)).apply{topMargin=d(5,a)}',
-         'progressGraph,LinearLayout.LayoutParams(-1,d(108,a)).apply{topMargin=d(5,a)}', "compact progress chart viewport height")
+         'progressGraph,LinearLayout.LayoutParams(-1,d(80,a)).apply{topMargin=d(5,a)}', "compact progress chart viewport height")
     once(home_path, 'continueButton,LinearLayout.LayoutParams(-1,d(48,a)).apply{topMargin=d(5,a)}',
          'continueButton,LinearLayout.LayoutParams(-1,d(40,a)).apply{topMargin=d(5,a)}', "resume action rendered height")
 
