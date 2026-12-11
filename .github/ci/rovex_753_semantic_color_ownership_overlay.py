@@ -278,6 +278,10 @@ object RovexThemeEngine {
          """        val normalizedEngine = engine.filterNot { it.isWhitespace() }
         assertTrue(normalizedEngine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,if(pixel)30felse18f,true)"))""",
          "theme-engine glass contract normalization")
+    once(glass_test,
+         """        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))""",
+         """        assertTrue(normalizedEngine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))""",
+         "image-button glass contract normalization")
 
     version_test = test_root / "RovexPhase22HomeAndStudyToolsContractTest.kt"
     once(version_test, 'versionCode = 827', 'versionCode = 828', "version code contract")
