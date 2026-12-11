@@ -3,7 +3,6 @@ name: Workflow Lint
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +29,9 @@ jobs:
           for f in .github/workflows/build-ben-qbank-v3.yml .github/workflows/_adaptive-android.yml .github/workflows/workflow-lint.yml; do
             actionlint -color "$f"
           done
+      - name: Verify pull-request target coverage
+        run: python3 tools/tests/test_workflow_pr_trigger_contract.py
+
       - name: Lint active adaptive shell scripts
         shell: bash
         run: |
