@@ -191,7 +191,6 @@ def patch(root: Path) -> None:
          'assertTrue(home.contains("LinearLayout.LayoutParams(d(84,a),d(60,a))"))',
          'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
          "compact-glass Quick Access geometry contract")
-    once(accessibility,
     # Match the normalized layout token directly; avoid brittle duplicate escaping of Kotlin Regex.
     once(accessibility,
          'LinearLayout.LayoutParams(-1,d(72,a))',
