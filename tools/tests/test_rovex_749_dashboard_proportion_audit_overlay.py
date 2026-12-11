@@ -43,6 +43,11 @@ class DashboardProportionAuditTest(unittest.TestCase):
     def test_action_and_quick_access_proportions(self):
         self.apply_chain()
         home = (self.root / BASE / "RovexHomeRevolution.kt").read_text()
+        accessibility = (self.root / "app/src/test/java/com/localqbank/library/RovexCompactGlassAccessibilityContractTest.kt").read_text()
+        self.assertIn('assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))', accessibility)
+        self.assertIn('assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))', accessibility)
+        self.assertIn('LinearLayout.LayoutParams(-1,d(64,a))', accessibility)
+        self.assertNotIn('LinearLayout.LayoutParams(-1,d(72,a))', accessibility)
         self.assertIn('LinearLayout.LayoutParams(0, d(64, a), 1f)', home)
         self.assertIn('row.addView(iconFrame, LinearLayout.LayoutParams(d(34, a), d(34, a))', home)
         self.assertIn('copy.addView(tv(a, visibleTitle, 12.5f', home)
