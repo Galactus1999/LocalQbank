@@ -65,41 +65,41 @@ INI_SS	trauma_surgery	Trauma Surgery & Critical Care	Session-specific eligibilit
 INI_SS	spine_surgery	Spine Surgery	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Spine Surgery
 INI_SS	thoracic_surgery	Thoracic & General Surgery	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Thoracic & General Surgery
 INI_SS	sports_injury	Sports Injury & Arthroscopy	Session-specific eligibility; verify current AIIMS Part-A/Part-B prospectus	MCh Sports Injury
-NEET_PG	anatomy	Anatomy	Anatomy	
-NEET_PG	physiology	Physiology	Physiology	
-NEET_PG	biochemistry	Biochemistry	Biochemistry	
-NEET_PG	pathology	Pathology	Pathology	
-NEET_PG	pharmacology	Pharmacology	Pharmacology	
-NEET_PG	microbiology	Microbiology	Microbiology	
-NEET_PG	forensic_medicine	Forensic Medicine and Toxicology	Forensic Medicine and Toxicology	
-NEET_PG	community_medicine	Community Medicine	Community Medicine	
-NEET_PG	medicine	General Medicine	General Medicine	
-NEET_PG	paediatrics	Paediatrics	Paediatrics	
-NEET_PG	dermatology	Dermatology	Dermatology	
-NEET_PG	psychiatry	Psychiatry	Psychiatry	
-NEET_PG	surgery	General Surgery	General Surgery	
-NEET_PG	orthopaedics	Orthopaedics	Orthopaedics	
-NEET_PG	ent	Otorhinolaryngology	Otorhinolaryngology	
-NEET_PG	ophthalmology	Ophthalmology	Ophthalmology	
-NEET_PG	obgyn	Obstetrics and Gynaecology	Obstetrics and Gynaecology	
-NEET_PG	anaesthesia	Anaesthesiology	Anaesthesiology	
-NEET_PG	radiodiagnosis	Radiodiagnosis	Radiodiagnosis	
-INI_CET	anatomy	Anatomy	Anatomy	
-INI_CET	physiology	Physiology	Physiology	
-INI_CET	biochemistry	Biochemistry	Biochemistry	
-INI_CET	pathology	Pathology	Pathology	
-INI_CET	pharmacology	Pharmacology	Pharmacology	
-INI_CET	microbiology	Microbiology	Microbiology	
-INI_CET	forensic_medicine	Forensic Medicine and Toxicology	Forensic Medicine and Toxicology	
-INI_CET	community_medicine	Community Medicine	Community Medicine	
-INI_CET	medicine	General Medicine	General Medicine	
-INI_CET	paediatrics	Paediatrics	Paediatrics	
-INI_CET	dermatology	Dermatology	Dermatology	
-INI_CET	psychiatry	Psychiatry	Psychiatry	
-INI_CET	surgery	General Surgery	General Surgery	
-INI_CET	orthopaedics	Orthopaedics	Orthopaedics	
-INI_CET	ent	Otorhinolaryngology	Otorhinolaryngology	
-INI_CET	ophthalmology	Ophthalmology	Ophthalmology	
-INI_CET	obgyn	Obstetrics and Gynaecology	Obstetrics and Gynaecology	
-INI_CET	anaesthesia	Anaesthesiology	Anaesthesiology	
+NEET_PG	anatomy	Anatomy	Anatomy	—
+NEET_PG	physiology	Physiology	Physiology	—
+NEET_PG	biochemistry	Biochemistry	Biochemistry	—
+NEET_PG	pathology	Pathology	Pathology	—
+NEET_PG	pharmacology	Pharmacology	Pharmacology	—
+NEET_PG	microbiology	Microbiology	Microbiology	—
+NEET_PG	forensic_medicine	Forensic Medicine and Toxicology	Forensic Medicine and Toxicology	—
+NEET_PG	community_medicine	Community Medicine	Community Medicine	—
+NEET_PG	medicine	General Medicine	General Medicine	—
+NEET_PG	paediatrics	Paediatrics	Paediatrics	—
+NEET_PG	dermatology	Dermatology	Dermatology	—
+NEET_PG	psychiatry	Psychiatry	Psychiatry	—
+NEET_PG	surgery	General Surgery	General Surgery	—
+NEET_PG	orthopaedics	Orthopaedics	Orthopaedics	—
+NEET_PG	ent	Otorhinolaryngology	Otorhinolaryngology	—
+NEET_PG	ophthalmology	Ophthalmology	Ophthalmology	—
+NEET_PG	obgyn	Obstetrics and Gynaecology	Obstetrics and Gynaecology	—
+NEET_PG	anaesthesia	Anaesthesiology	Anaesthesiology	—
+NEET_PG	radiodiagnosis	Radiodiagnosis	Radiodiagnosis	—
+INI_CET	anatomy	Anatomy	Anatomy	—
+INI_CET	physiology	Physiology	Physiology	—
+INI_CET	biochemistry	Biochemistry	Biochemistry	—
+INI_CET	pathology	Pathology	Pathology	—
+INI_CET	pharmacology	Pharmacology	Pharmacology	—
+INI_CET	microbiology	Microbiology	Microbiology	—
+INI_CET	forensic_medicine	Forensic Medicine and Toxicology	Forensic Medicine and Toxicology	—
+INI_CET	community_medicine	Community Medicine	Community Medicine	—
+INI_CET	medicine	General Medicine	General Medicine	—
+INI_CET	paediatrics	Paediatrics	Paediatrics	—
+INI_CET	dermatology	Dermatology	Dermatology	—
+INI_CET	psychiatry	Psychiatry	Psychiatry	—
+INI_CET	surgery	General Surgery	General Surgery	—
+INI_CET	orthopaedics	Orthopaedics	Orthopaedics	—
+INI_CET	ent	Otorhinolaryngology	Otorhinolaryngology	—
+INI_CET	ophthalmology	Ophthalmology	Ophthalmology	—
+INI_CET	obgyn	Obstetrics and Gynaecology	Obstetrics and Gynaecology	—
+INI_CET	anaesthesia	Anaesthesiology	Anaesthesiology	—
 INI_CET	radiodiagnosis	Radiodiagnosis	Integrated MBBS coverage scaffold (NMC CBME 2024; INI-CET navigation, not an official chapter blueprint)
