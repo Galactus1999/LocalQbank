@@ -22,6 +22,7 @@ class ClinicalRouteOverlayTest(unittest.TestCase):
             "app/src/main/java/com/localqbank/library/MedicalTaxonomyModels.kt",
             "app/src/main/java/com/localqbank/library/MedicalTaxonomyRepository.kt",
             "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt",
+            "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt",
         ]
         before = {name: (project / name).read_bytes() for name in paths}
         MODULE.patch(project)
@@ -32,6 +33,35 @@ class ClinicalRouteOverlayTest(unittest.TestCase):
             rows = list(csv.DictReader(handle, delimiter="\t"))
         self.assertGreater(len(rows), 0)
         self.assertEqual(len(rows), len({row["concept_id"] for row in rows}))
+
+    def test_phase22_version_contract_tracks_the_incremented_app_version(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
+            version_test.parent.mkdir(parents=True)
+            version_test.write_text(
+                r'''assertTrue(gradle.contains("versionCode = 829"))
+assertTrue(gradle.contains("versionName = \"8.3.743\""))
+''',
+                encoding="utf-8",
+            )
+            MODULE.update_phase22_version_contract(root)
+            updated = version_test.read_text(encoding="utf-8")
+            self.assertIn("versionCode = 830", updated)
+            self.assertIn(r'versionName = \"8.3.744\"', updated)
+            self.assertNotIn("versionCode = 829", updated)
+            self.assertNotIn(r'versionName = \"8.3.743\"', updated)
+            MODULE.update_phase22_version_contract(root)
+            self.assertEqual(updated, version_test.read_text(encoding="utf-8"))
+
+    def test_phase22_version_contract_rejects_an_unrecognized_baseline(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
+            version_test.parent.mkdir(parents=True)
+            version_test.write_text('assertTrue(gradle.contains("versionCode = 700"))', encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                MODULE.update_phase22_version_contract(root)
 
     def test_wrong_version_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
