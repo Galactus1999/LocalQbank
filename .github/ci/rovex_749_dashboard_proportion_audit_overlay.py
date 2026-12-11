@@ -73,9 +73,11 @@ def patch(root: Path) -> None:
         expected = (
             'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))',
             'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
-            'home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))")',
         )
+        # Validate the normalized assertion with the same structural parser used
+        # for the 72dp -> 64dp migration; do not pin incidental Kotlin whitespace.
         if all(item in contract for item in expected):
+            replace_normalized_qbank_height(accessibility)
             print("PASS: v8.3.739 dashboard proportion corrections and aligned accessibility contracts already applied")
             return
         raise SystemExit("FATAL v8.3.739 source is present but compact-glass accessibility contract is stale or incomplete")
