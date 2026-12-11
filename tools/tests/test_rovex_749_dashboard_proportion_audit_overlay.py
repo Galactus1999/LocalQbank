@@ -49,6 +49,7 @@ class DashboardProportionAuditTest(unittest.TestCase):
         # Assert the real Home source geometry; the Kotlin contract intentionally keeps
         # its spaced spelling and must not be normalized to a nonexistent token.
         self.assertIn('LinearLayout.LayoutParams(-1, d(64, a))', home)
+        self.assertEqual(accessibility.count('LinearLayout.LayoutParams(-1,d(64,a))'), 1)
         self.assertNotIn('LinearLayout.LayoutParams(-1,d(72,a))', accessibility)
         self.assertIn('LinearLayout.LayoutParams(0, d(64, a), 1f)', home)
         self.assertIn('row.addView(iconFrame, LinearLayout.LayoutParams(d(34, a), d(34, a))', home)
