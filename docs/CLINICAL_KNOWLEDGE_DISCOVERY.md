@@ -1,0 +1,74 @@
+# Clinical knowledge discovery architecture
+
+## Scope
+
+v8.3.744 adds alternate browse routes over the existing medical taxonomy. It does **not** create a second taxonomy, question store, attempt store, or progress manager.
+
+The same concept can be reached through:
+- its subject/topic/subtopic path;
+- an organ-system pathway (including cross-system concepts);
+- anatomy/structure;
+- clinical presentation;
+- investigations and diagnostic methods;
+- procedures;
+- pharmacology and therapeutics;
+- mechanisms and pathophysiology;
+- clinical search using the existing node labels, deep topics, and aliases.
+
+Every route resolves to the same concept key and then projects onto the existing imported-test indexes. Test availability and solved counts come from the existing QBank rows; catalogue presence must never be presented as evidence that imported questions exist.
+
+## Canonical identity
+
+The existing `medical_taxonomy.tsv` gains a `concept_id` column. IDs use the `med.v1.*` namespace and are persisted in the asset. Do not regenerate an existing ID when a display label is renamed. New concepts require a collision check and a new stable ID. Legacy/test-created nodes may use a deterministic label-derived fallback until they are assigned a persisted ID.
+
+The ID identifies a concept node, not an imported question and not a learner-progress record.
+
+## Retrieval behaviour
+
+The existing `MedicalTaxonomyRepository` remains the taxonomy owner. Its new ranked search:
+- weights subject, topic, subtopic, deep-topic, and alias evidence differently;
+- requires high query-token coverage for multi-word searches;
+- preserves exact abbreviation and alias retrieval;
+- caps result count and query expansion;
+- keeps the legacy `classify()` path intact for existing classification consumers.
+
+The existing `LocalQBankSearchService` continues to compose retrieval over the authoritative QBank database. Taxonomy expansion is bounded; it is not a semantic embedding index and does not claim clinical inference.
+
+## Route coverage and limitations
+
+Route membership is currently a conservative, curated lexical projection over the available taxonomy labels, deep topics, aliases, and exam-distribution keywords. It is intentionally not exhaustive. A concept may appear in multiple system routes. Concepts without a system match remain available under **Cross-system & general** and, most importantly, in the complete **Subjects** view.
+
+The current MBBS taxonomy asset has 121 canonical rows. Initial lexical coverage associates 80 with at least one organ-system pathway. The remaining concepts are not discarded. The facet routes are navigation conveniences, not an official exam blueprint, exhaustive syllabus, or question-availability promise. Broader coverage requires curated clinical review and regression tests, not indiscriminate keyword expansion.
+
+## Source and ownership boundaries
+
+- `MedicalTaxonomyRepository`: canonical MBBS concept nodes, IDs, aliases, search ranking, and route projections.
+- `ExamQBankDistributionRepository`: exam-specific group/topic distribution and conservative classification.
+- Existing QBank database/repositories: imported question data, answers, attempts, bookmarks, and progress.
+- `LocalQBankSearchService`: bounded retrieval composition over the existing QBank source of truth.
+- Existing theme/palette managers: visual semantics. No new colour owner is introduced by this feature.
+
+## Research and licensing policy
+
+- NMC's Modified CBME Curriculum 2024 is an undergraduate competency framework. It is a useful breadth/competency reference, not a NEET-PG or INI-CET chapter-weightage blueprint.
+- NEET-SS group/feeder-specialty mapping must follow the current NBEMS bulletin. INI-SS course/institute eligibility is session-specific and must be versioned by prospectus/session.
+- NLM MeSH is a controlled, hierarchical biomedical vocabulary with entry terms and machine-readable RDF/XML releases. It is a candidate for a future synonym/identifier import after versioning and attribution are implemented; this increment does not bundle MeSH content.
+- SNOMED CT is not bundled. India use requires the applicable Affiliate License workflow through the National Release Centre; no terminology package should be shipped until the exact license and redistribution terms are verified.
+- Do not copy proprietary textbook chapters, coaching material, or question-bank content into the taxonomy. Use references to validate terminology and learning objectives, and record source/version/license metadata for any future imported vocabulary.
+
+## Next research increments
+
+1. Curate explicit concept-to-concept relations (differential diagnosis, complication, investigation-of, treatment-of, anatomy-of) with provenance and human review.
+2. Add versioned terminology identifiers and synonyms only after license checks and update/migration tests.
+3. Build a benchmark set of ambiguous and contrastive queries to measure precision, recall, and false-positive rates before changing ranking weights.
+4. Add topic-level learning routes only when the underlying attempt data supports a defensible measure; do not label test completion as mastery or weakness.
+5. Measure route rendering, search latency, scrolling jank, and memory on device before increasing catalogue size or adding dependencies.
+
+## References
+
+- NMC Modified CBME Curriculum 2024: https://www.nmc.org.in/wp-content/uploads/2026/02/12bCompetencyBasedMedicalEducationCBMECurriculum12092024.pdf
+- Android architecture and single-source-of-truth guidance: https://developer.android.com/topic/architecture and https://developer.android.com/topic/architecture/data-layer
+- Android incremental Compose/View interoperability: https://developer.android.com/develop/ui/compose/migrate/interoperability-apis
+- NLM MeSH home, download, and RDF: https://www.nlm.nih.gov/mesh/ and https://www.nlm.nih.gov/databases/download/mesh.html and https://id.nlm.nih.gov/mesh/
+- NLM MeSH entry-term semantics: https://www.nlm.nih.gov/mesh/intro_entry.html
+- NRCeS SNOMED CT licensing FAQ: https://nrces.in/faqs
