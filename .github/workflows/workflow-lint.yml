@@ -37,3 +37,5 @@ jobs:
             bash -n "$f"
             shellcheck -x "$f"
           done
+      - name: Verify pull-request target coverage
+        run: python3 tools/tests/test_workflow_pr_trigger_contract.py
