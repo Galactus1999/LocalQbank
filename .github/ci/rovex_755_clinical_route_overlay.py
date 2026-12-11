@@ -68,9 +68,9 @@ def validate(root: Path) -> None:
     if 'applicationId = "com.localqbank.library"' not in gradle:
         raise SystemExit("FATAL application identity changed")
     if 'versionCode = 830' in gradle and 'versionName = "8.3.744"' in gradle:
-        expected_code, expected_name = "830", r'versionName = \\"8.3.744\\"'
+        expected_code, expected_name = "830", r'versionName = \"8.3.744\"'
     elif 'versionCode = 831' in gradle and 'versionName = "8.3.745"' in gradle:
-        expected_code, expected_name = "831", r'versionName = \\"8.3.745\\"'
+        expected_code, expected_name = "831", r'versionName = \"8.3.745\"'
     else:
         raise SystemExit("FATAL clinical route overlay accepts only v8.3.744 or validated downstream v8.3.745")
     version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
