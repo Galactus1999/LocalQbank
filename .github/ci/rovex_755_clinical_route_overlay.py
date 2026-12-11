@@ -416,7 +416,7 @@ class MedicalTaxonomyRouteSearchTest {
     contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
     contract_text = contract.read_text(encoding="utf-8")
     if 'assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))' not in contract_text:
-    contract_text = contract_text.replace("versionCode = 829", "versionCode = 830").replace(r'versionName = \"8.3.743\"', r'versionName = \"8.3.744\"')
+    contract_text = contract_text.replace('''        assertTrue(activity.contains("globalSearchItems"))
 ''', '''        assertTrue(activity.contains("globalSearchItems"))
         assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))
         assertTrue(activity.contains("routeItems(active)"))
@@ -430,7 +430,7 @@ class MedicalTaxonomyRouteSearchTest {
         assertTrue(activity.contains("FilterChip"))
         assertTrue(activity.contains("setViewCompositionStrategy"))
 ''', 1)
-    contract_text = contract_text.replace("versionCode = 829", "versionCode = 830").replace('versionName = \\"8.3.743\\"', 'versionName = \\"8.3.744\\"')
+    contract_text = contract_text.replace("versionCode = 829", "versionCode = 830").replace(r'versionName = \"8.3.743\"', r'versionName = \"8.3.744\"')
     contract.write_text(contract_text, encoding="utf-8")
     validate(root)
     print("PASS: v8.3.744 canonical clinical route index applied")
