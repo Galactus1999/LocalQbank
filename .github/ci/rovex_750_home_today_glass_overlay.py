@@ -122,6 +122,7 @@ class RovexFlowingGlassDrawable(context: android.content.Context, radiusDp: Floa
     private val rimPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeWidth=density }
     private val highlightPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeWidth=density }
     private val rect=RectF()
+    private val highlightRect=RectF()
     private val clip=Path()
     private val matrix=Matrix()
     private val accent=ThemeManager.accent(context)
@@ -174,8 +175,8 @@ class RovexFlowingGlassDrawable(context: android.content.Context, radiusDp: Floa
         canvas.drawRoundRect(rect,radius,radius,rimPaint)
         rimPaint.shader=null
         highlightPaint.color=Color.argb(92,255,255,255)
-        val top=RectF(rect.left+density,rect.top+density,rect.right-density,rect.top+rect.height()*.24f)
-        canvas.drawRoundRect(top,radius*.72f,radius*.72f,highlightPaint)
+        highlightRect.set(rect.left+density,rect.top+density,rect.right-density,rect.top+rect.height()*.24f)
+        canvas.drawRoundRect(highlightRect,radius*.72f,radius*.72f,highlightPaint)
         canvas.restoreToCount(save)
         if(active && allowed && isVisible() && getCallback()!=null) {
             scheduleSelf(tick,SystemClock.uptimeMillis()+72L)
@@ -187,11 +188,6 @@ class RovexFlowingGlassDrawable(context: android.content.Context, radiusDp: Floa
         if(!active) unscheduleSelf(tick)
         invalidateSelf()
         return super.setVisible(visible,restart)
-    }
-    override fun jumpToCurrentState() {
-        active=false
-        unscheduleSelf(tick)
-        super.jumpToCurrentState()
     }
     override fun setAlpha(alpha:Int) {
         sweepPaint.alpha=alpha; rimPaint.alpha=alpha; highlightPaint.alpha=alpha; base.setAlpha(alpha)
