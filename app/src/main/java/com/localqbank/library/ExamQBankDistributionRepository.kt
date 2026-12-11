@@ -140,7 +140,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
     private data class GroupEvidence(val group: ExamQBankGroup, val terms: List<Pair<String, Int>>)
 
     private val groupEvidenceByExam: Map<QBankExamTrack, List<GroupEvidence>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        groupsByExam.mapValues { (_, examGroups) -> examGroups.map { group ->
+        groupsByExam.mapValues { (exam, examGroups) -> examGroups.map { group ->
             val weights = LinkedHashMap<String, Int>()
             fun add(term: String, weight: Int) {
                 val normalized = normalize(term)
