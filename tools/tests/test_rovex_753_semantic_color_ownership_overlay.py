@@ -81,6 +81,11 @@ class SemanticColorOwnershipTest(unittest.TestCase):
         self.assertIn("if (v.background == null) v.background =", engine)
         self.assertIn("if (v.progressTintList == null)", engine)
         self.assertIn("if (root.background == null)", engine)
+        text_method = engine.split("private fun text(v: TextView, a: Activity)", 1)[1].split("private fun button", 1)[0]
+        self.assertLess(
+            text_method.index("hasChromaticForeground(v.currentTextColor)"),
+            text_method.index('id.contains("ai")'),
+        )
 
     def test_activity_theme_traversal_is_not_repeated_during_creation_and_resume(self):
         self.apply_chain()
