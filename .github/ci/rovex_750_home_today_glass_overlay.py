@@ -153,7 +153,7 @@ class RovexFlowingGlassDrawable(context: android.content.Context, radiusDp: Floa
 
     override fun draw(canvas: Canvas) {
         val b=bounds
-        if (b.isEmpty) return
+        if (b.isEmpty()) return
         base.bounds=b
         val save=canvas.save()
         clip.reset()
@@ -177,7 +177,7 @@ class RovexFlowingGlassDrawable(context: android.content.Context, radiusDp: Floa
         val top=RectF(rect.left+density,rect.top+density,rect.right-density,rect.top+rect.height()*.24f)
         canvas.drawRoundRect(top,radius*.72f,radius*.72f,highlightPaint)
         canvas.restoreToCount(save)
-        if(active && allowed && isVisible && getCallback()!=null) {
+        if(active && allowed && isVisible() && getCallback()!=null) {
             scheduleSelf(tick,SystemClock.uptimeMillis()+72L)
         }
     }
@@ -194,10 +194,10 @@ class RovexFlowingGlassDrawable(context: android.content.Context, radiusDp: Floa
         super.jumpToCurrentState()
     }
     override fun setAlpha(alpha:Int) {
-        sweepPaint.alpha=alpha; rimPaint.alpha=alpha; highlightPaint.alpha=alpha; base.alpha=alpha
+        sweepPaint.alpha=alpha; rimPaint.alpha=alpha; highlightPaint.alpha=alpha; base.setAlpha(alpha)
     }
     override fun setColorFilter(filter:android.graphics.ColorFilter?) {
-        sweepPaint.colorFilter=filter; rimPaint.colorFilter=filter; highlightPaint.colorFilter=filter; base.colorFilter=filter
+        sweepPaint.colorFilter=filter; rimPaint.colorFilter=filter; highlightPaint.colorFilter=filter; base.setColorFilter(filter)
     }
     override fun getOpacity():Int=android.graphics.PixelFormat.TRANSLUCENT
 }
