@@ -34,7 +34,7 @@ class ClinicalRouteOverlayTest(unittest.TestCase):
         self.assertEqual(len(rows), len({row["concept_id"] for row in rows}))
 
     def test_version_name_contract_is_advanced_with_version_code(self):
-        self.assertIn(r'versionName = \\"8.3.744\\"', (ROOT / ".github/ci/rovex_755_clinical_route_overlay.py").read_text())
+        self.assertIn(r'versionName = \"8.3.744\"', (ROOT / ".github/ci/rovex_755_clinical_route_overlay.py").read_text())
 
     def test_wrong_version_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
