@@ -87,16 +87,14 @@ for attempt in 1 2 3; do
   repeat_rc=$?
   set -e
   cat "$repeat_log" | tee -a "$LOG"
-  if [[ "$repeat_rc" -ne 0 ]] || grep -Eq '^INSTRUMENTATION_FAILED:|^INSTRUMENTATION_ABORTED:|^INSTRUMENTATION_STATUS_CODE: -1$|^INSTRUMENTATION_STATUS_CODE: -2
- "$repeat_log"; then
+  if [[ "$repeat_rc" -ne 0 ]] || grep -Eq 'INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|INSTRUMENTATION_STATUS_CODE: -1|INSTRUMENTATION_STATUS_CODE: -2' "$repeat_log"; then
     echo "Delete cursor isolation repeat $attempt failed (rc=$repeat_rc)." | tee -a "$LOG"
     exit 1
   fi
-  grep -q '^INSTRUMENTATION_STATUS_CODE: 0
- "$repeat_log" || {
+  if ! grep -q 'INSTRUMENTATION_STATUS_CODE: 0' "$repeat_log"; then
     echo "Delete cursor isolation repeat $attempt produced no successful test result." | tee -a "$LOG"
     exit 1
-  }
+  fi
 done
 
 echo "Adaptive instrumentation suite PASS."
