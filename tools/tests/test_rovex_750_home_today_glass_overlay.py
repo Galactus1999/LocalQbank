@@ -66,9 +66,11 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
                 "value.contentDescription=if(today==1)",'meta.text="$accuracy% accuracy'):
    self.assertIn(token,home)
   self.assertNotIn('"$today solved today"',home)
-  self.assertIn("progress.addView(continueButton",home)
-  self.assertLess(home.index("progress.addView(progressGraph"),home.index("progress.addView(continueButton"))
-  self.assertIn("ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH",home)
+  self.assertIn("progress.addView(progressGraph,LinearLayout.LayoutParams(-1,d(142,a))",home)
+  self.assertIn("ROVEX_753_CONTINUE_QBANK_OUTSIDE_TODAY_CARD",home)
+  self.assertNotIn("progress.addView(continueButton",home)
+  self.assertIn("content.addView(continueButton",home)
+  self.assertGreater(home.index("content.addView(continueButton"),home.index('content.addView(withMotionSurface(progress,a,"today-progress"'))
   self.assertIn("AppManagers.qbankLoading.loadLatestResumeTarget { target ->",home)
   self.assertIn('putExtra("resumeLaunch", true)',home)
 
@@ -98,19 +100,16 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
   self.assertIn("obsoleteBenLauncherAndStudyCockpitAreAbsentAndContinueQBankIsBelowTodayGraph",compact)
   self.assertIn("rovex_home_continue_qbank",compact)
-  self.assertIn("ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH",home)
+  self.assertIn("ROVEX_753_CONTINUE_QBANK_OUTSIDE_TODAY_CARD",home)
+  self.assertIn("<= 142f",compact)
   self.assertIn("studyCockpitIsRemovedFromEveryTheme",prod)
   self.assertIn("todayCountIsInlineAndGlowing",prod)
   self.assertIn("continueQBankUsesLifecycleAwareFlowingGlass",repair)
   graph=(self.root/BASE/"TodayProgressGraphView.kt").read_text()
-  self.assertIn("Axis-free orbital track",graph)
-  self.assertIn("YOUR ACCURACY TRACE WILL APPEAR HERE",graph)
-  self.assertIn("glow.strokeWidth=9f*d",graph)
-  self.assertIn("line.strokeWidth=3.2f*d",graph)
-  self.assertIn("accent2 and 0x99000000.toInt()",graph)
-  self.assertNotIn('drawText("100"',graph)
-  self.assertNotIn('drawText("50"',graph)
-  self.assertIn("todayGraphUsesAuroraStringInsteadOfRetroNumberedAxes",repair)
+  for token in ('drawText("TIME"','drawText("ACCURACY"','intArrayOf(100, 50, 0)',
+                "override fun onTouchEvent","drawTooltip","drawLightCurtain","ensureGeometry","ensureShaders"):
+   self.assertIn(token,graph)
+  self.assertIn("todayGraphUsesAccessibleTimeAccuracyAxesAndRetainsLightCurtain",repair)
   self.assertIn('countTag(content, "rovex_home_clinical_hero") == 0',android)
   self.assertIn('countTag(content, "rovex_home_continue_qbank") == 1',android)
   self.assertIn("versionCode = 829",phase)
@@ -121,8 +120,15 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   self.assertIn("content.addView(continueButton",home)
   activity=(self.root/BASE/"ExamQBankDistributionActivity.kt").read_text()
   self.assertIn("RecyclerView",activity)
-  self.assertIn("requireSubtopicEvidence = true",activity)
-  self.assertIn("Mixed / not confidently classified",activity)
+  for token in ("RecyclerView","ListAdapter","DiffUtil.ItemCallback","globalSearchItems",
+                "Has questions","Unsolved","Mixed / not confidently classified",
+                "Other tests in this pathway","requireSubtopicEvidence = true","Set<Pair<String, String>>",
+                "worker.execute","Process.THREAD_PRIORITY_BACKGROUND","searchGeneration"):
+   self.assertIn(token,activity)
+  self.assertNotIn("import android.widget.ScrollView",activity)
+  self.assertTrue((self.root/"app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").is_file())
+  self.assertTrue((self.root/"app/src/androidTest/java/com/localqbank/library/RovexTodayProgressGraphInstrumentedTest.kt").is_file())
+  self.assertTrue((self.root/"app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt").is_file())
   graph=(self.root/BASE/"TodayProgressGraphView.kt").read_text()
   self.assertIn("override fun onTouchEvent",graph)
   self.assertIn("drawTooltip",graph)
