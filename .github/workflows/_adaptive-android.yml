@@ -89,6 +89,7 @@ jobs:
           python3 -m py_compile .github/ci/rovex_756_compose_kotlin_alignment_overlay.py
           python3 -m py_compile tools/tests/test_rovex_756_compose_kotlin_alignment_overlay.py
           python3 -m py_compile .github/ci/rovex_753_semantic_color_ownership_overlay.py .github/ci/rovex_755_clinical_route_overlay.py
+          python3 -m py_compile .github/ci/rovex_757_qbank_catalog_terminal_overlay.py tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py
           python3 -m py_compile tools/tests/test_rovex_753_semantic_color_ownership_overlay.py tools/tests/test_rovex_755_clinical_route_overlay.py
           bash .github/ci/adaptive-discover.sh
 
@@ -113,6 +114,8 @@ jobs:
             .github/ci/rovex_755_clinical_route_overlay.py \
             tools/tests/test_rovex_753_semantic_color_ownership_overlay.py \
             tools/tests/test_rovex_755_clinical_route_overlay.py \
+            .github/ci/rovex_757_qbank_catalog_terminal_overlay.py \
+            tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py \
             tools/tests/test_rovex_754_qbank_explorer_graph_overlay.py \
             tools/tests/test_rovex_750_home_today_glass_overlay.py \
             tools/tests/test_rovex_747_home_progress_compaction_overlay.py \
@@ -137,6 +140,7 @@ jobs:
           python3 tools/tests/test_rovex_754_qbank_explorer_graph_overlay.py
           python3 tools/tests/test_rovex_756_compose_kotlin_alignment_overlay.py
           python3 tools/tests/test_rovex_755_clinical_route_overlay.py
+          python3 tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py
 
       - name: Test Firebase configuration validator
         shell: bash
