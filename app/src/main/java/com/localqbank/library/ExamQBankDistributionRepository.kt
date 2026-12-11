@@ -146,7 +146,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
                 val normalized = normalize(term)
                 if (normalized.length >= 3) weights[normalized] = maxOf(weights[normalized] ?: 0, weight)
             }
-            add(group.name, if (group.exam == QBankExamTrack.NEET_PG || group.exam == QBankExamTrack.INI_CET) 34 else 18)
+            add(group.name, if (exam == QBankExamTrack.NEET_PG || exam == QBankExamTrack.INI_CET) 34 else 18)
             add(group.feederSpecialty, 20)
             group.courses.forEach { add(it, 34) }
             group.topics.forEach { node ->
