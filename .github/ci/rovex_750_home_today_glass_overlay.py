@@ -262,7 +262,7 @@ class RovexFlowingGlassDrawable(context: android.content.Context, radiusDp: Floa
         assertTrue(home.contains("Color.rgb(255,72,112)"))
         assertTrue(home.contains("setShadowLayer(d(7,a).toFloat()"))
         assertTrue(home.contains("value.text=today.toString()"))
-        assertFalse(home.contains("\\"\$today solved today\\""))
+        assertFalse(home.contains("\\"\\$today solved today\\""))
         assertTrue(home.contains("rovex_home_progress_meta"))
     }'''
     if t.count(old)!=1: raise SystemExit("FATAL productivity test anchor")
