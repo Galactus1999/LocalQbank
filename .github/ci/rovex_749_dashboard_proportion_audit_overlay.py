@@ -27,7 +27,7 @@ def replace_normalized_qbank_height(path: Path) -> None:
             + r'\s*,\s*a\s*\)\)'
         )
         pattern = re.compile(
-            r'home\s*\.\s*replace\s*\(.*?\)\s*\.'
+            r'home\s*\.\s*replace\s*\(.*?\)\s*\.\s*'
             r'contains\s*\(\s*"' + token + r'"\s*\)',
             re.DOTALL,
         )
