@@ -77,14 +77,14 @@ class DashboardProportionAuditTest(unittest.TestCase):
         # Match the normalized assertion structurally. Its Regex literal may be
         # escaped or formatted differently in the pinned Kotlin source archive.
         normalized_64 = re.findall(
-            r'home\s*\.\s*replace\s*\(\s*Regex\s*\(.*?\)\s*,\s*""\s*\)\s*\.\s*contains\s*\(\s*"LinearLayout\.LayoutParams\(-1,d\(64,a\)\)"\s*\)',
+            r'home\s*\.\s*replace\s*\(\s*Regex\s*\(.*?\)\s*,\s*""\s*\)\s*\.\s*contains\s*\(\s*"LinearLayout\.LayoutParams\(-1,d\(\s*64\s*,\s*a\s*\)\)"\s*\)',
             accessibility,
             re.DOTALL,
         )
         self.assertEqual(len(normalized_64), 1)
         self.assertNotRegex(
             accessibility,
-            r'home\s*\.\s*replace\s*\(\s*Regex\s*\(.*?\)\s*,\s*""\s*\)\s*\.\s*contains\s*\(\s*"LinearLayout\.LayoutParams\(-1,d\(72,a\)\)"\s*\)',
+            r'home\s*\.\s*replace\s*\(\s*Regex\s*\(.*?\)\s*,\s*""\s*\)\s*\.\s*contains\s*\(\s*"LinearLayout\.LayoutParams\(-1,d\(\s*72\s*,\s*a\s*\)\)"\s*\)',
         )
         self.assertNotIn('LinearLayout.LayoutParams(-1,d(72,a))', accessibility)
         self.assertIn('LinearLayout.LayoutParams(0, d(64, a), 1f)', home)
