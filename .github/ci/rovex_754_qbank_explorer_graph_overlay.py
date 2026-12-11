@@ -6,6 +6,7 @@ import lzma
 import tarfile
 from pathlib import Path
 import sys
+import shutil
 
 BASE = Path("app/src/main/java/com/localqbank/library")
 BUNDLE_DIR = Path(__file__).resolve().parent
@@ -31,7 +32,8 @@ def patch(root: Path) -> None:
         activity = (root / DESTINATIONS["ExamQBankDistributionActivity.kt"]).read_text(encoding="utf-8")
         graph = (root / DESTINATIONS["TodayProgressGraphView.kt"]).read_text(encoding="utf-8")
         home = (root / BASE / "RovexHomeRevolution.kt").read_text(encoding="utf-8")
-        if "RecyclerView" in activity and "Has questions" in activity and "globalSearchItems" in activity and "setSingleLine(true)" in activity and "singleLine = true" not in activity and "onTouchEvent" in graph and "intArrayOf(100, 50, 0)" in graph and "ROVEX_754_CONTINUE_QBANK_OUTSIDE_TODAY_PANEL" in home and (root / DESTINATIONS["RovexQBankExplorerAndInteractiveGraphContractTest.kt"]).is_file() and (root / DESTINATIONS["RovexTodayProgressGraphInstrumentedTest.kt"]).is_file():
+        qbank_test = BUNDLE_DIR / "RovexQBankExplorerInstrumentedTest.kt"
+        if "RecyclerView" in activity and "Has questions" in activity and "globalSearchItems" in activity and "setSingleLine(true)" in activity and "singleLine = true" not in activity and "ROVEX_754_MAIN_THREAD_QBANK_CALLBACK" in activity and "Process.THREAD_PRIORITY_BACKGROUND" in activity and "onTouchEvent" in graph and "intArrayOf(100, 50, 0)" in graph and "if (total == 1) 0.5f else" in graph and "ROVEX_754_CONTINUE_QBANK_OUTSIDE_TODAY_PANEL" in home and (root / DESTINATIONS["RovexQBankExplorerAndInteractiveGraphContractTest.kt"]).is_file() and (root / DESTINATIONS["RovexTodayProgressGraphInstrumentedTest.kt"]).is_file() and (root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt").is_file():
             print("PASS: v8.3.743 QBank explorer and interactive graph already applied")
             return
         raise SystemExit("FATAL partial v8.3.743 transformation")
@@ -73,6 +75,64 @@ def patch(root: Path) -> None:
     elif new_single not in activity or "singleLine = true" in activity:
         raise SystemExit("FATAL EditText single-line contract changed")
 
+    # QBankLoadingEngine delivers callbacks from its executor. Marshal the complete
+    # callback before reading Activity state, mutating the index, or touching views.
+    load_start = activity.index("    private fun loadRows() {")
+    load_end = activity.index("    private fun resetIndex()", load_start)
+    load_method = activity[load_start:load_end]
+    if "ROVEX_754_MAIN_THREAD_QBANK_CALLBACK" not in load_method:
+        new_method = """    private fun loadRows() {
+        val generation = ++loadGeneration
+        val activeTrack = track ?: QBankExamTrack.NEET_PG
+        isLoading = true
+        status.text = "Loading your exam workspace…"
+        AppManagers.qbankLoading.loadDashboardRows { loaded ->
+            // ROVEX_754_MAIN_THREAD_QBANK_CALLBACK: QBankLoadingEngine invokes this on its worker executor.
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                rows = loaded
+                resetIndex()
+                worker.execute {
+                    val indexResult = try {
+                        buildIndex(activeTrack, loaded)
+                    } catch (error: Exception) {
+                        Log.e("ExamQBankDistribution", "Unable to prepare exam distribution index", error)
+                        null
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                        isLoading = false
+                        val index = indexResult
+                        if (index == null) {
+                            status.text = "QBank index could not be prepared. Your imported QBanks remain unchanged."
+                            adapter.submitList(listOf(DistributionItem("index-error", "Unable to build this view", "Reopen QBank to try again, or use Imported QBanks to access your tests.", 2)))
+                            return@runOnUiThread
+                        }
+                        buckets = index.buckets
+                        rowsByTopic = index.rowsByTopic
+                        rowsBySubtopic = index.rowsBySubtopic
+                        importedPathFacets = index.importedPathFacets
+                        indexedTrack = track; indexedRows = rows
+                        render()
+                    }
+                }
+            }
+        }
+    }
+
+"""
+        activity = activity[:load_start] + new_method + activity[load_end:]
+    activity = activity.replace("import android.os.Bundle", "import android.os.Bundle\\nimport android.os.Process", 1) if "import android.os.Process" not in activity else activity
+    old_worker = 'private val worker: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "qbank-distribution-index").apply { isDaemon = true } }'
+    new_worker = 'private val worker: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "qbank-distribution-index").apply { isDaemon = true } }'
+    if old_worker in activity:
+        activity = activity.replace(old_worker, new_worker, 1)
+    elif new_worker not in activity:
+        raise SystemExit("FATAL QBank background executor contract changed")
+    activity = activity.replace('search = EditText(this).apply {\\n            hint =', 'search = EditText(this).apply {\\n            tag = "rovex_qbank_explorer_search"\\n            hint =', 1)
+    activity = activity.replace('list = RecyclerView(this).apply {', 'list = RecyclerView(this).apply {\\n            tag = "rovex_qbank_explorer_list"', 1)
+    activity_path.write_text(activity, encoding="utf-8")
+
     # Kotlin Sequence has no takeLast extension. Materialize the already-sorted,
     # filtered answer events before applying the 240-event retention bound.
     graph_path = root / DESTINATIONS["TodayProgressGraphView.kt"]
@@ -86,6 +146,64 @@ def patch(root: Path) -> None:
         graph_path.write_text(graph, encoding="utf-8")
     elif new_retention not in graph:
         raise SystemExit("FATAL Today graph event-retention contract changed")
+
+    old_ratio = "val ratio = if (total == 1 || lastAt == firstAt) index.toFloat() / (total - 1).coerceAtLeast(1) else ((point.at - firstAt).toFloat() / span).coerceIn(0f, 1f)"
+    new_ratio = "val ratio = if (total == 1) 0.5f else if (lastAt == firstAt) index.toFloat() / (total - 1).coerceAtLeast(1) else ((point.at - firstAt).toFloat() / span).coerceIn(0f, 1f)"
+    if old_ratio in graph:
+        if graph.count(old_ratio) != 1:
+            raise SystemExit("FATAL ambiguous single-answer graph geometry anchor")
+        graph = graph.replace(old_ratio, new_ratio, 1)
+    elif new_ratio not in graph:
+        raise SystemExit("FATAL single-answer graph centering contract changed")
+    graph_path.write_text(graph, encoding="utf-8")
+
+
+    # Replace historical graph source assertions with contracts for the new renderer.
+    visual_path = root / "app/src/test/java/com/localqbank/library/RovexHomeVisualRepairContractTest.kt"
+    if visual_path.is_file():
+        visual = visual_path.read_text(encoding="utf-8")
+        if "todayGraphUsesAccessibleTimeAccuracyAxesAndLightCurtain" not in visual:
+            start = visual.index("    @Test fun compactGraphUsesBoundedVerticesAndAnimatedHighlight() {")
+            end = visual.index("    @Test fun qAndAHeaderMovesToolsIntoOverflowAndTruncatesTitle() {", start)
+            replacement = """    @Test fun compactGraphUsesCachedGeometryAndAnimatedHighlight() {
+        val graph=source("TodayProgressGraphView.kt")
+        assertTrue(graph.contains("ensureGeometry(left, top, right, bottom)"))
+        assertTrue(graph.contains("geometryPoints === points"))
+        assertTrue(graph.contains("ensureShaders(top, bottom, accent, secondary)"))
+        assertTrue(graph.contains("pathMeasure.setPath(curve, false)"))
+        assertTrue(graph.contains("shimmerAnimator?.cancel()"))
+        assertTrue(graph.contains("AnimationPolicy.enabled(context)"))
+        val history=source("Last28StudyDaysGraphView.kt")
+        assertTrue(history.contains("listOf(0, days.size/2, days.lastIndex)"))
+        assertTrue(history.contains("PathMeasure(path,false)"))
+        assertFalse(history.contains("DOT = DAILY ACCURACY"))
+    }
+
+    @Test fun todayGraphUsesAccessibleTimeAccuracyAxesAndLightCurtain() {
+        val graph=source("TodayProgressGraphView.kt")
+        assertTrue(graph.contains("drawText(\\\"TIME\\\""))
+        assertTrue(graph.contains("drawText(\\\"ACCURACY\\\""))
+        assertTrue(graph.contains("intArrayOf(100, 50, 0)"))
+        assertTrue(graph.contains("SimpleDateFormat(\\\"HH:mm\\\""))
+        assertTrue(graph.contains("override fun onTouchEvent"))
+        assertTrue(graph.contains("drawTooltip"))
+        assertTrue(graph.contains("AccessibilityEvent.TYPE_VIEW_SELECTED"))
+        assertTrue(graph.contains("drawLightCurtain"))
+        assertTrue(graph.contains("if (total == 1) 0.5f else"))
+        assertTrue(graph.contains("setTodayProgress(records"))
+    }
+
+"""
+            visual = visual[:start] + replacement + visual[end:]
+            visual_path.write_text(visual, encoding="utf-8")
+
+    # Copy the QBank screen runtime test into the extracted app source.
+    qbank_test_asset = BUNDLE_DIR / "RovexQBankExplorerInstrumentedTest.kt"
+    if not qbank_test_asset.is_file():
+        raise SystemExit("FATAL missing QBank Explorer instrumentation test asset")
+    qbank_test_target = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+    qbank_test_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(qbank_test_asset, qbank_test_target)
 
     contract_path = root / DESTINATIONS["RovexQBankExplorerAndInteractiveGraphContractTest.kt"]
     contract = contract_path.read_text(encoding="utf-8")
@@ -151,6 +269,10 @@ def patch(root: Path) -> None:
         "ROVEX_754_CONTINUE_QBANK_OUTSIDE_TODAY_PANEL" in (root / BASE / "RovexHomeRevolution.kt").read_text(encoding="utf-8"),
         (root / DESTINATIONS["RovexQBankExplorerAndInteractiveGraphContractTest.kt"]).is_file(),
         (root / DESTINATIONS["RovexTodayProgressGraphInstrumentedTest.kt"]).is_file(),
+        (root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt").is_file(),
+        "ROVEX_754_MAIN_THREAD_QBANK_CALLBACK" in activity,
+        "Process.THREAD_PRIORITY_BACKGROUND" in activity,
+        "if (total == 1) 0.5f else" in graph,
     ]
     if not all(checks):
         raise SystemExit("FATAL v8.3.743 postcondition failed")
