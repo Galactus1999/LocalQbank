@@ -24,7 +24,7 @@ class ExamSelectionContractTest(unittest.TestCase):
         for marker in ("hasNeetPgMarker","hasIniCetMarker","hasNeetSsMarker","hasIniSsMarker"):
             self.assertIn(marker,repo)
         self.assertIn("fun isCompatibleTrack(exam: QBankExamTrack, text: String)",repo)
-        self.assertIn("examCatalog.isCompatibleTrack(active, metadata)",activity)
+        self.assertIn("catalog.isCompatibleTrack(active, metadata)",activity)
     def test_mixed_neet_ss_and_ini_ss_metadata_is_not_auto_assigned(self):
         repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
         self.assertIn("hasNeetSsMarker && hasIniSsMarker", repo)
@@ -43,9 +43,11 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn("ROVEX_EXAM_DISTRIBUTION_BEN_PROFILE_SYNC_ANCHOR_MISSING", overlay)
     def test_settings_changes_refresh_active_distribution(self):
         activity=(JAVA/"ExamQBankDistributionActivity.kt").read_text()
-        self.assertIn("QBankExamTrack.values().map { it.label }", activity)
+        self.assertIn("QBankExamTrack.values().forEach", activity)
         self.assertIn("val persisted = QBankExamTrackStore.selected(this)", activity)
         self.assertIn("track = persisted", activity)
+        self.assertIn("currentBenExamProfile(this).toTrackOrDefault()", activity)
+        self.assertNotIn("chooseTrack(initial", activity)
     def test_global_cursor_deletion_uses_explicit_source_ownership(self):
         overlay=OVERLAY.read_text()
         instrumentation=(ROOT/".github/ci/adaptive-instrumentation.sh").read_text()
