@@ -27,6 +27,9 @@ class QBankCatalogOverlayTest(unittest.TestCase):
         )
         (root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").write_text(
             contract, encoding="utf-8")
+        (root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").write_text(
+            'assertTrue(gradle.contains("versionCode = 830"))\\nassertTrue(gradle.contains("versionName = \\\\"8.3.744\\\\""))\\n',
+            encoding="utf-8")
         (root / "app/src/main/java/com/localqbank/library/QBankLoadingEngine.kt").write_text(
             '''import java.util.concurrent.atomic.AtomicLong
     /** Fast Home-library source path.
@@ -65,13 +68,17 @@ class QBankCatalogOverlayTest(unittest.TestCase):
         self.assertIn("onError: (Exception) -> Unit", engine)
         self.assertIn("QBANK_SOURCE_CATALOG_LOAD", activity)
         self.assertIn("Your data has not been deleted", activity)
+        explorer = (root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text()
+        self.assertIn("versionCode = 831", explorer)
+        self.assertIn("8.3.745", explorer)
 
     def test_patch_is_idempotent(self):
         root = self.fixture()
         MODULE.patch(root)
         paths = [root / "app/build.gradle.kts",
                  root / "app/src/main/java/com/localqbank/library/QBankLoadingEngine.kt",
-                 root / "app/src/main/java/com/localqbank/library/MainQBankLibraryActivity.kt"]
+                 root / "app/src/main/java/com/localqbank/library/MainQBankLibraryActivity.kt",
+                 root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"]
         before = [p.read_bytes() for p in paths]
         MODULE.patch(root)
         self.assertEqual(before, [p.read_bytes() for p in paths])
