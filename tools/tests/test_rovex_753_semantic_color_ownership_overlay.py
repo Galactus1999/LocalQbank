@@ -117,6 +117,7 @@ class SemanticColorOwnershipTest(unittest.TestCase):
         self.assertIn("themeTraversalUsesSingleResumedFallbackPass", owner)
         self.assertIn('assertFalse(lifecycle.contains("if (!hasScreenOwnedTheme(a))"))', owner)
         self.assertIn("interactiveGlass(a,if(pixel)30felse18f,true)", glass)
+        self.assertIn("interactiveGlass(a,18f,false)", glass)
         self.assertIn("versionCode = 828", version)
         self.assertIn("8.3.742", version)
         self.assertIn("tertiary = rgb(213,82,102)", pixel)
