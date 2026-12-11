@@ -28,7 +28,8 @@ class QBankCatalogOverlayTest(unittest.TestCase):
         (root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").write_text(
             contract, encoding="utf-8")
         (root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").write_text(
-            'assertTrue(gradle.contains("versionCode = 830"))\\nassertTrue(gradle.contains("versionName = \\\\"8.3.744\\\\""))\\n',
+            'assertTrue(gradle.contains("versionCode = 830"))\n'
+            'assertTrue(gradle.contains("versionName = \\"8.3.744\\""))\n',
             encoding="utf-8")
         (root / "app/src/main/java/com/localqbank/library/QBankLoadingEngine.kt").write_text(
             '''import java.util.concurrent.atomic.AtomicLong
