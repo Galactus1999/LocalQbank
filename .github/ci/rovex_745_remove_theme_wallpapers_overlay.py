@@ -140,10 +140,13 @@ def patch(root: Path):
 '''
     new_pixel_test = ''' @Test fun pixelPaletteIsChromaticAndThemeBackgroundRemainsClean(){
   val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(218,88,76)"));assertTrue(p.contains("tertiary = rgb(255,153,132)"));assertTrue(p.contains("bg = rgb(15,27,48)"))
-  val theme=source("ThemeManager.kt");assertTrue(theme.contains("val bitmap = custom ?: return base"));assertFalse(theme.contains("RovexPixelExpressiveDrawable"));assertFalse(theme.contains("RovexBundledVisualAssets"))
+  assertTrue(source("ThemeManager.kt").contains("val bitmap = custom ?: return base"));assertFalse(source("ThemeManager.kt").contains("RovexPixelExpressiveDrawable"));assertFalse(source("ThemeManager.kt").contains("RovexBundledVisualAssets"))
  }
 '''
     once(pixel_test, old_pixel_test, new_pixel_test, "Pixel clean-background contract")
+    generated_pixel_test = pixel_test.read_text(encoding="utf-8")
+    if 'val theme=source("ThemeManager.kt")' in generated_pixel_test:
+        raise SystemExit("FATAL duplicate-prone local theme binding remains in Pixel regression test")
     once(tests / "RovexThemeProfileTest.kt",
          "assertEquals(0xFF1A73E8.toInt(), pixel.primary)",
          "assertEquals(0xFF2368EB.toInt(), pixel.primary)",
