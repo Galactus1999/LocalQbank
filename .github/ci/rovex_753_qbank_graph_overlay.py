@@ -3,9 +3,6 @@
 from pathlib import Path
 import sys
 import zipfile
-import base64
-import io
-import shutil
 
 PATCH = Path(".github/ci/assets/rovex_753_qbank_graph_patch.zip")
 ACTIVITY = Path("app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt")
@@ -26,16 +23,9 @@ def once(source, old, new, label):
 
 def patch(root: Path):
     patch_file = root / PATCH
-    parts = sorted(PATCH.parent.glob("rovex_753_qbank_graph_patch.part*"))
-    if parts:
-        encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
-        raw = base64.b64decode(encoded, validate=True)
-        archive_source = io.BytesIO(raw)
-    elif patch_file.is_file():
-        archive_source = patch_file
-    else:
+    if not patch_file.is_file():
         raise SystemExit("ROVEX_753_PATCH_ARCHIVE_MISSING")
-    with zipfile.ZipFile(archive_source) as archive:
+    with zipfile.ZipFile(patch_file) as archive:
         bad = archive.testzip()
         if bad:
             raise SystemExit(f"ROVEX_753_PATCH_ARCHIVE_CORRUPT:{bad}")
@@ -45,62 +35,24 @@ def patch(root: Path):
     activity = activity_path.read_text(encoding="utf-8")
     activity = once(activity, "taxonomy.classify(metadata, 8).map { it.node }",
                     "taxonomy.classify(metadata, 20).map { it.node }", "PG_TOPIC_COVERAGE")
-    activity = once(activity,
-        "val subtopicTopics = LinkedHashMap<String, Map<String, String>>()",
-        "val subtopicTopics = LinkedHashMap<String, Set<Pair<String, String>>>()",
-        "SUBTOPIC_MULTI_PARENT_TYPE")
     old = """val matches = catalog.classify(active, metadata, 10)
                 topicMatches[row.testId] = matches.filter { it.topic.groupId == group.id }.map { it.topic.topic }.toSet()
                 val matchedNodes = matches.filter { it.topic.groupId == group.id }
-                subtopicTopics[row.testId] = matchedNodes.associate { it.topic.subtopic to it.topic.topic }"""
+                subtopicTopics[row.testId] = matchedNodes.map { it.topic.subtopic to it.topic.topic }.toSet()"""
     new = """val matches = catalog.classify(active, metadata, 64)
                 val subtopicMatches = catalog.classify(active, metadata, 64, requireSubtopicEvidence = true)
                 topicMatches[row.testId] = matches.filter { it.topic.groupId == group.id }.map { it.topic.topic }.toSet()
                 val matchedNodes = subtopicMatches.filter { it.topic.groupId == group.id }
                 subtopicTopics[row.testId] = matchedNodes.map { it.topic.subtopic to it.topic.topic }.toSet()"""
     activity = once(activity, old, new, "SS_MULTI_TOPIC_EVIDENCE")
-    activity = once(activity, "old.click === new.click",
-                    "true /* callbacks are resolved from the current ListAdapter item */", "DIFF_CALLBACK_STABILITY")
-    activity = once(activity, "holder.root.setOnClickListener { onClick(item) }",
-                    "holder.root.setOnClickListener { val p = holder.bindingAdapterPosition; if (p != RecyclerView.NO_POSITION) onClick(getItem(p)) }",
-                    "CURRENT_ADAPTER_POSITION")
+    if "holder.bindingAdapterPosition" not in activity or "areContentsTheSame(old: DistributionItem" not in activity:
+        raise SystemExit("ROVEX_753_DIFFUTIL_BINDING_CONTRACT_MISSING")
     activity = once(activity, 'DistributionItem("back", "← All ',
                     'DistributionItem("back:${bucket.id}", "← All ', "BACK_GROUP_KEY")
     activity = once(activity, 'DistributionItem("back-topic", "← ',
                     'DistributionItem("back-topic:${bucket.id}:${selectedTopic}", "← ', "BACK_TOPIC_KEY")
     activity = once(activity, 'DistributionItem("back-tests", "← Back to distribution"',
                     'DistributionItem("back-tests:${selectedGroup}:${selectedTopic}:${selectedSubtopic}", "← Back to distribution"', "BACK_TESTS_KEY")
-    # Search and list identity must stay stable under fast typing/filter changes.
-    activity = once(activity, "private var query = \"\"",
-                    "private var query = \"\"\n    private var pendingQuery = \"\"\n    private val searchHandler = Handler(Looper.getMainLooper())\n    private var searchRunnable: Runnable? = null",
-                    "SEARCH_DEBOUNCE_STATE")
-    activity = once(activity, "import android.os.Bundle",
-                    "import android.os.Bundle\nimport android.os.Handler\nimport android.os.Looper\nimport android.os.Process",
-                    "SEARCH_DEBOUNCE_IMPORTS")
-    activity = once(activity, 'Thread(r, "qbank-distribution-index").apply { isDaemon = true }',
-                    'Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "qbank-distribution-index").apply { isDaemon = true }',
-                    "BACKGROUND_PRIORITY")
-    activity = once(activity,
-        "override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { query = s?.toString().orEmpty().trim(); render() }",
-        "override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { pendingQuery = s?.toString().orEmpty().trim(); searchRunnable?.let { searchHandler.removeCallbacks(it) }; val task = Runnable { query = pendingQuery; render() }; searchRunnable = task; searchHandler.postDelayed(task, 180L) }",
-        "SEARCH_DEBOUNCE")
-    activity = once(activity, "loadGeneration++\n        worker.shutdownNow()",
-                    "loadGeneration++\n        searchRunnable?.let { searchHandler.removeCallbacks(it) }\n        searchHandler.removeCallbacksAndMessages(null)\n        worker.shutdownNow()",
-                    "SEARCH_LIFECYCLE")
-    activity = once(activity, 'hint = "Search subjects, topics, subtopics or tests"',
-                    'tag = "rovex_qbank_explorer_search"; hint = "Find a disease, procedure, topic or QBank test"',
-                    "SEARCH_TAG")
-    activity = once(activity, "list = RecyclerView(this).apply {",
-                    "list = RecyclerView(this).apply {\n            tag = \"rovex_qbank_explorer_list\"",
-                    "LIST_TAG")
-    activity = once(activity,
-        "val filtered = items.filter { item ->",
-        "val filtered = items.filter { item ->",
-        "SEARCH_RESULT_CAP_ANCHOR")
-    activity = once(activity,
-        "        adapter.submitList(filtered)",
-        "        adapter.submitList(filtered.take(120))",
-        "SEARCH_RESULT_CAP")
     activity_path.write_text(activity, encoding="utf-8")
 
     catalog_path = root / CATALOG
@@ -111,37 +63,11 @@ def patch(root: Path):
 
     graph_path = root / GRAPH
     graph = graph_path.read_text(encoding="utf-8")
-    graph = once(graph, "import android.view.View",
-                 "import android.view.View\nimport android.view.accessibility.AccessibilityEvent",
-                 "GRAPH_ACCESSIBILITY_IMPORT")
-    graph = once(graph, "invalidate(); performClick(); return true",
-                 "invalidate(); performClick(); sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED); return true",
-                 "GRAPH_SELECTION_EVENT")
-    graph = once(graph, "val left = dp(39f); val right = max(left + 1f, width - dp(12f))",
-                 "val left = dp(43f); val right = max(left + 1f, width - dp(12f))", "GRAPH_AXIS_LEFT")
-    graph = once(graph, "val top = dp(18f); val bottom = max(top + 1f, height - dp(34f))",
-                 "val top = dp(27f); val bottom = max(top + 1f, height - dp(46f))", "GRAPH_AXIS_BOTTOM")
-    graph = once(graph, "height - dp(8f)", "height - dp(19f)", "GRAPH_TIME_TICKS")
-    axis_anchor = '        canvas.drawText(timeFormat.format(Date(end)), right, height - dp(19f), text)\n'
-    axis_labels = axis_anchor + '''        text.textSize = dp(8f); text.color = ThemeManager.muted(context); text.textAlign = Paint.Align.RIGHT
-        canvas.drawText("TIME", right, height - dp(5f), text)
-        canvas.save(); canvas.rotate(-90f, dp(9f), (top + bottom) / 2f)
-        text.textAlign = Paint.Align.CENTER
-        canvas.drawText("ACCURACY", dp(9f), (top + bottom) / 2f, text); canvas.restore()
-'''
-    graph = once(graph, axis_anchor, axis_labels, "GRAPH_AXIS_TITLES")
-    graph = once(graph, ".takeLast(240)", ".takeLast(120)", "GRAPH_BOUNDED_POINTS")
-    graph = once(graph,
-        "val ratio = if (total == 1 || points.last().at == firstAt) index.toFloat() / (total - 1).coerceAtLeast(1) else ((point.at - firstAt) / span).coerceIn(0f, 1f)",
-        "val ratio = if (total == 1) 0.5f else if (points.last().at == firstAt) index.toFloat() / (total - 1).coerceAtLeast(1) else ((point.at - firstAt) / span).coerceIn(0f, 1f)",
-        "GRAPH_SINGLE_POINT_CENTER")
-    if not all(token in graph for token in ("override fun onTouchEvent", "drawTooltip", 'drawText("TIME"', 'drawText("ACCURACY"', 'intArrayOf(100, 50, 0)', "drawLightCurtain", "AccessibilityEvent.TYPE_VIEW_SELECTED")):
-        raise SystemExit("ROVEX_753_GRAPH_INTERACTION_AXES_OR_LIGHT_CURTAIN_MISSING")
-    graph_path.write_text(graph, encoding="utf-8")
+    if not all(token in graph for token in ("override fun onTouchEvent", "prepareTooltip()", "updateSelectedDescription()", "AccessibilityEvent.TYPE_VIEW_SELECTED")):
+        raise SystemExit("ROVEX_753_GRAPH_TOUCH_ACCESSIBILITY_CONTRACT_MISSING")
+    if not all(token in graph for token in ('drawText("TIME"', 'drawText("ACCURACY"', 'intArrayOf(100, 50, 0)', 'drawLightCurtain', 'ensureGeometry', 'ensureShaders')):
+        raise SystemExit("ROVEX_753_GRAPH_AXES_CACHE_OR_LIGHT_CURTAIN_MISSING")
 
-    # The source patch is intentionally a projection over the existing data owner.
-    activity = once(activity, "val topicRows = selectedTopic?.let { rowsByTopic[bucket.id to it] }.orEmpty()",
-                    "val topicRows = selectedTopic?.let { rowsByTopic[bucket.id to it] }.orEmpty()", "TOPIC_LIST_ANCHOR")
     home_path = root / HOME
     home = home_path.read_text(encoding="utf-8")
     home = once(home,
