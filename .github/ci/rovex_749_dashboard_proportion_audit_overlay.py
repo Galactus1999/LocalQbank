@@ -19,8 +19,17 @@ def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     g = gradle.read_text(encoding="utf-8")
     if 'versionCode = 825' in g and 'versionName = "8.3.739"' in g:
-        print("PASS: v8.3.739 dashboard proportion corrections already applied")
-        return
+        accessibility = root / "app/src/test/java/com/localqbank/library/RovexCompactGlassAccessibilityContractTest.kt"
+        contract = accessibility.read_text(encoding="utf-8")
+        expected = (
+            'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))',
+            'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
+            'home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))")',
+        )
+        if all(item in contract for item in expected):
+            print("PASS: v8.3.739 dashboard proportion corrections and aligned accessibility contracts already applied")
+            return
+        raise SystemExit("FATAL v8.3.739 source is present but compact-glass accessibility contract is stale or incomplete")
     if 'versionCode = 824' not in g or 'versionName = "8.3.738"' not in g:
         raise SystemExit("FATAL unexpected source baseline; expected v8.3.738 / code 824")
 
@@ -170,6 +179,23 @@ def patch(root: Path) -> None:
     once(tests, f'versionName = {slash}"8.3.738{slash}"',
          f'versionName = {slash}"8.3.739{slash}"', "version name contract")
 
+    # The source archive carries a pre-existing accessibility contract. Keep that contract
+    # synchronized with the intentional 72->64dp QBank action and 84x60->80x58dp
+    # Quick Access geometry; otherwise the production overlay and its own JVM suite disagree.
+    accessibility = root / "app/src/test/java/com/localqbank/library/RovexCompactGlassAccessibilityContractTest.kt"
+    once(accessibility,
+         'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(72, a))"))',
+         'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))',
+         "compact-glass QBank action height contract")
+    once(accessibility,
+         'assertTrue(home.contains("LinearLayout.LayoutParams(d(84,a),d(60,a))"))',
+         'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
+         "compact-glass Quick Access geometry contract")
+    once(accessibility,
+         'home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))")',
+         'home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))")',
+         "compact-glass normalized QBank action height contract")
+
     gradle.write_text(g.replace('versionCode = 824', 'versionCode = 825', 1).replace('versionName = "8.3.738"', 'versionName = "8.3.739"', 1), encoding="utf-8")
 
     home = home_path.read_text(encoding="utf-8")
@@ -198,6 +224,11 @@ def patch(root: Path) -> None:
         raise SystemExit("FATAL dashboard proportion postconditions missing: " + repr(missing))
     if "withMotionSurface(" not in home or "homeInteractiveSurface(" not in home:
         raise SystemExit("FATAL existing motion/glass surface policy missing")
+    accessibility_contract = accessibility.read_text(encoding="utf-8")
+    if 'd(72, a)' in accessibility_contract or 'd(84,a),d(60,a)' in accessibility_contract:
+        raise SystemExit("FATAL stale compact-glass geometry assertions remain after dashboard audit")
+    if 'd(64, a)' not in accessibility_contract or 'd(80,a),d(58,a)' not in accessibility_contract:
+        raise SystemExit("FATAL compact-glass accessibility contract does not match rendered Home geometry")
     hub = hub_path.read_text(encoding="utf-8")
     hub_required = [
         'Daily Progress", 16.5f',
