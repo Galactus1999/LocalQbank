@@ -9,7 +9,14 @@ import sys
 
 BASE = Path("app/src/main/java/com/localqbank/library")
 BUNDLE_DIR = Path(__file__).resolve().parent
-BUNDLE_PARTS = [BUNDLE_DIR / f"rovex_754_sources.part{index:02d}" for index in range(1, 6)]
+BUNDLE_PARTS = [
+    BUNDLE_DIR / "rovex_754_sources.part01",
+    BUNDLE_DIR / "rovex_754_sources.part02",
+    BUNDLE_DIR / "rovex_754_sources.part03",
+    BUNDLE_DIR / "rovex_754_sources.part04a",
+    BUNDLE_DIR / "rovex_754_sources.part04b",
+    BUNDLE_DIR / "rovex_754_sources.part05",
+]
 DESTINATIONS = {
     "ExamQBankDistributionActivity.kt": BASE / "ExamQBankDistributionActivity.kt",
     "TodayProgressGraphView.kt": BASE / "TodayProgressGraphView.kt",
