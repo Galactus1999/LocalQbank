@@ -25,7 +25,7 @@ def replace_normalized_qbank_height(path: Path) -> None:
         if source.count(current) == 1:
             return
         raise SystemExit("FATAL normalized QBank height: neither one stale nor one corrected token found")
-    pattern = re.compile(r'home\.replace\(.*?\)\.contains\("LinearLayout\.LayoutParams\(-1,d\(72,a\)\)"\)', re.DOTALL)
+    pattern = re.compile(r'home\s*\.\s*replace\s*\(.*?\)\s*\.\s*contains\s*\(\s*"LinearLayout\.LayoutParams\(-1,d\(72,a\)\)"\s*\)', re.DOTALL)
     matches = list(pattern.finditer(source))
     if len(matches) != 1:
         raise SystemExit(f"FATAL normalized QBank height: expected one normalized expression, found {len(matches)}")
