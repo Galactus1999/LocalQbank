@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the AGP 9.1.1 / built-in Kotlin / Compose version contract."""
+"""Regression tests for direct Compose implementation resolution and Kotlin 2.4 alignment."""
 import importlib.util
 import tempfile
 import unittest
@@ -26,6 +26,11 @@ class ComposeKotlinAlignmentOverlayTest(unittest.TestCase):
 ''',
             encoding="utf-8",
         )
+        (self.root / "settings.gradle.kts").write_text(
+            "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\n"
+            "rootProject.name = \"Rovex\"\ninclude(\":app\")\n",
+            encoding="utf-8",
+        )
         (self.root / "app/build.gradle.kts").write_text(
             '''plugins {
     id("com.android.application")
@@ -38,18 +43,26 @@ android {
             encoding="utf-8",
         )
 
-    def test_aligns_compose_plugin_to_agp_builtin_kotlin(self):
+    def test_maps_plugin_id_to_published_implementation_module(self):
         MODULE.patch(self.root)
         root = (self.root / "build.gradle.kts").read_text(encoding="utf-8")
+        settings = (self.root / "settings.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('id("com.android.application") version "9.1.1" apply false', root)
-        self.assertIn('id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false', root)
-        self.assertNotIn('id("org.jetbrains.kotlin.plugin.compose") version "2.4.10"', root)
+        self.assertIn('id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false', root)
+        self.assertNotIn('version "2.2.10"', root)
+        self.assertIn('if (requested.id.id == "org.jetbrains.kotlin.plugin.compose")', settings)
+        self.assertIn(
+            'useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:" + requested.version)',
+            settings,
+        )
+        self.assertIn("mavenCentral()", settings)
+        self.assertIn("gradlePluginPortal()", settings)
 
     def test_is_idempotent(self):
         MODULE.patch(self.root)
-        before = (self.root / "build.gradle.kts").read_bytes()
+        before = (self.root / "settings.gradle.kts").read_bytes()
         MODULE.patch(self.root)
-        self.assertEqual(before, (self.root / "build.gradle.kts").read_bytes())
+        self.assertEqual(before, (self.root / "settings.gradle.kts").read_bytes())
 
     def test_rejects_unknown_agp_baseline(self):
         path = self.root / "build.gradle.kts"
@@ -60,10 +73,19 @@ android {
         with self.assertRaises(SystemExit):
             MODULE.patch(self.root)
 
-    def test_rejects_unknown_compose_plugin_version(self):
+    def test_rejects_wrong_compose_version(self):
         path = self.root / "build.gradle.kts"
         path.write_text(
-            path.read_text(encoding="utf-8").replace('version "2.4.10"', 'version "2.3.10"'),
+            path.read_text(encoding="utf-8").replace('version "2.4.10"', 'version "2.2.10"'),
+            encoding="utf-8",
+        )
+        with self.assertRaises(SystemExit):
+            MODULE.patch(self.root)
+
+    def test_rejects_unknown_settings_baseline(self):
+        path = self.root / "settings.gradle.kts"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace("mavenCentral()", "mavenLocal()"),
             encoding="utf-8",
         )
         with self.assertRaises(SystemExit):
