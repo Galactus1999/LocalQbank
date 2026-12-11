@@ -104,7 +104,7 @@ DRAW=r'''    override fun onDraw(c: Canvas) {
             intArrayOf(accent2,0xEFFFFFFF.toInt(),accent,coral),
             floatArrayOf(0f,.34f,.72f,1f),Shader.TileMode.CLAMP)
         line.strokeWidth=3.2f*d
-        line.setShadowLayer(5f*d,0f,0f,accent2 and 0x99000000)
+        line.setShadowLayer(5f*d,0f,0f,accent2 and 0x99000000.toInt())
         c.drawPath(curve,line)
         line.clearShadowLayer()
         line.shader=null
@@ -183,6 +183,7 @@ def patch(root:Path):
         assertTrue(graph.contains("glow.strokeWidth=9f*d"))
         assertTrue(graph.contains("line.strokeWidth=3.2f*d"))
         assertTrue(graph.contains("PathMeasure(curve,false)"))
+        assertTrue(graph.contains("accent2 and 0x99000000.toInt()"))
         assertTrue(graph.contains("setTodayProgress(records"))
         assertFalse(graph.contains("drawText(\\\\\\"100\\\\\\""))
         assertFalse(graph.contains("drawText(\\\\\\"50\\\\\\""))
