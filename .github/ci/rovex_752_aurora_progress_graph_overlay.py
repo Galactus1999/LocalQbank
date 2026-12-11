@@ -157,6 +157,13 @@ def once(s,a,b,name):
 def patch(root:Path):
     gp=root/GRAPH
     src=gp.read_text(encoding="utf-8")
+    gradle=root/GRADLE
+    current_gradle=gradle.read_text(encoding="utf-8")
+    if ("YOUR ACCURACY TRACE WILL APPEAR HERE" in src
+            and "versionCode = 827" in current_gradle
+            and 'versionName = "8.3.741"' in current_gradle):
+        print("PASS: aurora progress graph already applied; idempotent no-op")
+        return
     start=src.find("    override fun onDraw(c: Canvas) {")
     if start<0:raise SystemExit("ROVEX_752_ONDRAW_START_MISSING")
     if not src.rstrip().endswith("}\n}"):raise SystemExit("ROVEX_752_GRAPH_FILE_SHAPE_CHANGED")
