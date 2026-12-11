@@ -112,6 +112,9 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_747_home_progress_compaction_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_748_chromatic_dashboard_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_749_dashboard_proportion_audit_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_750_home_today_glass_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_751_home_continue_qbank_footer_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_752_aurora_progress_graph_overlay.py" "$project"
   fi
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
