@@ -41,6 +41,22 @@ class DashboardProportionAuditTest(unittest.TestCase):
         for name, path in CHAIN:
             load(name, path).patch(self.root)
 
+    def test_normalized_qbank_height_rewrite_handles_formatting_and_is_idempotent(self):
+        overlay = load("o749_normalized_helper", CHAIN[-1][1])
+        variants = [
+            r'home.replace(Regex("\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))")',
+            r'home . replace ( Regex ( "\\s+" ) , "" ) . contains ( "LinearLayout.LayoutParams(-1,d(72,a))" )',
+        ]
+        for index, original in enumerate(variants):
+            path = Path(self.tmp.name) / f"normalized-{index}.kt"
+            path.write_text(original)
+            overlay.replace_normalized_qbank_height(path)
+            corrected = path.read_text()
+            self.assertIn("LinearLayout.LayoutParams(-1,d(64,a))", corrected)
+            self.assertNotIn("LinearLayout.LayoutParams(-1,d(72,a))", corrected)
+            overlay.replace_normalized_qbank_height(path)
+            self.assertEqual(corrected, path.read_text())
+
     def test_action_and_quick_access_proportions(self):
         self.apply_chain()
         home = (self.root / BASE / "RovexHomeRevolution.kt").read_text()
