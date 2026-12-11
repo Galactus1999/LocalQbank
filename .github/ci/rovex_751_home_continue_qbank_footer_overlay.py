@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Move Continue QBank from the Today card to the former bottom Continue Learning slot."""
+"""Place Continue QBank immediately below the Today progress graph."""
 from pathlib import Path
 import sys
 
@@ -17,7 +17,7 @@ def once(source, old, new, label):
 def patch(root: Path):
     home=root/HOME
     text=home.read_text(encoding="utf-8")
-    if "ROVEX_751_CONTINUE_QBANK_BOTTOM" in text:
+    if "ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH" in text:
         final=text
     else:
         text=once(
@@ -26,21 +26,19 @@ def patch(root: Path):
             '',
             "TODAY_CARD_CTA"
         )
-        anchor='        content.addView(withMotionSurface(quote,a,"daily-motivation",18f),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(9,a)})\n'
+        anchor='        progress.addView(progressGraph,LinearLayout.LayoutParams(-1,d(80,a)).apply{topMargin=d(7,a)})\n'
         final=once(
             text,
             anchor,
             anchor+
-            '\n        // ROVEX_751_CONTINUE_QBANK_BOTTOM: replaces the former Continue Learning footer.\n'
-            '        content.addView(continueButton,LinearLayout.LayoutParams(-1,d(52,a)).apply{bottomMargin=d(14,a)})\n',
-            "BOTTOM_FOOTER"
+            '        // ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH: primary resume action follows the graph.\n'
+            '        progress.addView(continueButton,LinearLayout.LayoutParams(-1,d(52,a)).apply{topMargin=d(8,a)})\n',
+            "BELOW_TODAY_GRAPH"
         )
-    if 'progress.addView(continueButton' in final:
-        raise SystemExit("ROVEX_751_CTA_STILL_INSIDE_TODAY_CARD")
-    if final.count('content.addView(continueButton,')!=1:
-        raise SystemExit("ROVEX_751_BOTTOM_CTA_COUNT_INVALID")
-    if final.index('content.addView(withMotionSurface(quote') > final.index('content.addView(continueButton,'):
-        raise SystemExit("ROVEX_751_CTA_NOT_AFTER_DAILY_MOTIVATION")
+    if final.count('progress.addView(continueButton,')!=1:
+        raise SystemExit("ROVEX_751_GRAPH_CTA_COUNT_INVALID")
+    if final.index('progress.addView(progressGraph,') > final.index('progress.addView(continueButton,'):
+        raise SystemExit("ROVEX_751_CTA_NOT_BELOW_TODAY_GRAPH")
     home.write_text(final,encoding="utf-8")
 
     test=root/TEST
@@ -80,7 +78,7 @@ def patch(root: Path):
         }
     }'''
     new='''    @Test
-    fun obsoleteBenLauncherAndStudyCockpitAreAbsentAndContinueQBankIsAtBottom() {
+    fun obsoleteBenLauncherAndStudyCockpitAreAbsentAndContinueQBankIsBelowTodayGraph() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
@@ -101,19 +99,17 @@ def patch(root: Path):
                     "Obsolete Continue Learning entry point remains"
                 }
                 val action = root.findViewWithTag<View>("rovex_home_continue_qbank")
-                    ?: error("Continue QBank bottom action missing")
-                check(action.isClickable) { "Continue QBank bottom action is not clickable" }
-                val quote = root.findViewWithTag<View>("rovex_home_daily_quote")
-                    ?: error("Daily motivation surface missing")
-                val quoteLocation = IntArray(2)
-                val actionLocation = IntArray(2)
-                quote.getLocationOnScreen(quoteLocation)
-                action.getLocationOnScreen(actionLocation)
-                check(actionLocation[1] >= quoteLocation[1] + quote.height) {
-                    "Continue QBank must appear below daily motivation at the bottom of Home"
-                }
+                    ?: error("Continue QBank action below Today graph missing")
+                check(action.isClickable) { "Continue QBank action below Today graph is not clickable" }
                 val graph = root.findViewWithTag<View>("rovex_home_progress_graph")
                     ?: error("Home progress graph missing")
+                val graphLocation = IntArray(2)
+                val actionLocation = IntArray(2)
+                graph.getLocationOnScreen(graphLocation)
+                action.getLocationOnScreen(actionLocation)
+                check(actionLocation[1] >= graphLocation[1] + graph.height) {
+                    "Continue QBank must appear immediately below today's progress graph"
+                }
                 check(graph.measuredHeight / activity.resources.displayMetrics.density <= 80f) {
                     "Home progress graph exceeded compact height budget"
                 }
@@ -122,7 +118,7 @@ def patch(root: Path):
     }'''
     source=once(source,old,new,"STALE_INSTRUMENTATION_CONTRACT")
     test.write_text(source,encoding="utf-8")
-    print("PASS: Continue QBank moved to Home footer; stale Study Cockpit/Continue Learning instrumentation contracts corrected")
+    print("PASS: Continue QBank placed below Today graph; stale Study Cockpit/Continue Learning instrumentation contracts corrected")
 
 if __name__=="__main__":
     if len(sys.argv)!=2:
