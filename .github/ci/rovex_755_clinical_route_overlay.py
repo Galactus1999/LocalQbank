@@ -229,7 +229,7 @@ import androidx.compose.ui.unit.sp
         browseRoute = MedicalTaxonomyRoute.ALL; selectedBrowseSystem = null
         indexedTrack = null; indexedRows = null; buckets = emptyList()
         rowsByTopic = emptyMap(); rowsBySubtopic = emptyMap(); importedPathFacets = emptyMap()
-        if (::browseModes.isInitialized) updateBrowseModes()''', "route reset state")
+''', "route reset state")
     replace_once(activity, '''        lenses.addView(lensRow); root.addView(lenses)
 
         list = RecyclerView(this).apply {''', '''        lenses.addView(lensRow); root.addView(lenses)
