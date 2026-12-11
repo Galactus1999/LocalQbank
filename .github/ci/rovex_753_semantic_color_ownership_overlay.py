@@ -237,6 +237,60 @@ object RovexThemeEngine {
 """,
          "remove duplicate onActivityCreated theme traversal")
 
+
+    # Keep generated source contracts aligned with the intentional v8.3.742
+    # semantic-theme ownership and version changes. These assertions validate
+    # the new behavior; they do not weaken the production regression coverage.
+    test_root = root / "app/src/test/java/com/localqbank/library"
+
+    owner_test = test_root / "RovexHomeSingleThemeOwnerContractTest.kt"
+    once(owner_test,
+         """    @Test
+    fun modernScreensOwnTheirThemeWithoutGlobalPostBuildMutation() {
+        val lifecycle = source("ResilienceManager.kt")
+        assertTrue(lifecycle.contains("activity is MainActivity"))
+        assertTrue(lifecycle.contains("activity is MainQBankLibraryActivity"))
+        assertTrue(lifecycle.contains("activity is RenActivity"))
+        assertTrue(lifecycle.contains("activity is FlashcardActivity"))
+        assertTrue(lifecycle.contains("if (!hasScreenOwnedTheme(activity))"))
+        assertTrue(lifecycle.contains("if (!hasScreenOwnedTheme(a))"))
+    }""",
+         """    @Test
+    fun themeTraversalUsesSingleResumedFallbackPass() {
+        val lifecycle = source("ResilienceManager.kt")
+        assertTrue(lifecycle.contains("activity is MainActivity"))
+        assertTrue(lifecycle.contains("activity is MainQBankLibraryActivity"))
+        assertTrue(lifecycle.contains("activity is RenActivity"))
+        assertTrue(lifecycle.contains("activity is FlashcardActivity"))
+        assertTrue(lifecycle.contains("if (!hasScreenOwnedTheme(activity))"))
+        assertTrue(lifecycle.contains("RovexAdaptiveUi.apply(activity)"))
+        assertTrue(lifecycle.contains("RovexThemeEngine.apply(activity)"))
+        assertTrue(lifecycle.split("RovexAdaptiveUi.apply(activity)").size == 2)
+        assertTrue(lifecycle.split("RovexThemeEngine.apply(activity)").size == 2)
+        assertFalse(lifecycle.contains("if (!hasScreenOwnedTheme(a))"))
+        assertFalse(lifecycle.contains("a.window.decorView.post { RovexAdaptiveUi.apply(a); RovexThemeEngine.apply(a) }"))
+    }""",
+         "single resumed theme traversal contract")
+
+    glass_test = test_root / "RovexLivingGlassRegressionSourceTest.kt"
+    once(glass_test,
+         """        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,if(pixel)30f else 18f,true)"))""",
+         """        val normalizedEngine = engine.filterNot { it.isWhitespace() }
+        assertTrue(normalizedEngine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,if(pixel)30felse18f,true)"))""",
+         "theme-engine glass contract normalization")
+
+    version_test = test_root / "RovexPhase22HomeAndStudyToolsContractTest.kt"
+    once(version_test, 'versionCode = 827', 'versionCode = 828', "version code contract")
+    once(version_test, '8.3.741', '8.3.742', "version name contract")
+
+    pixel_test = test_root / "RovexPixelExpressiveUiRegressionSourceTest.kt"
+    once(pixel_test, 'tertiary = rgb(218,88,76)', 'tertiary = rgb(213,82,102)', "Pixel light tertiary contract")
+    once(pixel_test, 'tertiary = rgb(255,153,132)', 'tertiary = rgb(255,143,160)', "Pixel dark tertiary contract")
+    once(pixel_test,
+         'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(213,82,102)"));assertTrue(p.contains("tertiary = rgb(255,143,160)"));assertTrue(p.contains("bg = rgb(15,27,48)"))',
+         'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(213,82,102)"));assertTrue(p.contains("tertiary = rgb(255,143,160)"));assertTrue(p.contains("bg = rgb(15,27,48)"));val theme=source("ThemeManager.kt");assertTrue(theme.contains("roles.successContainer"));assertTrue(theme.contains("roles.warningContainer"))',
+         "Pixel semantic accent mapping contract")
+
     g2 = g.replace('versionCode = 827', 'versionCode = 828', 1).replace('versionName = "8.3.741"', 'versionName = "8.3.742"', 1)
     if g2 == g or 'versionCode = 828' not in g2 or 'versionName = "8.3.742"' not in g2:
         raise SystemExit("FATAL version update postcondition failed")
