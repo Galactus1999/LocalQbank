@@ -111,8 +111,8 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   self.assertIn("todayGraphUsesAuroraStringInsteadOfRetroNumberedAxes",repair)
   self.assertIn('countTag(content, "rovex_home_clinical_hero") == 0',android)
   self.assertIn('countTag(content, "rovex_home_continue_qbank") == 1',android)
-  self.assertIn("versionCode = 826",phase)
-  self.assertIn("8.3.740",phase)
+  self.assertIn("versionCode = 827",phase)
+  self.assertIn("8.3.741",phase)
 
  def test_overlay_is_idempotent(self):
   self.apply_chain()
