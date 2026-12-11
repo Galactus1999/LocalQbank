@@ -15,6 +15,28 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 
+
+def update_phase22_version_contract(root: Path) -> None:
+    """Keep the shared Phase 22 source contract aligned with the app version."""
+    path = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
+    if not path.is_file():
+        raise SystemExit("FATAL Phase 22 version contract is missing")
+    text = path.read_text(encoding="utf-8")
+    old_code, new_code = "versionCode = 829", "versionCode = 830"
+    old_name, new_name = r'versionName = \"8.3.743\"', r'versionName = \"8.3.744\"'
+    if text.count(old_code) == 1:
+        text = text.replace(old_code, new_code, 1)
+    elif new_code not in text:
+        raise SystemExit("FATAL Phase 22 version-code contract is not v8.3.743/code 829")
+    if text.count(old_name) == 1:
+        text = text.replace(old_name, new_name, 1)
+    elif new_name not in text:
+        raise SystemExit("FATAL Phase 22 version-name contract is not v8.3.743")
+    if old_code in text or old_name in text:
+        raise SystemExit("FATAL Phase 22 version contract update was incomplete")
+    path.write_text(text, encoding="utf-8")
+
+
 def add_concept_ids(asset: Path) -> None:
     lines = asset.read_text(encoding="utf-8").splitlines()
     if not lines:
@@ -45,6 +67,12 @@ def validate(root: Path) -> None:
     gradle = (root / "app/build.gradle.kts").read_text(encoding="utf-8")
     if 'versionCode = 830' not in gradle or 'versionName = "8.3.744"' not in gradle or 'applicationId = "com.localqbank.library"' not in gradle:
         raise SystemExit("FATAL v8.3.744 version/package contract invalid")
+    version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
+    if not version_test.is_file():
+        raise SystemExit("FATAL Phase 22 version contract is missing")
+    version_source = version_test.read_text(encoding="utf-8")
+    if "versionCode = 830" not in version_source or r'versionName = \"8.3.744\"' not in version_source:
+        raise SystemExit("FATAL Phase 22 version contract does not match v8.3.744/code 830")
     repo = (root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyRepository.kt").read_text(encoding="utf-8")
     activity = (root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
     if not all(token in repo for token in ("rankNodes", "systemsFor", "matchesRoute", "MedicalTaxonomyRoute")):
@@ -347,6 +375,8 @@ import androidx.compose.ui.unit.sp
     gradle_text = gradle.read_text(encoding="utf-8").replace("versionCode = 829", "versionCode = 830", 1).replace('versionName = "8.3.743"', 'versionName = "8.3.744"', 1)
     gradle.write_text(gradle_text, encoding="utf-8")
 
+    update_phase22_version_contract(root)
+
     test_path = root / "app/src/test/java/com/localqbank/library/MedicalTaxonomyRouteSearchTest.kt"
     test_path.parent.mkdir(parents=True, exist_ok=True)
     test_path.write_text('''package com.localqbank.library
@@ -386,7 +416,7 @@ class MedicalTaxonomyRouteSearchTest {
     contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
     contract_text = contract.read_text(encoding="utf-8")
     if 'assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))' not in contract_text:
-        contract_text = contract_text.replace('''        assertTrue(activity.contains("globalSearchItems"))
+    contract_text = contract_text.replace("versionCode = 829", "versionCode = 830").replace(r'versionName = \"8.3.743\"', r'versionName = \"8.3.744\"')
 ''', '''        assertTrue(activity.contains("globalSearchItems"))
         assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))
         assertTrue(activity.contains("routeItems(active)"))
