@@ -3,6 +3,8 @@
 from pathlib import Path
 import sys
 import zipfile
+import base64
+import io
 
 PATCH = Path(".github/ci/assets/rovex_753_qbank_graph_patch.zip")
 ACTIVITY = Path("app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt")
@@ -23,9 +25,16 @@ def once(source, old, new, label):
 
 def patch(root: Path):
     patch_file = root / PATCH
-    if not patch_file.is_file():
+    parts = sorted(PATCH.parent.glob("rovex_753_qbank_graph_patch.part*"))
+    if parts:
+        encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
+        raw = base64.b64decode(encoded, validate=True)
+        archive_source = io.BytesIO(raw)
+    elif patch_file.is_file():
+        archive_source = patch_file
+    else:
         raise SystemExit("ROVEX_753_PATCH_ARCHIVE_MISSING")
-    with zipfile.ZipFile(patch_file) as archive:
+    with zipfile.ZipFile(archive_source) as archive:
         bad = archive.testzip()
         if bad:
             raise SystemExit(f"ROVEX_753_PATCH_ARCHIVE_CORRUPT:{bad}")
