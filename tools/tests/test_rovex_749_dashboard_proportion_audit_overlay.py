@@ -46,10 +46,10 @@ class DashboardProportionAuditTest(unittest.TestCase):
         accessibility = (self.root / "app/src/test/java/com/localqbank/library/RovexCompactGlassAccessibilityContractTest.kt").read_text()
         self.assertIn('assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))', accessibility)
         self.assertIn('assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))', accessibility)
-        # Assert the real Home source geometry; the Kotlin contract intentionally keeps
-        # its spaced spelling and must not be normalized to a nonexistent token.
+        # Assert both the actual Home geometry and the complete normalized Kotlin
+        # assertion. A matching geometry token elsewhere must not satisfy this contract.
         self.assertIn('LinearLayout.LayoutParams(-1, d(64, a))', home)
-        self.assertEqual(accessibility.count('LinearLayout.LayoutParams(-1,d(64,a))'), 1)
+        self.assertEqual(accessibility.count('home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))")'), 1)
         self.assertNotIn('LinearLayout.LayoutParams(-1,d(72,a))', accessibility)
         self.assertIn('LinearLayout.LayoutParams(0, d(64, a), 1f)', home)
         self.assertIn('row.addView(iconFrame, LinearLayout.LayoutParams(d(34, a), d(34, a))', home)
@@ -58,7 +58,7 @@ class DashboardProportionAuditTest(unittest.TestCase):
         self.assertIn('LinearLayout.LayoutParams(d(80,a),d(58,a))', home)
         self.assertIn('tv(a,p.first,11.5f', home)
         self.assertIn('minHeight=d(48,a)', home)
-        self.assertIn('tv(a,"Today\'s Progress",13.5f', home)
+        self.assertIn('tv(a,"Today\\'s Progress",13.5f', home)
         self.assertIn('tv(a,"Loading calibrated progress…",19f', home)
         self.assertIn('tv(a,"Using saved answers only",11f', home)
         self.assertIn('progressGraph,LinearLayout.LayoutParams(-1,d(108,a))', home)
@@ -89,9 +89,9 @@ class DashboardProportionAuditTest(unittest.TestCase):
         self.apply_chain()
         home = (self.root / BASE / "RovexHomeRevolution.kt").read_text()
         # The compact controls in this dashboard pass are explicitly bounded at >=48dp.
-        self.assertRegex(home, r'continueButton,LinearLayout\.LayoutParams\(-1,d\(48,a\)\)')
-        self.assertRegex(home, r'LinearLayout\.LayoutParams\(d\(80,a\),d\(58,a\)\)')
-        self.assertRegex(home, r'LinearLayout\.LayoutParams\(0, d\(64, a\), 1f\)')
+        self.assertRegex(home, r'continueButton,LinearLayout\\.LayoutParams\\(-1,d\\(48,a\\)\\)')
+        self.assertRegex(home, r'LinearLayout\\.LayoutParams\\(d\\(80,a\\),d\\(58,a\\)\\)')
+        self.assertRegex(home, r'LinearLayout\\.LayoutParams\\(0, d\\(64, a\\), 1f\\)')
         self.assertNotIn('d(40,a)).apply{topMargin=d(5,a)}', home)
 
     def test_overlay_chain_is_idempotent_for_proportion_layer(self):
