@@ -17,19 +17,34 @@ def once(path: Path, old: str, new: str, label: str) -> None:
 
 
 def replace_normalized_qbank_height(path: Path) -> None:
-    """Replace the height inside the normalized Kotlin assertion without assuming escape spelling."""
+    """Rewrite exactly one normalized Home contract, ignoring unrelated geometry tokens."""
     source = path.read_text(encoding="utf-8")
     stale = "LinearLayout.LayoutParams(-1,d(72,a))"
     current = "LinearLayout.LayoutParams(-1,d(64,a))"
-    if stale not in source:
-        if source.count(current) == 1:
+
+    def expressions(height: int):
+        token = re.escape(f"LinearLayout.LayoutParams(-1,d({height},a))")
+        pattern = re.compile(
+            rf'home\s*\.\s*replace\s*\(.*?\)\s*\.\s*contains\s*\(\s*"{token}"\s*\)',
+            re.DOTALL,
+        )
+        return list(pattern.finditer(source))
+
+    stale_matches = expressions(72)
+    current_matches = expressions(64)
+    if not stale_matches:
+        if len(current_matches) == 1:
             return
-        raise SystemExit("FATAL normalized QBank height: neither one stale nor one corrected token found")
-    pattern = re.compile(r'home\s*\.\s*replace\s*\(.*?\)\s*\.\s*contains\s*\(\s*"LinearLayout\.LayoutParams\(-1,d\(72,a\)\)"\s*\)', re.DOTALL)
-    matches = list(pattern.finditer(source))
-    if len(matches) != 1:
-        raise SystemExit(f"FATAL normalized QBank height: expected one normalized expression, found {len(matches)}")
-    start, end = matches[0].span()
+        raise SystemExit(
+            "FATAL normalized QBank height: expected one current 64dp assertion "
+            f"when no stale assertion exists; found {len(current_matches)}"
+        )
+    if len(stale_matches) != 1 or current_matches:
+        raise SystemExit(
+            "FATAL normalized QBank height: expected exactly one stale 72dp assertion "
+            f"and no current assertion; found stale={len(stale_matches)}, current={len(current_matches)}"
+        )
+    start, end = stale_matches[0].span()
     expression = source[start:end]
     if expression.count(stale) != 1:
         raise SystemExit("FATAL normalized QBank height: ambiguous height token")
