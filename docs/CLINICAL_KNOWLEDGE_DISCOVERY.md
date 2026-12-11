@@ -38,7 +38,7 @@ The existing `LocalQBankSearchService` continues to compose retrieval over the a
 
 Route membership is currently a conservative, curated lexical projection over the available taxonomy labels, deep topics, aliases, and exam-distribution keywords. It is intentionally not exhaustive. A concept may appear in multiple system routes. Concepts without a system match remain available under **Cross-system & general** and, most importantly, in the complete **Subjects** view.
 
-The current MBBS taxonomy asset has 121 canonical rows. Initial lexical coverage associates 80 with at least one organ-system pathway. The remaining concepts are not discarded. The facet routes are navigation conveniences, not an official exam blueprint, exhaustive syllabus, or question-availability promise. Broader coverage requires curated clinical review and regression tests, not indiscriminate keyword expansion.
+The current MBBS taxonomy asset has 121 canonical rows. Initial lexical coverage is: body systems 80; anatomy/structure 15; clinical presentation 13; investigations 9; procedures 9; pharmacology 11; mechanisms 19. These facet counts overlap and are not additive. The remaining concepts are not discarded. The facet routes are navigation conveniences, not an official exam blueprint, exhaustive syllabus, or question-availability promise. Broader coverage requires curated clinical review and regression tests, not indiscriminate keyword expansion.
 
 ## Source and ownership boundaries
 
