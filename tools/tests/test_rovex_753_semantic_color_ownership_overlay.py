@@ -106,5 +106,23 @@ class SemanticColorOwnershipTest(unittest.TestCase):
         }
         self.assertEqual(before, after)
 
+
+    def test_generated_contracts_match_v8742_theme_ownership_and_palette(self):
+        self.apply_chain()
+        tests = self.root / "app/src/test/java/com/localqbank/library"
+        owner = (tests / "RovexHomeSingleThemeOwnerContractTest.kt").read_text()
+        glass = (tests / "RovexLivingGlassRegressionSourceTest.kt").read_text()
+        version = (tests / "RovexPhase22HomeAndStudyToolsContractTest.kt").read_text()
+        pixel = (tests / "RovexPixelExpressiveUiRegressionSourceTest.kt").read_text()
+        self.assertIn("themeTraversalUsesSingleResumedFallbackPass", owner)
+        self.assertNotIn('if (!hasScreenOwnedTheme(a))', owner)
+        self.assertIn("interactiveGlass(a,if(pixel)30felse18f,true)", glass)
+        self.assertIn("versionCode = 828", version)
+        self.assertIn("8.3.742", version)
+        self.assertIn("tertiary = rgb(213,82,102)", pixel)
+        self.assertIn("tertiary = rgb(255,143,160)", pixel)
+        self.assertIn("roles.successContainer", pixel)
+        self.assertIn("roles.warningContainer", pixel)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
