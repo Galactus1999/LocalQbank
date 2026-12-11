@@ -274,15 +274,29 @@ object RovexThemeEngine {
          "single resumed theme traversal contract")
 
     glass_test = test_root / "RovexLivingGlassRegressionSourceTest.kt"
-    once(glass_test,
-         """        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,if(pixel)30f else 18f,true)"))""",
-         """        val normalizedEngine = engine.filterNot { it.isWhitespace() }
-        assertTrue(normalizedEngine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,if(pixel)30felse18f,true)"))""",
-         "theme-engine glass contract normalization")
-    once(glass_test,
-         """        assertTrue(engine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))""",
-         """        assertTrue(normalizedEngine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))""",
-         "image-button glass contract normalization")
+    glass_source = glass_test.read_text(encoding="utf-8")
+    method_start = "    @Test fun interactiveSurfacesKeepPlatformRippleAndTouchFeedback() {"
+    method_end = "    @Test fun selectedNavigationUsesThemeAdaptiveGlassCapsule() {"
+    if glass_source.count(method_start) != 1 or glass_source.count(method_end) != 1:
+        raise SystemExit("FATAL Living Glass interaction test boundaries changed")
+    method_begin = glass_source.index(method_start)
+    method_finish = glass_source.index(method_end, method_begin)
+    new_method = """    @Test fun interactiveSurfacesKeepPlatformRippleAndTouchFeedback() {
+        val glass = source("RovexVisualSurfaceStyle.kt")
+        assertTrue(glass.contains("RippleDrawable("))
+        assertTrue(glass.contains("RovexTouchFeedback.bind(view)"))
+        val home = source("RovexHomeRevolution.kt")
+        assertTrue(home.contains("homeInteractiveSurface(a,18f,false)"))
+        val engine = source("RovexThemeEngine.kt")
+        val normalizedEngine = engine.filterNot { it.isWhitespace() }
+        assertTrue(normalizedEngine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,if(pixel)30felse18f,true)"))
+        assertTrue(normalizedEngine.contains("RovexVisualSurfaceStyle.interactiveGlass(a,18f,false)"))
+    }
+
+"""
+    if new_method.strip() not in glass_source[method_begin:method_finish]:
+        glass_source = glass_source[:method_begin] + new_method + glass_source[method_finish:]
+        glass_test.write_text(glass_source, encoding="utf-8")
 
     version_test = test_root / "RovexPhase22HomeAndStudyToolsContractTest.kt"
     once(version_test, 'versionCode = 827', 'versionCode = 828', "version code contract")
