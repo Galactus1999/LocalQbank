@@ -165,14 +165,14 @@ enum class MedicalTaxonomyRoute(val label: String) {
         )
         fun systemsFor(text: String): List<String> {
             val hay = normalize(text); if (hay.isBlank()) return emptyList()
-            return SYSTEM_TERMS.filter { (_, terms) -> terms.any { containsPhrase(hay, normalize(it)) } }.map { it.first }
+            return SYSTEM_TERMS.filter { (_, terms) -> terms.any { containsClinicalTerm(hay, normalize(it)) } }.map { it.first }
         }
         fun matchesRoute(route: MedicalTaxonomyRoute, text: String): Boolean {
             if (route == MedicalTaxonomyRoute.ALL) return true
             val hay = normalize(text); if (hay.isBlank()) return false
             return when (route) {
                 MedicalTaxonomyRoute.SYSTEM -> systemsFor(hay).isNotEmpty()
-                else -> ROUTE_TERMS[route].orEmpty().any { containsPhrase(hay, normalize(it)) }
+                else -> ROUTE_TERMS[route].orEmpty().any { containsClinicalTerm(hay, normalize(it)) }
             }
         }
         internal fun rankNodes(nodes: List<MedicalTaxonomyNode>, query: String, limit: Int = 12): List<MedicalTaxonomyMatch> {
@@ -193,6 +193,13 @@ enum class MedicalTaxonomyRoute(val label: String) {
                 MedicalTaxonomyMatch(node, score, (phraseHits.map { it.first } + covered).distinct().take(8))
             }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
                 .distinctBy { it.node.conceptId }.take(limit.coerceIn(1, 40))
+        }
+        /** Exact phrase first; conservative 4+ character prefix matching handles clinical word forms. */
+        private fun containsClinicalTerm(hay: String, term: String): Boolean {
+            if (containsPhrase(hay, term)) return true
+            val termTokens = term.split(' ').filter(String::isNotBlank)
+            if (termTokens.size != 1 || termTokens[0].length < 4) return false
+            return hay.split(Regex("[^a-z0-9]+")).any { token -> token.startsWith(termTokens[0]) }
         }
         private fun containsPhrase(hay: String, term: String): Boolean = term.isNotBlank() && (hay == term || (" $hay ").contains(" $term "))
 
