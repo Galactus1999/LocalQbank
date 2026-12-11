@@ -374,6 +374,7 @@ class MedicalTaxonomyRouteSearchTest {
     @Test fun routeFacetsAreAdditiveAndRetainTheSubjectCatalogue() {
         assertTrue(MedicalTaxonomyRepository.matchesRoute(MedicalTaxonomyRoute.STRUCTURE, anatomy.path))
         assertTrue(MedicalTaxonomyRepository.systemsFor(myocardial.path).contains("Cardiovascular"))
+        assertTrue(MedicalTaxonomyRepository.systemsFor("Nephrology").contains("Renal & urinary"))
         assertFalse(MedicalTaxonomyRepository.matchesRoute(MedicalTaxonomyRoute.PROCEDURES, anatomy.path))
         assertEquals(3, listOf(myocardial, renal, anatomy).size)
     }
