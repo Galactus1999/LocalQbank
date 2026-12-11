@@ -21,7 +21,7 @@ def patch(root: Path) -> None:
         manager = (root / BASE / "ThemeManager.kt").read_text(encoding="utf-8")
         resilience = (root / BASE / "ResilienceManager.kt").read_text(encoding="utf-8")
         if all(x in engine for x in ("hasChromaticForeground", "v.background == null", "v.progressTintList == null")) and \
-           "successContainer;else->colorRoles(c).warningContainer" in manager and \
+           "roles.successContainer;else->roles.warningContainer" in manager and \
            "a.window.decorView.post { RovexAdaptiveUi.apply(a); RovexThemeEngine.apply(a) }" not in resilience:
             print("PASS: v8.3.742 semantic colour ownership and lifecycle repair already applied")
             return
