@@ -21,6 +21,7 @@ CHAIN=[
  ("o749",".github/ci/rovex_749_dashboard_proportion_audit_overlay.py"),
  ("o750",".github/ci/rovex_750_home_today_glass_overlay.py"),
  ("o751",".github/ci/rovex_751_home_continue_qbank_footer_overlay.py"),
+ ("o752",".github/ci/rovex_752_aurora_progress_graph_overlay.py"),
 ]
 
 def load(name,relative):
@@ -57,8 +58,8 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   self.apply_chain()
   home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
   gradle=(self.root/"app/build.gradle.kts").read_text()
-  self.assertIn("versionCode = 826",gradle)
-  self.assertIn('versionName = "8.3.740"',gradle)
+  self.assertIn("versionCode = 827",gradle)
+  self.assertIn('versionName = "8.3.741"',gradle)
   for token in ('tv(a,"Today ("','tv(a,")",16f','Color.rgb(255,72,112)',
                 "setShadowLayer(d(7,a).toFloat()","value.text=today.toString()",
                 "value.contentDescription=if(today==1)",'meta.text="$accuracy% accuracy'):
@@ -100,6 +101,14 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   self.assertIn("studyCockpitIsRemovedFromEveryTheme",prod)
   self.assertIn("todayCountIsInlineAndGlowing",prod)
   self.assertIn("continueQBankUsesLifecycleAwareFlowingGlass",repair)
+  graph=(self.root/BASE/"TodayProgressGraphView.kt").read_text()
+  self.assertIn("Axis-free orbital track",graph)
+  self.assertIn("YOUR ACCURACY TRACE WILL APPEAR HERE",graph)
+  self.assertIn("glow.strokeWidth=9f*d",graph)
+  self.assertIn("line.strokeWidth=3.2f*d",graph)
+  self.assertNotIn('drawText("100"',graph)
+  self.assertNotIn('drawText("50"',graph)
+  self.assertIn("todayGraphUsesAuroraStringInsteadOfRetroNumberedAxes",repair)
   self.assertIn('countTag(content, "rovex_home_clinical_hero") == 0',android)
   self.assertIn('countTag(content, "rovex_home_continue_qbank") == 1',android)
   self.assertIn("versionCode = 826",phase)
