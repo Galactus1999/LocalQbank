@@ -91,7 +91,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
                     groupId = p[1].trim(),
                     groupName = p[2].trim(),
                     feederSpecialty = p[3].trim(),
-                    courses = p[4].split(';').map(String::trim).filter(String::isNotBlank)
+                    courses = p[4].split(';').map(String::trim).filter { it.isNotBlank() && it != "—" && !it.equals("not applicable", ignoreCase = true) }
                 )
                 meta.takeIf { it.groupId.isNotBlank() && it.groupName.isNotBlank() }
                     ?.let { (exam to it.groupId) to it }
