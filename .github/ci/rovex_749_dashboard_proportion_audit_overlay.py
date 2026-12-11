@@ -259,7 +259,7 @@ def patch(root: Path) -> None:
         'tv(a,"Today\'s Progress",13.5f',
         'tv(a,"Loading calibrated progress…",19f',
         'tv(a,"Using saved answers only",11f',
-        'progressGraph,LinearLayout.LayoutParams(-1,d(108,a))',
+        'progressGraph,LinearLayout.LayoutParams(-1,d(80,a))',
         'One question at a time.',
         'maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END',
         'maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END',
