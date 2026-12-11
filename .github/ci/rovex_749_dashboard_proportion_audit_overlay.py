@@ -24,7 +24,7 @@ def patch(root: Path) -> None:
         expected = (
             'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))',
             'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
-            'home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))")',
+            'LinearLayout.LayoutParams(-1,d(64,a))',
         )
         if all(item in contract for item in expected):
             print("PASS: v8.3.739 dashboard proportion corrections and aligned accessibility contracts already applied")
@@ -192,8 +192,10 @@ def patch(root: Path) -> None:
          'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
          "compact-glass Quick Access geometry contract")
     once(accessibility,
-         'home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))")',
-         'home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))")',
+    # Match the normalized layout token directly; avoid brittle duplicate escaping of Kotlin Regex.
+    once(accessibility,
+         'LinearLayout.LayoutParams(-1,d(72,a))',
+         'LinearLayout.LayoutParams(-1,d(64,a))',
          "compact-glass normalized QBank action height contract")
 
     gradle.write_text(g.replace('versionCode = 824', 'versionCode = 825', 1).replace('versionName = "8.3.738"', 'versionName = "8.3.739"', 1), encoding="utf-8")
