@@ -17,15 +17,18 @@ def once(path: Path, old: str, new: str, label: str) -> None:
 
 
 def replace_normalized_qbank_height(path: Path) -> None:
-    """Rewrite exactly one normalized Home contract, ignoring unrelated geometry tokens."""
+    """Rewrite exactly one normalized Home contract, tolerating formatting inside its string literal."""
     source = path.read_text(encoding="utf-8")
-    stale = "LinearLayout.LayoutParams(-1,d(72,a))"
-    current = "LinearLayout.LayoutParams(-1,d(64,a))"
 
     def expressions(height: int):
-        token = re.escape(f"LinearLayout.LayoutParams(-1,d({height},a))")
+        token = (
+            r'LinearLayout\.LayoutParams\(-1,d\(\s*'
+            + str(height)
+            + r'\s*,\s*a\s*\)\)'
+        )
         pattern = re.compile(
-            rf'home\s*\.\s*replace\s*\(.*?\)\s*\.\s*contains\s*\(\s*"{token}"\s*\)',
+            r'home\s*\.\s*replace\s*\(.*?\)\s*\.'
+            r'contains\s*\(\s*"' + token + r'"\s*\)',
             re.DOTALL,
         )
         return list(pattern.finditer(source))
@@ -35,9 +38,14 @@ def replace_normalized_qbank_height(path: Path) -> None:
     if not stale_matches:
         if len(current_matches) == 1:
             return
+        candidates = [
+            line.strip() for line in source.splitlines()
+            if "home" in line and "replace" in line and "contains" in line
+        ]
         raise SystemExit(
             "FATAL normalized QBank height: expected one current 64dp assertion "
-            f"when no stale assertion exists; found {len(current_matches)}"
+            f"when no stale assertion exists; found {len(current_matches)}; "
+            f"candidate assertions={candidates!r}"
         )
     if len(stale_matches) != 1 or current_matches:
         raise SystemExit(
@@ -46,10 +54,15 @@ def replace_normalized_qbank_height(path: Path) -> None:
         )
     start, end = stale_matches[0].span()
     expression = source[start:end]
-    if expression.count(stale) != 1:
-        raise SystemExit("FATAL normalized QBank height: ambiguous height token")
-    expression = expression.replace(stale, current, 1)
-    path.write_text(source[:start] + expression + source[end:], encoding="utf-8")
+    rewritten, count = re.subn(
+        r'(d\(\s*)72(\s*,\s*a\s*\))',
+        r'\g<1>64\2',
+        expression,
+        count=1,
+    )
+    if count != 1:
+        raise SystemExit("FATAL normalized QBank height: could not rewrite one height value")
+    path.write_text(source[:start] + rewritten + source[end:], encoding="utf-8")
 
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
