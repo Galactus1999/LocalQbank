@@ -46,14 +46,16 @@ class DashboardProportionAuditTest(unittest.TestCase):
         variants = [
             r'home.replace(Regex("\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))")',
             r'home . replace ( Regex ( "\\s+" ) , "" ) . contains ( "LinearLayout.LayoutParams(-1,d(72,a))" )',
+            r'home.replace(Regex("\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))")' +
+            '\notherGeometry = "LinearLayout.LayoutParams(-1,d(64,a))"',
         ]
         for index, original in enumerate(variants):
             path = Path(self.tmp.name) / f"normalized-{index}.kt"
             path.write_text(original)
             overlay.replace_normalized_qbank_height(path)
             corrected = path.read_text()
-            self.assertIn("LinearLayout.LayoutParams(-1,d(64,a))", corrected)
-            self.assertNotIn("LinearLayout.LayoutParams(-1,d(72,a))", corrected)
+            self.assertIn('contains("LinearLayout.LayoutParams(-1,d(64,a))")', corrected)
+            self.assertNotIn('contains("LinearLayout.LayoutParams(-1,d(72,a))")', corrected)
             overlay.replace_normalized_qbank_height(path)
             self.assertEqual(corrected, path.read_text())
 
