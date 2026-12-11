@@ -106,6 +106,7 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   self.assertIn("YOUR ACCURACY TRACE WILL APPEAR HERE",graph)
   self.assertIn("glow.strokeWidth=9f*d",graph)
   self.assertIn("line.strokeWidth=3.2f*d",graph)
+  self.assertIn("accent2 and 0x99000000.toInt()",graph)
   self.assertNotIn('drawText("100"',graph)
   self.assertNotIn('drawText("50"',graph)
   self.assertIn("todayGraphUsesAuroraStringInsteadOfRetroNumberedAxes",repair)
