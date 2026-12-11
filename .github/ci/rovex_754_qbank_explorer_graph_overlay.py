@@ -122,15 +122,15 @@ def patch(root: Path) -> None:
 
 """
         activity = activity[:load_start] + new_method + activity[load_end:]
-    activity = activity.replace("import android.os.Bundle", "import android.os.Bundle\\nimport android.os.Process", 1) if "import android.os.Process" not in activity else activity
+    activity = activity.replace("import android.os.Bundle", "import android.os.Bundle\nimport android.os.Process", 1) if "import android.os.Process" not in activity else activity
     old_worker = 'private val worker: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "qbank-distribution-index").apply { isDaemon = true } }'
     new_worker = 'private val worker: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "qbank-distribution-index").apply { isDaemon = true } }'
     if old_worker in activity:
         activity = activity.replace(old_worker, new_worker, 1)
     elif new_worker not in activity:
         raise SystemExit("FATAL QBank background executor contract changed")
-    activity = activity.replace('search = EditText(this).apply {\\n            hint =', 'search = EditText(this).apply {\\n            tag = "rovex_qbank_explorer_search"\\n            hint =', 1)
-    activity = activity.replace('list = RecyclerView(this).apply {', 'list = RecyclerView(this).apply {\\n            tag = "rovex_qbank_explorer_list"', 1)
+    activity = activity.replace('search = EditText(this).apply {\n            hint =', 'search = EditText(this).apply {\n            tag = "rovex_qbank_explorer_search"\n            hint =', 1)
+    activity = activity.replace('list = RecyclerView(this).apply {', 'list = RecyclerView(this).apply {\n            tag = "rovex_qbank_explorer_list"', 1)
     activity_path.write_text(activity, encoding="utf-8")
 
     # Kotlin Sequence has no takeLast extension. Materialize the already-sorted,
