@@ -39,7 +39,7 @@ def validate(root):
                   "QBank source catalogue database read failed", "onError: (Exception) -> Unit"):
         if token not in engine: raise SystemExit(f"FATAL QBank catalogue postcondition missing: {token}")
     explorer_test = (root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8")
-    if 'versionCode = 831' not in explorer_test or 'versionName = \\"8.3.745\\"' not in explorer_test:
+    if 'versionCode = 831' not in explorer_test or r'versionName = \"8.3.745\"' not in explorer_test:
         raise SystemExit("FATAL generated QBank Explorer version contract is stale")
     activity = (root / BASE / "MainQBankLibraryActivity.kt").read_text(encoding="utf-8")
     if "QBANK_SOURCE_CATALOG_LOAD" not in activity or "Your data has not been deleted" not in activity:
