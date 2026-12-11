@@ -45,7 +45,7 @@ class DashboardProportionAuditTest(unittest.TestCase):
         overlay = load("o749_normalized_helper", CHAIN[-1][1])
         variants = [
             r'home.replace(Regex("\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))")',
-            r'home . replace ( Regex ( "\\s+" ) , "" ) . contains ( "LinearLayout.LayoutParams(-1,d(72,a))" )',
+            r'home . replace ( Regex ( "\\s+" ) , "" ) . contains ( "LinearLayout.LayoutParams(-1,d(72, a))" )',
             r'home.replace(Regex("\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))")' +
             '\notherGeometry = "LinearLayout.LayoutParams(-1,d(64,a))"',
         ]
@@ -54,8 +54,14 @@ class DashboardProportionAuditTest(unittest.TestCase):
             path.write_text(original)
             overlay.replace_normalized_qbank_height(path)
             corrected = path.read_text()
-            self.assertIn('contains("LinearLayout.LayoutParams(-1,d(64,a))")', corrected)
-            self.assertNotIn('contains("LinearLayout.LayoutParams(-1,d(72,a))")', corrected)
+            self.assertRegex(
+                corrected,
+                r'contains\s*\(\s*"LinearLayout\.LayoutParams\(-1,d\(\s*64\s*,\s*a\s*\)\)"\s*\)',
+            )
+            self.assertNotRegex(
+                corrected,
+                r'contains\s*\(\s*"LinearLayout\.LayoutParams\(-1,d\(\s*72\s*,\s*a\s*\)\)"\s*\)',
+            )
             overlay.replace_normalized_qbank_height(path)
             self.assertEqual(corrected, path.read_text())
 
