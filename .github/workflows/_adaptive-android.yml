@@ -281,6 +281,12 @@ jobs:
           if [[ -f "$GITHUB_WORKSPACE/.adaptive-instrumentation.log" ]]; then
             cp -f "$GITHUB_WORKSPACE/.adaptive-instrumentation.log" "$out/"
           fi
+          if [[ -f "$RUNNER_TEMP/adaptive-gradle-tasks.txt" ]]; then
+            cp -f "$RUNNER_TEMP/adaptive-gradle-tasks.txt" "$out/gradle-task-discovery.log"
+          fi
+          if [[ -f "$WORKSPACE/.adaptive-source/.ci-test-apks/app-debug.apk" ]]; then
+            echo "Debug APK was produced before a later-stage failure." > "$out/build-stage-marker.txt"
+          fi
 
       - name: Upload adaptive diagnostics
         if: always()
