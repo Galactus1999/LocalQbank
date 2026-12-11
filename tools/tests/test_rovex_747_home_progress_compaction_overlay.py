@@ -48,7 +48,7 @@ class HomeProgressCompactionTest(unittest.TestCase):
         self.assertIn('Loading calibrated progress…",19f', home)
         self.assertIn('Using saved answers only",11f', home)
         self.assertIn('▶  Continue QBank",11.5f', home)
-        self.assertIn('progressGraph,LinearLayout.LayoutParams(-1,d(108,a))', home)
+        self.assertIn('progressGraph,LinearLayout.LayoutParams(-1,d(80,a))', home)
         self.assertIn('continueButton,LinearLayout.LayoutParams(-1,d(40,a))', home)
         self.assertNotIn('CONTINUE MOST RECENT QBANK', home)
         self.assertIn('AppManagers.qbankLoading.loadLatestResumeTarget { target ->', home)
