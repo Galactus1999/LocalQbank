@@ -25,9 +25,33 @@ DESTINATIONS = {
     "RovexTodayProgressGraphInstrumentedTest.kt": Path("app/src/androidTest/java/com/localqbank/library/RovexTodayProgressGraphInstrumentedTest.kt"),
 }
 
+def patch_home_graph_geometry_contract(root: Path) -> None:
+    """Keep the emulator contract aligned with the intentional 142dp interactive graph."""
+    test_path = root / "app/src/androidTest/java/com/localqbank/library/RovexHomeCompactGeometryRegressionTest.kt"
+    if not test_path.is_file():
+        raise SystemExit("FATAL Home graph geometry instrumentation contract is missing")
+    test = test_path.read_text(encoding="utf-8")
+    old = """                check(graph.measuredHeight / activity.resources.displayMetrics.density <= 80f) {
+                    "Home progress graph exceeded compact height budget"
+                }"""
+    new = """                val graphHeightDp = graph.measuredHeight / activity.resources.displayMetrics.density
+                check(graphHeightDp in 138f..146f) {
+                    "Home progress graph must honor its 142dp interactive chart design; measured=" +
+                        String.format("%.1f", graphHeightDp) + "dp"
+                }"""
+    if old in test:
+        if test.count(old) != 1:
+            raise SystemExit("FATAL ambiguous stale 80dp Home graph assertion")
+        test = test.replace(old, new, 1)
+        test_path.write_text(test, encoding="utf-8")
+    elif new not in test:
+        raise SystemExit("FATAL Home graph geometry contract changed; refusing a blind test rewrite")
+
+
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     source = gradle.read_text(encoding="utf-8")
+    patch_home_graph_geometry_contract(root)
     if 'versionCode = 829' in source and 'versionName = "8.3.743"' in source:
         activity = (root / DESTINATIONS["ExamQBankDistributionActivity.kt"]).read_text(encoding="utf-8")
         graph = (root / DESTINATIONS["TodayProgressGraphView.kt"]).read_text(encoding="utf-8")
