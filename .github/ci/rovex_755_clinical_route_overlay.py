@@ -416,9 +416,10 @@ class MedicalTaxonomyRouteSearchTest {
     contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
     contract_text = contract.read_text(encoding="utf-8")
     if 'assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))' not in contract_text:
-    contract_text = contract_text.replace('''        assertTrue(activity.contains("globalSearchItems"))
-''', '''        assertTrue(activity.contains("globalSearchItems"))
-        assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))
+        anchor = '        assertTrue(activity.contains("globalSearchItems"))\n'
+        if contract_text.count(anchor) != 1:
+            raise SystemExit("FATAL QBank Explorer contract anchor missing or ambiguous")
+        contract_text = contract_text.replace(anchor, anchor + '''        assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))
         assertTrue(activity.contains("routeItems(active)"))
         assertTrue(activity.contains("route-concept:"))
         assertTrue(activity.contains("selectedBrowseSystem"))
@@ -426,9 +427,6 @@ class MedicalTaxonomyRouteSearchTest {
         assertTrue(activity.contains("FilterChip"))
         assertTrue(activity.contains("setViewCompositionStrategy"))
         assertFalse(activity.contains("globalSearch = false"))
-        assertTrue(activity.contains("ComposeView"))
-        assertTrue(activity.contains("FilterChip"))
-        assertTrue(activity.contains("setViewCompositionStrategy"))
 ''', 1)
     contract_text = contract_text.replace("versionCode = 829", "versionCode = 830").replace(r'versionName = \"8.3.743\"', r'versionName = \"8.3.744\"')
     contract.write_text(contract_text, encoding="utf-8")
