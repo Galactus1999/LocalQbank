@@ -258,7 +258,7 @@ import androidx.compose.ui.unit.sp
                             FilterChip(
                                 selected = browseRoute == mode,
                                 onClick = {
-                                    if (browseRoute != mode || selectedGroup != null || selectedTests != null || selectedBrowseSystem != null) {
+                                    if (browseRoute != mode || query.isNotBlank() || selectedGroup != null || selectedTests != null || selectedBrowseSystem != null) {
                                         browseRoute = mode; selectedBrowseSystem = null
                                         query = ""; search.setText("")
                                         selectedGroup = null; selectedTopic = null; selectedSubtopic = null; selectedTests = null
