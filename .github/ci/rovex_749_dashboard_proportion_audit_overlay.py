@@ -24,6 +24,7 @@ def patch(root: Path) -> None:
         expected = (
             'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))',
             'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
+            'home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))")',
         )
         if all(item in contract for item in expected):
             print("PASS: v8.3.739 dashboard proportion corrections and aligned accessibility contracts already applied")
@@ -187,6 +188,10 @@ def patch(root: Path) -> None:
          'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))',
          "compact-glass QBank action height contract")
     once(accessibility,
+         'assertTrue(home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))"))',
+         'assertTrue(home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))"))',
+         "compact-glass normalized QBank action height contract")
+    once(accessibility,
          'assertTrue(home.contains("LinearLayout.LayoutParams(d(84,a),d(60,a))"))',
          'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
          "compact-glass Quick Access geometry contract")
@@ -224,6 +229,10 @@ def patch(root: Path) -> None:
         raise SystemExit("FATAL stale compact-glass geometry assertions remain after dashboard audit")
     if 'd(64, a)' not in accessibility_contract or 'd(80,a),d(58,a)' not in accessibility_contract:
         raise SystemExit("FATAL compact-glass accessibility contract does not match rendered Home geometry")
+    if 'LinearLayout.LayoutParams(-1,d(72,a))' in accessibility_contract:
+        raise SystemExit("FATAL stale normalized compact-glass QBank height assertion remains")
+    if 'LinearLayout.LayoutParams(-1,d(64,a))' not in accessibility_contract:
+        raise SystemExit("FATAL normalized compact-glass QBank height assertion does not match rendered Home geometry")
     hub = hub_path.read_text(encoding="utf-8")
     hub_required = [
         'Daily Progress", 16.5f',
