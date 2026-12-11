@@ -285,6 +285,9 @@ jobs:
           if [[ -f "$GITHUB_WORKSPACE/.adaptive-instrumentation.log" ]]; then
             cp -f "$GITHUB_WORKSPACE/.adaptive-instrumentation.log" "$out/"
           fi
+          if [[ -f "$RUNNER_TEMP/adaptive-gradle-tasks.txt" ]]; then
+            cp -f "$RUNNER_TEMP/adaptive-gradle-tasks.txt" "$out/gradle-task-discovery.log"
+          fi
 
       - name: Upload adaptive diagnostics
         if: always()
