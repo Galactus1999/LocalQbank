@@ -65,6 +65,12 @@ class DashboardProportionAuditTest(unittest.TestCase):
             overlay.replace_normalized_qbank_height(path)
             self.assertEqual(corrected, path.read_text())
 
+        absent = Path(self.tmp.name) / "normalized-absent.kt"
+        absent_source = 'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))'
+        absent.write_text(absent_source)
+        overlay.replace_normalized_qbank_height(absent)
+        self.assertEqual(absent_source, absent.read_text())
+
     def test_action_and_quick_access_proportions(self):
         self.apply_chain()
         home = (self.root / BASE / "RovexHomeRevolution.kt").read_text()
