@@ -234,19 +234,41 @@ import androidx.compose.ui.unit.sp
 
         list = RecyclerView(this).apply {''', '''        lenses.addView(lensRow); root.addView(lenses)
 
-        val browseScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER }
-        browseModes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        MedicalTaxonomyRoute.values().forEach { mode ->
-            browseModes.addView(action(mode.label, selected = browseRoute == mode) {
-                if (browseRoute != mode || selectedGroup != null || selectedTests != null || selectedBrowseSystem != null) {
-                    browseRoute = mode; selectedBrowseSystem = null
-                    selectedGroup = null; selectedTopic = null; selectedSubtopic = null; selectedTests = null
-                    updateBrowseModes(); render()
+        val browseRoutes = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val accent = Color(ThemeManager.accent(this@ExamQBankDistributionActivity))
+                val label = Color(ThemeManager.text(this@ExamQBankDistributionActivity))
+                MaterialTheme {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MedicalTaxonomyRoute.values().forEach { mode ->
+                            FilterChip(
+                                selected = browseRoute == mode,
+                                onClick = {
+                                    if (browseRoute != mode || selectedGroup != null || selectedTests != null || selectedBrowseSystem != null) {
+                                        browseRoute = mode; selectedBrowseSystem = null
+                                        selectedGroup = null; selectedTopic = null; selectedSubtopic = null; selectedTests = null
+                                        render()
+                                    }
+                                },
+                                label = { Text(mode.label, fontSize = 12.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = Color.Transparent,
+                                    labelColor = label,
+                                    selectedContainerColor = accent.copy(alpha = 0.18f),
+                                    selectedLabelColor = label
+                                )
+                            )
+                        }
+                    }
                 }
-            }, LinearLayout.LayoutParams(-2, dp(36)).apply { marginEnd = dp(7) })
+            }
         }
-        browseScroll.addView(browseModes)
-        root.addView(browseScroll, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(5) })
+        root.addView(browseRoutes, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(3) })
 
         list = RecyclerView(this).apply {''', "route selector UI")
     replace_once(activity, '''    private fun action(label: String, selected: Boolean = false, onClick: () -> Unit): TextView = TextView(this).apply {''', '''    private fun updateBrowseModes() {
