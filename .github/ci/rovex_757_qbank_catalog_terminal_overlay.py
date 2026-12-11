@@ -50,7 +50,14 @@ def patch(root):
     gradle = root / "app/build.gradle.kts"
     g = gradle.read_text(encoding="utf-8")
     if 'versionCode = 831' in g and 'versionName = "8.3.745"' in g:
-        validate(root); print("PASS: v8.3.745 QBank catalogue overlay already applied"); return
+        explorer_test = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
+        replace_once(explorer_test, 'assertTrue(gradle.contains("versionCode = 830"))',
+                     'assertTrue(gradle.contains("versionCode = 831"))', "QBank Explorer version-code contract")
+        replace_once(explorer_test, 'assertTrue(gradle.contains("versionName = \\"8.3.744\\""))',
+                     'assertTrue(gradle.contains("versionName = \\"8.3.745\\""))', "QBank Explorer version-name contract")
+        validate(root)
+        print("PASS: v8.3.745 QBank catalogue overlay already applied")
+        return
     if 'versionCode = 830' not in g or 'versionName = "8.3.744"' not in g:
         raise SystemExit("FATAL baseline mismatch; expected v8.3.744/code 830")
     gradle.write_text(g.replace("versionCode = 830", "versionCode = 831", 1)
