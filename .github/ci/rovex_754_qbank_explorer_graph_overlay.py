@@ -60,6 +60,36 @@ def patch(root: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(stream.read())
 
+    # Kotlin Sequence has no takeLast extension. Materialize the already-sorted,
+    # filtered answer events before applying the 240-event retention bound.
+    graph_path = root / DESTINATIONS["TodayProgressGraphView.kt"]
+    graph = graph_path.read_text(encoding="utf-8")
+    old_retention = 'records.asSequence().filter { it.first > 0L }.sortedBy { it.first }.takeLast(240).map { Point(it.first, it.second) }.toList()'
+    new_retention = 'records.asSequence().filter { it.first > 0L }.sortedBy { it.first }.toList().takeLast(240).map { Point(it.first, it.second) }'
+    if old_retention in graph:
+        if graph.count(old_retention) != 1:
+            raise SystemExit("FATAL ambiguous Today graph event-retention anchor")
+        graph = graph.replace(old_retention, new_retention, 1)
+        graph_path.write_text(graph, encoding="utf-8")
+    elif new_retention not in graph:
+        raise SystemExit("FATAL Today graph event-retention contract changed")
+
+    contract_path = root / DESTINATIONS["RovexQBankExplorerAndInteractiveGraphContractTest.kt"]
+    contract = contract_path.read_text(encoding="utf-8")
+    regression = '''    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {
+        val graph = source("TodayProgressGraphView.kt")
+        assertTrue(graph.contains("sortedBy { it.first }.toList().takeLast(240)"))
+        assertFalse(graph.contains("sortedBy { it.first }.takeLast(240)"))
+    }
+
+'''
+    marker = '    @Test fun graphHasRealTimeAndAccuracyAxesAndTouchInspection() {'
+    if "graphBoundsSortedSequenceBeforeTakingLastEvents" not in contract:
+        if marker not in contract:
+            raise SystemExit("FATAL graph retention regression-test insertion point missing")
+        contract = contract.replace(marker, regression + marker, 1)
+        contract_path.write_text(contract, encoding="utf-8")
+
     source = source.replace('versionCode = 827', 'versionCode = 829', 1) if 'versionCode = 827' in source else source.replace('versionCode = 828', 'versionCode = 829', 1)
     source = source.replace('versionName = "8.3.741"', 'versionName = "8.3.743"', 1) if 'versionName = "8.3.741"' in source else source.replace('versionName = "8.3.742"', 'versionName = "8.3.743"', 1)
     gradle.write_text(source, encoding="utf-8")
