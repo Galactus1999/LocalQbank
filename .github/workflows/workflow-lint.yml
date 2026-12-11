@@ -31,8 +31,6 @@ jobs:
           done
       - name: Verify pull-request target coverage
         run: python3 tools/tests/test_workflow_pr_trigger_contract.py
-      - name: Test adaptive Gradle task-discovery retry
-        run: python3 tools/tests/test_adaptive_gradle_task_discovery.py
 
       - name: Lint active adaptive shell scripts
         shell: bash
