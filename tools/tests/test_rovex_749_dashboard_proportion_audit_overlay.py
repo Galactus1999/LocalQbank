@@ -89,9 +89,9 @@ class DashboardProportionAuditTest(unittest.TestCase):
         self.apply_chain()
         home = (self.root / BASE / "RovexHomeRevolution.kt").read_text()
         # The compact controls in this dashboard pass are explicitly bounded at >=48dp.
-        self.assertRegex(home, r'continueButton,LinearLayout\\.LayoutParams\\(-1,d\\(48,a\\)\\)')
-        self.assertRegex(home, r'LinearLayout\\.LayoutParams\\(d\\(80,a\\),d\\(58,a\\)\\)')
-        self.assertRegex(home, r'LinearLayout\\.LayoutParams\\(0, d\\(64, a\\), 1f\\)')
+        self.assertRegex(home, r'continueButton,LinearLayout\.LayoutParams\(-1,d\(48,a\)\)')
+        self.assertRegex(home, r'LinearLayout\.LayoutParams\(d\(80,a\),d\(58,a\)\)')
+        self.assertRegex(home, r'LinearLayout\.LayoutParams\(0, d\(64, a\), 1f\)')
         self.assertNotIn('d(40,a)).apply{topMargin=d(5,a)}', home)
 
     def test_overlay_chain_is_idempotent_for_proportion_layer(self):
