@@ -20,14 +20,14 @@ class PullRequestTriggerContractTest(unittest.TestCase):
             with self.subTest(workflow=relative):
                 source = (ROOT / relative).read_text(encoding="utf-8")
                 match = re.search(
-                    r"(?m)^  pull_request:\\n(?P<body>(?:(?:    |      ).*\\n)*)",
+                    r"(?m)^  pull_request:\n(?P<body>(?:(?:    |      ).*\n)*)",
                     source,
                 )
                 self.assertIsNotNone(match, f"{relative}: pull_request trigger missing")
                 body = match.group("body")
                 self.assertNotRegex(
                     body,
-                    r"(?m)^    branches\\s*:",
+                    r"(?m)^    branches\s*:",
                     f"{relative}: pull_request base-branch filter blocks nested PRs",
                 )
 
