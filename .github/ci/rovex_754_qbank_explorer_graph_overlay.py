@@ -8,7 +8,8 @@ from pathlib import Path
 import sys
 
 BASE = Path("app/src/main/java/com/localqbank/library")
-BUNDLE = Path(__file__).resolve().with_name("rovex_754_sources.tar.xz.b64")
+BUNDLE_DIR = Path(__file__).resolve().parent
+BUNDLE_PARTS = [BUNDLE_DIR / f"rovex_754_sources.part{index:02d}" for index in range(1, 6)]
 DESTINATIONS = {
     "ExamQBankDistributionActivity.kt": BASE / "ExamQBankDistributionActivity.kt",
     "TodayProgressGraphView.kt": BASE / "TodayProgressGraphView.kt",
@@ -34,10 +35,12 @@ def patch(root: Path) -> None:
         raise SystemExit("FATAL baseline mismatch; expected v8.3.741/code 827 or v8.3.742/code 828")
     if 'implementation("androidx.recyclerview:recyclerview:1.4.0")' not in source:
         raise SystemExit("FATAL RecyclerView dependency missing; refusing to add a parallel dependency")
-    if not BUNDLE.is_file():
-        raise SystemExit(f"FATAL missing reviewed source bundle: {BUNDLE}")
+    missing_parts = [part.name for part in BUNDLE_PARTS if not part.is_file()]
+    if missing_parts:
+        raise SystemExit(f"FATAL missing reviewed source bundle parts: {', '.join(missing_parts)}")
+    encoded_bundle = "".join(part.read_text(encoding="ascii").strip() for part in BUNDLE_PARTS)
 
-    with tarfile.open(fileobj=BytesIO(lzma.decompress(b64decode(BUNDLE.read_text(encoding="ascii")))), mode="r:") as archive:
+    with tarfile.open(fileobj=BytesIO(lzma.decompress(b64decode(encoded_bundle))), mode="r:") as archive:
         members = {member.name: member for member in archive.getmembers() if member.isfile()}
         for filename, destination in DESTINATIONS.items():
             member = members.get(filename)
