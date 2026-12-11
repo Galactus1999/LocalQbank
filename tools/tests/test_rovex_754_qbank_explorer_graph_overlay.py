@@ -45,18 +45,31 @@ dependencies { implementation("androidx.recyclerview:recyclerview:1.4.0") }''')
         self.assertIn("globalSearchItems", activity)
         self.assertIn("setSingleLine(true)", activity)
         self.assertNotIn("singleLine = true", activity)
+        self.assertIn("ROVEX_754_MAIN_THREAD_QBANK_CALLBACK", activity)
+        self.assertIn("Process.THREAD_PRIORITY_BACKGROUND", activity)
+        self.assertIn("rovex_qbank_explorer_list", activity)
+        self.assertIn("rovex_qbank_explorer_search", activity)
         self.assertIn("onTouchEvent", graph)
+        self.assertIn("if (total == 1) 0.5f else", graph)
         self.assertIn("intArrayOf(100, 50, 0)", graph)
         self.assertIn("ensureGeometry", graph)
         instrumented = (self.root / "app/src/androidTest/java/com/localqbank/library/RovexTodayProgressGraphInstrumentedTest.kt").read_text()
         self.assertIn("percent accuracy", instrumented)
         self.assertIn("MotionEvent.ACTION_UP", instrumented)
+        qbank_instrumented = (self.root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt").read_text()
+        self.assertIn("scrollToPosition", qbank_instrumented)
+        self.assertIn("cardiology", qbank_instrumented)
+        self.assertIn("isNestedScrollingEnabled", qbank_instrumented)
         self.assertIn("ROVEX_754_CONTINUE_QBANK_OUTSIDE_TODAY_PANEL", home)
         self.assertIn("d(142,a)", home)
         self.assertNotIn("progress.addView(continueButton", home)
         self.assertNotIn("ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH", home)
         self.assertGreater(home.index("content.addView(continueButton"), home.index("content.addView(withMotionSurface(progress"))
         self.assertIn('versionName = \\"8.3.743\\"', contract)
+        visual = (self.root / "app/src/test/java/com/localqbank/library/RovexHomeVisualRepairContractTest.kt")
+        if visual.is_file():
+            visual_text = visual.read_text()
+            self.assertIn("todayGraphUsesAccessibleTimeAccuracyAxesAndLightCurtain", visual_text)
 
     def test_overlay_is_idempotent(self):
         self.module.patch(self.root)
@@ -66,6 +79,7 @@ dependencies { implementation("androidx.recyclerview:recyclerview:1.4.0") }''')
             self.root / "app/src/main/java/com/localqbank/library/TodayProgressGraphView.kt",
             self.root / "app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt",
             self.root / "app/src/androidTest/java/com/localqbank/library/RovexTodayProgressGraphInstrumentedTest.kt",
+            self.root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt",
         ]
         before = [p.read_bytes() for p in files]
         self.module.patch(self.root)
