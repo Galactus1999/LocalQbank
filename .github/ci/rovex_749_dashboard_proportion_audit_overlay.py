@@ -15,6 +15,27 @@ def once(path: Path, old: str, new: str, label: str) -> None:
         raise SystemExit(f"FATAL {label}: expected exactly one anchor, found {count}")
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
+
+def replace_normalized_qbank_height(path: Path) -> None:
+    """Replace the height inside the normalized Kotlin assertion without assuming escape spelling."""
+    source = path.read_text(encoding="utf-8")
+    stale = "LinearLayout.LayoutParams(-1,d(72,a))"
+    current = "LinearLayout.LayoutParams(-1,d(64,a))"
+    if stale not in source:
+        if source.count(current) == 1:
+            return
+        raise SystemExit("FATAL normalized QBank height: neither one stale nor one corrected token found")
+    pattern = re.compile(r'home\.replace\(.*?\)\.contains\("LinearLayout\.LayoutParams\(-1,d\(72,a\)\)"\)', re.DOTALL)
+    matches = list(pattern.finditer(source))
+    if len(matches) != 1:
+        raise SystemExit(f"FATAL normalized QBank height: expected one normalized expression, found {len(matches)}")
+    start, end = matches[0].span()
+    expression = source[start:end]
+    if expression.count(stale) != 1:
+        raise SystemExit("FATAL normalized QBank height: ambiguous height token")
+    expression = expression.replace(stale, current, 1)
+    path.write_text(source[:start] + expression + source[end:], encoding="utf-8")
+
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     g = gradle.read_text(encoding="utf-8")
@@ -187,10 +208,7 @@ def patch(root: Path) -> None:
          'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(72, a))"))',
          'assertTrue(home.contains("LinearLayout.LayoutParams(-1, d(64, a))"))',
          "compact-glass QBank action height contract")
-    once(accessibility,
-         'assertTrue(home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(72,a))"))',
-         'assertTrue(home.replace(Regex("\\\\s+"), "").contains("LinearLayout.LayoutParams(-1,d(64,a))"))',
-         "compact-glass normalized QBank action height contract")
+    replace_normalized_qbank_height(accessibility)
     once(accessibility,
          'assertTrue(home.contains("LinearLayout.LayoutParams(d(84,a),d(60,a))"))',
          'assertTrue(home.contains("LinearLayout.LayoutParams(d(80,a),d(58,a))"))',
