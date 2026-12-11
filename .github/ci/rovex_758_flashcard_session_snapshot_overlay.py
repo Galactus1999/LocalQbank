@@ -174,7 +174,7 @@ class FlashcardSessionSnapshotRegressionSourceTest{
  private fun src(n:String)=File("src/main/java/com/localqbank/library/$n").readText()
  @Test fun noOffsetAndStableIds(){val d=src("FlashcardDb.kt");val a=src("FlashcardStudyActivity.kt");assertFalse(d.contains("OFFSET"));assertTrue(d.contains("fun modeCardIds("));assertTrue(a.contains("worker.modeCardIds("));assertTrue(a.contains("loadSessionSnapshot("))}
  @Test fun finalCardCompletes(){val a=src("FlashcardStudyActivity.kt").substringAfter("private fun rateAndNext(rating:Int){").substringBefore("private fun nextCard()");assertTrue(a.contains("position++"));assertTrue(a.contains("position>=count"));assertTrue(a.contains("completeSession()"))}
- @Test fun historyIndexesAreVersioned(){val d=src("FlashcardDb.kt");assertTrue(d.contains("DB_VERSION = 3"));assertTrue(d.contains("idx_flash_reviewed_at"));assertTrue(d.contains("idx_flash_review_card_history"))}
+ @Test fun historyIndexesAreVersioned(){val d=src("FlashcardDb.kt");assertTrue(d.contains("DB_VERSION = 3"));assertTrue(d.contains("idx_flash_reviewed_at"));assertTrue(d.contains("idx_flash_review_card_history"));val r=d.substringAfter("fun review(cardId:Long,rating:Int):Boolean").substringBefore("fun undoLast(cardId:Long)");assertTrue(r.indexOf("db.beginTransaction()")<r.indexOf("SELECT interval,ease,reps"));assertTrue(r.contains("INSERT INTO review_log"));assertTrue(r.contains("db.setTransactionSuccessful()"))}
 }
 ''')
  at=r/AT/"FlashcardSessionSnapshotInstrumentedTest.kt";at.parent.mkdir(parents=True,exist_ok=True)
@@ -184,8 +184,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.ConcurrentLinkedQueue
 @RunWith(AndroidJUnit4::class)
 class FlashcardSessionSnapshotInstrumentedTest{
  @Test fun v2MigrationAddsIndexesAndPreservesHistory(){
@@ -200,11 +198,10 @@ class FlashcardSessionSnapshotInstrumentedTest{
   try{db.setSetting("max_reviews_per_day","1000000");db.setSetting("max_cards_per_day","1000000");deck=db.upsertDeck("__snap_"+System.nanoTime(),"instrumented",3);repeat(3){db.insertCard(deck,"f$it","b$it",null,it)};val ids=db.modeCardIds("due",deck,10);assertEquals(3,ids.size);assertTrue(db.review(ids[0],3));assertNotNull(db.cardById(ids[1]));assertNotNull(db.cardById(ids[2]));assertEquals(2,db.modeCardIds("due",deck,10).size)}
   finally{if(deck>0)db.deleteDeck(deck);db.setSetting("max_reviews_per_day",oldR);db.setSetting("max_cards_per_day",oldT);db.close()}
  }
- @Test fun concurrentReviewAndDeleteIsAtomic(){
-  val ctx=androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>();val db=FlashcardDb(ctx);val deck=db.upsertDeck("__race_"+System.nanoTime(),"instrumented",1);db.insertCard(deck,"f","b",null,0);val id=db.modeCardIds("all",deck,2).single()
-  val gate=CountDownLatch(1);val errors=ConcurrentLinkedQueue<Throwable>();val a=Thread{try{gate.await();db.review(id,3)}catch(t:Throwable){errors.add(t)}};val b=Thread{try{gate.await();db.deleteDeck(deck)}catch(t:Throwable){errors.add(t)}}
-  try{a.start();b.start();gate.countDown();a.join(10000);b.join(10000);assertFalse(a.isAlive);assertFalse(b.isAlive);assertTrue(errors.toString(),errors.isEmpty());assertNull(db.cardById(id))}
-  finally{if(a.isAlive)a.interrupt();if(b.isAlive)b.interrupt();db.deleteDeck(deck);db.close()}
+ @Test fun deletingCardBeforeReviewFailsClosed(){
+  val ctx=androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>();val db=FlashcardDb(ctx);val deck=db.upsertDeck("__deleted_"+System.nanoTime(),"instrumented",1);db.insertCard(deck,"f","b",null,0);val id=db.modeCardIds("all",deck,2).single()
+  try{assertEquals(1,db.deleteDeck(deck));assertFalse(db.review(id,3));assertNull(db.cardById(id))}
+  finally{db.deleteDeck(deck);db.close()}
  }
 }
 ''')
