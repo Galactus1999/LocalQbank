@@ -23,8 +23,28 @@ fi
 # daemon, settings/plugin and configuration failures, leaving only exit 1.
 set +e
 ./gradlew tasks --all --no-daemon --console=plain 2>&1 | tee "$TASKS"
-gradle_status=${PIPESTATUS[0]}
+gradle_status=\${PIPESTATUS[0]}
 set -e
+
+# A published Kotlin Compose plugin marker can be temporarily unavailable from
+# the remote plugin repositories. Retry this exact resolution failure once,
+# forcing Gradle to refresh dependency metadata; all other failures stay fail-fast.
+if [[ "$gradle_status" -ne 0 ]] && \
+   grep -Fq "Plugin [id: 'org.jetbrains.kotlin.plugin.compose'" "$TASKS" && \
+   grep -Fq "was not found in any of the following sources:" "$TASKS"; then
+  echo "::warning::Kotlin Compose plugin marker resolution failed; retrying once with refreshed dependency metadata."
+  retry_delay="\${ADAPTIVE_GRADLE_RETRY_DELAY_SECONDS:-10}"
+  [[ "$retry_delay" =~ ^[0-9]+$ ]] || retry_delay=10
+  sleep "$retry_delay"
+  set +e
+  ./gradlew tasks --all --no-daemon --console=plain --refresh-dependencies --stacktrace --info 2>&1 | tee -a "$TASKS"
+  gradle_status=\${PIPESTATUS[0]}
+  set -e
+  if [[ "$gradle_status" -eq 0 ]]; then
+    echo "[adaptive] Gradle task discovery recovered after one dependency-metadata refresh retry"
+  fi
+fi
+
 if [[ "$gradle_status" -ne 0 ]]; then
   echo "::error::Gradle task discovery failed with exit code $gradle_status"
   echo "[adaptive] Captured Gradle output ($TASKS):"
