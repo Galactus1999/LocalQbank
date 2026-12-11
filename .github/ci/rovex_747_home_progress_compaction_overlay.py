@@ -34,7 +34,7 @@ def patch(root: Path) -> None:
             'tv(a,"Loading calibrated progress…",19f,ThemeManager.text(a),true)',
             'tv(a,"Using saved answers only",11f,ThemeManager.muted(a),false)',
             'tv(a,"▶  Continue QBank",11.5f,ThemeManager.accent(a),true)',
-            'progressGraph,LinearLayout.LayoutParams(-1,d(108,a))',
+            'progressGraph,LinearLayout.LayoutParams(-1,d(80,a))',
             'continueButton,LinearLayout.LayoutParams(-1,d(40,a))',
         ]
         if all(x in home for x in expected):
@@ -56,7 +56,7 @@ def patch(root: Path) -> None:
     once(home_path, 'minHeight=d(48,a);background=GradientDrawable().apply{setColor(ThemeManager.elevated(a))',
          'minHeight=d(40,a);background=GradientDrawable().apply{setColor(ThemeManager.elevated(a))', "resume action minimum touch height")
     once(home_path, 'progressGraph,LinearLayout.LayoutParams(-1,d(68,a)).apply{topMargin=d(5,a)}',
-         'progressGraph,LinearLayout.LayoutParams(-1,d(108,a)).apply{topMargin=d(5,a)}', "progress chart viewport height")
+         'progressGraph,LinearLayout.LayoutParams(-1,d(108,a)).apply{topMargin=d(5,a)}', "compact progress chart viewport height")
     once(home_path, 'continueButton,LinearLayout.LayoutParams(-1,d(48,a)).apply{topMargin=d(5,a)}',
          'continueButton,LinearLayout.LayoutParams(-1,d(40,a)).apply{topMargin=d(5,a)}', "resume action rendered height")
 
@@ -84,7 +84,7 @@ def patch(root: Path) -> None:
         if token not in updated:
             raise SystemExit(f"FATAL resume behavior contract missing after layout patch: {token}")
     gradle.write_text(g.replace('versionCode = 822', 'versionCode = 823', 1).replace('versionName = "8.3.736"', 'versionName = "8.3.737"', 1), encoding="utf-8")
-    print("PASS: Home chart viewport expanded; progress typography and Continue QBank control compacted; resume behavior preserved")
+    print("PASS: Home chart viewport bounded to the instrumented 80dp contract; typography and Continue QBank control compacted; resume behavior preserved")
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
