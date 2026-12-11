@@ -51,11 +51,11 @@ def patch(root):
             contentDescription="Continue QBank"
             gravity=Gravity.CENTER
             isFocusable=true
-            minHeight=d(48,a)
+            minHeight = d(48,a)
             setPadding(d(12,a),d(4,a),d(12,a),d(4,a))
             background=continueGlass
             addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
-                override fun onViewAttachedToWindow(v:View){continueGlass.setVisible(AnimationPolicy.enabled(a),true)}
+                override fun onViewAttachedToWindow(v:View){continueGlass.setVisible(true,true)}
                 override fun onViewDetachedFromWindow(v:View){continueGlass.setVisible(false,false)}
             })
             setOnClickListener{''',"Continue QBank glass CTA")
