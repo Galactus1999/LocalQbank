@@ -54,7 +54,7 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
                 "showContinueLearningDialog(a)","private fun showContinueLearningDialog"):
    self.assertNotIn(token,home)
 
- def test_today_count_is_inline_and_resume_action_is_at_home_footer(self):
+ def test_today_count_is_inline_and_resume_action_is_below_today_graph(self):
   self.apply_chain()
   home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
   gradle=(self.root/"app/build.gradle.kts").read_text()
@@ -65,9 +65,9 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
                 "value.contentDescription=if(today==1)",'meta.text="$accuracy% accuracy'):
    self.assertIn(token,home)
   self.assertNotIn('"$today solved today"',home)
-  self.assertNotIn("progress.addView(continueButton",home)
-  self.assertLess(home.index('content.addView(withMotionSurface(quote'),home.index("content.addView(continueButton"))
-  self.assertIn("ROVEX_751_CONTINUE_QBANK_BOTTOM",home)
+  self.assertIn("progress.addView(continueButton",home)
+  self.assertLess(home.index("progress.addView(progressGraph"),home.index("progress.addView(continueButton"))
+  self.assertIn("ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH",home)
   self.assertIn("AppManagers.qbankLoading.loadLatestResumeTarget { target ->",home)
   self.assertIn('putExtra("resumeLaunch", true)',home)
 
@@ -95,9 +95,9 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   phase=(self.root/"app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text()
   compact=(self.root/"app/src/androidTest/java/com/localqbank/library/RovexHomeCompactGeometryRegressionTest.kt").read_text()
   home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
-  self.assertIn("obsoleteBenLauncherAndStudyCockpitAreAbsentAndContinueQBankIsAtBottom",compact)
+  self.assertIn("obsoleteBenLauncherAndStudyCockpitAreAbsentAndContinueQBankIsBelowTodayGraph",compact)
   self.assertIn("rovex_home_continue_qbank",compact)
-  self.assertIn("ROVEX_751_CONTINUE_QBANK_BOTTOM",home)
+  self.assertIn("ROVEX_751_CONTINUE_QBANK_BELOW_TODAY_GRAPH",home)
   self.assertIn("studyCockpitIsRemovedFromEveryTheme",prod)
   self.assertIn("todayCountIsInlineAndGlowing",prod)
   self.assertIn("continueQBankUsesLifecycleAwareFlowingGlass",repair)
