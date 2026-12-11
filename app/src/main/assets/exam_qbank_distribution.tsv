@@ -431,3 +431,459 @@ INI_SS	sports_injury	Sports knee and ligament injury	ACL/PCL, meniscal injury, i
 INI_SS	sports_injury	Shoulder and upper-limb sports injury	Rotator cuff, labral injury, instability and return-to-play	rotator cuff|labrum|shoulder instability
 INI_SS	sports_injury	Cartilage, tendon and overuse injury	Chondral injury, tendinopathy, stress injury and biologic repair	chondral|tendinopathy|stress fracture
 INI_SS	sports_injury	Arthroscopy and sports rehabilitation	Arthroscopic techniques, rehabilitation and return-to-sport criteria	arthroscopy|rehabilitation|return to sport
+NEET_PG	anatomy	Regional anatomy	Upper limb and brachial plexus	regional|anatomy|upper|limb|brachial|plexus
+NEET_PG	anatomy	Regional anatomy	Lower limb, gait and lumbosacral plexus	regional|anatomy|lower|limb|gait|lumbosacral|plexus
+NEET_PG	anatomy	Regional anatomy	Thorax, abdomen and pelvis	regional|anatomy|thorax|abdomen|pelvis
+NEET_PG	anatomy	Neuroanatomy	Brainstem and cranial nerves	neuroanatomy|brainstem|cranial|nerves
+NEET_PG	anatomy	Neuroanatomy	Cerebral hemispheres, basal ganglia and internal capsule	neuroanatomy|cerebral|hemispheres|basal|ganglia|internal|capsule
+NEET_PG	anatomy	Neuroanatomy	Spinal cord, tracts and autonomic pathways	neuroanatomy|spinal|cord|tracts|autonomic|pathways
+NEET_PG	anatomy	Embryology	Gametogenesis and early development	embryology|gametogenesis|early|development
+NEET_PG	anatomy	Embryology	Organogenesis and congenital anomalies	embryology|organogenesis|congenital|anomalies
+NEET_PG	anatomy	Embryology	Placenta, fetal membranes and fetal circulation	embryology|placenta|fetal|membranes|circulation
+NEET_PG	anatomy	Histology and genetics	General histology and tissue organisation	histology|genetics|tissue|organisation
+NEET_PG	anatomy	Histology and genetics	Molecular genetics and inheritance	histology|genetics|molecular|inheritance
+NEET_PG	anatomy	Histology and genetics	Cytogenetics and developmental syndromes	histology|genetics|cytogenetics|developmental|syndromes
+NEET_PG	physiology	General and cellular physiology	Membrane transport and action potentials	cellular|physiology|membrane|transport|action|potentials
+NEET_PG	physiology	General and cellular physiology	Neuromuscular junction and muscle contraction	cellular|physiology|neuromuscular|junction|muscle|contraction
+NEET_PG	physiology	General and cellular physiology	Body fluid compartments and acid-base balance	cellular|physiology|body|fluid|compartments|acid|base|balance
+NEET_PG	physiology	Blood and cardiovascular physiology	Haemostasis and blood groups	blood|cardiovascular|physiology|haemostasis|groups
+NEET_PG	physiology	Blood and cardiovascular physiology	Cardiac cycle, ECG and cardiac output	blood|cardiovascular|physiology|cardiac|cycle|ecg|output
+NEET_PG	physiology	Blood and cardiovascular physiology	Microcirculation and haemodynamic regulation	blood|cardiovascular|physiology|microcirculation|haemodynamic|regulation
+NEET_PG	physiology	Respiratory and renal physiology	Lung volumes, ventilation and gas exchange	respiratory|renal|physiology|lung|volumes|ventilation|gas|exchange
+NEET_PG	physiology	Respiratory and renal physiology	GFR, tubular transport and concentration	respiratory|renal|physiology|gfr|tubular|transport|concentration
+NEET_PG	physiology	Respiratory and renal physiology	Acid-base regulation and electrolyte balance	respiratory|renal|physiology|acid|base|regulation|electrolyte|balance
+NEET_PG	physiology	CNS, endocrine and reproductive physiology	Synaptic transmission, sensory and motor systems	cns|endocrine|reproductive|physiology|synaptic|transmission|sensory|motor|systems
+NEET_PG	physiology	CNS, endocrine and reproductive physiology	Hypothalamic-pituitary and endocrine axes	cns|endocrine|reproductive|physiology|hypothalamic|pituitary|axes
+NEET_PG	physiology	CNS, endocrine and reproductive physiology	Menstrual cycle, pregnancy and lactation	cns|endocrine|reproductive|physiology|menstrual|cycle|pregnancy|lactation
+NEET_PG	biochemistry	Biomolecules and enzymes	Protein structure and amino acid metabolism	biomolecules|enzymes|protein|structure|amino|acid|metabolism
+NEET_PG	biochemistry	Biomolecules and enzymes	Enzyme kinetics and regulation	biomolecules|enzymes|enzyme|kinetics|regulation
+NEET_PG	biochemistry	Biomolecules and enzymes	Carbohydrate and lipid metabolism	biomolecules|enzymes|carbohydrate|lipid|metabolism
+NEET_PG	biochemistry	Molecular biology and genetics	DNA replication, repair and recombination	molecular|biology|genetics|dna|replication|repair|recombination
+NEET_PG	biochemistry	Molecular biology and genetics	Transcription, translation and gene regulation	molecular|biology|genetics|transcription|translation|gene|regulation
+NEET_PG	biochemistry	Molecular biology and genetics	Molecular diagnostics and genetic variation	molecular|biology|genetics|diagnostics|genetic|variation
+NEET_PG	biochemistry	Nutrition and vitamins	Vitamins, coenzymes and deficiency states	nutrition|vitamins|coenzymes|deficiency|states
+NEET_PG	biochemistry	Nutrition and vitamins	Minerals, trace elements and nutrition	nutrition|vitamins|minerals|trace|elements
+NEET_PG	biochemistry	Nutrition and vitamins	Fed-fast state and energy balance	nutrition|vitamins|fed|fast|state|energy|balance
+NEET_PG	biochemistry	Clinical biochemistry	Liver, renal and cardiac function tests	clinical|biochemistry|liver|renal|cardiac|function|tests
+NEET_PG	biochemistry	Clinical biochemistry	Inborn errors of metabolism	clinical|biochemistry|inborn|errors|metabolism
+NEET_PG	biochemistry	Clinical biochemistry	Acid-base, electrolytes and laboratory interpretation	clinical|biochemistry|acid|base|electrolytes|laboratory|interpretation
+NEET_PG	pathology	General pathology	Cell injury, adaptation and cell death	pathology|cell|injury|adaptation|death
+NEET_PG	pathology	General pathology	Acute and chronic inflammation and repair	pathology|acute|chronic|inflammation|repair
+NEET_PG	pathology	General pathology	Haemodynamic disorders and shock	pathology|haemodynamic|disorders|shock
+NEET_PG	pathology	Immunopathology and neoplasia	Hypersensitivity and autoimmune disease	immunopathology|neoplasia|hypersensitivity|autoimmune|disease
+NEET_PG	pathology	Immunopathology and neoplasia	Neoplasia, carcinogenesis and tumour markers	immunopathology|neoplasia|carcinogenesis|tumour|markers
+NEET_PG	pathology	Immunopathology and neoplasia	Amyloidosis and immune deficiency	immunopathology|neoplasia|amyloidosis|immune|deficiency
+NEET_PG	pathology	Haematopathology	Anaemias and red cell disorders	haematopathology|anaemias|red|cell|disorders
+NEET_PG	pathology	Haematopathology	Leukaemia, lymphoma and plasma cell neoplasms	haematopathology|leukaemia|lymphoma|plasma|cell|neoplasms
+NEET_PG	pathology	Haematopathology	Platelet, coagulation and transfusion pathology	haematopathology|platelet|coagulation|transfusion|pathology
+NEET_PG	pathology	Systemic pathology	Cardiovascular, respiratory and renal pathology	systemic|pathology|cardiovascular|respiratory|renal
+NEET_PG	pathology	Systemic pathology	Gastrointestinal, hepatobiliary and pancreatic pathology	systemic|pathology|gastrointestinal|hepatobiliary|pancreatic
+NEET_PG	pathology	Systemic pathology	Endocrine, CNS and reproductive pathology	systemic|pathology|endocrine|cns|reproductive
+NEET_PG	pharmacology	General pharmacology	Pharmacokinetics and pharmacodynamics	pharmacology|pharmacokinetics|pharmacodynamics
+NEET_PG	pharmacology	General pharmacology	Receptors, dose-response and drug interactions	pharmacology|receptors|dose|response|drug|interactions
+NEET_PG	pharmacology	General pharmacology	Adverse drug reactions and pharmacovigilance	pharmacology|adverse|drug|reactions|pharmacovigilance
+NEET_PG	pharmacology	Autonomic and cardiovascular drugs	Cholinergic and adrenergic pharmacology	autonomic|cardiovascular|drugs|cholinergic|adrenergic|pharmacology
+NEET_PG	pharmacology	Autonomic and cardiovascular drugs	Antihypertensives, antianginals and antiarrhythmics	autonomic|cardiovascular|drugs|antihypertensives|antianginals|antiarrhythmics
+NEET_PG	pharmacology	Autonomic and cardiovascular drugs	Diuretics, anticoagulants and lipid-lowering drugs	autonomic|cardiovascular|drugs|diuretics|anticoagulants|lipid|lowering
+NEET_PG	pharmacology	CNS and antimicrobial drugs	Anaesthetics, sedatives and antiepileptics	cns|antimicrobial|drugs|anaesthetics|sedatives|antiepileptics
+NEET_PG	pharmacology	CNS and antimicrobial drugs	Antidepressants, antipsychotics and analgesics	cns|antimicrobial|drugs|antidepressants|antipsychotics|analgesics
+NEET_PG	pharmacology	CNS and antimicrobial drugs	Antibiotics, antivirals, antifungals and resistance	cns|antimicrobial|drugs|antibiotics|antivirals|antifungals|resistance
+NEET_PG	pharmacology	Systemic and special pharmacology	Endocrine, reproductive and respiratory drugs	systemic|special|pharmacology|endocrine|reproductive|respiratory|drugs
+NEET_PG	pharmacology	Systemic and special pharmacology	Cancer chemotherapy and immunomodulators	systemic|special|pharmacology|cancer|chemotherapy|immunomodulators
+NEET_PG	pharmacology	Systemic and special pharmacology	Toxicology, antidotes and rational prescribing	systemic|special|pharmacology|toxicology|antidotes|rational|prescribing
+NEET_PG	microbiology	General microbiology and immunology	Bacterial structure, growth and genetics	microbiology|immunology|bacterial|structure|growth|genetics
+NEET_PG	microbiology	General microbiology and immunology	Innate, adaptive and mucosal immunity	microbiology|immunology|innate|adaptive|mucosal|immunity
+NEET_PG	microbiology	General microbiology and immunology	Sterilisation, disinfection and infection control	microbiology|immunology|sterilisation|disinfection|infection|control
+NEET_PG	microbiology	Bacteriology	Gram-positive and Gram-negative bacteria	bacteriology|gram|positive|negative|bacteria
+NEET_PG	microbiology	Bacteriology	Mycobacteria, spirochaetes and atypical bacteria	bacteriology|mycobacteria|spirochaetes|atypical|bacteria
+NEET_PG	microbiology	Bacteriology	Bacterial toxins, virulence and antimicrobial susceptibility	bacteriology|bacterial|toxins|virulence|antimicrobial|susceptibility
+NEET_PG	microbiology	Virology and mycology	DNA and RNA viruses and viral diagnostics	virology|mycology|dna|rna|viruses|viral|diagnostics
+NEET_PG	microbiology	Virology and mycology	Systemic viral infections and emerging viruses	virology|mycology|systemic|viral|infections|emerging|viruses
+NEET_PG	microbiology	Virology and mycology	Medically important fungi and mycotoxicoses	virology|mycology|medically|important|fungi|mycotoxicoses
+NEET_PG	microbiology	Parasitology and applied microbiology	Protozoa and helminths	parasitology|applied|microbiology|protozoa|helminths
+NEET_PG	microbiology	Parasitology and applied microbiology	Vectors, life cycles and parasitological diagnosis	parasitology|applied|microbiology|vectors|life|cycles|parasitological|diagnosis
+NEET_PG	microbiology	Parasitology and applied microbiology	Vaccines, hospital infection and laboratory methods	parasitology|applied|microbiology|vaccines|hospital|infection|laboratory|methods
+NEET_PG	forensic_medicine	Legal medicine	Medical jurisprudence and consent	legal|medicine|medical|jurisprudence|consent
+NEET_PG	forensic_medicine	Legal medicine	Medical negligence, ethics and documentation	legal|medicine|medical|negligence|ethics|documentation
+NEET_PG	forensic_medicine	Legal medicine	Courts, evidence and expert testimony	legal|medicine|courts|evidence|expert|testimony
+NEET_PG	forensic_medicine	Thanatology and injuries	Death, postmortem changes and time since death	thanatology|injuries|death|postmortem|changes|time|since
+NEET_PG	forensic_medicine	Thanatology and injuries	Mechanical injuries and wound interpretation	thanatology|injuries|mechanical|wound|interpretation
+NEET_PG	forensic_medicine	Thanatology and injuries	Asphyxial deaths and firearm injury principles	thanatology|injuries|asphyxial|deaths|firearm|injury|principles
+NEET_PG	forensic_medicine	Identification and sexual jurisprudence	Personal identification and forensic odontology	identification|sexual|jurisprudence|personal|forensic|odontology
+NEET_PG	forensic_medicine	Identification and sexual jurisprudence	Sexual offences and examination principles	identification|sexual|jurisprudence|offences|examination|principles
+NEET_PG	forensic_medicine	Identification and sexual jurisprudence	Age estimation and medicolegal issues in pregnancy	identification|sexual|jurisprudence|age|estimation|medicolegal|issues|pregnancy
+NEET_PG	forensic_medicine	Toxicology	General toxicology and analytical methods	toxicology|analytical|methods
+NEET_PG	forensic_medicine	Toxicology	Common poisons, drugs of abuse and antidotes	toxicology|poisons|drugs|abuse|antidotes
+NEET_PG	forensic_medicine	Toxicology	Environmental, occupational and corrosive poisoning	toxicology|environmental|occupational|corrosive|poisoning
+NEET_PG	community_medicine	Epidemiology and biostatistics	Study designs, bias and confounding	epidemiology|biostatistics|study|designs|bias|confounding
+NEET_PG	community_medicine	Epidemiology and biostatistics	Screening tests, validity and reliability	epidemiology|biostatistics|screening|tests|validity|reliability
+NEET_PG	community_medicine	Epidemiology and biostatistics	Probability, statistical tests and interpretation	epidemiology|biostatistics|probability|statistical|tests|interpretation
+NEET_PG	community_medicine	Communicable diseases	Surveillance, outbreak investigation and control	communicable|diseases|surveillance|outbreak|investigation|control
+NEET_PG	community_medicine	Communicable diseases	Tuberculosis, HIV and respiratory infections	communicable|diseases|tuberculosis|hiv|respiratory|infections
+NEET_PG	community_medicine	Communicable diseases	Vector-borne, vaccine-preventable and zoonotic diseases	communicable|diseases|vector|borne|vaccine|preventable|zoonotic
+NEET_PG	community_medicine	Noncommunicable disease and environment	NCD prevention and national programmes	noncommunicable|disease|environment|ncd|prevention|national|programmes
+NEET_PG	community_medicine	Noncommunicable disease and environment	Nutrition, occupational and environmental health	noncommunicable|disease|environment|nutrition|occupational|environmental|health
+NEET_PG	community_medicine	Noncommunicable disease and environment	Water, sanitation, waste and climate-related health	noncommunicable|disease|environment|water|sanitation|waste|climate|related|health
+NEET_PG	community_medicine	Health systems and family medicine	National health programmes and health indicators	health|systems|family|medicine|national|programmes|indicators
+NEET_PG	community_medicine	Health systems and family medicine	Health planning, management and health economics	health|systems|family|medicine|planning|management|economics
+NEET_PG	community_medicine	Health systems and family medicine	Maternal-child health, demography and primary care	health|systems|family|medicine|maternal|child|demography|primary|care
+NEET_PG	medicine	Cardiovascular and respiratory medicine	Ischaemic heart disease, heart failure and valvular disease	cardiovascular|respiratory|medicine|ischaemic|heart|disease|failure|valvular
+NEET_PG	medicine	Cardiovascular and respiratory medicine	Arrhythmias, hypertension and vascular disorders	cardiovascular|respiratory|medicine|arrhythmias|hypertension|vascular|disorders
+NEET_PG	medicine	Cardiovascular and respiratory medicine	Asthma, COPD, pneumonia and interstitial lung disease	cardiovascular|respiratory|medicine|asthma|copd|pneumonia|interstitial|lung|disease
+NEET_PG	medicine	Gastroenterology and hepatology	Oesophageal, gastric and intestinal disorders	gastroenterology|hepatology|oesophageal|gastric|intestinal|disorders
+NEET_PG	medicine	Gastroenterology and hepatology	Hepatitis, cirrhosis and portal hypertension	gastroenterology|hepatology|hepatitis|cirrhosis|portal|hypertension
+NEET_PG	medicine	Gastroenterology and hepatology	Pancreatic, biliary and malabsorption disorders	gastroenterology|hepatology|pancreatic|biliary|malabsorption|disorders
+NEET_PG	medicine	Renal, endocrine and metabolic medicine	AKI, CKD, glomerular and tubular disorders	renal|endocrine|metabolic|medicine|aki|ckd|glomerular|tubular|disorders
+NEET_PG	medicine	Renal, endocrine and metabolic medicine	Diabetes, thyroid, adrenal and pituitary disorders	renal|endocrine|metabolic|medicine|diabetes|thyroid|adrenal|pituitary|disorders
+NEET_PG	medicine	Renal, endocrine and metabolic medicine	Electrolytes, acid-base and metabolic emergencies	renal|endocrine|metabolic|medicine|electrolytes|acid|base|emergencies
+NEET_PG	medicine	Neurology, rheumatology and infectious disease	Stroke, epilepsy, movement and neuromuscular disorders	neurology|rheumatology|infectious|disease|stroke|epilepsy|movement|neuromuscular|disorders
+NEET_PG	medicine	Neurology, rheumatology and infectious disease	Connective tissue disease, vasculitis and arthritis	neurology|rheumatology|infectious|disease|connective|tissue|vasculitis|arthritis
+NEET_PG	medicine	Neurology, rheumatology and infectious disease	Sepsis, tropical infections and antimicrobial stewardship	neurology|rheumatology|infectious|disease|sepsis|tropical|infections|antimicrobial|stewardship
+NEET_PG	paediatrics	Neonatology and growth	Newborn resuscitation and neonatal assessment	neonatology|growth|newborn|resuscitation|neonatal|assessment
+NEET_PG	paediatrics	Neonatology and growth	Prematurity, respiratory distress and neonatal sepsis	neonatology|growth|prematurity|respiratory|distress|neonatal|sepsis
+NEET_PG	paediatrics	Neonatology and growth	Growth, development and nutrition	neonatology|growth|development|nutrition
+NEET_PG	paediatrics	Paediatric systems	Congenital heart disease and paediatric cardiology	paediatric|systems|congenital|heart|disease|cardiology
+NEET_PG	paediatrics	Paediatric systems	Respiratory, gastrointestinal and renal disorders	paediatric|systems|respiratory|gastrointestinal|renal|disorders
+NEET_PG	paediatrics	Paediatric systems	Neurology, haematology and endocrine disorders	paediatric|systems|neurology|haematology|endocrine|disorders
+NEET_PG	paediatrics	Infections and immunisation	Immunisation schedules and vaccine reactions	infections|immunisation|schedules|vaccine|reactions
+NEET_PG	paediatrics	Infections and immunisation	Common bacterial, viral and parasitic infections	infections|immunisation|bacterial|viral|parasitic
+NEET_PG	paediatrics	Infections and immunisation	HIV, tuberculosis and immunodeficiency	infections|immunisation|hiv|tuberculosis|immunodeficiency
+NEET_PG	paediatrics	Emergencies and adolescent health	Paediatric emergencies, shock and poisoning	emergencies|adolescent|health|paediatric|shock|poisoning
+NEET_PG	paediatrics	Emergencies and adolescent health	Fluid therapy, nutrition and critical care	emergencies|adolescent|health|fluid|therapy|nutrition|critical|care
+NEET_PG	paediatrics	Emergencies and adolescent health	Adolescent medicine and behavioural health	emergencies|adolescent|health|medicine|behavioural
+NEET_PG	dermatology	Inflammatory and papulosquamous disorders	Eczema, dermatitis and urticaria	inflammatory|papulosquamous|disorders|eczema|dermatitis|urticaria
+NEET_PG	dermatology	Inflammatory and papulosquamous disorders	Psoriasis, lichen planus and papulosquamous disease	inflammatory|papulosquamous|disorders|psoriasis|lichen|planus|disease
+NEET_PG	dermatology	Inflammatory and papulosquamous disorders	Acne, rosacea and follicular disorders	inflammatory|papulosquamous|disorders|acne|rosacea|follicular
+NEET_PG	dermatology	Infections and infestations	Bacterial and viral skin infections	infections|infestations|bacterial|viral|skin
+NEET_PG	dermatology	Infections and infestations	Superficial and deep fungal infections	infections|infestations|superficial|deep|fungal
+NEET_PG	dermatology	Infections and infestations	Leprosy, scabies and parasitic infestations	infections|infestations|leprosy|scabies|parasitic
+NEET_PG	dermatology	Pigmentary, hair and nail disorders	Vitiligo and pigmentary disorders	pigmentary|hair|nail|disorders|vitiligo
+NEET_PG	dermatology	Pigmentary, hair and nail disorders	Alopecia and hair shaft disorders	pigmentary|hair|nail|disorders|alopecia|shaft
+NEET_PG	dermatology	Pigmentary, hair and nail disorders	Nail disorders and mucocutaneous disease	pigmentary|hair|nail|disorders|mucocutaneous|disease
+NEET_PG	dermatology	Immunobullous, neoplastic and STI	Pemphigus, pemphigoid and connective tissue disease	immunobullous|neoplastic|sti|pemphigus|pemphigoid|connective|tissue|disease
+NEET_PG	dermatology	Immunobullous, neoplastic and STI	Benign and malignant cutaneous tumours	immunobullous|neoplastic|sti|benign|malignant|cutaneous|tumours
+NEET_PG	dermatology	Immunobullous, neoplastic and STI	Sexually transmitted infections and genital dermatoses	immunobullous|neoplastic|sti|sexually|transmitted|infections|genital|dermatoses
+NEET_PG	psychiatry	Psychiatric assessment and foundations	Mental status examination and psychiatric diagnosis	psychiatric|assessment|foundations|mental|status|examination|diagnosis
+NEET_PG	psychiatry	Psychiatric assessment and foundations	Psychopathology and psychological theories	psychiatric|assessment|foundations|psychopathology|psychological|theories
+NEET_PG	psychiatry	Psychiatric assessment and foundations	Capacity, consent and mental health legislation	psychiatric|assessment|foundations|capacity|consent|mental|health|legislation
+NEET_PG	psychiatry	Major psychiatric disorders	Schizophrenia spectrum and other psychoses	major|psychiatric|disorders|schizophrenia|spectrum|psychoses
+NEET_PG	psychiatry	Major psychiatric disorders	Mood, anxiety, obsessive-compulsive and trauma disorders	major|psychiatric|disorders|mood|anxiety|obsessive|compulsive|trauma
+NEET_PG	psychiatry	Major psychiatric disorders	Somatic symptom, dissociative and personality disorders	major|psychiatric|disorders|somatic|symptom|dissociative|personality
+NEET_PG	psychiatry	Child, addiction and geriatric psychiatry	Neurodevelopmental and childhood psychiatric disorders	child|addiction|geriatric|psychiatry|neurodevelopmental|childhood|psychiatric|disorders
+NEET_PG	psychiatry	Child, addiction and geriatric psychiatry	Substance use, intoxication and withdrawal	child|addiction|geriatric|psychiatry|substance|use|intoxication|withdrawal
+NEET_PG	psychiatry	Child, addiction and geriatric psychiatry	Delirium, dementia and late-life psychiatry	child|addiction|geriatric|psychiatry|delirium|dementia|late|life
+NEET_PG	psychiatry	Psychopharmacology and therapies	Antidepressants, antipsychotics and mood stabilisers	psychopharmacology|therapies|antidepressants|antipsychotics|mood|stabilisers
+NEET_PG	psychiatry	Psychopharmacology and therapies	ECT, psychotherapy and psychosocial interventions	psychopharmacology|therapies|ect|psychotherapy|psychosocial|interventions
+NEET_PG	psychiatry	Psychopharmacology and therapies	Sleep disorders, emergencies and suicide risk	psychopharmacology|therapies|sleep|disorders|emergencies|suicide|risk
+NEET_PG	surgery	Perioperative and surgical principles	Wound healing, surgical infections and antibiotics	perioperative|surgical|principles|wound|healing|infections|antibiotics
+NEET_PG	surgery	Perioperative and surgical principles	Fluid, electrolyte, nutrition and perioperative care	perioperative|surgical|principles|fluid|electrolyte|nutrition|care
+NEET_PG	surgery	Perioperative and surgical principles	Shock, trauma, burns and critical care	perioperative|surgical|principles|shock|trauma|burns|critical|care
+NEET_PG	surgery	Gastrointestinal and hepatobiliary surgery	Oesophagus, stomach and colorectal surgery	gastrointestinal|hepatobiliary|surgery|oesophagus|stomach|colorectal
+NEET_PG	surgery	Gastrointestinal and hepatobiliary surgery	Liver, pancreas, gallbladder and biliary surgery	gastrointestinal|hepatobiliary|surgery|liver|pancreas|gallbladder|biliary
+NEET_PG	surgery	Gastrointestinal and hepatobiliary surgery	Hernias, abdominal wall and acute abdomen	gastrointestinal|hepatobiliary|surgery|hernias|abdominal|wall|acute|abdomen
+NEET_PG	surgery	Breast, endocrine and vascular surgery	Benign and malignant breast disease	breast|endocrine|vascular|surgery|benign|malignant|disease
+NEET_PG	surgery	Breast, endocrine and vascular surgery	Thyroid, parathyroid and adrenal surgery	breast|endocrine|vascular|surgery|thyroid|parathyroid|adrenal
+NEET_PG	surgery	Breast, endocrine and vascular surgery	Arterial, venous and lymphatic disorders	breast|endocrine|vascular|surgery|arterial|venous|lymphatic|disorders
+NEET_PG	surgery	Urology, transplant and surgical oncology	Urinary stones, obstruction and uro-oncology	urology|transplant|surgical|oncology|urinary|stones|obstruction|uro
+NEET_PG	surgery	Urology, transplant and surgical oncology	Organ transplantation and immunosuppression	urology|transplant|surgical|oncology|organ|transplantation|immunosuppression
+NEET_PG	surgery	Urology, transplant and surgical oncology	Cancer staging, margins and multimodal treatment	urology|transplant|surgical|oncology|cancer|staging|margins|multimodal|treatment
+NEET_PG	orthopaedics	Trauma and fractures	Fracture principles, healing and complications	trauma|fractures|fracture|principles|healing|complications
+NEET_PG	orthopaedics	Trauma and fractures	Upper and lower limb fractures	trauma|fractures|upper|lower|limb
+NEET_PG	orthopaedics	Trauma and fractures	Pelvic, acetabular and spinal trauma	trauma|fractures|pelvic|acetabular|spinal
+NEET_PG	orthopaedics	Paediatric and developmental orthopaedics	Developmental dysplasia and congenital limb disorders	paediatric|developmental|orthopaedics|dysplasia|congenital|limb|disorders
+NEET_PG	orthopaedics	Paediatric and developmental orthopaedics	Clubfoot, Perthes disease and SCFE	paediatric|developmental|orthopaedics|clubfoot|perthes|disease|scfe
+NEET_PG	orthopaedics	Paediatric and developmental orthopaedics	Skeletal dysplasia and growth disorders	paediatric|developmental|orthopaedics|skeletal|dysplasia|growth|disorders
+NEET_PG	orthopaedics	Spine, joints and sports medicine	Degenerative spine, deformity and spinal infection	spine|joints|sports|medicine|degenerative|deformity|spinal|infection
+NEET_PG	orthopaedics	Spine, joints and sports medicine	Osteoarthritis, inflammatory arthritis and arthroplasty	spine|joints|sports|medicine|osteoarthritis|inflammatory|arthritis|arthroplasty
+NEET_PG	orthopaedics	Spine, joints and sports medicine	Ligament, meniscus, tendon and sports injuries	spine|joints|sports|medicine|ligament|meniscus|tendon|injuries
+NEET_PG	orthopaedics	Bone, soft tissue and infection	Bone tumours and metastatic disease	bone|soft|tissue|infection|tumours|metastatic|disease
+NEET_PG	orthopaedics	Bone, soft tissue and infection	Soft tissue tumours and limb salvage	bone|soft|tissue|infection|tumours|limb|salvage
+NEET_PG	orthopaedics	Bone, soft tissue and infection	Osteomyelitis, septic arthritis and reconstruction	bone|soft|tissue|infection|osteomyelitis|septic|arthritis|reconstruction
+NEET_PG	ent	Ear and audiology	External and middle ear disorders	ear|audiology|external|middle|disorders
+NEET_PG	ent	Ear and audiology	Sensorineural hearing loss and audiology	ear|audiology|sensorineural|hearing|loss
+NEET_PG	ent	Ear and audiology	Vestibular disorders and facial nerve	ear|audiology|vestibular|disorders|facial|nerve
+NEET_PG	ent	Nose and paranasal sinuses	Rhinitis, sinusitis and nasal polyposis	nose|paranasal|sinuses|rhinitis|sinusitis|nasal|polyposis
+NEET_PG	ent	Nose and paranasal sinuses	Epistaxis, nasal trauma and tumours	nose|paranasal|sinuses|epistaxis|nasal|trauma|tumours
+NEET_PG	ent	Nose and paranasal sinuses	Olfaction and skull base disorders	nose|paranasal|sinuses|olfaction|skull|base|disorders
+NEET_PG	ent	Pharynx, larynx and airway	Tonsil, adenoid and pharyngeal disorders	pharynx|larynx|airway|tonsil|adenoid|pharyngeal|disorders
+NEET_PG	ent	Pharynx, larynx and airway	Voice, laryngeal lesions and airway emergencies	pharynx|larynx|airway|voice|laryngeal|lesions|emergencies
+NEET_PG	ent	Pharynx, larynx and airway	Swallowing, sleep apnoea and head-neck infections	pharynx|larynx|airway|swallowing|sleep|apnoea|head|neck|infections
+NEET_PG	ent	Head and neck surgery	Head and neck malignancy and neck masses	head|neck|surgery|malignancy|masses
+NEET_PG	ent	Head and neck surgery	Salivary gland and thyroid-related ENT disease	head|neck|surgery|salivary|gland|thyroid|related|ent|disease
+NEET_PG	ent	Head and neck surgery	Temporal bone, skull base and reconstructive procedures	head|neck|surgery|temporal|bone|skull|base|reconstructive|procedures
+NEET_PG	ophthalmology	Optics and ocular examination	Geometrical optics, refraction and visual pathways	optics|ocular|examination|geometrical|refraction|visual|pathways
+NEET_PG	ophthalmology	Optics and ocular examination	Ocular examination, instruments and investigations	optics|ocular|examination|instruments|investigations
+NEET_PG	ophthalmology	Optics and ocular examination	Community ophthalmology and blindness prevention	optics|ocular|examination|community|ophthalmology|blindness|prevention
+NEET_PG	ophthalmology	Anterior segment	Conjunctiva, cornea and external eye disease	anterior|segment|conjunctiva|cornea|external|eye|disease
+NEET_PG	ophthalmology	Anterior segment	Uveitis, sclera and ocular surface	anterior|segment|uveitis|sclera|ocular|surface
+NEET_PG	ophthalmology	Anterior segment	Cataract and lens disorders	anterior|segment|cataract|lens|disorders
+NEET_PG	ophthalmology	Glaucoma, retina and neuro-ophthalmology	Glaucoma mechanisms, diagnosis and treatment	glaucoma|retina|neuro|ophthalmology|mechanisms|diagnosis|treatment
+NEET_PG	ophthalmology	Glaucoma, retina and neuro-ophthalmology	Retinal vascular, macular and vitreoretinal disease	glaucoma|retina|neuro|ophthalmology|retinal|vascular|macular|vitreoretinal|disease
+NEET_PG	ophthalmology	Glaucoma, retina and neuro-ophthalmology	Optic nerve, pupils and ocular motility	glaucoma|retina|neuro|ophthalmology|optic|nerve|pupils|ocular|motility
+NEET_PG	ophthalmology	Paediatric, trauma and ocular oncology	Strabismus, amblyopia and paediatric ophthalmology	paediatric|trauma|ocular|oncology|strabismus|amblyopia|ophthalmology
+NEET_PG	ophthalmology	Paediatric, trauma and ocular oncology	Ocular trauma and emergency management	paediatric|trauma|ocular|oncology|emergency|management
+NEET_PG	ophthalmology	Paediatric, trauma and ocular oncology	Ocular tumours, orbit and oculoplasty	paediatric|trauma|ocular|oncology|tumours|orbit|oculoplasty
+NEET_PG	obgyn	Obstetrics and maternal medicine	Normal pregnancy, antenatal care and fetal assessment	obstetrics|maternal|medicine|normal|pregnancy|antenatal|care|fetal|assessment
+NEET_PG	obgyn	Obstetrics and maternal medicine	Hypertensive disorders, diabetes and medical disorders in pregnancy	obstetrics|maternal|medicine|hypertensive|disorders|diabetes|medical|pregnancy
+NEET_PG	obgyn	Obstetrics and maternal medicine	Labour, delivery and obstetric emergencies	obstetrics|maternal|medicine|labour|delivery|obstetric|emergencies
+NEET_PG	obgyn	Fetal medicine and high-risk pregnancy	Fetal growth, surveillance and congenital anomalies	fetal|medicine|high|risk|pregnancy|growth|surveillance|congenital|anomalies
+NEET_PG	obgyn	Fetal medicine and high-risk pregnancy	Preterm labour, multiple pregnancy and Rh isoimmunisation	fetal|medicine|high|risk|pregnancy|preterm|labour|multiple|isoimmunisation
+NEET_PG	obgyn	Fetal medicine and high-risk pregnancy	Puerperium, lactation and maternal critical care	fetal|medicine|high|risk|pregnancy|puerperium|lactation|maternal|critical|care
+NEET_PG	obgyn	Gynaecology and reproductive endocrinology	Menstrual disorders, PCOS and infertility	gynaecology|reproductive|endocrinology|menstrual|disorders|pcos|infertility
+NEET_PG	obgyn	Gynaecology and reproductive endocrinology	Endometriosis, fibroids and pelvic pain	gynaecology|reproductive|endocrinology|endometriosis|fibroids|pelvic|pain
+NEET_PG	obgyn	Gynaecology and reproductive endocrinology	Menopause, contraception and reproductive endocrinology	gynaecology|reproductive|endocrinology|menopause|contraception
+NEET_PG	obgyn	Gynaecologic oncology and urogynecology	Cervical, endometrial and ovarian neoplasia	gynaecologic|oncology|urogynecology|cervical|endometrial|ovarian|neoplasia
+NEET_PG	obgyn	Gynaecologic oncology and urogynecology	Vulval, vaginal and gestational trophoblastic disease	gynaecologic|oncology|urogynecology|vulval|vaginal|gestational|trophoblastic|disease
+NEET_PG	obgyn	Gynaecologic oncology and urogynecology	Pelvic floor, prolapse and urinary incontinence	gynaecologic|oncology|urogynecology|pelvic|floor|prolapse|urinary|incontinence
+NEET_PG	anaesthesia	General and regional anaesthesia	Pre-anaesthetic assessment and perioperative risk	regional|anaesthesia|pre|anaesthetic|assessment|perioperative|risk
+NEET_PG	anaesthesia	General and regional anaesthesia	Airway management, induction and maintenance	regional|anaesthesia|airway|management|induction|maintenance
+NEET_PG	anaesthesia	General and regional anaesthesia	Spinal, epidural and peripheral nerve blocks	regional|anaesthesia|spinal|epidural|peripheral|nerve|blocks
+NEET_PG	anaesthesia	Physiology, monitoring and equipment	Anaesthesia machine, circuits and breathing systems	physiology|monitoring|equipment|anaesthesia|machine|circuits|breathing|systems
+NEET_PG	anaesthesia	Physiology, monitoring and equipment	Cardiovascular, respiratory and neuromuscular monitoring	physiology|monitoring|equipment|cardiovascular|respiratory|neuromuscular
+NEET_PG	anaesthesia	Physiology, monitoring and equipment	Pharmacology, neuromuscular blockers and reversal	physiology|monitoring|equipment|pharmacology|neuromuscular|blockers|reversal
+NEET_PG	anaesthesia	Critical care and pain medicine	Shock, sepsis and organ support	critical|care|pain|medicine|shock|sepsis|organ|support
+NEET_PG	anaesthesia	Critical care and pain medicine	Mechanical ventilation and perioperative critical care	critical|care|pain|medicine|mechanical|ventilation|perioperative
+NEET_PG	anaesthesia	Critical care and pain medicine	Acute, chronic and cancer pain management	critical|care|pain|medicine|acute|chronic|cancer|management
+NEET_PG	anaesthesia	Specialty anaesthesia and emergencies	Obstetric, paediatric and geriatric anaesthesia	specialty|anaesthesia|emergencies|obstetric|paediatric|geriatric
+NEET_PG	anaesthesia	Specialty anaesthesia and emergencies	Cardiac, neuro and transplant anaesthesia principles	specialty|anaesthesia|emergencies|cardiac|neuro|transplant|principles
+NEET_PG	anaesthesia	Specialty anaesthesia and emergencies	Malignant hyperthermia, anaphylaxis and resuscitation	specialty|anaesthesia|emergencies|malignant|hyperthermia|anaphylaxis|resuscitation
+NEET_PG	radiodiagnosis	Imaging physics and modalities	X-ray production, image quality and radiation safety	imaging|physics|modalities|ray|production|image|quality|radiation|safety
+NEET_PG	radiodiagnosis	Imaging physics and modalities	Ultrasound, Doppler and elastography	imaging|physics|modalities|ultrasound|doppler|elastography
+NEET_PG	radiodiagnosis	Imaging physics and modalities	CT, MRI, nuclear medicine and contrast media	imaging|physics|modalities|mri|nuclear|medicine|contrast|media
+NEET_PG	radiodiagnosis	Neuroradiology and head-neck imaging	Brain, spine and vascular imaging	neuroradiology|head|neck|imaging|brain|spine|vascular
+NEET_PG	radiodiagnosis	Neuroradiology and head-neck imaging	Head-neck, orbit and temporal bone imaging	neuroradiology|head|neck|imaging|orbit|temporal|bone
+NEET_PG	radiodiagnosis	Neuroradiology and head-neck imaging	Neuro-oncology, trauma and infection imaging	neuroradiology|head|neck|imaging|neuro|oncology|trauma|infection
+NEET_PG	radiodiagnosis	Chest, cardiovascular and abdominal imaging	Chest radiography and thoracic CT	chest|cardiovascular|abdominal|imaging|radiography|thoracic
+NEET_PG	radiodiagnosis	Chest, cardiovascular and abdominal imaging	Cardiac, vascular and breast imaging	chest|cardiovascular|abdominal|imaging|cardiac|vascular|breast
+NEET_PG	radiodiagnosis	Chest, cardiovascular and abdominal imaging	Abdominal, hepatobiliary and genitourinary imaging	chest|cardiovascular|abdominal|imaging|hepatobiliary|genitourinary
+NEET_PG	radiodiagnosis	Musculoskeletal, paediatric and intervention	Bone, joint and soft tissue imaging	musculoskeletal|paediatric|intervention|bone|joint|soft|tissue|imaging
+NEET_PG	radiodiagnosis	Musculoskeletal, paediatric and intervention	Paediatric and fetal imaging	musculoskeletal|paediatric|intervention|fetal|imaging
+NEET_PG	radiodiagnosis	Musculoskeletal, paediatric and intervention	Image-guided biopsy, drainage and vascular intervention	musculoskeletal|paediatric|intervention|image|guided|biopsy|drainage|vascular
+INI_CET	anatomy	Regional anatomy	Upper limb and brachial plexus	regional|anatomy|upper|limb|brachial|plexus
+INI_CET	anatomy	Regional anatomy	Lower limb, gait and lumbosacral plexus	regional|anatomy|lower|limb|gait|lumbosacral|plexus
+INI_CET	anatomy	Regional anatomy	Thorax, abdomen and pelvis	regional|anatomy|thorax|abdomen|pelvis
+INI_CET	anatomy	Neuroanatomy	Brainstem and cranial nerves	neuroanatomy|brainstem|cranial|nerves
+INI_CET	anatomy	Neuroanatomy	Cerebral hemispheres, basal ganglia and internal capsule	neuroanatomy|cerebral|hemispheres|basal|ganglia|internal|capsule
+INI_CET	anatomy	Neuroanatomy	Spinal cord, tracts and autonomic pathways	neuroanatomy|spinal|cord|tracts|autonomic|pathways
+INI_CET	anatomy	Embryology	Gametogenesis and early development	embryology|gametogenesis|early|development
+INI_CET	anatomy	Embryology	Organogenesis and congenital anomalies	embryology|organogenesis|congenital|anomalies
+INI_CET	anatomy	Embryology	Placenta, fetal membranes and fetal circulation	embryology|placenta|fetal|membranes|circulation
+INI_CET	anatomy	Histology and genetics	General histology and tissue organisation	histology|genetics|tissue|organisation
+INI_CET	anatomy	Histology and genetics	Molecular genetics and inheritance	histology|genetics|molecular|inheritance
+INI_CET	anatomy	Histology and genetics	Cytogenetics and developmental syndromes	histology|genetics|cytogenetics|developmental|syndromes
+INI_CET	physiology	General and cellular physiology	Membrane transport and action potentials	cellular|physiology|membrane|transport|action|potentials
+INI_CET	physiology	General and cellular physiology	Neuromuscular junction and muscle contraction	cellular|physiology|neuromuscular|junction|muscle|contraction
+INI_CET	physiology	General and cellular physiology	Body fluid compartments and acid-base balance	cellular|physiology|body|fluid|compartments|acid|base|balance
+INI_CET	physiology	Blood and cardiovascular physiology	Haemostasis and blood groups	blood|cardiovascular|physiology|haemostasis|groups
+INI_CET	physiology	Blood and cardiovascular physiology	Cardiac cycle, ECG and cardiac output	blood|cardiovascular|physiology|cardiac|cycle|ecg|output
+INI_CET	physiology	Blood and cardiovascular physiology	Microcirculation and haemodynamic regulation	blood|cardiovascular|physiology|microcirculation|haemodynamic|regulation
+INI_CET	physiology	Respiratory and renal physiology	Lung volumes, ventilation and gas exchange	respiratory|renal|physiology|lung|volumes|ventilation|gas|exchange
+INI_CET	physiology	Respiratory and renal physiology	GFR, tubular transport and concentration	respiratory|renal|physiology|gfr|tubular|transport|concentration
+INI_CET	physiology	Respiratory and renal physiology	Acid-base regulation and electrolyte balance	respiratory|renal|physiology|acid|base|regulation|electrolyte|balance
+INI_CET	physiology	CNS, endocrine and reproductive physiology	Synaptic transmission, sensory and motor systems	cns|endocrine|reproductive|physiology|synaptic|transmission|sensory|motor|systems
+INI_CET	physiology	CNS, endocrine and reproductive physiology	Hypothalamic-pituitary and endocrine axes	cns|endocrine|reproductive|physiology|hypothalamic|pituitary|axes
+INI_CET	physiology	CNS, endocrine and reproductive physiology	Menstrual cycle, pregnancy and lactation	cns|endocrine|reproductive|physiology|menstrual|cycle|pregnancy|lactation
+INI_CET	biochemistry	Biomolecules and enzymes	Protein structure and amino acid metabolism	biomolecules|enzymes|protein|structure|amino|acid|metabolism
+INI_CET	biochemistry	Biomolecules and enzymes	Enzyme kinetics and regulation	biomolecules|enzymes|enzyme|kinetics|regulation
+INI_CET	biochemistry	Biomolecules and enzymes	Carbohydrate and lipid metabolism	biomolecules|enzymes|carbohydrate|lipid|metabolism
+INI_CET	biochemistry	Molecular biology and genetics	DNA replication, repair and recombination	molecular|biology|genetics|dna|replication|repair|recombination
+INI_CET	biochemistry	Molecular biology and genetics	Transcription, translation and gene regulation	molecular|biology|genetics|transcription|translation|gene|regulation
+INI_CET	biochemistry	Molecular biology and genetics	Molecular diagnostics and genetic variation	molecular|biology|genetics|diagnostics|genetic|variation
+INI_CET	biochemistry	Nutrition and vitamins	Vitamins, coenzymes and deficiency states	nutrition|vitamins|coenzymes|deficiency|states
+INI_CET	biochemistry	Nutrition and vitamins	Minerals, trace elements and nutrition	nutrition|vitamins|minerals|trace|elements
+INI_CET	biochemistry	Nutrition and vitamins	Fed-fast state and energy balance	nutrition|vitamins|fed|fast|state|energy|balance
+INI_CET	biochemistry	Clinical biochemistry	Liver, renal and cardiac function tests	clinical|biochemistry|liver|renal|cardiac|function|tests
+INI_CET	biochemistry	Clinical biochemistry	Inborn errors of metabolism	clinical|biochemistry|inborn|errors|metabolism
+INI_CET	biochemistry	Clinical biochemistry	Acid-base, electrolytes and laboratory interpretation	clinical|biochemistry|acid|base|electrolytes|laboratory|interpretation
+INI_CET	pathology	General pathology	Cell injury, adaptation and cell death	pathology|cell|injury|adaptation|death
+INI_CET	pathology	General pathology	Acute and chronic inflammation and repair	pathology|acute|chronic|inflammation|repair
+INI_CET	pathology	General pathology	Haemodynamic disorders and shock	pathology|haemodynamic|disorders|shock
+INI_CET	pathology	Immunopathology and neoplasia	Hypersensitivity and autoimmune disease	immunopathology|neoplasia|hypersensitivity|autoimmune|disease
+INI_CET	pathology	Immunopathology and neoplasia	Neoplasia, carcinogenesis and tumour markers	immunopathology|neoplasia|carcinogenesis|tumour|markers
+INI_CET	pathology	Immunopathology and neoplasia	Amyloidosis and immune deficiency	immunopathology|neoplasia|amyloidosis|immune|deficiency
+INI_CET	pathology	Haematopathology	Anaemias and red cell disorders	haematopathology|anaemias|red|cell|disorders
+INI_CET	pathology	Haematopathology	Leukaemia, lymphoma and plasma cell neoplasms	haematopathology|leukaemia|lymphoma|plasma|cell|neoplasms
+INI_CET	pathology	Haematopathology	Platelet, coagulation and transfusion pathology	haematopathology|platelet|coagulation|transfusion|pathology
+INI_CET	pathology	Systemic pathology	Cardiovascular, respiratory and renal pathology	systemic|pathology|cardiovascular|respiratory|renal
+INI_CET	pathology	Systemic pathology	Gastrointestinal, hepatobiliary and pancreatic pathology	systemic|pathology|gastrointestinal|hepatobiliary|pancreatic
+INI_CET	pathology	Systemic pathology	Endocrine, CNS and reproductive pathology	systemic|pathology|endocrine|cns|reproductive
+INI_CET	pharmacology	General pharmacology	Pharmacokinetics and pharmacodynamics	pharmacology|pharmacokinetics|pharmacodynamics
+INI_CET	pharmacology	General pharmacology	Receptors, dose-response and drug interactions	pharmacology|receptors|dose|response|drug|interactions
+INI_CET	pharmacology	General pharmacology	Adverse drug reactions and pharmacovigilance	pharmacology|adverse|drug|reactions|pharmacovigilance
+INI_CET	pharmacology	Autonomic and cardiovascular drugs	Cholinergic and adrenergic pharmacology	autonomic|cardiovascular|drugs|cholinergic|adrenergic|pharmacology
+INI_CET	pharmacology	Autonomic and cardiovascular drugs	Antihypertensives, antianginals and antiarrhythmics	autonomic|cardiovascular|drugs|antihypertensives|antianginals|antiarrhythmics
+INI_CET	pharmacology	Autonomic and cardiovascular drugs	Diuretics, anticoagulants and lipid-lowering drugs	autonomic|cardiovascular|drugs|diuretics|anticoagulants|lipid|lowering
+INI_CET	pharmacology	CNS and antimicrobial drugs	Anaesthetics, sedatives and antiepileptics	cns|antimicrobial|drugs|anaesthetics|sedatives|antiepileptics
+INI_CET	pharmacology	CNS and antimicrobial drugs	Antidepressants, antipsychotics and analgesics	cns|antimicrobial|drugs|antidepressants|antipsychotics|analgesics
+INI_CET	pharmacology	CNS and antimicrobial drugs	Antibiotics, antivirals, antifungals and resistance	cns|antimicrobial|drugs|antibiotics|antivirals|antifungals|resistance
+INI_CET	pharmacology	Systemic and special pharmacology	Endocrine, reproductive and respiratory drugs	systemic|special|pharmacology|endocrine|reproductive|respiratory|drugs
+INI_CET	pharmacology	Systemic and special pharmacology	Cancer chemotherapy and immunomodulators	systemic|special|pharmacology|cancer|chemotherapy|immunomodulators
+INI_CET	pharmacology	Systemic and special pharmacology	Toxicology, antidotes and rational prescribing	systemic|special|pharmacology|toxicology|antidotes|rational|prescribing
+INI_CET	microbiology	General microbiology and immunology	Bacterial structure, growth and genetics	microbiology|immunology|bacterial|structure|growth|genetics
+INI_CET	microbiology	General microbiology and immunology	Innate, adaptive and mucosal immunity	microbiology|immunology|innate|adaptive|mucosal|immunity
+INI_CET	microbiology	General microbiology and immunology	Sterilisation, disinfection and infection control	microbiology|immunology|sterilisation|disinfection|infection|control
+INI_CET	microbiology	Bacteriology	Gram-positive and Gram-negative bacteria	bacteriology|gram|positive|negative|bacteria
+INI_CET	microbiology	Bacteriology	Mycobacteria, spirochaetes and atypical bacteria	bacteriology|mycobacteria|spirochaetes|atypical|bacteria
+INI_CET	microbiology	Bacteriology	Bacterial toxins, virulence and antimicrobial susceptibility	bacteriology|bacterial|toxins|virulence|antimicrobial|susceptibility
+INI_CET	microbiology	Virology and mycology	DNA and RNA viruses and viral diagnostics	virology|mycology|dna|rna|viruses|viral|diagnostics
+INI_CET	microbiology	Virology and mycology	Systemic viral infections and emerging viruses	virology|mycology|systemic|viral|infections|emerging|viruses
+INI_CET	microbiology	Virology and mycology	Medically important fungi and mycotoxicoses	virology|mycology|medically|important|fungi|mycotoxicoses
+INI_CET	microbiology	Parasitology and applied microbiology	Protozoa and helminths	parasitology|applied|microbiology|protozoa|helminths
+INI_CET	microbiology	Parasitology and applied microbiology	Vectors, life cycles and parasitological diagnosis	parasitology|applied|microbiology|vectors|life|cycles|parasitological|diagnosis
+INI_CET	microbiology	Parasitology and applied microbiology	Vaccines, hospital infection and laboratory methods	parasitology|applied|microbiology|vaccines|hospital|infection|laboratory|methods
+INI_CET	forensic_medicine	Legal medicine	Medical jurisprudence and consent	legal|medicine|medical|jurisprudence|consent
+INI_CET	forensic_medicine	Legal medicine	Medical negligence, ethics and documentation	legal|medicine|medical|negligence|ethics|documentation
+INI_CET	forensic_medicine	Legal medicine	Courts, evidence and expert testimony	legal|medicine|courts|evidence|expert|testimony
+INI_CET	forensic_medicine	Thanatology and injuries	Death, postmortem changes and time since death	thanatology|injuries|death|postmortem|changes|time|since
+INI_CET	forensic_medicine	Thanatology and injuries	Mechanical injuries and wound interpretation	thanatology|injuries|mechanical|wound|interpretation
+INI_CET	forensic_medicine	Thanatology and injuries	Asphyxial deaths and firearm injury principles	thanatology|injuries|asphyxial|deaths|firearm|injury|principles
+INI_CET	forensic_medicine	Identification and sexual jurisprudence	Personal identification and forensic odontology	identification|sexual|jurisprudence|personal|forensic|odontology
+INI_CET	forensic_medicine	Identification and sexual jurisprudence	Sexual offences and examination principles	identification|sexual|jurisprudence|offences|examination|principles
+INI_CET	forensic_medicine	Identification and sexual jurisprudence	Age estimation and medicolegal issues in pregnancy	identification|sexual|jurisprudence|age|estimation|medicolegal|issues|pregnancy
+INI_CET	forensic_medicine	Toxicology	General toxicology and analytical methods	toxicology|analytical|methods
+INI_CET	forensic_medicine	Toxicology	Common poisons, drugs of abuse and antidotes	toxicology|poisons|drugs|abuse|antidotes
+INI_CET	forensic_medicine	Toxicology	Environmental, occupational and corrosive poisoning	toxicology|environmental|occupational|corrosive|poisoning
+INI_CET	community_medicine	Epidemiology and biostatistics	Study designs, bias and confounding	epidemiology|biostatistics|study|designs|bias|confounding
+INI_CET	community_medicine	Epidemiology and biostatistics	Screening tests, validity and reliability	epidemiology|biostatistics|screening|tests|validity|reliability
+INI_CET	community_medicine	Epidemiology and biostatistics	Probability, statistical tests and interpretation	epidemiology|biostatistics|probability|statistical|tests|interpretation
+INI_CET	community_medicine	Communicable diseases	Surveillance, outbreak investigation and control	communicable|diseases|surveillance|outbreak|investigation|control
+INI_CET	community_medicine	Communicable diseases	Tuberculosis, HIV and respiratory infections	communicable|diseases|tuberculosis|hiv|respiratory|infections
+INI_CET	community_medicine	Communicable diseases	Vector-borne, vaccine-preventable and zoonotic diseases	communicable|diseases|vector|borne|vaccine|preventable|zoonotic
+INI_CET	community_medicine	Noncommunicable disease and environment	NCD prevention and national programmes	noncommunicable|disease|environment|ncd|prevention|national|programmes
+INI_CET	community_medicine	Noncommunicable disease and environment	Nutrition, occupational and environmental health	noncommunicable|disease|environment|nutrition|occupational|environmental|health
+INI_CET	community_medicine	Noncommunicable disease and environment	Water, sanitation, waste and climate-related health	noncommunicable|disease|environment|water|sanitation|waste|climate|related|health
+INI_CET	community_medicine	Health systems and family medicine	National health programmes and health indicators	health|systems|family|medicine|national|programmes|indicators
+INI_CET	community_medicine	Health systems and family medicine	Health planning, management and health economics	health|systems|family|medicine|planning|management|economics
+INI_CET	community_medicine	Health systems and family medicine	Maternal-child health, demography and primary care	health|systems|family|medicine|maternal|child|demography|primary|care
+INI_CET	medicine	Cardiovascular and respiratory medicine	Ischaemic heart disease, heart failure and valvular disease	cardiovascular|respiratory|medicine|ischaemic|heart|disease|failure|valvular
+INI_CET	medicine	Cardiovascular and respiratory medicine	Arrhythmias, hypertension and vascular disorders	cardiovascular|respiratory|medicine|arrhythmias|hypertension|vascular|disorders
+INI_CET	medicine	Cardiovascular and respiratory medicine	Asthma, COPD, pneumonia and interstitial lung disease	cardiovascular|respiratory|medicine|asthma|copd|pneumonia|interstitial|lung|disease
+INI_CET	medicine	Gastroenterology and hepatology	Oesophageal, gastric and intestinal disorders	gastroenterology|hepatology|oesophageal|gastric|intestinal|disorders
+INI_CET	medicine	Gastroenterology and hepatology	Hepatitis, cirrhosis and portal hypertension	gastroenterology|hepatology|hepatitis|cirrhosis|portal|hypertension
+INI_CET	medicine	Gastroenterology and hepatology	Pancreatic, biliary and malabsorption disorders	gastroenterology|hepatology|pancreatic|biliary|malabsorption|disorders
+INI_CET	medicine	Renal, endocrine and metabolic medicine	AKI, CKD, glomerular and tubular disorders	renal|endocrine|metabolic|medicine|aki|ckd|glomerular|tubular|disorders
+INI_CET	medicine	Renal, endocrine and metabolic medicine	Diabetes, thyroid, adrenal and pituitary disorders	renal|endocrine|metabolic|medicine|diabetes|thyroid|adrenal|pituitary|disorders
+INI_CET	medicine	Renal, endocrine and metabolic medicine	Electrolytes, acid-base and metabolic emergencies	renal|endocrine|metabolic|medicine|electrolytes|acid|base|emergencies
+INI_CET	medicine	Neurology, rheumatology and infectious disease	Stroke, epilepsy, movement and neuromuscular disorders	neurology|rheumatology|infectious|disease|stroke|epilepsy|movement|neuromuscular|disorders
+INI_CET	medicine	Neurology, rheumatology and infectious disease	Connective tissue disease, vasculitis and arthritis	neurology|rheumatology|infectious|disease|connective|tissue|vasculitis|arthritis
+INI_CET	medicine	Neurology, rheumatology and infectious disease	Sepsis, tropical infections and antimicrobial stewardship	neurology|rheumatology|infectious|disease|sepsis|tropical|infections|antimicrobial|stewardship
+INI_CET	paediatrics	Neonatology and growth	Newborn resuscitation and neonatal assessment	neonatology|growth|newborn|resuscitation|neonatal|assessment
+INI_CET	paediatrics	Neonatology and growth	Prematurity, respiratory distress and neonatal sepsis	neonatology|growth|prematurity|respiratory|distress|neonatal|sepsis
+INI_CET	paediatrics	Neonatology and growth	Growth, development and nutrition	neonatology|growth|development|nutrition
+INI_CET	paediatrics	Paediatric systems	Congenital heart disease and paediatric cardiology	paediatric|systems|congenital|heart|disease|cardiology
+INI_CET	paediatrics	Paediatric systems	Respiratory, gastrointestinal and renal disorders	paediatric|systems|respiratory|gastrointestinal|renal|disorders
+INI_CET	paediatrics	Paediatric systems	Neurology, haematology and endocrine disorders	paediatric|systems|neurology|haematology|endocrine|disorders
+INI_CET	paediatrics	Infections and immunisation	Immunisation schedules and vaccine reactions	infections|immunisation|schedules|vaccine|reactions
+INI_CET	paediatrics	Infections and immunisation	Common bacterial, viral and parasitic infections	infections|immunisation|bacterial|viral|parasitic
+INI_CET	paediatrics	Infections and immunisation	HIV, tuberculosis and immunodeficiency	infections|immunisation|hiv|tuberculosis|immunodeficiency
+INI_CET	paediatrics	Emergencies and adolescent health	Paediatric emergencies, shock and poisoning	emergencies|adolescent|health|paediatric|shock|poisoning
+INI_CET	paediatrics	Emergencies and adolescent health	Fluid therapy, nutrition and critical care	emergencies|adolescent|health|fluid|therapy|nutrition|critical|care
+INI_CET	paediatrics	Emergencies and adolescent health	Adolescent medicine and behavioural health	emergencies|adolescent|health|medicine|behavioural
+INI_CET	dermatology	Inflammatory and papulosquamous disorders	Eczema, dermatitis and urticaria	inflammatory|papulosquamous|disorders|eczema|dermatitis|urticaria
+INI_CET	dermatology	Inflammatory and papulosquamous disorders	Psoriasis, lichen planus and papulosquamous disease	inflammatory|papulosquamous|disorders|psoriasis|lichen|planus|disease
+INI_CET	dermatology	Inflammatory and papulosquamous disorders	Acne, rosacea and follicular disorders	inflammatory|papulosquamous|disorders|acne|rosacea|follicular
+INI_CET	dermatology	Infections and infestations	Bacterial and viral skin infections	infections|infestations|bacterial|viral|skin
+INI_CET	dermatology	Infections and infestations	Superficial and deep fungal infections	infections|infestations|superficial|deep|fungal
+INI_CET	dermatology	Infections and infestations	Leprosy, scabies and parasitic infestations	infections|infestations|leprosy|scabies|parasitic
+INI_CET	dermatology	Pigmentary, hair and nail disorders	Vitiligo and pigmentary disorders	pigmentary|hair|nail|disorders|vitiligo
+INI_CET	dermatology	Pigmentary, hair and nail disorders	Alopecia and hair shaft disorders	pigmentary|hair|nail|disorders|alopecia|shaft
+INI_CET	dermatology	Pigmentary, hair and nail disorders	Nail disorders and mucocutaneous disease	pigmentary|hair|nail|disorders|mucocutaneous|disease
+INI_CET	dermatology	Immunobullous, neoplastic and STI	Pemphigus, pemphigoid and connective tissue disease	immunobullous|neoplastic|sti|pemphigus|pemphigoid|connective|tissue|disease
+INI_CET	dermatology	Immunobullous, neoplastic and STI	Benign and malignant cutaneous tumours	immunobullous|neoplastic|sti|benign|malignant|cutaneous|tumours
+INI_CET	dermatology	Immunobullous, neoplastic and STI	Sexually transmitted infections and genital dermatoses	immunobullous|neoplastic|sti|sexually|transmitted|infections|genital|dermatoses
+INI_CET	psychiatry	Psychiatric assessment and foundations	Mental status examination and psychiatric diagnosis	psychiatric|assessment|foundations|mental|status|examination|diagnosis
+INI_CET	psychiatry	Psychiatric assessment and foundations	Psychopathology and psychological theories	psychiatric|assessment|foundations|psychopathology|psychological|theories
+INI_CET	psychiatry	Psychiatric assessment and foundations	Capacity, consent and mental health legislation	psychiatric|assessment|foundations|capacity|consent|mental|health|legislation
+INI_CET	psychiatry	Major psychiatric disorders	Schizophrenia spectrum and other psychoses	major|psychiatric|disorders|schizophrenia|spectrum|psychoses
+INI_CET	psychiatry	Major psychiatric disorders	Mood, anxiety, obsessive-compulsive and trauma disorders	major|psychiatric|disorders|mood|anxiety|obsessive|compulsive|trauma
+INI_CET	psychiatry	Major psychiatric disorders	Somatic symptom, dissociative and personality disorders	major|psychiatric|disorders|somatic|symptom|dissociative|personality
+INI_CET	psychiatry	Child, addiction and geriatric psychiatry	Neurodevelopmental and childhood psychiatric disorders	child|addiction|geriatric|psychiatry|neurodevelopmental|childhood|psychiatric|disorders
+INI_CET	psychiatry	Child, addiction and geriatric psychiatry	Substance use, intoxication and withdrawal	child|addiction|geriatric|psychiatry|substance|use|intoxication|withdrawal
+INI_CET	psychiatry	Child, addiction and geriatric psychiatry	Delirium, dementia and late-life psychiatry	child|addiction|geriatric|psychiatry|delirium|dementia|late|life
+INI_CET	psychiatry	Psychopharmacology and therapies	Antidepressants, antipsychotics and mood stabilisers	psychopharmacology|therapies|antidepressants|antipsychotics|mood|stabilisers
+INI_CET	psychiatry	Psychopharmacology and therapies	ECT, psychotherapy and psychosocial interventions	psychopharmacology|therapies|ect|psychotherapy|psychosocial|interventions
+INI_CET	psychiatry	Psychopharmacology and therapies	Sleep disorders, emergencies and suicide risk	psychopharmacology|therapies|sleep|disorders|emergencies|suicide|risk
+INI_CET	surgery	Perioperative and surgical principles	Wound healing, surgical infections and antibiotics	perioperative|surgical|principles|wound|healing|infections|antibiotics
+INI_CET	surgery	Perioperative and surgical principles	Fluid, electrolyte, nutrition and perioperative care	perioperative|surgical|principles|fluid|electrolyte|nutrition|care
+INI_CET	surgery	Perioperative and surgical principles	Shock, trauma, burns and critical care	perioperative|surgical|principles|shock|trauma|burns|critical|care
+INI_CET	surgery	Gastrointestinal and hepatobiliary surgery	Oesophagus, stomach and colorectal surgery	gastrointestinal|hepatobiliary|surgery|oesophagus|stomach|colorectal
+INI_CET	surgery	Gastrointestinal and hepatobiliary surgery	Liver, pancreas, gallbladder and biliary surgery	gastrointestinal|hepatobiliary|surgery|liver|pancreas|gallbladder|biliary
+INI_CET	surgery	Gastrointestinal and hepatobiliary surgery	Hernias, abdominal wall and acute abdomen	gastrointestinal|hepatobiliary|surgery|hernias|abdominal|wall|acute|abdomen
+INI_CET	surgery	Breast, endocrine and vascular surgery	Benign and malignant breast disease	breast|endocrine|vascular|surgery|benign|malignant|disease
+INI_CET	surgery	Breast, endocrine and vascular surgery	Thyroid, parathyroid and adrenal surgery	breast|endocrine|vascular|surgery|thyroid|parathyroid|adrenal
+INI_CET	surgery	Breast, endocrine and vascular surgery	Arterial, venous and lymphatic disorders	breast|endocrine|vascular|surgery|arterial|venous|lymphatic|disorders
+INI_CET	surgery	Urology, transplant and surgical oncology	Urinary stones, obstruction and uro-oncology	urology|transplant|surgical|oncology|urinary|stones|obstruction|uro
+INI_CET	surgery	Urology, transplant and surgical oncology	Organ transplantation and immunosuppression	urology|transplant|surgical|oncology|organ|transplantation|immunosuppression
+INI_CET	surgery	Urology, transplant and surgical oncology	Cancer staging, margins and multimodal treatment	urology|transplant|surgical|oncology|cancer|staging|margins|multimodal|treatment
+INI_CET	orthopaedics	Trauma and fractures	Fracture principles, healing and complications	trauma|fractures|fracture|principles|healing|complications
+INI_CET	orthopaedics	Trauma and fractures	Upper and lower limb fractures	trauma|fractures|upper|lower|limb
+INI_CET	orthopaedics	Trauma and fractures	Pelvic, acetabular and spinal trauma	trauma|fractures|pelvic|acetabular|spinal
+INI_CET	orthopaedics	Paediatric and developmental orthopaedics	Developmental dysplasia and congenital limb disorders	paediatric|developmental|orthopaedics|dysplasia|congenital|limb|disorders
+INI_CET	orthopaedics	Paediatric and developmental orthopaedics	Clubfoot, Perthes disease and SCFE	paediatric|developmental|orthopaedics|clubfoot|perthes|disease|scfe
+INI_CET	orthopaedics	Paediatric and developmental orthopaedics	Skeletal dysplasia and growth disorders	paediatric|developmental|orthopaedics|skeletal|dysplasia|growth|disorders
+INI_CET	orthopaedics	Spine, joints and sports medicine	Degenerative spine, deformity and spinal infection	spine|joints|sports|medicine|degenerative|deformity|spinal|infection
+INI_CET	orthopaedics	Spine, joints and sports medicine	Osteoarthritis, inflammatory arthritis and arthroplasty	spine|joints|sports|medicine|osteoarthritis|inflammatory|arthritis|arthroplasty
+INI_CET	orthopaedics	Spine, joints and sports medicine	Ligament, meniscus, tendon and sports injuries	spine|joints|sports|medicine|ligament|meniscus|tendon|injuries
+INI_CET	orthopaedics	Bone, soft tissue and infection	Bone tumours and metastatic disease	bone|soft|tissue|infection|tumours|metastatic|disease
+INI_CET	orthopaedics	Bone, soft tissue and infection	Soft tissue tumours and limb salvage	bone|soft|tissue|infection|tumours|limb|salvage
+INI_CET	orthopaedics	Bone, soft tissue and infection	Osteomyelitis, septic arthritis and reconstruction	bone|soft|tissue|infection|osteomyelitis|septic|arthritis|reconstruction
+INI_CET	ent	Ear and audiology	External and middle ear disorders	ear|audiology|external|middle|disorders
+INI_CET	ent	Ear and audiology	Sensorineural hearing loss and audiology	ear|audiology|sensorineural|hearing|loss
+INI_CET	ent	Ear and audiology	Vestibular disorders and facial nerve	ear|audiology|vestibular|disorders|facial|nerve
+INI_CET	ent	Nose and paranasal sinuses	Rhinitis, sinusitis and nasal polyposis	nose|paranasal|sinuses|rhinitis|sinusitis|nasal|polyposis
+INI_CET	ent	Nose and paranasal sinuses	Epistaxis, nasal trauma and tumours	nose|paranasal|sinuses|epistaxis|nasal|trauma|tumours
+INI_CET	ent	Nose and paranasal sinuses	Olfaction and skull base disorders	nose|paranasal|sinuses|olfaction|skull|base|disorders
+INI_CET	ent	Pharynx, larynx and airway	Tonsil, adenoid and pharyngeal disorders	pharynx|larynx|airway|tonsil|adenoid|pharyngeal|disorders
+INI_CET	ent	Pharynx, larynx and airway	Voice, laryngeal lesions and airway emergencies	pharynx|larynx|airway|voice|laryngeal|lesions|emergencies
+INI_CET	ent	Pharynx, larynx and airway	Swallowing, sleep apnoea and head-neck infections	pharynx|larynx|airway|swallowing|sleep|apnoea|head|neck|infections
+INI_CET	ent	Head and neck surgery	Head and neck malignancy and neck masses	head|neck|surgery|malignancy|masses
+INI_CET	ent	Head and neck surgery	Salivary gland and thyroid-related ENT disease	head|neck|surgery|salivary|gland|thyroid|related|ent|disease
+INI_CET	ent	Head and neck surgery	Temporal bone, skull base and reconstructive procedures	head|neck|surgery|temporal|bone|skull|base|reconstructive|procedures
+INI_CET	ophthalmology	Optics and ocular examination	Geometrical optics, refraction and visual pathways	optics|ocular|examination|geometrical|refraction|visual|pathways
+INI_CET	ophthalmology	Optics and ocular examination	Ocular examination, instruments and investigations	optics|ocular|examination|instruments|investigations
+INI_CET	ophthalmology	Optics and ocular examination	Community ophthalmology and blindness prevention	optics|ocular|examination|community|ophthalmology|blindness|prevention
+INI_CET	ophthalmology	Anterior segment	Conjunctiva, cornea and external eye disease	anterior|segment|conjunctiva|cornea|external|eye|disease
+INI_CET	ophthalmology	Anterior segment	Uveitis, sclera and ocular surface	anterior|segment|uveitis|sclera|ocular|surface
+INI_CET	ophthalmology	Anterior segment	Cataract and lens disorders	anterior|segment|cataract|lens|disorders
+INI_CET	ophthalmology	Glaucoma, retina and neuro-ophthalmology	Glaucoma mechanisms, diagnosis and treatment	glaucoma|retina|neuro|ophthalmology|mechanisms|diagnosis|treatment
+INI_CET	ophthalmology	Glaucoma, retina and neuro-ophthalmology	Retinal vascular, macular and vitreoretinal disease	glaucoma|retina|neuro|ophthalmology|retinal|vascular|macular|vitreoretinal|disease
+INI_CET	ophthalmology	Glaucoma, retina and neuro-ophthalmology	Optic nerve, pupils and ocular motility	glaucoma|retina|neuro|ophthalmology|optic|nerve|pupils|ocular|motility
+INI_CET	ophthalmology	Paediatric, trauma and ocular oncology	Strabismus, amblyopia and paediatric ophthalmology	paediatric|trauma|ocular|oncology|strabismus|amblyopia|ophthalmology
+INI_CET	ophthalmology	Paediatric, trauma and ocular oncology	Ocular trauma and emergency management	paediatric|trauma|ocular|oncology|emergency|management
+INI_CET	ophthalmology	Paediatric, trauma and ocular oncology	Ocular tumours, orbit and oculoplasty	paediatric|trauma|ocular|oncology|tumours|orbit|oculoplasty
+INI_CET	obgyn	Obstetrics and maternal medicine	Normal pregnancy, antenatal care and fetal assessment	obstetrics|maternal|medicine|normal|pregnancy|antenatal|care|fetal|assessment
+INI_CET	obgyn	Obstetrics and maternal medicine	Hypertensive disorders, diabetes and medical disorders in pregnancy	obstetrics|maternal|medicine|hypertensive|disorders|diabetes|medical|pregnancy
+INI_CET	obgyn	Obstetrics and maternal medicine	Labour, delivery and obstetric emergencies	obstetrics|maternal|medicine|labour|delivery|obstetric|emergencies
+INI_CET	obgyn	Fetal medicine and high-risk pregnancy	Fetal growth, surveillance and congenital anomalies	fetal|medicine|high|risk|pregnancy|growth|surveillance|congenital|anomalies
+INI_CET	obgyn	Fetal medicine and high-risk pregnancy	Preterm labour, multiple pregnancy and Rh isoimmunisation	fetal|medicine|high|risk|pregnancy|preterm|labour|multiple|isoimmunisation
+INI_CET	obgyn	Fetal medicine and high-risk pregnancy	Puerperium, lactation and maternal critical care	fetal|medicine|high|risk|pregnancy|puerperium|lactation|maternal|critical|care
+INI_CET	obgyn	Gynaecology and reproductive endocrinology	Menstrual disorders, PCOS and infertility	gynaecology|reproductive|endocrinology|menstrual|disorders|pcos|infertility
+INI_CET	obgyn	Gynaecology and reproductive endocrinology	Endometriosis, fibroids and pelvic pain	gynaecology|reproductive|endocrinology|endometriosis|fibroids|pelvic|pain
+INI_CET	obgyn	Gynaecology and reproductive endocrinology	Menopause, contraception and reproductive endocrinology	gynaecology|reproductive|endocrinology|menopause|contraception
+INI_CET	obgyn	Gynaecologic oncology and urogynecology	Cervical, endometrial and ovarian neoplasia	gynaecologic|oncology|urogynecology|cervical|endometrial|ovarian|neoplasia
+INI_CET	obgyn	Gynaecologic oncology and urogynecology	Vulval, vaginal and gestational trophoblastic disease	gynaecologic|oncology|urogynecology|vulval|vaginal|gestational|trophoblastic|disease
+INI_CET	obgyn	Gynaecologic oncology and urogynecology	Pelvic floor, prolapse and urinary incontinence	gynaecologic|oncology|urogynecology|pelvic|floor|prolapse|urinary|incontinence
+INI_CET	anaesthesia	General and regional anaesthesia	Pre-anaesthetic assessment and perioperative risk	regional|anaesthesia|pre|anaesthetic|assessment|perioperative|risk
+INI_CET	anaesthesia	General and regional anaesthesia	Airway management, induction and maintenance	regional|anaesthesia|airway|management|induction|maintenance
+INI_CET	anaesthesia	General and regional anaesthesia	Spinal, epidural and peripheral nerve blocks	regional|anaesthesia|spinal|epidural|peripheral|nerve|blocks
+INI_CET	anaesthesia	Physiology, monitoring and equipment	Anaesthesia machine, circuits and breathing systems	physiology|monitoring|equipment|anaesthesia|machine|circuits|breathing|systems
+INI_CET	anaesthesia	Physiology, monitoring and equipment	Cardiovascular, respiratory and neuromuscular monitoring	physiology|monitoring|equipment|cardiovascular|respiratory|neuromuscular
+INI_CET	anaesthesia	Physiology, monitoring and equipment	Pharmacology, neuromuscular blockers and reversal	physiology|monitoring|equipment|pharmacology|neuromuscular|blockers|reversal
+INI_CET	anaesthesia	Critical care and pain medicine	Shock, sepsis and organ support	critical|care|pain|medicine|shock|sepsis|organ|support
+INI_CET	anaesthesia	Critical care and pain medicine	Mechanical ventilation and perioperative critical care	critical|care|pain|medicine|mechanical|ventilation|perioperative
+INI_CET	anaesthesia	Critical care and pain medicine	Acute, chronic and cancer pain management	critical|care|pain|medicine|acute|chronic|cancer|management
+INI_CET	anaesthesia	Specialty anaesthesia and emergencies	Obstetric, paediatric and geriatric anaesthesia	specialty|anaesthesia|emergencies|obstetric|paediatric|geriatric
+INI_CET	anaesthesia	Specialty anaesthesia and emergencies	Cardiac, neuro and transplant anaesthesia principles	specialty|anaesthesia|emergencies|cardiac|neuro|transplant|principles
+INI_CET	anaesthesia	Specialty anaesthesia and emergencies	Malignant hyperthermia, anaphylaxis and resuscitation	specialty|anaesthesia|emergencies|malignant|hyperthermia|anaphylaxis|resuscitation
+INI_CET	radiodiagnosis	Imaging physics and modalities	X-ray production, image quality and radiation safety	imaging|physics|modalities|ray|production|image|quality|radiation|safety
+INI_CET	radiodiagnosis	Imaging physics and modalities	Ultrasound, Doppler and elastography	imaging|physics|modalities|ultrasound|doppler|elastography
+INI_CET	radiodiagnosis	Imaging physics and modalities	CT, MRI, nuclear medicine and contrast media	imaging|physics|modalities|mri|nuclear|medicine|contrast|media
+INI_CET	radiodiagnosis	Neuroradiology and head-neck imaging	Brain, spine and vascular imaging	neuroradiology|head|neck|imaging|brain|spine|vascular
+INI_CET	radiodiagnosis	Neuroradiology and head-neck imaging	Head-neck, orbit and temporal bone imaging	neuroradiology|head|neck|imaging|orbit|temporal|bone
+INI_CET	radiodiagnosis	Neuroradiology and head-neck imaging	Neuro-oncology, trauma and infection imaging	neuroradiology|head|neck|imaging|neuro|oncology|trauma|infection
+INI_CET	radiodiagnosis	Chest, cardiovascular and abdominal imaging	Chest radiography and thoracic CT	chest|cardiovascular|abdominal|imaging|radiography|thoracic
+INI_CET	radiodiagnosis	Chest, cardiovascular and abdominal imaging	Cardiac, vascular and breast imaging	chest|cardiovascular|abdominal|imaging|cardiac|vascular|breast
+INI_CET	radiodiagnosis	Chest, cardiovascular and abdominal imaging	Abdominal, hepatobiliary and genitourinary imaging	chest|cardiovascular|abdominal|imaging|hepatobiliary|genitourinary
+INI_CET	radiodiagnosis	Musculoskeletal, paediatric and intervention	Bone, joint and soft tissue imaging	musculoskeletal|paediatric|intervention|bone|joint|soft|tissue|imaging
+INI_CET	radiodiagnosis	Musculoskeletal, paediatric and intervention	Paediatric and fetal imaging	musculoskeletal|paediatric|intervention|fetal|imaging
+INI_CET	radiodiagnosis	Musculoskeletal, paediatric and intervention	Image-guided biopsy, drainage and vascular intervention	musculoskeletal|paediatric|intervention|image|guided|biopsy|drainage|vascular

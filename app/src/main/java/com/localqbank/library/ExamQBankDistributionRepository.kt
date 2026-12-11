@@ -91,7 +91,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
                     groupId = p[1].trim(),
                     groupName = p[2].trim(),
                     feederSpecialty = p[3].trim(),
-                    courses = p[4].split(';').map(String::trim).filter(String::isNotBlank)
+                    courses = p[4].split(';').map(String::trim).filter { it.isNotBlank() && it != "—" && !it.equals("not applicable", ignoreCase = true) }
                 )
                 meta.takeIf { it.groupId.isNotBlank() && it.groupName.isNotBlank() }
                     ?.let { (exam to it.groupId) to it }
@@ -140,13 +140,13 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
     private data class GroupEvidence(val group: ExamQBankGroup, val terms: List<Pair<String, Int>>)
 
     private val groupEvidenceByExam: Map<QBankExamTrack, List<GroupEvidence>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        groupsByExam.mapValues { (_, examGroups) -> examGroups.map { group ->
+        groupsByExam.mapValues { (exam, examGroups) -> examGroups.map { group ->
             val weights = LinkedHashMap<String, Int>()
             fun add(term: String, weight: Int) {
                 val normalized = normalize(term)
                 if (normalized.length >= 3) weights[normalized] = maxOf(weights[normalized] ?: 0, weight)
             }
-            add(group.name, 18)
+            add(group.name, if (exam == QBankExamTrack.NEET_PG || exam == QBankExamTrack.INI_CET) 34 else 18)
             add(group.feederSpecialty, 20)
             group.courses.forEach { add(it, 34) }
             group.topics.forEach { node ->

@@ -20,8 +20,34 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         topic_group_keys={(r["exam"],r["group_id"]) for r in self.rows}
         self.assertEqual(len(group_keys),len(self.groups))
         self.assertEqual(group_keys,topic_group_keys)
-        for row in self.groups + self.rows:
+        for row in self.groups:
+            for key, value in row.items():
+                if key == "super_specialty_courses" and row["exam"] in {"NEET_PG", "INI_CET"}:
+                    continue  # MBBS subject lanes do not represent super-specialty courses.
+                self.assertTrue(value.strip())
+        for row in self.rows:
             for value in row.values(): self.assertTrue(value.strip())
+    def test_mbbs_tracks_have_all_nineteen_subjects_and_expanded_topic_tree(self):
+        expected = {
+            "anatomy", "physiology", "biochemistry", "pathology", "pharmacology",
+            "microbiology", "forensic_medicine", "community_medicine", "medicine",
+            "paediatrics", "dermatology", "psychiatry", "surgery", "orthopaedics",
+            "ent", "ophthalmology", "obgyn", "anaesthesia", "radiodiagnosis",
+        }
+        for exam in ("NEET_PG", "INI_CET"):
+            groups = {r["group_id"] for r in self.groups if r["exam"] == exam}
+            self.assertEqual(expected, groups)
+            rows = [r for r in self.rows if r["exam"] == exam]
+            self.assertEqual(228, len(rows))
+            self.assertEqual(19, len({r["group_id"] for r in rows}))
+            for group_id in expected:
+                group_rows = [r for r in rows if r["group_id"] == group_id]
+                self.assertEqual(4, len({r["topic"] for r in group_rows}), group_id)
+                self.assertEqual(12, len(group_rows), group_id)
+        pg = {(r["group_id"], r["topic"], r["subtopic"]) for r in self.rows if r["exam"] == "NEET_PG"}
+        inicet = {(r["group_id"], r["topic"], r["subtopic"]) for r in self.rows if r["exam"] == "INI_CET"}
+        self.assertEqual(pg, inicet)
+
     def test_neet_ss_has_exactly_fifteen_official_groups(self):
         groups={r["group_id"] for r in self.groups if r["exam"]=="NEET_SS"}
         self.assertEqual(15,len(groups)); self.assertIn("critical_care",groups); self.assertIn("medical_oncology",groups)
@@ -60,6 +86,18 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         for group in {r["group_id"] for r in self.groups if r["exam"]=="INI_SS"}:
             nodes={(r["topic"],r["subtopic"]) for r in self.rows if r["exam"]=="INI_SS" and r["group_id"]==group}
             self.assertGreaterEqual(len(nodes),3,group)
+    def test_mbbs_catalogue_uses_specific_subject_group_evidence(self):
+        repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
+        self.assertIn(
+            "add(group.name, if (exam == QBankExamTrack.NEET_PG || exam == QBankExamTrack.INI_CET) 34 else 18)",
+            repository,
+        )
+        for exam in ("NEET_PG", "INI_CET"):
+            for row in (r for r in self.rows if r["exam"] == exam):
+                terms = [term for term in row["keywords"].split("|") if term]
+                self.assertGreaterEqual(len(terms), 2)
+                self.assertFalse(any(term in {"and", "the", "for", "with", "from", "into", "of", "in", "on", "to"} for term in terms))
+
     def test_subtopic_matching_requires_specific_evidence(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
         activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
