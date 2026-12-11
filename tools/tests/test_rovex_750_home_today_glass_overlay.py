@@ -22,6 +22,7 @@ CHAIN=[
  ("o750",".github/ci/rovex_750_home_today_glass_overlay.py"),
  ("o751",".github/ci/rovex_751_home_continue_qbank_footer_overlay.py"),
  ("o752",".github/ci/rovex_752_aurora_progress_graph_overlay.py"),
+ ("o753",".github/ci/rovex_753_qbank_graph_overlay.py"),
 ]
 
 def load(name,relative):
@@ -58,8 +59,8 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   self.apply_chain()
   home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
   gradle=(self.root/"app/build.gradle.kts").read_text()
-  self.assertIn("versionCode = 827",gradle)
-  self.assertIn('versionName = "8.3.741"',gradle)
+  self.assertIn("versionCode = 829",gradle)
+  self.assertIn('versionName = "8.3.743"',gradle)
   for token in ('tv(a,"Today ("','tv(a,")",16f','Color.rgb(255,72,112)',
                 "setShadowLayer(d(7,a).toFloat()","value.text=today.toString()",
                 "value.contentDescription=if(today==1)",'meta.text="$accuracy% accuracy'):
@@ -112,16 +113,33 @@ class HomeTodayGlassOverlayTest(unittest.TestCase):
   self.assertIn("todayGraphUsesAuroraStringInsteadOfRetroNumberedAxes",repair)
   self.assertIn('countTag(content, "rovex_home_clinical_hero") == 0',android)
   self.assertIn('countTag(content, "rovex_home_continue_qbank") == 1',android)
-  self.assertIn("versionCode = 827",phase)
-  self.assertIn("8.3.741",phase)
+  self.assertIn("versionCode = 829",phase)
+  self.assertIn("8.3.743",phase)
+  home=(self.root/BASE/"RovexHomeRevolution.kt").read_text()
+  self.assertIn("ROVEX_753_CONTINUE_QBANK_OUTSIDE_TODAY_CARD",home)
+  self.assertNotIn("progress.addView(continueButton",home)
+  self.assertIn("content.addView(continueButton",home)
+  activity=(self.root/BASE/"ExamQBankDistributionActivity.kt").read_text()
+  self.assertIn("RecyclerView",activity)
+  self.assertIn("requireSubtopicEvidence = true",activity)
+  self.assertIn("Mixed / not confidently classified",activity)
+  graph=(self.root/BASE/"TodayProgressGraphView.kt").read_text()
+  self.assertIn("override fun onTouchEvent",graph)
+  self.assertIn("drawTooltip",graph)
+
 
  def test_overlay_is_idempotent(self):
   self.apply_chain()
   home_path=self.root/BASE/"RovexHomeRevolution.kt"
   visual_path=self.root/BASE/"RovexClinicalDayHomeVisuals.kt"
   first_home=home_path.read_text(); first_visual=visual_path.read_text()
-  load("o750_repeat",CHAIN[-1][1]).patch(self.root)
+  activity_path=self.root/BASE/"ExamQBankDistributionActivity.kt"
+  graph_path=self.root/BASE/"TodayProgressGraphView.kt"
+  first_activity=activity_path.read_text(); first_graph=graph_path.read_text()
+  load("o753_repeat",CHAIN[-1][1]).patch(self.root)
   self.assertEqual(first_home,home_path.read_text())
   self.assertEqual(first_visual,visual_path.read_text())
+  self.assertEqual(first_activity,activity_path.read_text())
+  self.assertEqual(first_graph,graph_path.read_text())
 
 if __name__=="__main__": unittest.main(verbosity=2)
