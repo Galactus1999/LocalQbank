@@ -38,6 +38,9 @@ def validate(root):
                   "if (!published) { attempt(true)", "if (!isCurrentEpoch(epoch)) { attempt(true)",
                   "QBank source catalogue database read failed", "onError: (Exception) -> Unit"):
         if token not in engine: raise SystemExit(f"FATAL QBank catalogue postcondition missing: {token}")
+    explorer_test = (root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8")
+    if 'versionCode = 831' not in explorer_test or 'versionName = \\"8.3.745\\"' not in explorer_test:
+        raise SystemExit("FATAL generated QBank Explorer version contract is stale")
     activity = (root / BASE / "MainQBankLibraryActivity.kt").read_text(encoding="utf-8")
     if "QBANK_SOURCE_CATALOG_LOAD" not in activity or "Your data has not been deleted" not in activity:
         raise SystemExit("FATAL QBank catalogue failure UI/latch contract missing")
@@ -53,6 +56,11 @@ def patch(root):
     gradle.write_text(g.replace("versionCode = 830", "versionCode = 831", 1)
                        .replace('versionName = "8.3.744"', 'versionName = "8.3.745"', 1), encoding="utf-8")
     update_version_contract(root)
+    explorer_test = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
+    replace_once(explorer_test, 'assertTrue(gradle.contains("versionCode = 830"))',
+                 'assertTrue(gradle.contains("versionCode = 831"))', "QBank Explorer version-code contract")
+    replace_once(explorer_test, 'assertTrue(gradle.contains("versionName = \\"8.3.744\\""))',
+                 'assertTrue(gradle.contains("versionName = \\"8.3.745\\""))', "QBank Explorer version-name contract")
 
     engine = root / BASE / "QBankLoadingEngine.kt"
     replace_once(engine, "import java.util.concurrent.atomic.AtomicLong\n",
