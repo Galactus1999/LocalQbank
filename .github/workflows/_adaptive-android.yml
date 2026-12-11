@@ -86,6 +86,8 @@ jobs:
           python3 -m py_compile .github/ci/rovex_751_home_continue_qbank_footer_overlay.py
           python3 -m py_compile .github/ci/rovex_752_aurora_progress_graph_overlay.py
           python3 -m py_compile .github/ci/rovex_754_qbank_explorer_graph_overlay.py
+          python3 -m py_compile .github/ci/rovex_756_compose_kotlin_alignment_overlay.py
+          python3 -m py_compile tools/tests/test_rovex_756_compose_kotlin_alignment_overlay.py
           bash .github/ci/adaptive-discover.sh
 
       - name: Run Pixel Expressive overlay regression tests
@@ -126,6 +128,7 @@ jobs:
           python3 tools/tests/test_rovex_749_dashboard_proportion_audit_overlay.py
           python3 tools/tests/test_rovex_750_home_today_glass_overlay.py
           python3 tools/tests/test_rovex_754_qbank_explorer_graph_overlay.py
+          python3 tools/tests/test_rovex_756_compose_kotlin_alignment_overlay.py
 
       - name: Test Firebase configuration validator
         shell: bash
@@ -280,6 +283,9 @@ jobs:
           fi
           if [[ -f "$GITHUB_WORKSPACE/.adaptive-instrumentation.log" ]]; then
             cp -f "$GITHUB_WORKSPACE/.adaptive-instrumentation.log" "$out/"
+          fi
+          if [[ -f "$RUNNER_TEMP/adaptive-gradle-tasks.txt" ]]; then
+            cp -f "$RUNNER_TEMP/adaptive-gradle-tasks.txt" "$out/gradle-task-discovery.log"
           fi
 
       - name: Upload adaptive diagnostics
