@@ -52,9 +52,13 @@ The current MBBS taxonomy asset has 121 canonical rows. Initial lexical coverage
 
 - NMC's Modified CBME Curriculum 2024 is an undergraduate competency framework. It is a useful breadth/competency reference, not a NEET-PG or INI-CET chapter-weightage blueprint.
 - NEET-SS group/feeder-specialty mapping must follow the current NBEMS bulletin. INI-SS course/institute eligibility is session-specific and must be versioned by prospectus/session.
-- NLM MeSH is a controlled, hierarchical biomedical vocabulary with entry terms and machine-readable RDF/XML releases. It is a candidate for a future synonym/identifier import after versioning and attribution are implemented; this increment does not bundle MeSH content.
-- SNOMED CT is not bundled. India use requires the applicable Affiliate License workflow through the National Release Centre; no terminology package should be shipped until the exact license and redistribution terms are verified.
+- NLM MeSH is a controlled, hierarchical biomedical vocabulary with entry terms and machine-readable XML/RDF releases. The 2026 production data are available; the legacy ASCII serialization was discontinued in January 2026. NLM permits reuse without fees but requires clear source acknowledgement and, for redistributed data, either current-version maintenance or conspicuous version/staleness disclosure. Any future MeSH import must retain source identifiers, descriptor/qualifier/entry-term semantics, annual release version, attribution, and update checks; this increment does not bundle MeSH content.
+- SNOMED CT is not bundled. NRCeS (C-DAC, Pune) confirms an Affiliate License is required even though use within India is made available without a charge; end-user sublicensing and usage reporting conditions apply. An app deployable or usable outside India may require international licensing. No terminology package should be shipped until Rovex's distribution territories, licensee identity, sublicensing, and redistribution terms are confirmed.
 - Do not copy proprietary textbook chapters, coaching material, or question-bank content into the taxonomy. Use references to validate terminology and learning objectives, and record source/version/license metadata for any future imported vocabulary.
+
+## Modern UI implementation note
+
+The route selector is a small Compose Material 3 island embedded in the existing View-based screen, rather than a screen rewrite. It uses `ComposeView` and an explicit composition disposal strategy; the existing RecyclerView remains the list renderer and the existing repositories remain the data owners. Android's migration guidance recommends incremental View/Compose interoperability rather than rewriting a mature View screen in one pass. Material 3 FilterChips are the semantically appropriate control for selectable content filters. The current implementation is still subject to the exact-source CI compile and emulator checks; this note is not a device-validation claim.
 
 ## Next research increments
 
@@ -68,7 +72,11 @@ The current MBBS taxonomy asset has 121 canonical rows. Initial lexical coverage
 
 - NMC Modified CBME Curriculum 2024: https://www.nmc.org.in/wp-content/uploads/2026/02/12bCompetencyBasedMedicalEducationCBMECurriculum12092024.pdf
 - Android architecture and single-source-of-truth guidance: https://developer.android.com/topic/architecture and https://developer.android.com/topic/architecture/data-layer
+- Android View/Compose interoperability and lifecycle disposal: https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/compose-in-views
+- Android incremental Compose migration: https://developer.android.com/develop/ui/compose/migrate/strategy
+- Material 3 chip semantics: https://developer.android.com/develop/ui/compose/components/chip
 - Android incremental Compose/View interoperability: https://developer.android.com/develop/ui/compose/migrate/interoperability-apis and https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/views-in-compose
-- NLM MeSH home, download, and RDF: https://www.nlm.nih.gov/mesh/ and https://www.nlm.nih.gov/databases/download/mesh.html and https://id.nlm.nih.gov/mesh/
+- NLM MeSH home, 2026 download formats, and RDF: https://www.nlm.nih.gov/mesh/ and https://www.nlm.nih.gov/databases/download/mesh.html and https://id.nlm.nih.gov/mesh/
+- NLM MeSH reuse and redistribution terms: https://www.nlm.nih.gov/databases/download/terms_and_conditions_mesh.html
 - NLM MeSH entry-term semantics: https://www.nlm.nih.gov/mesh/intro_entry.html
 - NRCeS SNOMED CT licensing FAQ: https://nrces.in/faqs
