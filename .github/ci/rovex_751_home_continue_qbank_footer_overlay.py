@@ -39,7 +39,6 @@ def patch(root: Path):
         raise SystemExit("ROVEX_751_CTA_STILL_INSIDE_TODAY_CARD")
     if final.count('content.addView(continueButton,')!=1:
         raise SystemExit("ROVEX_751_BOTTOM_CTA_COUNT_INVALID")
-    if final.indexOf if False else False: pass
     if final.index('content.addView(withMotionSurface(quote') > final.index('content.addView(continueButton,'):
         raise SystemExit("ROVEX_751_CTA_NOT_AFTER_DAILY_MOTIVATION")
     home.write_text(final,encoding="utf-8")
