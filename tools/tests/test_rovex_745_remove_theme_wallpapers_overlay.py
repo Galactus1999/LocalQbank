@@ -37,6 +37,11 @@ class ThemeWallpaperRemovalTest(unittest.TestCase):
         for overlay in OVERLAYS:
             overlay.patch(self.root)
 
+    def test_pixel_theme_contract_avoids_duplicate_local_theme_binding(self):
+        pixel_test = (self.root / "app/src/test/java/com/localqbank/library/RovexPixelExpressiveUiRegressionSourceTest.kt").read_text(encoding="utf-8")
+        self.assertNotIn('val theme=source("ThemeManager.kt")', pixel_test)
+        self.assertIn('source("ThemeManager.kt").contains("val bitmap = custom ?: return base")', pixel_test)
+
     def test_only_explicitly_imported_user_backgrounds_can_render(self):
         theme = (self.root / BASE / "ThemeManager.kt").read_text(encoding="utf-8")
         self.assertIn("val bitmap = custom ?: return base", theme)
