@@ -121,6 +121,7 @@ class SemanticColorOwnershipTest(unittest.TestCase):
         pixel = (tests / "RovexPixelExpressiveUiRegressionSourceTest.kt").read_text()
         self.assertIn("themeTraversalUsesSingleResumedFallbackPass", owner)
         self.assertIn('assertFalse(lifecycle.contains("if (!hasScreenOwnedTheme(a))"))', owner)
+        self.assertIn("homeInteractiveSurface(a,18f,false)", glass)
         self.assertIn("interactiveGlass(a,if(pixel)30felse18f,true)", glass)
         self.assertIn("interactiveGlass(a,18f,false)", glass)
         self.assertIn("versionCode = 828", version)
