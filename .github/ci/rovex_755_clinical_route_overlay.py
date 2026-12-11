@@ -416,7 +416,7 @@ class MedicalTaxonomyRouteSearchTest {
     contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
     contract_text = contract.read_text(encoding="utf-8")
     if 'assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))' not in contract_text:
-    contract_text = contract_text.replace('''        assertTrue(activity.contains("globalSearchItems"))
+        contract_text = contract_text.replace('''        assertTrue(activity.contains("globalSearchItems"))
 ''', '''        assertTrue(activity.contains("globalSearchItems"))
         assertTrue(activity.contains("MedicalTaxonomyRoute.values()"))
         assertTrue(activity.contains("routeItems(active)"))
