@@ -159,7 +159,8 @@ def patch(root:Path):
     src=gp.read_text(encoding="utf-8")
     start=src.find("    override fun onDraw(c: Canvas) {")
     if start<0:raise SystemExit("ROVEX_752_ONDRAW_START_MISSING")
-    if not src.rstrip().endswith("}\n}"):raise SystemExit("ROVEX_752_GRAPH_FILE_SHAPE_CHANGED")
+    if not src.rstrip().endswith("}"):
+        raise SystemExit("ROVEX_752_GRAPH_FILE_SHAPE_CHANGED")
     end=src.rfind("\n}")
     gp.write_text(src[:start]+DRAW+src[end:],encoding="utf-8")
     gradle=root/GRADLE
