@@ -287,6 +287,17 @@ def main() -> None:
     gradle = gradle.replace("versionCode = 835", "versionCode = 836", 1)
     gradle = gradle.replace('versionName = "8.3.749"', 'versionName = "8.3.750"', 1)
     gradle_path.write_text(gradle, encoding="utf-8")
+    for test_rel in (
+        "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt",
+        "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt",
+    ):
+        test_path = project / test_rel
+        test_source = test_path.read_text(encoding="utf-8")
+        if 'versionCode = 835' not in test_source or 'versionName = "8.3.749"' not in test_source:
+            raise SystemExit(f"Phase 23: expected version contract missing from {test_rel}")
+        test_source = test_source.replace("versionCode = 835", "versionCode = 836")
+        test_source = test_source.replace('versionName = "8.3.749"', 'versionName = "8.3.750"')
+        test_path.write_text(test_source, encoding="utf-8")
 
     require('applicationId = "com.localqbank.library"' in gradle, "applicationId changed")
     require('versionCode = 836' in gradle and 'versionName = "8.3.750"' in gradle, "release version did not advance to 8.3.750 / 836")
