@@ -141,6 +141,8 @@ jobs:
           python3 tools/tests/test_rovex_756_compose_kotlin_alignment_overlay.py
           python3 tools/tests/test_rovex_755_clinical_route_overlay.py
           python3 tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py
+          python3 -m py_compile .github/ci/rovex_760_qbank_exam_selector_overlay.py tools/tests/test_rovex_760_qbank_exam_selector_overlay.py
+          python3 tools/tests/test_rovex_760_qbank_exam_selector_overlay.py
 
       - name: Test Firebase configuration validator
         shell: bash

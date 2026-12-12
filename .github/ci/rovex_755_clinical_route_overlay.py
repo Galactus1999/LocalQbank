@@ -75,8 +75,10 @@ def validate(root: Path) -> None:
         expected_code, expected_name = "832", r'versionName = \"8.3.746\"'
     elif 'versionCode = 833' in gradle and 'versionName = "8.3.747"' in gradle:
         expected_code, expected_name = "833", r'versionName = \"8.3.747\"'
+    elif 'versionCode = 834' in gradle and 'versionName = "8.3.748"' in gradle:
+        expected_code, expected_name = "834", r'versionName = \"8.3.748\"'
     else:
-        raise SystemExit("FATAL clinical route overlay accepts only validated downstream v8.3.744 through v8.3.747")
+        raise SystemExit("FATAL clinical route overlay accepts only validated downstream v8.3.744 through v8.3.748")
     version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
@@ -87,8 +89,12 @@ def validate(root: Path) -> None:
     activity = (root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
     if not all(token in repo for token in ("rankNodes", "systemsFor", "matchesRoute", "MedicalTaxonomyRoute")):
         raise SystemExit("FATAL clinical route repository contract incomplete")
-    if not all(token in activity for token in ("routeItems(active)", "route-concept:", "selectedBrowseSystem", "ComposeView", "FilterChip", "setViewCompositionStrategy")):
-        raise SystemExit("FATAL clinical route UI contract incomplete")
+    if not all(token in activity for token in ("routeItems(active)", "route-concept:", "selectedBrowseSystem")):
+        raise SystemExit("FATAL clinical route activity contract incomplete")
+    legacy_browse = all(token in activity for token in ("ComposeView", "FilterChip", "setViewCompositionStrategy"))
+    popup_browse = all(token in activity for token in ("showBrowseSelector()", "rovex_browse_selector", "AlertDialog.Builder(this)"))
+    if not (legacy_browse or popup_browse):
+        raise SystemExit("FATAL clinical route browse control is neither the validated chip row nor the compact popup")
     if "globalSearch = false" in activity:
         raise SystemExit("FATAL globalSearch is derived inside render(); clear query state instead")
     with (root / "app/src/main/assets/medical_taxonomy.tsv").open(encoding="utf-8", newline="") as handle:
@@ -101,12 +107,12 @@ def validate(root: Path) -> None:
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     gradle_text = gradle.read_text(encoding="utf-8")
-    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text) or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text):
+    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text) or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text) or ('versionCode = 834' in gradle_text and 'versionName = "8.3.748"' in gradle_text):
         validate(root)
         print("PASS: v8.3.755 clinical route overlay already applied; downstream version preserved")
         return
     if not ('versionCode = 829' in gradle_text and 'versionName = "8.3.743"' in gradle_text):
-        raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829 or validated downstream v8.3.744–v8.3.747")
+        raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829 or validated downstream v8.3.744–v8.3.748")
 
     models = root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyModels.kt"
     replace_once(models, '''    val aliases: List<String>
