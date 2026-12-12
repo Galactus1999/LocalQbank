@@ -34,11 +34,12 @@ class RovexExpressiveQBankNavigationRegressionTest {
         assertTrue(graph.contains("ThemeManager.accentSecondary(context)"))
     }
 
-    @Test fun backReducerUnwindsTestsThenTopicThenSubject() {
+    @Test fun backReducerUnwindsTestsThenSubtopicThenTopicThenSubject() {
         val activity = source("ExamQBankDistributionActivity.kt")
         val reducer = activity.substringAfter("private fun navigateBackWithinQBank(): Boolean").substringBefore("override fun onDestroy()")
         assertTrue(activity.contains("onBackPressedDispatcher.addCallback"))
-        assertTrue(reducer.indexOf("if (selectedTests != null)") < reducer.indexOf("if (selectedTopic != null)"))
+        assertTrue(reducer.indexOf("if (selectedTests != null)") < reducer.indexOf("if (selectedSubtopic != null)"))
+        assertTrue(reducer.indexOf("if (selectedSubtopic != null)") < reducer.indexOf("if (selectedTopic != null)"))
         assertTrue(reducer.indexOf("if (selectedTopic != null)") < reducer.indexOf("if (selectedGroup != null)"))
     }
 }
