@@ -51,6 +51,11 @@ def main() -> None:
         ).hits"""
     if old_search in tools:
         tools = tools.replace(old_search, new_search, 1)
+    tools = tools.replace(
+        "val question = runCatching { qbank.questionById(hit.id) }.getOrNull()",
+        "val question = try { qbank.questionById(hit.id) } catch (_: Exception) { null }",
+        1
+    )
     tool_marker = "    data class Tool("
     extra_tools = '''    @LiteRtTool(description = "Read the user's currently selected medical entrance exam track and its study emphasis. Read-only; does not change settings.")
     fun getCurrentExamTrack(): Map<String, Any> {
@@ -63,7 +68,7 @@ def main() -> None:
     fun getStudyStrategy(): Map<String, Any> {
         if (!consumeToolBudget()) return mapOf("ok" to false, "error" to "per_turn_read_only_tool_budget_exceeded")
         if (!AppManagers.isReady()) return mapOf("ok" to false, "status" to "local_learning_manager_not_ready")
-        val strategy = runCatching { AppManagers.adaptive.studyStrategy() }.getOrNull()
+        val strategy = try { AppManagers.adaptive.studyStrategy() } catch (_: Exception) { null }
             ?: return mapOf("ok" to false, "status" to "local_strategy_unavailable")
         return mapOf("ok" to true, "strategy" to strategy.take(600))
     }
