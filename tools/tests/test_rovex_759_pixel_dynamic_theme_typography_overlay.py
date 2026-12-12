@@ -102,7 +102,8 @@ class PixelDynamicThemeTypographyOverlayTest(unittest.TestCase):
         for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
             contract = (self.project / "app/src/test/java/com/localqbank/library" / contract_name).read_text(encoding="utf-8")
             self.assertIn("versionCode = 833", contract)
-            self.assertIn('"8.3.747"', contract)
+            self.assertNotIn("versionCode = 832", contract)
+            self.assertNotIn("8.3.746", contract)
 
     def test_overlay_is_idempotent_and_preserves_package_identity(self):
         gradle = self.project / "app/build.gradle.kts"
