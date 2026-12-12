@@ -147,6 +147,48 @@ def patch(root):
                   "            track = persisted\n            resetPath()\n            clearExplorerSearch()\n            refreshExplorerOptionsLabel()\n            loadRows()", "Settings track refresh")
     path.write_text(source, encoding="utf-8")
 
+    # The earlier device test exercised NEET-PG only. Exercise the parallel INI-CET
+    # path as well, including its compact selector and independent clinical search.
+    instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+    device_test = instrumented.read_text(encoding="utf-8")
+    if "iniCetTrackLoadsCurriculumAndSearchesIndependently" not in device_test:
+        device_test = once(device_test, "import android.widget.EditText\\n",
+                           "import android.widget.EditText\\nimport android.widget.TextView\\n",
+                           "INI-CET instrumented TextView import")
+        method = """
+    @Test fun iniCetTrackLoadsCurriculumAndSearchesIndependently() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val preferences = context.getSharedPreferences("qbank_exam_distribution", Context.MODE_PRIVATE)
+        val previousTrack = preferences.getString("active_track", null)
+        val previousProfile = currentBenExamProfile(context)
+        QBankExamTrackStore.select(context, QBankExamTrack.INI_CET)
+        try {
+            ActivityScenario.launch(ExamQBankDistributionActivity::class.java).use { scenario ->
+                val loaded = awaitAdapterContent(scenario)
+                assertTrue("INI-CET curriculum must publish its own subject index", loaded > 0)
+                scenario.onActivity { activity ->
+                    val options = activity.window.decorView.findViewWithTag<TextView>("rovex_qbank_explorer_options")
+                    assertNotNull("Exam and question controls must remain reachable", options)
+                    assertTrue(options!!.text.contains("Exam & questions"))
+                }
+                val searchCount = awaitAdapterContent(scenario, "cardiology")
+                assertTrue("INI-CET clinical search must return curriculum matches", searchCount > 0)
+            }
+        } finally {
+            setBenExamProfile(context, previousProfile)
+            preferences.edit().let { editor ->
+                if (previousTrack == null) editor.remove("active_track") else editor.putString("active_track", previousTrack)
+                editor.apply()
+            }
+        }
+    }
+
+"""
+        end = device_test.rfind("\\n}")
+        if end < 0: raise SystemExit("FATAL INI-CET instrumentation class boundary missing")
+        device_test = device_test[:end] + method + device_test[end:]
+        instrumented.write_text(device_test, encoding="utf-8")
+
     for relative in ("app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt",
                      "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         contract = root / relative; text = contract.read_text(encoding="utf-8")
@@ -172,7 +214,7 @@ def patch(root):
     contract.write_text(text, encoding="utf-8")
     if 'versionCode = 834' not in gradle.read_text(encoding="utf-8"): raise SystemExit("FATAL v8.3.748 version postcondition")
     activity = path.read_text(encoding="utf-8")
-    for token in ("showExplorerMenu", "All eligible imported questions", "rovex_qbank_explorer_options", "PopupMenu"):
+    for token in ("showExplorerMenu", "All eligible imported questions", "rovex_qbank_explorer_options", "PopupMenu", "iniCetTrackLoadsCurriculumAndSearchesIndependently"):
         if token not in activity: raise SystemExit(f"FATAL QBank explorer postcondition missing: {token}")
     if any(token in activity for token in ("val tabs = LinearLayout(this)", "val lenses = HorizontalScrollView(this)", "val browseRoutes = ComposeView(this)")):
         raise SystemExit("FATAL legacy crowded selector remains")
