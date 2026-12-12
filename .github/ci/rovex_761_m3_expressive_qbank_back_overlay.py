@@ -237,6 +237,14 @@ patch(p,'''    @Test fun dynamicPixelUsesAllThreeAccentsAndBothNeutralPalettes()
 patch(p,'''        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)"))''','''        assertTrue(surfaces.contains("return pixelSurface(context, radiusDp, prominent)"))
         assertTrue(!surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent)"))''','Pixel surface regression')
 
+# The Living Glass overlay now passes the specular-edge policy into its optics drawable.
+# Keep the inherited source contract aligned with the actual six-argument constructor.
+p=test/'RovexLivingGlassRegressionSourceTest.kt'
+patch(p,'''        assertTrue(glass.contains("RovexGlassOpticsDrawable(context, accent, secondaryAccent, tertiaryAccent, radius)"))''','''        assertTrue(glass.contains("RovexGlassOpticsDrawable(context, accent, secondaryAccent, tertiaryAccent, radius, showSpecularEdge)"))''','Living Glass optics constructor contract')
+generated_glass_test=p.read_text()
+if 'RovexGlassOpticsDrawable(context, accent, secondaryAccent, tertiaryAccent, radius, showSpecularEdge)' not in generated_glass_test or 'RovexGlassOpticsDrawable(context, accent, secondaryAccent, tertiaryAccent, radius)"))' in generated_glass_test:
+    raise SystemExit('Living Glass regression test is stale relative to specular-edge constructor')
+
 # Guard the generated Kotlin contract itself: Python-style boolean operators are not Kotlin.
 generated_test=(test/'RovexPixelDynamicThemeTypographyRegressionSourceTest.kt').read_text()
 if 'assertTrue(not ' in generated_test or 'assertTrue(!surfaces.contains(' not in generated_test:
