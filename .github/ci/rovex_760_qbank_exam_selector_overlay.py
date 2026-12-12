@@ -127,6 +127,9 @@ def patch(root):
                 val nodes = ranked.map { it.node }.filter { it.subject == subject }
 '''
     rep(p,old,new,"segmented MBBS classification")
+    # Expose stable distribution identity to UI automation and accessibility tests.
+    rep(p, "            holder.title.text = item.title; holder.subtitle.text = item.subtitle\n",
+        "            holder.root.tag = item.key\n            holder.title.text = item.title; holder.subtitle.text = item.subtitle\n", "stable distribution item identity")
     old_status = '        status.text = "' + chr(36) + '{active.label}  •  ' + chr(36) + '{rows.size} imported tests  •  Search and filter across your library"\n'
     new_status = '        status.text = active.label + "  •  " + rows.size + " imported tests  •  Search and filter across your library"\n        refreshSelectorLabels()\n'
     rep(p,old_status,new_status,"selector status refresh")
@@ -189,15 +192,27 @@ def patch(root):
                         assertTrue("question popup reachable", filter != null)
                         assertTrue("browse popup reachable", browse != null)
                         assertTrue("subject pathways visible", (list?.adapter?.itemCount ?: 0) >= 20)
-                        list!!.scrollToPosition(1)
                     }
-                    instrumentation.waitForIdleSync()
-                    scenario.onActivity { activity ->
-                        val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
-                        val holder = list.findViewHolderForAdapterPosition(1)
-                        assertNotNull("subject pathway for " + selected.label, holder)
-                        holder!!.itemView.performClick()
+                    var groupOpened = false
+                    val adapterCount = scenario.onActivity { activity ->
+                        activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!.adapter!!.itemCount
                     }
+                    for (position in 0 until adapterCount) {
+                        scenario.onActivity { activity ->
+                            activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!.scrollToPosition(position)
+                        }
+                        instrumentation.waitForIdleSync()
+                        scenario.onActivity { activity ->
+                            val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
+                            val holder = list.findViewHolderForAdapterPosition(position)
+                            if (holder?.itemView?.tag?.toString()?.startsWith("group:") == true) {
+                                holder.itemView.performClick()
+                                groupOpened = true
+                            }
+                        }
+                        if (groupOpened) break
+                    }
+                    assertTrue("real specialty group pathway for " + selected.label, groupOpened)
                     instrumentation.waitForIdleSync()
                     scenario.onActivity { activity ->
                         val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
