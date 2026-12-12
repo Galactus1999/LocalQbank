@@ -21,6 +21,9 @@ class QBankExamSelectorOverlayTest(unittest.TestCase):
                        "RovexThemeEngine.applyTypographyOnly(activity)",
                        "All eligible imported questions",
                        "includes unclassified tests; explicit other-exam markers are excluded",
+                       "holder.root.tag = item.key",
+                       "startsWith(\"group:\")",
+                       "real specialty group pathway",
                        "assertFalse(activity.contains(\"ComposeView\"))"):
             self.assertIn(marker,s)
 if __name__=="__main__":unittest.main()
