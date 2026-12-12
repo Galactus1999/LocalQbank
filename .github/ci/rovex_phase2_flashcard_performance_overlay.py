@@ -78,7 +78,7 @@ internal object FlashcardDashboardSql {
             while(c.moveToNext()){
                 val deckId=c.getLong(0)
                 val v=LongArray(13){c.getLong(it+1)}
-                dueByDeck[deckId]=DueStats(v[0].toInt(),v[2].toInt(),v[3].toInt(),v[5].toInt(),v[4].toInt())
+                dueByDeck[deckId]=DueStats(v[0].toInt(),v[2].toInt(),v[3].toInt(),v[4].toInt(),v[5].toInt())
                 for(i in totals.indices)totals[i]+=v[i]
             }
         }
@@ -107,7 +107,7 @@ internal object FlashcardDashboardSql {
             "bookmarked" to totals[12].toInt()
         )
         return DashboardSnapshot(
-            decks,DueStats(totals[0].toInt(),totals[2].toInt(),totals[3].toInt(),totals[5].toInt(),totals[4].toInt()),
+            decks,DueStats(totals[0].toInt(),totals[2].toInt(),totals[3].toInt(),totals[4].toInt(),totals[5].toInt()),
             activeDue,totals[6].toInt(),reviewedToday,totalReviews,totals[7].toInt(),
             settingInt("new_per_day",30),settingInt("max_reviews_per_day",200),settings,modes,dueByDeck
         )
