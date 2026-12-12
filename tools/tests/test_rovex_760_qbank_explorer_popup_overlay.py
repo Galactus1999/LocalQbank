@@ -30,6 +30,11 @@ class QBankExplorerPopupOverlayTest(unittest.TestCase):
         for token in ("showExplorerMenu","Exam & questions","PopupMenu","rovex_qbank_explorer_options"): self.assertIn(token, source)
         for token in ("val tabs = LinearLayout(this)","val lenses = HorizontalScrollView(this)","val browseRoutes = ComposeView(this)"): self.assertNotIn(token, source)
         for exam in ("NEET_PG","INI_CET","NEET_SS","INI_SS"): self.assertIn("QBankExamTrack." + exam, source)
+    def test_ini_cet_has_its_own_instrumented_load_and_search(self):
+        source = (self.project / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt").read_text()
+        self.assertIn("iniCetTrackLoadsCurriculumAndSearchesIndependently", source)
+        self.assertIn("QBankExamTrack.INI_CET", source)
+        self.assertIn("rovex_qbank_explorer_options", source)
     def test_mbbs_tracks_keep_all_compatible_imports_accessible(self):
         source = (self.project / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").read_text()
         for token in ("All eligible imported questions","catalog.isCompatibleTrack(active","selectedTests = eligible","explicit other-exam markers are excluded"): self.assertIn(token, source)
