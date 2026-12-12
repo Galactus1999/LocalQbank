@@ -67,6 +67,10 @@ class PixelDynamicThemeTypographyOverlayTest(unittest.TestCase):
         self.assertIn("contrastRatio(candidate, background) >= 4.5", dynamic)
         self.assertIn("info = readable(infoCandidate, infoContainer, fallback.info)", dynamic)
 
+    def test_dynamic_resource_lookup_contract_matches_concatenated_android_name(self):
+        profile = (self.project / "app/src/test/java/com/localqbank/library/RovexThemeProfileTest.kt").read_text(encoding="utf-8")
+        self.assertIn('palette.contains("\"system_\" + palette + \"_\" + value")', profile)
+        self.assertNotIn("system_", profile.split("fun dynamicMaterialYouRolesAreResolvedFromAndroidSystemTonalResources", 1)[1].split("@Test", 1)[0].split("assertTrue", 1)[1])
     def test_variable_font_is_bundled_licensed_and_version_pinned(self):
         gradle = (self.project / "app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn("versionCode = 833", gradle)
