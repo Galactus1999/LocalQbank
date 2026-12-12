@@ -376,8 +376,8 @@ object RovexVisualTypography {
 
     # Align the existing source contract with the equivalent resource-name construction.
     profile_test = root / "app/src/test/java/com/localqbank/library/RovexThemeProfileTest.kt"
-    old_contract = r'        assertTrue(palette.contains("system_${'
-    new_contract = '        assertTrue(palette.contains("\"system_\" + palette + \"_\" + value"))'
+    old_contract = "        assertTrue(palette.contains(\"system_${'$'}{palette}_${'$'}tone\"))"
+    new_contract = "        assertTrue(palette.contains(\"\\\"system_\\\" + palette + \\\"_\\\" + value\"))"
     profile_source = profile_test.read_text(encoding="utf-8")
     if old_contract in profile_source:
         profile_source = profile_source.replace(old_contract, new_contract, 1)
