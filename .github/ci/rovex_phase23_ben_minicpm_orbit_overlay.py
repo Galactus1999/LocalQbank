@@ -224,9 +224,9 @@ def main() -> None:
 
     runtime_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     runtime = runtime_test.read_text(encoding="utf-8")
-    stale_thinking = 'assertTrue(registry.contains("thinkingTokenBudget = 0"))'
+    stale_thinking = 'assertTrue(registry.contains("thinkingEnabled = false"))\n        assertTrue(registry.contains("thinkingTokenBudget = 0"))'
     if stale_thinking not in runtime:
-        raise SystemExit("Phase 23: old disabled-thinking regression assertion not found")
+        raise SystemExit("Phase 23: old disabled-thinking regression assertions not found")
     runtime = runtime.replace(
         stale_thinking,
         'assertTrue(registry.contains("thinkingEnabled = true"))\n        assertTrue(registry.contains("thinkingTokenBudget = 128"))',
@@ -236,6 +236,10 @@ def main() -> None:
 
     primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
     primary = primary_test.read_text(encoding="utf-8")
+    old_budget_assertion = 'assertTrue(tools.contains("MAX_TOOL_CALLS = 2"))'
+    if old_budget_assertion not in primary:
+        raise SystemExit("Phase 23: old two-call tool-budget regression assertion not found")
+    primary = primary.replace(old_budget_assertion, 'assertTrue(tools.contains("MAX_TOOL_CALLS = 4"))', 1)
     method = r'''
     @Test fun MiniCPM5UsesNonEmptyToolPrefaceAndEnablesItsNativeThinkingChannel() {
         val generator = source("BenLiteRtLmGenerator.kt")
