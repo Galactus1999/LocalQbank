@@ -304,6 +304,164 @@ def main() -> None:
     require("RovexApplicationContextHolder.context = applicationContext" in app_source, "isolated-process QBank tool context missing")
     require("Allow Ben's offline local SLM" in (project / "app/src/main/java/com/localqbank/library/BenModelLabActivity.kt").read_text(encoding="utf-8"), "explicit local-SLM enable control missing")
     require((project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt").is_file(), "Phase 23 regression tests missing")
+
+    # Phase 23b: optional learner-insights integration. Existing repositories remain
+    # authoritative; these are bounded read-only projections, not a second learner engine.
+    generator_path = project / "app/src/main/java/com/localqbank/library/BenLiteRtLmGenerator.kt"
+    generator = generator_path.read_text(encoding="utf-8")
+    unsafe_init_cleanup = """        } catch (error: Exception) {
+            closeQuietly(candidate)
+            throw error
+        }"""
+    safe_init_cleanup = """        } catch (error: Exception) {
+            // LiteRT-LM Engine.close() is invalid when initialize() itself failed.
+            // The candidate was never published; leave native failure handling to LiteRT-LM.
+            throw error
+        }"""
+    if unsafe_init_cleanup not in generator:
+        raise SystemExit("Phase 23b: expected unsafe failed-initialize close path not found")
+    generator = generator.replace(unsafe_init_cleanup, safe_init_cleanup, 1)
+    old_tools_prompt = "Available tools: searchLocalQBank, classifyQBankTopic, getCurrentExamTrack, getStudyStrategy. "
+    new_tools_prompt = "Available tools: searchLocalQBank, classifyQBankTopic, getCurrentExamTrack, getStudyStrategy, getLearnerPerformanceSummary, getFlashcardRevisionSummary. "
+    if old_tools_prompt not in generator:
+        raise SystemExit("Phase 23b: MiniCPM tool prompt changed unexpectedly")
+    generator = generator.replace(old_tools_prompt, new_tools_prompt, 1)
+    generator_path.write_text(generator, encoding="utf-8")
+
+    tools_path = project / "app/src/main/java/com/localqbank/library/BenToolRegistry.kt"
+    tools = tools_path.read_text(encoding="utf-8")
+    tool_insert_marker = "    data class Tool(val id: String, val description: String, val safeOffline: Boolean = true)"
+    insight_tools = '''    @LiteRtTool(description = "Read a bounded summary of the user's existing local QBank performance: answered count, accuracy, recent recorded study time, and deterministic weak categories. Read-only; does not change progress or scoring.")
+    fun getLearnerPerformanceSummary(): Map<String, Any> {
+        if (!consumeToolBudget()) return mapOf("ok" to false, "error" to "per_turn_read_only_tool_budget_exceeded")
+        val snapshot = try {
+            com.localqbank.library.learning.LocalLearningObservatoryRepository(app).snapshot()
+        } catch (_: Exception) {
+            return mapOf("ok" to false, "status" to "learner_snapshot_unavailable")
+        }
+        val weakAreas = snapshot.weakAreas.take(5).map { area ->
+            mapOf(
+                "category" to area.label.take(100),
+                "masteryPercent" to area.masteryPercent.coerceIn(0, 100),
+                "answered" to area.attempts.coerceAtLeast(0)
+            )
+        }
+        return mapOf(
+            "ok" to true,
+            "questionsAttempted" to snapshot.questionsAttempted.coerceAtLeast(0),
+            "accuracyPercent" to snapshot.accuracyPercent.coerceIn(0, 100),
+            "recentStudyMinutes" to snapshot.recentMinutes.coerceAtLeast(0),
+            "weakAreas" to weakAreas
+        )
+    }
+
+    @LiteRtTool(description = "Read a bounded summary of existing flashcard/SRS state: due, learning, hard, good and easy cards, reviews today, lifetime reviews, total cards, and a few decks with due cards. Read-only; never changes cards, ratings, or schedules.")
+    fun getFlashcardRevisionSummary(): Map<String, Any> {
+        if (!consumeToolBudget()) return mapOf("ok" to false, "error" to "per_turn_read_only_tool_budget_exceeded")
+        val snapshot = try {
+            SqliteFlashcardReviewRepository(app).use { it.dashboardSnapshot() }
+        } catch (_: Exception) {
+            return mapOf("ok" to false, "status" to "flashcard_snapshot_unavailable")
+        }
+        val dueDecks = snapshot.decks.mapNotNull { deck ->
+            val due = snapshot.deckDueStats[deck.id]?.due ?: 0
+            if (due <= 0) null else mapOf(
+                "deck" to deck.name.take(100),
+                "due" to due,
+                "deckId" to deck.id
+            )
+        }.sortedByDescending { (it["due"] as? Int) ?: 0 }.take(5)
+        return mapOf(
+            "ok" to true,
+            "totalCards" to snapshot.allCardCount.coerceAtLeast(0),
+            "due" to snapshot.dueStats.due.coerceAtLeast(0),
+            "learning" to snapshot.dueStats.learning.coerceAtLeast(0),
+            "hard" to snapshot.dueStats.hard.coerceAtLeast(0),
+            "good" to snapshot.dueStats.good.coerceAtLeast(0),
+            "easy" to snapshot.dueStats.easy.coerceAtLeast(0),
+            "reviewsToday" to snapshot.reviewedToday.coerceAtLeast(0),
+            "totalReviews" to snapshot.totalReviews.coerceAtLeast(0),
+            "decksWithDueCards" to dueDecks
+        )
+    }
+
+'''
+    if tools.count(tool_insert_marker) != 1:
+        raise SystemExit("Phase 23b: BenToolRegistry metadata insertion point is ambiguous")
+    tools = tools.replace(tool_insert_marker, insight_tools + tool_insert_marker, 1)
+    tools = tools.replace(
+        'Tool("flashcard_context", "Use existing flashcard/SRS context without auto-creating cards"),',
+        'Tool("flashcard_context", "Use existing flashcard/SRS context without auto-creating cards"),\n        Tool("learner_performance_summary", "Read deterministic QBank accuracy and weak-category signals"),\n        Tool("flashcard_revision_summary", "Read existing flashcard due/review and SRS difficulty summaries"),',
+        1
+    )
+    tools_path.write_text(tools, encoding="utf-8")
+
+    # Read-only study questions may use the optional SLM; mutation/navigation commands
+    # remain on their existing deterministic action routes.
+    experience_path = project / "app/src/main/java/com/localqbank/library/ExperiencePerformanceManager.kt"
+    experience = experience_path.read_text(encoding="utf-8")
+    old_action = '''    private fun isActionCommand(command: String): Boolean {
+        val q = command.lowercase()
+        return listOf("flashcard", "flash card", "create note", "save note", "what should i study", "study plan", "wrong questions", "make a note", "start quiz", "open study tools").any { q.contains(it) }
+    }'''
+    new_action = '''    private fun isActionCommand(command: String): Boolean {
+        val q = command.trim().lowercase()
+        // These operations have explicit deterministic UI/workflow owners.
+        // Read-only performance, weak-area, revision and flashcard questions are
+        // deliberately not blocked from the optional SLM analysis path.
+        return listOf(
+            "create flashcard", "create flash card", "make flashcard", "make flash card",
+            "add flashcard", "add flash card", "generate flashcard", "generate flash card",
+            "delete flashcard", "delete flash card", "suspend card", "reschedule card",
+            "create note", "save note", "make a note", "start quiz", "open study tools",
+            "wrong questions"
+        ).any { q.contains(it) }
+    }'''
+    if old_action not in experience:
+        raise SystemExit("Phase 23b: existing action-routing contract changed unexpectedly")
+    experience = experience.replace(old_action, new_action, 1)
+    experience_path.write_text(experience, encoding="utf-8")
+
+    # Extend source-contract tests to cover optional-model fallback, read-only learner
+    # data access and the LiteRT failed-initialization lifecycle rule.
+    primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
+    primary = primary_test.read_text(encoding="utf-8")
+    tests = r'''
+    @Test fun optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData() {
+        val tools = source("BenToolRegistry.kt")
+        val engine = source("ExperiencePerformanceManager.kt")
+        assertTrue(tools.contains("fun getLearnerPerformanceSummary()"))
+        assertTrue(tools.contains("LocalLearningObservatoryRepository(app).snapshot()"))
+        assertTrue(tools.contains("fun getFlashcardRevisionSummary()"))
+        assertTrue(tools.contains("SqliteFlashcardReviewRepository(app).use { it.dashboardSnapshot() }"))
+        assertTrue(tools.contains("Tool(\"learner_performance_summary\""))
+        assertTrue(tools.contains("Tool(\"flashcard_revision_summary\""))
+        assertTrue(engine.contains("\"what should i study\"").not())
+        assertTrue(engine.contains("fastDeterministicFallback(command)"))
+        assertFalse(tools.contains("UPDATE card SET"))
+        assertFalse(tools.contains("DELETE FROM card"))
+        assertFalse(tools.contains("INSERT INTO card"))
+    }
+
+    @Test fun failedLiteRtEngineInitializationDoesNotCallCloseOnUninitializedEngine() {
+        val generator = source("BenLiteRtLmGenerator.kt")
+        assertTrue(generator.contains("candidate.initialize()"))
+        assertTrue(generator.contains("LiteRT-LM Engine.close() is invalid when initialize() itself failed."))
+        assertFalse(generator.contains("closeQuietly(candidate)"))
+    }
+'''
+    if "optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData" not in primary:
+        primary = primary.rsplit("}", 1)[0] + tests + "}\n"
+    primary_test.write_text(primary, encoding="utf-8")
+
+    require("fun getLearnerPerformanceSummary()" in tools, "read-only QBank performance tool missing")
+    require("fun getFlashcardRevisionSummary()" in tools, "read-only flashcard/SRS tool missing")
+    require("LocalLearningObservatoryRepository(app).snapshot()" in tools, "authoritative learner observatory not reused")
+    require("SqliteFlashcardReviewRepository(app).use { it.dashboardSnapshot() }" in tools, "authoritative flashcard repository not reused")
+    require("closeQuietly(candidate)" not in generator, "failed Engine.initialize() still attempts invalid close")
+    require("create flashcard" in experience and "wrong questions" in experience, "deterministic write/navigation routes were lost")
+    require("fun isActionCommand(command: String)" in experience, "action routing method missing")
+
     print("PASS: Phase 23 — MiniCPM5 primary admission, optional embedding rerank, bounded read-only tools, QBank facets and Ben Orbit applied")
 
 if __name__ == "__main__":
