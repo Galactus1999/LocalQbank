@@ -23,7 +23,9 @@ class QBankExamSelectorOverlayTest(unittest.TestCase):
                        "includes unclassified tests; explicit other-exam markers are excluded",
                        "holder.root.tag = item.key",
                        "startsWith(\"group:\")",
+                       "findViewHolderForAdapterPosition(position)",
                        "real specialty group pathway",
                        "assertFalse(activity.contains(\"ComposeView\"))"):
             self.assertIn(marker,s)
+        self.assertNotIn("findViewHolderForAdapterPosition(1)",s)
 if __name__=="__main__":unittest.main()
