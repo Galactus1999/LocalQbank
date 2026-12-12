@@ -128,6 +128,10 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_760_qbank_exam_selector_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py"
     python3 "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py" "$project"
+    # Phase 23 targets the exact v8.3.735 source after the 742–761 overlay stack.
+    # Apply last so it cannot overwrite newer QBank navigation/theme repairs.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
@@ -159,6 +163,13 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
 
 fi
 [[ -d "$project" ]] || fail "Resolved project directory does not exist: $project"
+# Fail closed if a selected source archive contains Ben but omits the audited MiniCPM5 route/orbit.
+ben_registry="$project/app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt"
+if [[ -f "$ben_registry" ]]; then
+  grep -Fq 'fun installedGenerative(context: android.content.Context): ModelProfile?' "$ben_registry" || fail "Selected source lacks Phase 23 Ben MiniCPM5 admission; update the source archive or port the audited overlay"
+  grep -Fq 'tools = listOf(tool(toolRegistry))' "$project/app/src/main/java/com/localqbank/library/BenLiteRtLmGenerator.kt" || fail "Selected source lacks Ben's governed LiteRT QBank tools"
+  grep -Fq 'BenOrbitOverlay.attach(activity)' "$project/app/src/main/java/com/localqbank/library/ResilienceManager.kt" || fail "Selected source lacks the floating Ben Orbit lifecycle integration"
+fi
 # ZIP archives and cross-platform packagers may strip the Unix executable bit.
 # Normalize the launcher before CI invokes it as ./gradlew.
 [[ -f "$project/gradlew" ]] || fail "Gradle wrapper not found: $project/gradlew"
