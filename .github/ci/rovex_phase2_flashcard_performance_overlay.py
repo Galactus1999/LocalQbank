@@ -26,11 +26,12 @@ def patch(root):
 internal object FlashcardDashboardSql {
     const val DECK_AGGREGATES = """
         SELECT deck_id,
+          SUM(CASE WHEN due<=? THEN 1 ELSE 0 END),
           SUM(CASE WHEN due<=? AND suspended=0 THEN 1 ELSE 0 END),
-          SUM(CASE WHEN due<=? AND suspended=0 AND (interval<=0 OR (lapses>0 AND interval<=1)) THEN 1 ELSE 0 END),
-          SUM(CASE WHEN due<=? AND suspended=0 AND NOT (interval<=0 OR (lapses>0 AND interval<=1)) AND ease<2.2 THEN 1 ELSE 0 END),
-          SUM(CASE WHEN due<=? AND suspended=0 AND NOT (interval<=0 OR (lapses>0 AND interval<=1)) AND ease>=2.2 AND ease<2.7 THEN 1 ELSE 0 END),
-          SUM(CASE WHEN due<=? AND suspended=0 AND NOT (interval<=0 OR (lapses>0 AND interval<=1)) AND ease>=2.7 THEN 1 ELSE 0 END),
+          SUM(CASE WHEN due<=? AND (interval<=0 OR (lapses>0 AND interval<=1)) THEN 1 ELSE 0 END),
+          SUM(CASE WHEN due<=? AND NOT (interval<=0 OR (lapses>0 AND interval<=1)) AND ease<2.2 THEN 1 ELSE 0 END),
+          SUM(CASE WHEN due<=? AND NOT (interval<=0 OR (lapses>0 AND interval<=1)) AND ease>=2.2 AND ease<2.7 THEN 1 ELSE 0 END),
+          SUM(CASE WHEN due<=? AND NOT (interval<=0 OR (lapses>0 AND interval<=1)) AND ease>=2.7 THEN 1 ELSE 0 END),
           SUM(CASE WHEN bookmarked=1 THEN 1 ELSE 0 END),
           SUM(CASE WHEN suspended=0 THEN 1 ELSE 0 END),
           SUM(CASE WHEN last_rating=2 AND suspended=0 THEN 1 ELSE 0 END),
@@ -80,12 +81,12 @@ internal object FlashcardDashboardSql {
         fun settingInt(key:String,default:Int)=settings[key]?.toIntOrNull()?:default
         val decks=decks()
         val dueByDeck=LinkedHashMap<Long,DueStats>()
-        val totals=LongArray(12)
-        db.rawQuery(FlashcardDashboardSql.DECK_AGGREGATES,Array(5){now.toString()}).use{c->
+        val totals=LongArray(13)
+        db.rawQuery(FlashcardDashboardSql.DECK_AGGREGATES,Array(6){now.toString()}).use{c->
             while(c.moveToNext()){
                 val deckId=c.getLong(0)
-                val v=LongArray(12){c.getLong(it+1)}
-                dueByDeck[deckId]=DueStats(v[0].toInt(),v[1].toInt(),v[2].toInt(),v[3].toInt(),v[4].toInt())
+                val v=LongArray(13){c.getLong(it+1)}
+                dueByDeck[deckId]=DueStats(v[0].toInt(),v[2].toInt(),v[3].toInt(),v[4].toInt(),v[5].toInt())
                 for(i in totals.indices)totals[i]+=v[i]
             }
         }
@@ -104,14 +105,15 @@ internal object FlashcardDashboardSql {
         val reviewLeft=minOf((effectiveLimit("max_reviews_per_day","today_review_limit",200)-dailyReviewCount).coerceAtLeast(0),totalLeft)
         val newLeft=minOf((effectiveLimit("new_per_day","today_new_limit",30)-dailyNewCount).coerceAtLeast(0),totalLeft)
         val due=totals[0].toInt()
+        val activeDue=totals[1].toInt()
         val modes=linkedMapOf(
-            "due" to minOf(due,reviewLeft),"all" to totals[6].toInt(),
-            "hard" to totals[7].toInt(),"again" to totals[8].toInt(),
-            "unseen" to minOf(totals[9].toInt(),newLeft),"marked" to totals[10].toInt(),
-            "bookmarked" to totals[11].toInt()
+            "due" to minOf(activeDue,reviewLeft),"all" to totals[7].toInt(),
+            "hard" to totals[8].toInt(),"again" to totals[9].toInt(),
+            "unseen" to minOf(totals[10].toInt(),newLeft),"marked" to totals[11].toInt(),
+            "bookmarked" to totals[12].toInt()
         )
-        return DashboardSnapshot(decks,DueStats(due,totals[1].toInt(),totals[2].toInt(),totals[3].toInt(),totals[4].toInt()),
-            minOf(due,reviewLeft),totals[5].toInt(),reviewedToday,totalReviews,totals[6].toInt(),
+        return DashboardSnapshot(decks,DueStats(due,totals[2].toInt(),totals[3].toInt(),totals[4].toInt(),totals[5].toInt()),
+            activeDue,totals[6].toInt(),reviewedToday,totalReviews,totals[7].toInt(),
             settingInt("new_per_day",30),settingInt("max_reviews_per_day",200),settings,modes,dueByDeck)
     }
 
@@ -204,7 +206,7 @@ class FlashcardDashboardScaleBenchmarkTest {
      }
      db.setTransactionSuccessful()
     }finally{db.endTransaction()}
-    val da=Array(5){now.toString()};val ra=arrayOf((now-86400000L).toString())
+    val da=Array(6){now.toString()};val ra=arrayOf((now-86400000L).toString())
     val dp=plan(db,FlashcardDashboardSql.DECK_AGGREGATES,da);val rp=plan(db,FlashcardDashboardSql.DAILY_LIMITS,ra)
     val dt=(0..5).map{runQuery(db,FlashcardDashboardSql.DECK_AGGREGATES,da)}.drop(1)
     val rt=(0..5).map{runQuery(db,FlashcardDashboardSql.DAILY_LIMITS,ra)}.drop(1)
