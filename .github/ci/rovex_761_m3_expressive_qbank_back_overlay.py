@@ -237,4 +237,9 @@ patch(p,'''    @Test fun dynamicPixelUsesAllThreeAccentsAndBothNeutralPalettes()
 patch(p,'''        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)"))''','''        assertTrue(surfaces.contains("return pixelSurface(context, radiusDp, prominent)"))
         assertTrue(!surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent)"))''','Pixel surface regression')
 
+# Guard the generated Kotlin contract itself: Python-style boolean operators are not Kotlin.
+generated_test=(test/'RovexPixelDynamicThemeTypographyRegressionSourceTest.kt').read_text()
+if 'assertTrue(not ' in generated_test or 'assertTrue(!surfaces.contains(' not in generated_test:
+    raise SystemExit('Pixel surface regression emitted invalid Kotlin negation')
+
 print('ROVEX_761 applied')
