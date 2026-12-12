@@ -130,6 +130,31 @@ def patch(root):
     old_status = '        status.text = "' + chr(36) + '{active.label}  •  ' + chr(36) + '{rows.size} imported tests  •  Search and filter across your library"\n'
     new_status = '        status.text = active.label + "  •  " + rows.size + " imported tests  •  Search and filter across your library"\n        refreshSelectorLabels()\n'
     rep(p,old_status,new_status,"selector status refresh")
+    # Keep every exam-compatible imported test reachable even when conservative
+    # taxonomy matching cannot assign a specialty. This is a direct access route,
+    # not a forced classification or a duplicate data owner.
+    old_group = '''        add(DistributionItem("heading", when (active) { QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET -> "Explore subjects"; QBankExamTrack.NEET_SS -> "Explore NEET-SS groups"; QBankExamTrack.INI_SS -> "Explore INI-SS course families" }, "Choose a pathway or search across the entire exam map", 1))
+        buckets.forEach { bucket ->
+'''
+    new_group = '''        add(DistributionItem("heading", when (active) { QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET -> "Explore subjects"; QBankExamTrack.NEET_SS -> "Explore NEET-SS groups"; QBankExamTrack.INI_SS -> "Explore INI-SS course families" }, "Choose a pathway or search across the entire exam map", 1))
+        if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
+            val catalog = ExamQBankDistributionRepository.get(applicationContext)
+            val eligible = rows.filter { row -> catalog.isCompatibleTrack(active, row.source + " " + row.path + " " + row.name) }
+            val total = eligible.sumOf { it.total.coerceAtLeast(0) }
+            val solved = eligible.sumOf { it.solved.coerceAtLeast(0) }
+            add(DistributionItem("all-compatible-imports:" + active.name, "All eligible imported questions",
+                eligible.size.toString() + " tests • " + solved + "/" + total + " solved • includes unclassified tests; explicit other-exam markers are excluded",
+                0, total, (total - solved).coerceAtLeast(0)) {
+                queryRunnable?.let { queryHandler.removeCallbacks(it) }; queryRunnable = null
+                pendingQuery = ""; query = ""; if (search.text.isNotEmpty()) search.setText("")
+                selectedTests = eligible; selectedGroup = null; selectedTopic = null; selectedSubtopic = null
+                selectedBrowseSystem = null; browseRoute = MedicalTaxonomyRoute.ALL; render()
+            })
+        }
+        buckets.forEach { bucket ->
+'''
+    rep(p, old_group, new_group, "all eligible MBBS imported tests entry")
+
     g=g.replace('versionCode = 833','versionCode = 834',1).replace('versionName = "8.3.747"','versionName = "8.3.748"',1)
     gp.write_text(g,encoding="utf-8")
     for name in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
@@ -214,6 +239,9 @@ def patch(root):
         assertTrue(activity.contains("taxonomy.search(segment, 6)"))
         assertTrue(activity.contains("catalog.isCompatibleTrack(active, metadata)"))
         assertTrue(activity.contains("ranked.firstOrNull()?.node?.subject"))
+        assertTrue(activity.contains("All eligible imported questions"))
+        assertTrue(activity.contains("catalog.isCompatibleTrack(active, row.source"))
+        assertTrue(activity.contains("includes unclassified tests; explicit other-exam markers are excluded"))
         assertTrue(activity.contains("Mixed / not confidently classified"))
     }
 
