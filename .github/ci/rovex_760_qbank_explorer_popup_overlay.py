@@ -152,8 +152,8 @@ def patch(root):
     instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
     device_test = instrumented.read_text(encoding="utf-8")
     if "iniCetTrackLoadsCurriculumAndSearchesIndependently" not in device_test:
-        device_test = once(device_test, "import android.widget.EditText\\n",
-                           "import android.widget.EditText\\nimport android.widget.TextView\\n",
+        device_test = once(device_test, "import android.widget.EditText\n",
+                           "import android.widget.EditText\nimport android.widget.TextView\n",
                            "INI-CET instrumented TextView import")
         method = """
     @Test fun iniCetTrackLoadsCurriculumAndSearchesIndependently() {
@@ -184,7 +184,7 @@ def patch(root):
     }
 
 """
-        end = device_test.rfind("\\n}")
+        end = device_test.rfind("\n}")
         if end < 0: raise SystemExit("FATAL INI-CET instrumentation class boundary missing")
         device_test = device_test[:end] + method + device_test[end:]
         instrumented.write_text(device_test, encoding="utf-8")
