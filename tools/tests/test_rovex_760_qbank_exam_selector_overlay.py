@@ -16,6 +16,9 @@ class QBankExamSelectorOverlayTest(unittest.TestCase):
         s=OVERLAY.read_text(encoding="utf-8")
         for marker in ("showExamSelector()","showQuestionFilter()","showBrowseSelector()","metadataSegments",
                        "taxonomy.search(segment, 6)","neetPgAndIniCetSelectorsBothOpenSubjectAndTopicPathways",
-                       "examAndQuestionNavigationUsesCompactPopupSelectors"):
+                       "examAndQuestionNavigationUsesCompactPopupSelectors",
+                       "composeAndNativeViewSurfacesShareThePixelTypefaceOwner",
+                       "RovexThemeEngine.applyTypographyOnly(activity)",
+                       "assertFalse(activity.contains(\\"ComposeView\\"))"):
             self.assertIn(marker,s)
 if __name__=="__main__":unittest.main()
