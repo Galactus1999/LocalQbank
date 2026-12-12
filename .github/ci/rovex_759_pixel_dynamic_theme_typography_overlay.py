@@ -73,7 +73,7 @@ def patch(root: Path) -> None:
         val onVariantCandidate = tone("neutral2", if (dark) 200 else 700) ?: fallback.onSurfaceVariant
         val outline = tone("neutral2", if (dark) 500 else 400) ?: fallback.outline
         val outlineStrong = tone("neutral2", if (dark) 300 else 600) ?: fallback.outlineStrong
-        val info = tone("accent2", if (dark) 200 else 700) ?: fallback.info
+        val infoCandidate = tone("accent2", if (dark) 200 else 700) ?: fallback.info
         val infoContainer = tone("accent2", if (dark) 700 else 100) ?: fallback.infoContainer
         val selected = tone("accent1", if (dark) 700 else 100) ?: fallback.selectedContainer
         val nav = tone("neutral1", if (dark) 900 else 10) ?: fallback.navSurface
@@ -90,7 +90,7 @@ def patch(root: Path) -> None:
             secondary = secondary, tertiary = tertiary,
             onSurface = readable(onSurfaceCandidate, surface, fallback.onSurface),
             onSurfaceVariant = readable(onVariantCandidate, surface, fallback.onSurfaceVariant),
-            outline = outline, outlineStrong = outlineStrong, info = info, infoContainer = infoContainer,
+            outline = outline, outlineStrong = outlineStrong, info = readable(infoCandidate, infoContainer, fallback.info), infoContainer = infoContainer,
             selectedContainer = selected, navSurface = nav, navSelected = navSelected,
             navOnSelected = readable(navOn, navSelected, fallback.navOnSelected)
         )
