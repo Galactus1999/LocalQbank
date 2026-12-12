@@ -226,6 +226,57 @@ def patch(root):
     escaped_new = 'versionName = ' + chr(92) + '"8.3.748' + chr(92) + '"'
     c=c.replace(escaped_old, escaped_new)
     cp.write_text(c,encoding="utf-8")
+    # The v8.3.748 screen intentionally replaces the old Compose chip rail with
+    # native View selectors. Update the older generated-source contracts to test
+    # the new UI and preserve the shared typography owner across both renderers.
+    explorer_contract = cp.read_text(encoding="utf-8")
+    stale_explorer = """        assertTrue(activity.contains("ComposeView"))
+        assertTrue(activity.contains("FilterChip"))
+        assertTrue(activity.contains("setViewCompositionStrategy"))
+        assertFalse(activity.contains("globalSearch = false"))
+        assertTrue(activity.contains("ComposeView"))
+        assertTrue(activity.contains("FilterChip"))
+        assertTrue(activity.contains("setViewCompositionStrategy"))
+"""
+    current_explorer = """        assertTrue(activity.contains("showExamSelector()"))
+        assertTrue(activity.contains("showQuestionFilter()"))
+        assertTrue(activity.contains("showBrowseSelector()"))
+        assertTrue(activity.contains("rovex_exam_selector"))
+        assertTrue(activity.contains("rovex_question_filter_selector"))
+        assertTrue(activity.contains("rovex_browse_selector"))
+        assertFalse(activity.contains("ComposeView"))
+        assertFalse(activity.contains("FilterChip("))
+        assertFalse(activity.contains("globalSearch = false"))
+"""
+    if stale_explorer in explorer_contract:
+        explorer_contract = explorer_contract.replace(stale_explorer, current_explorer, 1)
+    elif current_explorer not in explorer_contract:
+        raise SystemExit("FATAL stale QBank Compose-only source contract changed unexpectedly")
+    cp.write_text(explorer_contract, encoding="utf-8")
+
+    pixel_test = root / "app/src/test/java/com/localqbank/library/RovexPixelDynamicThemeTypographyRegressionSourceTest.kt"
+    pixel_source = pixel_test.read_text(encoding="utf-8")
+    old_pixel_contract = """    @Test fun composeSurfacesShareThePixelTypeface() {
+        assertTrue(source("ui/ai/BenAiComposeSurface.kt").contains("RovexVisualTypography.composeFontFamily(context)"))
+        assertTrue(source("ExamQBankDistributionActivity.kt").contains("RovexVisualTypography.composeFontFamily(this@ExamQBankDistributionActivity)"))
+    }
+"""
+    new_pixel_contract = """    @Test fun composeAndNativeViewSurfacesShareThePixelTypefaceOwner() {
+        assertTrue(source("ui/ai/BenAiComposeSurface.kt").contains("RovexVisualTypography.composeFontFamily(context)"))
+        val activity = source("ExamQBankDistributionActivity.kt")
+        val engine = source("RovexThemeEngine.kt")
+        val lifecycle = source("ResilienceManager.kt")
+        assertTrue(activity.contains("RovexThemeTransition.prepareEntry"))
+        assertTrue(engine.contains("RovexVisualTypography.applyPixelTypeface(view, activity, weight)"))
+        assertTrue(lifecycle.contains("RovexThemeEngine.applyTypographyOnly(activity)"))
+    }
+"""
+    if old_pixel_contract in pixel_source:
+        pixel_source = pixel_source.replace(old_pixel_contract, new_pixel_contract, 1)
+    elif new_pixel_contract not in pixel_source:
+        raise SystemExit("FATAL stale Compose-only Pixel typography contract changed unexpectedly")
+    pixel_test.write_text(pixel_source, encoding="utf-8")
+
     print("PASS: v8.3.748 QBank selectors and MBBS routing applied")
 if __name__=="__main__":
     if len(sys.argv)!=2: raise SystemExit("usage: rovex_760_qbank_exam_selector_overlay.py PROJECT_ROOT")
