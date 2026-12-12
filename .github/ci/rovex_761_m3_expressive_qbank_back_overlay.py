@@ -27,6 +27,7 @@ patch(p,'''    override fun onDestroy() {''','''    private fun navigateBackWith
             render(); return true
         }
         if (selectedTests != null) { selectedTests = null; render(); return true }
+        if (selectedSubtopic != null) { selectedSubtopic = null; selectedTests = null; render(); return true }
         if (selectedTopic != null) { selectedTopic = null; selectedSubtopic = null; selectedTests = null; render(); return true }
         if (selectedGroup != null) { selectedGroup = null; selectedTopic = null; selectedSubtopic = null; selectedTests = null; render(); return true }
         if (browseRoute != MedicalTaxonomyRoute.ALL || selectedBrowseSystem != null) {
