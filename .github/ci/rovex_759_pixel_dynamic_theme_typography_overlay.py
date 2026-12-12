@@ -135,8 +135,8 @@ def patch(root: Path) -> None:
          pixel_surface + "    fun glass(context: Context, radiusDp: Float, prominent: Boolean = false): Drawable {",
          "Pixel prominent surface material")
     once(surfaces,
-         "        val radius = radiusPx(context, radiusDp)\n        if (!RovexSurfaceSettings.isGlassEnabled(context)) {",
-         "        val radius = radiusPx(context, radiusDp)\n        if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)\n        if (!RovexSurfaceSettings.isGlassEnabled(context)) {",
+         "        if (!RovexSurfaceSettings.isGlassEnabled(context)) {",
+         "        if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)\n        if (!RovexSurfaceSettings.isGlassEnabled(context)) {",
          "prominent Pixel glass routing")
     once(surfaces,
          """        val content = GradientDrawable().apply { cornerRadius = radius; setColor(if (filled) roles.surfaceElevated else Color.TRANSPARENT) }""",
