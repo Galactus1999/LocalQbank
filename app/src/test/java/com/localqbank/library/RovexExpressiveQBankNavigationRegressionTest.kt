@@ -23,6 +23,14 @@ class RovexExpressiveQBankNavigationRegressionTest {
         assertTrue(activity.contains("interactiveHomePanel(this@ExamQBankDistributionActivity, 18f, item.key.hashCode())"))
     }
 
+    @Test fun expressivePixelSurfacesUseVisibleChromaticTintRoles() {
+        val palette = source("RovexPremiumPalette.kt")
+        assertTrue(palette.contains("else .055f"))
+        assertTrue(palette.contains("else .060f"))
+        assertTrue(palette.contains("else .080f"))
+        assertTrue(palette.contains("else .050f"))
+    }
+
     @Test fun continueQbankSuppressesOnlyItsWhiteSpecularLines() {
         assertTrue(source("RovexClinicalDayHomeVisuals.kt").contains("RovexVisualSurfaceStyle.glass(context,radiusDp,true, false)"))
         assertTrue(source("RovexVisualSurfaceStyle.kt").contains("if (showSpecularEdge)"))
@@ -34,11 +42,12 @@ class RovexExpressiveQBankNavigationRegressionTest {
         assertTrue(graph.contains("ThemeManager.accentSecondary(context)"))
     }
 
-    @Test fun backReducerUnwindsTestsThenTopicThenSubject() {
+    @Test fun backReducerUnwindsTestsThenSubtopicThenTopicThenSubject() {
         val activity = source("ExamQBankDistributionActivity.kt")
         val reducer = activity.substringAfter("private fun navigateBackWithinQBank(): Boolean").substringBefore("override fun onDestroy()")
         assertTrue(activity.contains("onBackPressedDispatcher.addCallback"))
-        assertTrue(reducer.indexOf("if (selectedTests != null)") < reducer.indexOf("if (selectedTopic != null)"))
+        assertTrue(reducer.indexOf("if (selectedTests != null)") < reducer.indexOf("if (selectedSubtopic != null)"))
+        assertTrue(reducer.indexOf("if (selectedSubtopic != null)") < reducer.indexOf("if (selectedTopic != null)"))
         assertTrue(reducer.indexOf("if (selectedTopic != null)") < reducer.indexOf("if (selectedGroup != null)"))
     }
 }

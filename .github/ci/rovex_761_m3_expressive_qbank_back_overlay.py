@@ -27,6 +27,7 @@ patch(p,'''    override fun onDestroy() {''','''    private fun navigateBackWith
             render(); return true
         }
         if (selectedTests != null) { selectedTests = null; render(); return true }
+        if (selectedSubtopic != null) { selectedSubtopic = null; selectedTests = null; render(); return true }
         if (selectedTopic != null) { selectedTopic = null; selectedSubtopic = null; selectedTests = null; render(); return true }
         if (selectedGroup != null) { selectedGroup = null; selectedTopic = null; selectedSubtopic = null; selectedTests = null; render(); return true }
         if (browseRoute != MedicalTaxonomyRoute.ALL || selectedBrowseSystem != null) {
@@ -76,10 +77,10 @@ patch(p,'''        val background = tone("neutral1", if (dark) 900 else 10) ?: f
         val tertiary = dt?.takeIf(::hasExpressiveChroma) ?: fallback.tertiary
         val primaryDynamic = dp != null && primary == dp
         val secondaryDynamic = ds != null && secondary == ds
-        val background = tint(fallback.background, primary, if (dark) .075f else .035f)
-        val surface = tint(fallback.surface, secondary, if (dark) .065f else .025f)
-        val container = tint(fallback.surfaceContainer, tertiary, if (dark) .105f else .055f)
-        val elevated = tint(fallback.surfaceElevated, primary, if (dark) .085f else .035f)
+        val background = tint(fallback.background, primary, if (dark) .075f else .055f)
+        val surface = tint(fallback.surface, secondary, if (dark) .065f else .060f)
+        val container = tint(fallback.surfaceContainer, tertiary, if (dark) .105f else .080f)
+        val elevated = tint(fallback.surfaceElevated, primary, if (dark) .085f else .055f)
         val primaryContainer = if (primaryDynamic) tone("accent1", if (dark) 700 else 100) ?: fallback.primaryContainer else fallback.primaryContainer''','expressive wallpaper roles')
 patch(p,'''        val infoCandidate = tone("accent2", if (dark) 200 else 700) ?: fallback.info
         val infoContainer = tone("accent2", if (dark) 700 else 100) ?: fallback.infoContainer
@@ -91,7 +92,7 @@ patch(p,'''        val infoCandidate = tone("accent2", if (dark) 200 else 700) ?
         val onPrimaryContainerCandidate = tone("accent1", if (dark) 100 else 900) ?: fallback.onPrimaryContainer''','''        val infoCandidate = if (secondaryDynamic) tone("accent2", if (dark) 200 else 700) ?: fallback.info else fallback.info
         val infoContainer = if (secondaryDynamic) tone("accent2", if (dark) 700 else 100) ?: fallback.infoContainer else fallback.infoContainer
         val selected = if (primaryDynamic) tone("accent1", if (dark) 700 else 100) ?: fallback.selectedContainer else fallback.selectedContainer
-        val nav = tint(fallback.navSurface, primary, if (dark) .055f else .025f)
+        val nav = tint(fallback.navSurface, primary, if (dark) .055f else .050f)
         val navSelected = if (primaryDynamic) tone("accent1", if (dark) 700 else 100) ?: fallback.navSelected else fallback.navSelected
         val navOn = if (primaryDynamic) tone("accent1", if (dark) 100 else 900) ?: fallback.navOnSelected else fallback.navOnSelected
         val onPrimaryCandidate = if (primaryDynamic) tone("accent1", if (dark) 800 else 0) ?: fallback.onPrimary else fallback.onPrimary
