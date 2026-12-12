@@ -607,8 +607,8 @@ def main() -> None:
         raise SystemExit("Phase 23d: Orbit category action insertion point changed unexpectedly")
     if 'action("STUDY INSIGHTS"' not in orbit:
         orbit = orbit.replace(category_action, insights_action, 1)
-    categories_prompt = '            "categories" -> "$contextBlock\\\\n\\\\nClassify relevant QBank questions into subject, body system, topic/subtopic, exam track (NEET-PG/INI-CET/NEET-SS/INI-SS), PYQ/custom/image/case-based format, and clinical task (diagnosis/investigation/management/mechanism/epidemiology). Search the local QBank and summarize useful category groups."\n'
-    insights_prompt = categories_prompt + '            "insights" -> "$contextBlock\\\\n\\\\nReview my local QBank performance, weak categories, flashcard due/review state and revision priorities. Use the read-only learner snapshot and cite personal metrics. Do not change cards, scores, schedules or study data."\n'
+    categories_prompt = '            "categories" -> "$contextBlock\\n\\nClassify relevant QBank questions into subject, body system, topic/subtopic, exam track (NEET-PG/INI-CET/NEET-SS/INI-SS), PYQ/custom/image/case-based format, and clinical task (diagnosis/investigation/management/mechanism/epidemiology). Search the local QBank and summarize useful category groups."\n'
+    insights_prompt = categories_prompt + '            "insights" -> "$contextBlock\\n\\nReview my local QBank performance, weak categories, flashcard due/review state and revision priorities. Use the read-only learner snapshot and cite personal metrics. Do not change cards, scores, schedules or study data."\n'
     if categories_prompt not in orbit:
         raise SystemExit("Phase 23d: Orbit categories prompt changed unexpectedly")
     if '"insights" ->' not in orbit:
