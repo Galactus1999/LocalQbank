@@ -41,11 +41,11 @@ internal object FlashcardDashboardSql {
         FROM card GROUP BY deck_id
     """
     const val DAILY_LIMITS = """
-        SELECT COUNT(*),
-          SUM(CASE WHEN reviewed_at>=? THEN 1 ELSE 0 END),
-          SUM(CASE WHEN reviewed_at>=? AND old_interval>0 THEN 1 ELSE 0 END),
-          SUM(CASE WHEN reviewed_at>=? AND old_interval=0 THEN 1 ELSE 0 END)
-        FROM review_log
+        SELECT (SELECT COUNT(*) FROM review_log),
+          COUNT(*),
+          SUM(CASE WHEN old_interval>0 THEN 1 ELSE 0 END),
+          SUM(CASE WHEN old_interval=0 THEN 1 ELSE 0 END)
+        FROM review_log WHERE reviewed_at>=?
     """
 }
 '''
@@ -90,7 +90,7 @@ internal object FlashcardDashboardSql {
             }
         }
         var totalReviews=0;var reviewedToday=0;var dailyReviewCount=0;var dailyNewCount=0
-        db.rawQuery(FlashcardDashboardSql.DAILY_LIMITS,arrayOf(start.toString(),start.toString(),start.toString())).use{c->
+        db.rawQuery(FlashcardDashboardSql.DAILY_LIMITS,arrayOf(start.toString())).use{c->
             if(c.moveToFirst()){totalReviews=c.getInt(0);reviewedToday=c.getInt(1);dailyReviewCount=c.getInt(2);dailyNewCount=c.getInt(3)}
         }
         val overridesActive=settings["today_override_date"]==today
@@ -204,7 +204,7 @@ class FlashcardDashboardScaleBenchmarkTest {
      }
      db.setTransactionSuccessful()
     }finally{db.endTransaction()}
-    val da=Array(5){now.toString()};val ra=Array(3){(now-86400000L).toString()}
+    val da=Array(5){now.toString()};val ra=arrayOf((now-86400000L).toString())
     val dp=plan(db,FlashcardDashboardSql.DECK_AGGREGATES,da);val rp=plan(db,FlashcardDashboardSql.DAILY_LIMITS,ra)
     val dt=(0..5).map{runQuery(db,FlashcardDashboardSql.DECK_AGGREGATES,da)}.drop(1)
     val rt=(0..5).map{runQuery(db,FlashcardDashboardSql.DAILY_LIMITS,ra)}.drop(1)
