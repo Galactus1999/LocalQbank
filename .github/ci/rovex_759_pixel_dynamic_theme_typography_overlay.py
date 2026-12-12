@@ -390,17 +390,20 @@ object RovexVisualTypography {
         contract = root / "app/src/test/java/com/localqbank/library" / contract_name
         text = contract.read_text(encoding="utf-8")
         old_code, new_code = "versionCode = 832", "versionCode = 833"
-        old_name, new_name = '"8.3.746"', '"8.3.747"'
-        if text.count(old_code) == 1 and text.count(old_name) == 1:
-            text = text.replace(old_code, new_code, 1).replace(old_name, new_name, 1)
-        elif text.count(new_code) == 1 and text.count(new_name) == 1:
-            pass
-        else:
+        if text.count(old_code) == 1:
+            text = text.replace(old_code, new_code, 1)
+        elif text.count(new_code) != 1:
             raise SystemExit(
-                f"FATAL unexpected version contract in {contract_name}: "
-                f"code832={text.count(old_code)}, code833={text.count(new_code)}, "
-                f"name746={text.count(old_name)}, name747={text.count(new_name)}"
+                f"FATAL unexpected versionCode contract in {contract_name}: "
+                f"code832={text.count(old_code)}, code833={text.count(new_code)}"
             )
+        # Some generated source contracts assert only versionCode. Update the versionName
+        # literal when present, but do not require an assertion the contract never had.
+        old_name, new_name = "8.3.746", "8.3.747"
+        if text.count(old_name) == 1 and text.count(new_name) == 0:
+            text = text.replace(old_name, new_name, 1)
+        elif text.count(old_name) > 1 or text.count(new_name) > 1:
+            raise SystemExit(f"FATAL ambiguous versionName contract in {contract_name}")
         contract.write_text(text, encoding="utf-8")
 
     g = gradle.read_text(encoding="utf-8")
