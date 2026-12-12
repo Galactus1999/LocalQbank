@@ -27,6 +27,7 @@ class RovexPixelDynamicThemeTypographyRegressionSourceTest {
         assertTrue(!body.contains("error ="))
         assertTrue(!body.contains("warning ="))
         assertTrue(body.contains("contrastRatio(candidate, background) >= 4.5"))
+        assertTrue(body.contains("info = readable(infoCandidate, infoContainer, fallback.info)"))
     }
 
     @Test fun plusJakartaSansIsBundledAndUsesNativeVariableWeightApi() {
