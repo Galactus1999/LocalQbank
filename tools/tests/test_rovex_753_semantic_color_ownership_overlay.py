@@ -130,6 +130,9 @@ class SemanticColorOwnershipTest(unittest.TestCase):
         self.assertIn("tertiary = rgb(255,143,160)", pixel)
         self.assertIn("roles.successContainer", pixel)
         self.assertIn("roles.warningContainer", pixel)
+        overlay = (ROOT / ".github/ci/rovex_753_semantic_color_ownership_overlay.py").read_text()
+        self.assertIn("val themeManagerSource=source(\"ThemeManager.kt\")", overlay)
+        self.assertNotIn(";val theme=source(\"ThemeManager.kt\")", overlay)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
