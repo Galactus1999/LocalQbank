@@ -307,7 +307,7 @@ object RovexThemeEngine {
     once(pixel_test, 'tertiary = rgb(255,153,132)', 'tertiary = rgb(255,143,160)', "Pixel dark tertiary contract")
     once(pixel_test,
          'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(213,82,102)"));assertTrue(p.contains("tertiary = rgb(255,143,160)"));assertTrue(p.contains("bg = rgb(15,27,48)"))',
-         'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(213,82,102)"));assertTrue(p.contains("tertiary = rgb(255,143,160)"));assertTrue(p.contains("bg = rgb(15,27,48)"));val theme=source("ThemeManager.kt");assertTrue(theme.contains("roles.successContainer"));assertTrue(theme.contains("roles.warningContainer"))',
+         'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(213,82,102)"));assertTrue(p.contains("tertiary = rgb(255,143,160)"));assertTrue(p.contains("bg = rgb(15,27,48)"));val themeManagerSource=source("ThemeManager.kt");assertTrue(themeManagerSource.contains("roles.successContainer"));assertTrue(themeManagerSource.contains("roles.warningContainer"))',
          "Pixel semantic accent mapping contract")
 
     g2 = g.replace('versionCode = 827', 'versionCode = 828', 1).replace('versionName = "8.3.741"', 'versionName = "8.3.742"', 1)
