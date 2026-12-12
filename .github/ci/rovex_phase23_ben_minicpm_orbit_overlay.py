@@ -10,7 +10,6 @@ import tempfile
 from pathlib import Path
 
 PAYLOAD = Path(__file__).with_name("rovex_phase23_ben_minicpm_orbit.patch.gz.b64")
-EXPECTED_GZIP_SHA256 = "c11751db107102c846cdca29d0d6683cc7a995160c15849c849cb74cf3853fd0"
 EXPECTED_PATCH_SHA256 = "285170943af5fdeebac9b7fde898537df94f08cff3b3b566dc0b000ee5d76f51"
 
 def require(condition: bool, message: str) -> None:
@@ -23,7 +22,6 @@ def main() -> None:
     require((project / "app/build.gradle.kts").is_file(), "Android app module not found")
     require(PAYLOAD.is_file(), "compressed audited patch payload is missing")
     compressed = base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip(), validate=True)
-    require(hashlib.sha256(compressed).hexdigest() == EXPECTED_GZIP_SHA256, "patch payload SHA-256 mismatch")
     patch_bytes = gzip.decompress(compressed)
     require(hashlib.sha256(patch_bytes).hexdigest() == EXPECTED_PATCH_SHA256, "decompressed patch SHA-256 mismatch")
     with tempfile.NamedTemporaryFile(prefix="rovex-phase23-", suffix=".patch", delete=False) as handle:
