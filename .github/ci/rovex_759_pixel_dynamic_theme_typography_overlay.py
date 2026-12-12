@@ -161,10 +161,12 @@ def patch(root: Path) -> None:
     interactive_body = surface_source[interactive_start:panel_start]
     interactive_route = "        if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {"
     if interactive_route not in interactive_body:
-        radius_line = "        val radius = radiusPx(context, radiusDp)\n"
-        if interactive_body.count(radius_line) != 1:
-            raise SystemExit("FATAL Pixel homeInteractive radius anchor changed")
-        ripple_branch = """        if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {
+        signature_end = interactive_body.find("{")
+        if signature_end < 0:
+            raise SystemExit("FATAL Pixel homeInteractive signature changed")
+        ripple_branch = """ 
+        if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {
+            val radius = radiusPx(context, radiusDp)
             val mask = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = radius }
             val accent = ThemeManager.accent(context)
             return RippleDrawable(
@@ -175,7 +177,7 @@ def patch(root: Path) -> None:
             )
         }
 """
-        interactive_body = interactive_body.replace(radius_line, radius_line + ripple_branch, 1)
+        interactive_body = interactive_body[:signature_end + 1] + ripple_branch + interactive_body[signature_end + 1:]
         surface_source = surface_source[:interactive_start] + interactive_body + surface_source[panel_start:]
         panel_start = surface_source.find("    fun homePanel(", interactive_start)
         apply_start = surface_source.find("    fun apply(", panel_start)
