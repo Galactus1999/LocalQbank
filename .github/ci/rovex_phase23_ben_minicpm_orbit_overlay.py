@@ -56,11 +56,8 @@ def main() -> None:
         "val question = try { qbank.questionById(hit.id) } catch (_: Exception) { null }",
         1
     )
-    tools = tools.replace(
-        "@ToolParam(description = \\"Maximum number of result locations, 1 to 2; default 2\\") limit: Int = 2",
-        "@ToolParam(description = \\"Maximum number of result locations, 1 to 6; default 6\\") limit: Int = 6",
-        1
-    )
+    tools = tools.replace("limit: Int = 2", "limit: Int = 6", 1)
+    tools = tools.replace("1 to 2; default 2", "1 to 6; default 6", 1)
     tools = tools.replace("limit.coerceIn(1, 2)", "limit.coerceIn(1, 6)", 1)
     tool_marker = "    data class Tool("
     extra_tools = '''    @LiteRtTool(description = "Read the user's currently selected medical entrance exam track and its study emphasis. Read-only; does not change settings.")
