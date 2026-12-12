@@ -229,7 +229,7 @@ def main() -> None:
         raise SystemExit("Phase 23: old disabled-thinking regression assertion not found")
     runtime = runtime.replace(
         stale_thinking,
-        'assertTrue(registry.contains("thinkingEnabled = true"))\\n        assertTrue(registry.contains("thinkingTokenBudget = 128"))',
+        'assertTrue(registry.contains("thinkingEnabled = true"))\n        assertTrue(registry.contains("thinkingTokenBudget = 128"))',
         1
     )
     runtime_test.write_text(runtime, encoding="utf-8")
