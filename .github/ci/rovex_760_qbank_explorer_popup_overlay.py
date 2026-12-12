@@ -143,8 +143,8 @@ def patch(root):
         }
         buckets.forEach { bucket ->"""
     source = once(source, anchor, replacement, "MBBS all-imported questions entry")
-    source = once(source, "                    track = persisted\n                    resetPath()\n                    loadRows()",
-                  "                    track = persisted\n                    resetPath()\n                    clearExplorerSearch()\n                    refreshExplorerOptionsLabel()\n                    loadRows()", "Settings track refresh")
+    source = once(source, "            track = persisted\n            resetPath()\n            loadRows()",
+                  "            track = persisted\n            resetPath()\n            clearExplorerSearch()\n            refreshExplorerOptionsLabel()\n            loadRows()", "Settings track refresh")
     path.write_text(source, encoding="utf-8")
 
     for relative in ("app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt",
