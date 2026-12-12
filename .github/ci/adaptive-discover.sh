@@ -65,10 +65,6 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
   # v8.3.732 carries malformed Phase 21 source-contract assertions; repair only its test source.
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.732_Phase22_Home_StudyTools_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase21_contract_test_repair_overlay.py" "$project"
-    # Phase 23 fixes the MiniCPM5 execution gate and adds governed QBank tools/orbit.
-    # It runs after Phase 21 source-contract alignment on this exact v8.3.732 baseline.
-    python3 -m py_compile "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py"
-    python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
   fi
   # v8.3.446 is an auditable CI overlay over the repository-stored v8.3.445
   # source archive. It is intentionally version-specific and is applied only to
@@ -132,6 +128,10 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_760_qbank_exam_selector_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py"
     python3 "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py" "$project"
+    # Phase 23 targets the exact v8.3.735 source after the 742–761 overlay stack.
+    # Apply last so it cannot overwrite newer QBank navigation/theme repairs.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
