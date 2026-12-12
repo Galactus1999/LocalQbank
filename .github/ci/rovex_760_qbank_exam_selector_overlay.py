@@ -22,6 +22,7 @@ def replace_between(path, start, end, new, label):
 
 def patch(root):
     gp=root/"app/build.gradle.kts"; g=gp.read_text(encoding="utf-8")
+    if 'versionCode = 835' in g and 'versionName = "8.3.749"' in g: print("PASS: v8.3.749 downstream source preserved"); return
     if 'versionCode = 834' in g and 'versionName = "8.3.748"' in g: print("PASS already applied"); return
     if 'versionCode = 833' not in g or 'versionName = "8.3.747"' not in g: raise SystemExit("FATAL v8.3.748 baseline mismatch")
     if 'applicationId = "com.localqbank.library"' not in g: raise SystemExit("FATAL app identity changed")
