@@ -347,6 +347,21 @@ def main() -> None:
     generator = generator.replace(old_tools_prompt, new_tools_prompt, 1)
     generator_path.write_text(generator, encoding="utf-8")
 
+    # The upstream source-contract test still asserted that an uninitialized Engine
+    # should be closed. LiteRT-LM Engine.close() calls checkInitialized(); after
+    # initialize() throws, close() itself throws IllegalStateException.
+    # Align the test with the runtime contract rather than weakening production cleanup.
+    fallback_test_path = project / "app/src/test/java/com/localqbank/library/BenLiteRtBackendFallbackRegressionTest.kt"
+    fallback_test = fallback_test_path.read_text(encoding="utf-8")
+    stale_assertion = 'assertTrue(generator.contains("closeQuietly(candidate)"))'
+    corrected_assertion = 'assertFalse(generator.contains("closeQuietly(candidate)"))'
+    if stale_assertion not in fallback_test:
+        raise SystemExit("Phase 23b: stale failed-initialize cleanup assertion not found")
+    fallback_test = fallback_test.replace(stale_assertion, corrected_assertion, 1)
+    if "LiteRT-LM Engine.close() is invalid when initialize() itself failed." not in generator:
+        raise SystemExit("Phase 23b: failed-initialize lifecycle guard missing")
+    fallback_test_path.write_text(fallback_test, encoding="utf-8")
+
     tools_path = project / "app/src/main/java/com/localqbank/library/BenToolRegistry.kt"
     tools = tools_path.read_text(encoding="utf-8")
     tool_insert_marker = "    data class Tool(val id: String, val description: String, val safeOffline: Boolean = true)"
