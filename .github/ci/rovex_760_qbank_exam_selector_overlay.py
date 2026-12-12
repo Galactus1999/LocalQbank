@@ -134,7 +134,10 @@ def patch(root):
     gp.write_text(g,encoding="utf-8")
     for name in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         f=root/"app/src/test/java/com/localqbank/library"/name
-        t=f.read_text(encoding="utf-8").replace("versionCode = 833","versionCode = 834").replace('versionName = "8.3.747"','versionName = "8.3.748"')
+        t=f.read_text(encoding="utf-8").replace("versionCode = 833","versionCode = 834")
+        escaped_old = 'versionName = ' + chr(92) + '"8.3.747' + chr(92) + '"'
+        escaped_new = 'versionName = ' + chr(92) + '"8.3.748' + chr(92) + '"'
+        t=t.replace(escaped_old, escaped_new)
         f.write_text(t,encoding="utf-8")
     device_path=root/"app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
     device=device_path.read_text(encoding="utf-8")
@@ -218,7 +221,10 @@ def patch(root):
     if "examAndQuestionNavigationUsesCompactPopupSelectors" not in c:
         if marker not in c: raise SystemExit("FATAL QBank contract insertion point missing")
         c=c.replace(marker,regression+marker,1)
-    c=c.replace("versionCode = 833","versionCode = 834").replace('versionName = "8.3.747"','versionName = "8.3.748"')
+    c=c.replace("versionCode = 833","versionCode = 834")
+    escaped_old = 'versionName = ' + chr(92) + '"8.3.747' + chr(92) + '"'
+    escaped_new = 'versionName = ' + chr(92) + '"8.3.748' + chr(92) + '"'
+    c=c.replace(escaped_old, escaped_new)
     cp.write_text(c,encoding="utf-8")
     print("PASS: v8.3.748 QBank selectors and MBBS routing applied")
 if __name__=="__main__":
