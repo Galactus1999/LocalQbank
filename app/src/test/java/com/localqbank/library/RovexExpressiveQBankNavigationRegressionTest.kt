@@ -23,6 +23,14 @@ class RovexExpressiveQBankNavigationRegressionTest {
         assertTrue(activity.contains("interactiveHomePanel(this@ExamQBankDistributionActivity, 18f, item.key.hashCode())"))
     }
 
+    @Test fun expressivePixelSurfacesUseVisibleChromaticTintRoles() {
+        val palette = source("RovexPremiumPalette.kt")
+        assertTrue(palette.contains("else .055f"))
+        assertTrue(palette.contains("else .060f"))
+        assertTrue(palette.contains("else .080f"))
+        assertTrue(palette.contains("else .050f"))
+    }
+
     @Test fun continueQbankSuppressesOnlyItsWhiteSpecularLines() {
         assertTrue(source("RovexClinicalDayHomeVisuals.kt").contains("RovexVisualSurfaceStyle.glass(context,radiusDp,true, false)"))
         assertTrue(source("RovexVisualSurfaceStyle.kt").contains("if (showSpecularEdge)"))
