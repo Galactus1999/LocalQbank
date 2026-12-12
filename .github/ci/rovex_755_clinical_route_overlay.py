@@ -73,6 +73,7 @@ def validate(root: Path) -> None:
         expected_code, expected_name = "831", r'versionName = \"8.3.745\"'
     elif 'versionCode = 832' in gradle and 'versionName = "8.3.746"' in gradle:
         expected_code, expected_name = "832", r'versionName = \"8.3.746\"'
+    elif 'versionCode = 833' in gradle and 'versionName = "8.3.747"' in gradle:
         expected_code, expected_name = "833", r'versionName = \"8.3.747\"'
     else:
         raise SystemExit("FATAL clinical route overlay accepts only validated downstream v8.3.744 through v8.3.747")
@@ -100,7 +101,7 @@ def validate(root: Path) -> None:
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     gradle_text = gradle.read_text(encoding="utf-8")
-    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text):
+    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text) or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text):
         validate(root)
         print("PASS: v8.3.755 clinical route overlay already applied; downstream version preserved")
         return
