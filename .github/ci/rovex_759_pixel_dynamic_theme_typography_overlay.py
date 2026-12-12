@@ -151,24 +151,44 @@ def patch(root: Path) -> None:
         glass_body = glass_body.replace(glass_guard, glass_route + glass_guard, 1)
         surface_source = surface_source[:glass_start] + glass_body + surface_source[glass_end:]
         surfaces.write_text(surface_source, encoding="utf-8")
-    once(surfaces,
-         """        val content = GradientDrawable().apply { cornerRadius = radius; setColor(if (filled) roles.surfaceElevated else Color.TRANSPARENT) }""",
-         """        val content = if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {
-            pixelSurface(context, radiusDp, true)
-        } else GradientDrawable().apply {
-            cornerRadius = radius
-            setColor(if (filled) roles.surfaceElevated else Color.TRANSPARENT)
-        }""",
-         "filled interactive Pixel surface routing")
-    once(surfaces,
-         """        val roles = ThemeManager.colorRoles(context)
-        return GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(roles.surfaceContainer, roles.surfaceElevated)).apply { cornerRadius = radiusPx(context, radiusDp) }""",
-         """        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelSurface(context, radiusDp, true)
-        val roles = ThemeManager.colorRoles(context)
-        return GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(roles.surfaceContainer, roles.surfaceElevated)).apply { cornerRadius = radiusPx(context, radiusDp) }""",
-         "Pixel Home panel routing")
+    # Route filled interactive Home surfaces and Home panels through this same material owner.
+    surface_source = surfaces.read_text(encoding="utf-8")
+    interactive_start = surface_source.find("    fun homeInteractive(")
+    panel_start = surface_source.find("    fun homePanel(", interactive_start)
+    apply_start = surface_source.find("    fun apply(", panel_start)
+    if interactive_start < 0 or panel_start < 0 or apply_start < 0:
+        raise SystemExit("FATAL Pixel Home surface function boundaries changed")
+    interactive_body = surface_source[interactive_start:panel_start]
+    interactive_route = "        if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {"
+    if interactive_route not in interactive_body:
+        radius_line = "        val radius = radiusPx(context, radiusDp)\\n"
+        if interactive_body.count(radius_line) != 1:
+            raise SystemExit("FATAL Pixel homeInteractive radius anchor changed")
+        ripple_branch = """        if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {
+            val mask = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = radius }
+            val accent = ThemeManager.accent(context)
+            return RippleDrawable(
+                ColorStateList.valueOf(Color.argb(if (ThemeManager.isDark(context)) 54 else 34,
+                    Color.red(accent), Color.green(accent), Color.blue(accent))),
+                pixelSurface(context, radiusDp, true),
+                mask
+            )
+        }
+"""
+        interactive_body = interactive_body.replace(radius_line, radius_line + ripple_branch, 1)
+        surface_source = surface_source[:interactive_start] + interactive_body + surface_source[panel_start:]
+        panel_start = surface_source.find("    fun homePanel(", interactive_start)
+        apply_start = surface_source.find("    fun apply(", panel_start)
+    panel_body = surface_source[panel_start:apply_start]
+    panel_route = "        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelSurface(context, radiusDp, true)\\n"
+    if panel_route.strip() not in panel_body:
+        signature_end = panel_body.find("{")
+        if signature_end < 0:
+            raise SystemExit("FATAL Pixel homePanel signature changed")
+        panel_body = panel_body[:signature_end + 1] + "\\n" + panel_route + panel_body[signature_end + 1:]
+        surface_source = surface_source[:panel_start] + panel_body + surface_source[apply_start:]
+    surfaces.write_text(surface_source, encoding="utf-8")
+
 
     # Keep one shared typography owner and a bounded variable-font cache.
     typography = root / BASE / "RovexVisualTypography.kt"
