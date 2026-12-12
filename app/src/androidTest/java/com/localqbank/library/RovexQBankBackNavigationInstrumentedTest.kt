@@ -51,7 +51,10 @@ class RovexQBankBackNavigationInstrumentedTest {
                     fun field(name: String) = activity.javaClass.getDeclaredField(name).apply { isAccessible = true }
                     val buckets = field("buckets").get(activity) as List<*>
                     assertTrue("QBank fixture must contain a subject", buckets.isNotEmpty())
-                    val bucket = buckets.first()!!
+                    val bucket = buckets.firstOrNull { candidate ->
+                        val values = candidate!!.javaClass.getDeclaredField("topics").apply { isAccessible = true }.get(candidate) as List<*>
+                        values.isNotEmpty()
+                    } ?: throw AssertionError("QBank fixture has no subject with topics")
                     val groupId = bucket.javaClass.getDeclaredField("id").apply { isAccessible = true }.get(bucket) as String
                     val topics = bucket.javaClass.getDeclaredField("topics").apply { isAccessible = true }.get(bucket) as List<*>
                     assertTrue("QBank subject must contain a topic", topics.isNotEmpty())
