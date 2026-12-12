@@ -293,10 +293,10 @@ def main() -> None:
     ):
         test_path = project / test_rel
         test_source = test_path.read_text(encoding="utf-8")
-        if 'versionCode = 835' not in test_source or 'versionName = "8.3.749"' not in test_source:
+        if "versionCode = 835" not in test_source or "8.3.749" not in test_source:
             raise SystemExit(f"Phase 23: expected version contract missing from {test_rel}")
         test_source = test_source.replace("versionCode = 835", "versionCode = 836")
-        test_source = test_source.replace('versionName = "8.3.749"', 'versionName = "8.3.750"')
+        test_source = test_source.replace("8.3.749", "8.3.750")
         test_path.write_text(test_source, encoding="utf-8")
 
     require('applicationId = "com.localqbank.library"' in gradle, "applicationId changed")
