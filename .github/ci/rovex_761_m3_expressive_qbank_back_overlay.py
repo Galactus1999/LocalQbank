@@ -237,6 +237,9 @@ patch(p,'''    @Test fun dynamicPixelUsesAllThreeAccentsAndBothNeutralPalettes()
 patch(p,'''        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)"))''','''        assertTrue(surfaces.contains("return pixelSurface(context, radiusDp, prominent)"))
         assertTrue(!surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent)"))''','Pixel surface regression')
 
+p=test/'RovexLivingGlassRegressionSourceTest.kt'
+patch(p,'''        assertTrue(glass.contains("RovexGlassOpticsDrawable(context, accent, secondaryAccent, tertiaryAccent, radius)"))''','''        assertTrue(glass.contains("RovexGlassOpticsDrawable(context, accent, secondaryAccent, tertiaryAccent, radius, showSpecularEdge)"))''','update Living Glass constructor contract')
+
 # Guard the generated Kotlin contract itself: Python-style boolean operators are not Kotlin.
 generated_test=(test/'RovexPixelDynamicThemeTypographyRegressionSourceTest.kt').read_text()
 if 'assertTrue(not ' in generated_test or 'assertTrue(!surfaces.contains(' not in generated_test:
