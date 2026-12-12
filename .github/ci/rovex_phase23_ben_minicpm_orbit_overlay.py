@@ -45,9 +45,10 @@ def main() -> None:
     fallback_test = fallback_test_path.read_text(encoding="utf-8")
     stale_assertion = 'assertTrue(generator.contains("closeQuietly(candidate)"))'
     corrected_assertion = 'assertFalse(generator.contains("closeQuietly(candidate)"))'
-    if stale_assertion not in fallback_test:
-        raise SystemExit("Phase 23b: stale failed-initialize cleanup assertion not found")
-    fallback_test = fallback_test.replace(stale_assertion, corrected_assertion, 1)
+    if fallback_test.count(stale_assertion) == 1:
+        fallback_test = fallback_test.replace(stale_assertion, corrected_assertion, 1)
+    elif fallback_test.count(corrected_assertion) != 1:
+        raise SystemExit("Phase 23b: failed-initialize cleanup assertion is missing or ambiguous")
     if "LiteRT-LM Engine.close() is invalid when initialize() itself failed." not in generator:
         raise SystemExit("Phase 23b: failed-initialize lifecycle guard missing")
     fallback_test_path.write_text(fallback_test, encoding="utf-8")
