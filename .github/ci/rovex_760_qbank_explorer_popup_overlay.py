@@ -214,8 +214,11 @@ def patch(root):
     contract.write_text(text, encoding="utf-8")
     if 'versionCode = 834' not in gradle.read_text(encoding="utf-8"): raise SystemExit("FATAL v8.3.748 version postcondition")
     activity = path.read_text(encoding="utf-8")
-    for token in ("showExplorerMenu", "All eligible imported questions", "rovex_qbank_explorer_options", "PopupMenu", "iniCetTrackLoadsCurriculumAndSearchesIndependently"):
+    for token in ("showExplorerMenu", "All eligible imported questions", "rovex_qbank_explorer_options", "PopupMenu"):
         if token not in activity: raise SystemExit(f"FATAL QBank explorer postcondition missing: {token}")
+    instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+    if "iniCetTrackLoadsCurriculumAndSearchesIndependently" not in instrumented.read_text(encoding="utf-8"):
+        raise SystemExit("FATAL INI-CET instrumentation postcondition missing")
     if any(token in activity for token in ("val tabs = LinearLayout(this)", "val lenses = HorizontalScrollView(this)", "val browseRoutes = ComposeView(this)")):
         raise SystemExit("FATAL legacy crowded selector remains")
     print("PASS: v8.3.748 compact popup controls and MBBS imported-question access")
