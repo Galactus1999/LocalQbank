@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the audited Phase 23 Ben MiniCPM5/orbit diff to the pinned v8.3.732 source tree."""
+"""Apply the audited Phase 23 Ben MiniCPM5/orbit diff to the selected v8.3.735 source after the 742–761 overlay stack."""
 from __future__ import annotations
 import base64
 import gzip
@@ -37,7 +37,20 @@ def main() -> None:
     experience = (project / "app/src/main/java/com/localqbank/library/ExperiencePerformanceManager.kt").read_text(encoding="utf-8")
     pipeline = (project / "app/src/main/java/com/localqbank/library/BenGroundedNeuralPipeline.kt").read_text(encoding="utf-8")
     generator = (project / "app/src/main/java/com/localqbank/library/BenLiteRtLmGenerator.kt").read_text(encoding="utf-8")
-    tools = (project / "app/src/main/java/com/localqbank/library/BenToolRegistry.kt").read_text(encoding="utf-8")
+    tools_path = project / "app/src/main/java/com/localqbank/library/BenToolRegistry.kt"
+    tools = tools_path.read_text(encoding="utf-8")
+    # Keep local-QBank tool callbacks bounded even when the lexical search fans out to aliases.
+    tools = tools.replace("Four read-only calls maximum", "Two read-only calls maximum")
+    old_search = "val hits = searchService.search(clean, limit.coerceIn(1, 2)).hits"
+    new_search = """val searchStarted = android.os.SystemClock.elapsedRealtime()
+        val hits = searchService.search(
+            clean,
+            limit.coerceIn(1, 2),
+            shouldContinue = { android.os.SystemClock.elapsedRealtime() - searchStarted < 450L }
+        ).hits"""
+    if old_search in tools:
+        tools = tools.replace(old_search, new_search, 1)
+    tools_path.write_text(tools, encoding="utf-8")
     orbit = (project / "app/src/main/java/com/localqbank/library/BenOrbitOverlay.kt").read_text(encoding="utf-8")
     classifier = (project / "app/src/main/java/com/localqbank/library/QBankCategoryClassifier.kt").read_text(encoding="utf-8")
     require('applicationId = "com.localqbank.library"' in gradle, "applicationId changed")
@@ -48,9 +61,14 @@ def main() -> None:
     require("tools = listOf(tool(toolRegistry))" in generator, "LiteRT read-only tool registration missing")
     require("closeConversationLocked()" in generator, "per-turn conversation cleanup missing")
     require("MAX_TOOL_CALLS = 2" in tools, "per-turn read-only tool budget missing")
+    require("shouldContinue = {" in tools, "bounded local-QBank alias search missing")
+    require("class BenToolRegistry(private val context: Context) : ToolSet" in tools, "LiteRT ToolSet adapter missing")
     require("fun facets(" in classifier, "question-level QBank facets missing")
     require('contentDescription = "Open Ben floating orbit assistant"' in orbit, "accessible floating orbit missing")
-    require("BenOrbitOverlay.attach(activity)" in (project / "app/src/main/java/com/localqbank/library/ResilienceManager.kt").read_text(encoding="utf-8"), "application lifecycle hook missing")
+    app_source = (project / "app/src/main/java/com/localqbank/library/ResilienceManager.kt").read_text(encoding="utf-8")
+    require("BenOrbitOverlay.attach(activity)" in app_source, "application lifecycle hook missing")
+    require("RovexApplicationContextHolder.context = applicationContext" in app_source, "isolated-process QBank tool context missing")
+    require("Allow Ben's offline local SLM" in (project / "app/src/main/java/com/localqbank/library/BenModelLabActivity.kt").read_text(encoding="utf-8"), "explicit local-SLM enable control missing")
     require((project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt").is_file(), "Phase 23 regression tests missing")
     print("PASS: Phase 23 — MiniCPM5 primary admission, optional embedding rerank, bounded read-only tools, QBank facets and Ben Orbit applied")
 
