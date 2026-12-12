@@ -33,17 +33,31 @@ class RovexPixelDynamicThemeTypographyInstrumentedTest {
                 val roles = ThemeManager.colorRoles(modeContext)
                 val prominent = RovexVisualSurfaceStyle.pixelSurface(modeContext, 24f, true)
                 assertTrue("Prominent Pixel surface must layer its chromatic wash", prominent is LayerDrawable)
-                val bitmap = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888)
+                // Draw at a dp-scaled size and sample only the opaque interior. The old
+                // 72px bitmap sampled (8,8), which is outside a 24dp rounded corner on
+                // the emulator; transparent bitmap pixels were incorrectly treated as
+                // the card's background and produced a false WCAG failure.
+                val density = modeContext.resources.displayMetrics.density
+                val sizePx = (144f * density).toInt().coerceAtLeast(144)
+                val insetPx = (32f * density).toInt().coerceAtLeast(32)
+                val stepPx = (8f * density).toInt().coerceAtLeast(8)
+                val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
                 try {
                     prominent.setBounds(0, 0, bitmap.width, bitmap.height)
                     prominent.draw(Canvas(bitmap))
-                    for (x in 8..64 step 8) for (y in 8..64 step 8) {
-                        val rendered = bitmap.getPixel(x, y)
-                        assertTrue(
-                            "onSurface contrast fell below WCAG AA in nightMode=$nightMode at ($x,$y): " +
-                                RovexContrastPolicy.contrastRatio(roles.onSurface, rendered),
-                            RovexContrastPolicy.contrastRatio(roles.onSurface, rendered) >= 4.5
-                        )
+                    for (x in insetPx until (sizePx - insetPx) step stepPx) {
+                        for (y in insetPx until (sizePx - insetPx) step stepPx) {
+                            val rendered = bitmap.getPixel(x, y)
+                            assertEquals(
+                                "Contrast sample must be inside the opaque surface at ($x,$y)",
+                                255, android.graphics.Color.alpha(rendered)
+                            )
+                            val ratio = RovexContrastPolicy.contrastRatio(roles.onSurface, rendered)
+                            assertTrue(
+                                "onSurface contrast fell below WCAG AA in nightMode=$nightMode at ($x,$y): $ratio",
+                                ratio >= 4.5
+                            )
+                        }
                     }
                 } finally {
                     bitmap.recycle()
