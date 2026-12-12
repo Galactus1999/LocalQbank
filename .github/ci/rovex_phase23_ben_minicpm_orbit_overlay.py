@@ -597,6 +597,52 @@ def main() -> None:
     require("LOCAL_LEARNER_SNAPSHOT" in pipeline, "personal-data evidence marker missing")
     require("Retrieved local evidence records" in context_policy, "context label still misidentifies learner evidence as QBank")
 
+
+    # Phase 23d: expose learner insights from Orbit and keep Model Lab copy truthful.
+    orbit_path = project / "app/src/main/java/com/localqbank/library/BenOrbitOverlay.kt"
+    orbit = orbit_path.read_text(encoding="utf-8")
+    category_action = '        action("CATEGORIES", "Classify QBank questions by subject, system, PYQ and clinical task") { launch("categories") }\n'
+    insights_action = category_action + '        action("STUDY INSIGHTS", "Review QBank performance, weak topics and flashcard revision") { launch("insights") }\n'
+    if category_action not in orbit:
+        raise SystemExit("Phase 23d: Orbit category action insertion point changed unexpectedly")
+    if 'action("STUDY INSIGHTS"' not in orbit:
+        orbit = orbit.replace(category_action, insights_action, 1)
+    categories_prompt = '            "categories" -> "$contextBlock\\\\n\\\\nClassify relevant QBank questions into subject, body system, topic/subtopic, exam track (NEET-PG/INI-CET/NEET-SS/INI-SS), PYQ/custom/image/case-based format, and clinical task (diagnosis/investigation/management/mechanism/epidemiology). Search the local QBank and summarize useful category groups."\n'
+    insights_prompt = categories_prompt + '            "insights" -> "$contextBlock\\\\n\\\\nReview my local QBank performance, weak categories, flashcard due/review state and revision priorities. Use the read-only learner snapshot and cite personal metrics. Do not change cards, scores, schedules or study data."\n'
+    if categories_prompt not in orbit:
+        raise SystemExit("Phase 23d: Orbit categories prompt changed unexpectedly")
+    if '"insights" ->' not in orbit:
+        orbit = orbit.replace(categories_prompt, insights_prompt, 1)
+    orbit_path.write_text(orbit, encoding="utf-8")
+
+    lab_path = project / "app/src/main/java/com/localqbank/library/BenModelLabActivity.kt"
+    lab = lab_path.read_text(encoding="utf-8")
+    old_copy = "Thinking is disabled for bounded mobile latency; grounded retrieval and Ben's verifier remain active."
+    new_copy = "Bounded thinking is enabled with a 128-token budget; grounded retrieval and Ben's verifier remain active."
+    if old_copy not in lab:
+        raise SystemExit("Phase 23d: stale MiniCPM thinking-mode copy not found")
+    lab = lab.replace(old_copy, new_copy, 1)
+    lab_path.write_text(lab, encoding="utf-8")
+
+    primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
+    primary = primary_test.read_text(encoding="utf-8")
+    orbit_test = r'''
+    @Test fun orbitExposesReadOnlyLearnerInsightsAndModelLabDescribesActualThinkingMode() {
+        val orbit = source("BenOrbitOverlay.kt")
+        val lab = source("BenModelLabActivity.kt")
+        assertTrue(orbit.contains("action(\"STUDY INSIGHTS\""))
+        assertTrue(orbit.contains("\"insights\" ->"))
+        assertTrue(orbit.contains("Do not change cards, scores, schedules or study data."))
+        assertTrue(lab.contains("Bounded thinking is enabled with a 128-token budget"))
+        assertFalse(lab.contains("Thinking is disabled for bounded mobile latency"))
+    }
+'''
+    if "orbitExposesReadOnlyLearnerInsightsAndModelLabDescribesActualThinkingMode" not in primary:
+        primary = primary.rsplit("}", 1)[0] + orbit_test + "}\n"
+    primary_test.write_text(primary, encoding="utf-8")
+    require('action("STUDY INSIGHTS"' in orbit and '"insights" ->' in orbit, "Orbit learner-insights entry missing")
+    require("Bounded thinking is enabled with a 128-token budget" in lab, "Model Lab thinking-mode copy is stale")
+
     print("PASS: Phase 23 — MiniCPM5 primary admission, optional embedding rerank, bounded read-only tools, QBank facets and Ben Orbit applied")
 
 if __name__ == "__main__":
