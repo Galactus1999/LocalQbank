@@ -43,6 +43,10 @@ class RovexPixelDynamicThemeTypographyInstrumentedTest {
             assertEquals(fallback.warningContainer, resolved.warningContainer)
             assertTrue(RovexContrastPolicy.contrastRatio(resolved.onPrimary, resolved.primary) >= 4.5)
             assertTrue(RovexContrastPolicy.contrastRatio(resolved.onPrimaryContainer, resolved.primaryContainer) >= 4.5)
+            assertTrue(RovexContrastPolicy.contrastRatio(resolved.onSurface, resolved.surface) >= 4.5)
+            assertTrue(RovexContrastPolicy.contrastRatio(resolved.onSurfaceVariant, resolved.surface) >= 4.5)
+            assertTrue(RovexContrastPolicy.contrastRatio(resolved.info, resolved.infoContainer) >= 4.5)
+            assertTrue(RovexContrastPolicy.contrastRatio(resolved.navOnSelected, resolved.navSelected) >= 4.5)
         } finally {
             ThemeManager.setDynamicColorEnabled(context, oldDynamic)
             ThemeManager.set(context, oldTheme)
