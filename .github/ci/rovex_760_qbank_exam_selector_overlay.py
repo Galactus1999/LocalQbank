@@ -10,6 +10,16 @@ def rep(p, old, new, label):
         raise SystemExit("FATAL v8.3.748 anchor missing: "+label)
     if n!=1: raise SystemExit("FATAL v8.3.748 ambiguous anchor: "+label)
     p.write_text(t.replace(old,new,1),encoding="utf-8")
+def replace_between(path, start, end, new, label):
+    text = path.read_text(encoding="utf-8")
+    if new.strip() in text: return
+    if text.count(start) != 1 or text.count(end) != 1:
+        raise SystemExit("FATAL v8.3.748 structural anchor mismatch: " + label)
+    i = text.index(start)
+    j = text.index(end, i)
+    if j <= i: raise SystemExit("FATAL v8.3.748 structural anchor order: " + label)
+    path.write_text(text[:i] + new + text[j:], encoding="utf-8")
+
 def patch(root):
     gp=root/"app/build.gradle.kts"; g=gp.read_text(encoding="utf-8")
     if 'versionCode = 834' in g and 'versionName = "8.3.748"' in g: print("PASS already applied"); return
@@ -41,52 +51,12 @@ def patch(root):
         selectors.addView(questionFilterSelector, LinearLayout.LayoutParams(0, dp(42), 1f))
         root.addView(selectors)
 ''',"exam tabs")
-    rep(p,'''        val lenses = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER }
-        val lensRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(Lens.ALL to "All", Lens.AVAILABLE to "Has questions", Lens.UNSOLVED to "Unsolved").forEach { (value, label) ->
-            lensRow.addView(action(label, selected = lens == value) { lens = value; updateLenses(lensRow); render() }, LinearLayout.LayoutParams(dp(116), dp(38)).apply { marginEnd = dp(7) })
-        }
-        lenses.addView(lensRow); root.addView(lenses)
-
-        val browseRoutes = ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val accent = Color(ThemeManager.accent(this@ExamQBankDistributionActivity))
-                val label = Color(ThemeManager.text(this@ExamQBankDistributionActivity))
-                MaterialTheme {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MedicalTaxonomyRoute.values().forEach { mode ->
-                            FilterChip(
-                                selected = browseRoute == mode,
-                                onClick = {
-                                    if (browseRoute != mode || query.isNotBlank() || selectedGroup != null || selectedTests != null || selectedBrowseSystem != null) {
-                                        browseRoute = mode; selectedBrowseSystem = null
-                                        query = ""; search.setText("")
-                                        selectedGroup = null; selectedTopic = null; selectedSubtopic = null; selectedTests = null
-                                        render()
-                                    }
-                                },
-                                label = { Text(mode.label, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Color.Transparent,
-                                    labelColor = label,
-                                    selectedContainerColor = accent.copy(alpha = 0.18f),
-                                    selectedLabelColor = label
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        root.addView(browseRoutes, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(3) })
-''','''        browseSelector = action("Browse: Subjects  ▾") { showBrowseSelector() }.apply { tag = "rovex_browse_selector" }
+    replace_between(p, "        val lenses = HorizontalScrollView(this)", "        list = RecyclerView(this).apply {",
+        '''        browseSelector = action("Browse: Subjects  ▾") { showBrowseSelector() }.apply { tag = "rovex_browse_selector" }
         root.addView(browseSelector, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(6); bottomMargin = dp(3) })
-''',"question and browse rows")
+
+''', "question and browse rows")
+    
     rep(p,'''    private fun updateTabs(tabs: LinearLayout) {
         for (i in 0 until tabs.childCount) {
             val trackAtIndex = QBankExamTrack.values()[i]
