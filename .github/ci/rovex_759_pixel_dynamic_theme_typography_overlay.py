@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pixel wallpaper-tonal expansion and Plus Jakarta Sans typography overlay for v8.3.746."""
+"""Pixel wallpaper-tonal expansion, prominent surfaces and Plus Jakarta Sans typography for v8.3.747."""
 from pathlib import Path
 import shutil
 import sys
@@ -98,6 +98,64 @@ def patch(root: Path) -> None:
 
 '''
         palette.write_text(s[:start] + dynamic + s[end:], encoding="utf-8")
+
+    # Extend the existing shared Pixel surface owner; do not create a second theme engine.
+    surfaces = root / BASE / "RovexVisualSurfaceStyle.kt"
+    pixel_surface = '''    private fun alphaColor(color: Int, alpha: Int): Int =
+        Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
+
+    /** Chromatic Pixel treatment for prominent surfaces; ordinary surfaces remain neutral. */
+    fun pixelSurface(context: Context, radiusDp: Float, prominent: Boolean): Drawable {
+        val roles = ThemeManager.colorRoles(context)
+        val dark = ThemeManager.isDark(context)
+        val radius = radiusPx(context, radiusDp)
+        val base = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                if (prominent) roles.surfaceElevated else roles.surfaceContainer,
+                if (prominent) roles.surface else roles.surfaceElevated
+            )
+        ).apply { cornerRadius = radius }
+        if (!prominent) return base
+        val wash = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                alphaColor(roles.primary, if (dark) 44 else 30),
+                alphaColor(roles.secondary, if (dark) 26 else 16),
+                alphaColor(roles.tertiary, if (dark) 18 else 12),
+                Color.TRANSPARENT
+            )
+        ).apply { cornerRadius = radius }
+        return LayerDrawable(arrayOf(base, wash))
+    }
+
+'''
+    once(surfaces,
+         "    fun glass(context: Context, radiusDp: Float, prominent: Boolean = false): Drawable {",
+         pixel_surface + "    fun glass(context: Context, radiusDp: Float, prominent: Boolean = false): Drawable {",
+         "Pixel prominent surface material")
+    once(surfaces,
+         "        val radius = radiusPx(context, radiusDp)\n        if (!RovexSurfaceSettings.isGlassEnabled(context)) {",
+         "        val radius = radiusPx(context, radiusDp)\n        if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)\n        if (!RovexSurfaceSettings.isGlassEnabled(context)) {",
+         "prominent Pixel glass routing")
+    once(surfaces,
+         """        val content = GradientDrawable().apply { cornerRadius = radius; setColor(if (filled) roles.surfaceElevated else Color.TRANSPARENT) }""",
+         """        val content = if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {
+            pixelSurface(context, radiusDp, true)
+        } else GradientDrawable().apply {
+            cornerRadius = radius
+            setColor(if (filled) roles.surfaceElevated else Color.TRANSPARENT)
+        }""",
+         "filled interactive Pixel surface routing")
+    once(surfaces,
+         """        val roles = ThemeManager.colorRoles(context)
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(roles.surfaceContainer, roles.surfaceElevated)).apply { cornerRadius = radiusPx(context, radiusDp) }""",
+         """        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelSurface(context, radiusDp, true)
+        val roles = ThemeManager.colorRoles(context)
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(roles.surfaceContainer, roles.surfaceElevated)).apply { cornerRadius = radiusPx(context, radiusDp) }""",
+         "Pixel Home panel routing")
 
     # Keep one shared typography owner and a bounded variable-font cache.
     typography = root / BASE / "RovexVisualTypography.kt"
@@ -296,16 +354,24 @@ object RovexVisualTypography {
     for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         contract = root / "app/src/test/java/com/localqbank/library" / contract_name
         text = contract.read_text(encoding="utf-8")
-        if 'versionCode = 832' in text and 'versionName = "8.3.746"' in text:
-            if text.count('versionCode = 832') != 1 or text.count('versionName = "8.3.746"') != 1:
-                raise SystemExit(f"FATAL ambiguous version contract in {contract_name}")
-            text = text.replace('versionCode = 832', 'versionCode = 833', 1).replace('versionName = "8.3.746"', 'versionName = "8.3.747"', 1)
-        elif 'versionCode = 833' not in text or 'versionName = "8.3.747"' not in text:
-            raise SystemExit(f"FATAL unexpected version contract in {contract_name}")
+        old_code, new_code = "versionCode = 832", "versionCode = 833"
+        old_name, new_name = '"8.3.746"', '"8.3.747"'
+        if text.count(old_code) == 1 and text.count(old_name) == 1:
+            text = text.replace(old_code, new_code, 1).replace(old_name, new_name, 1)
+        elif text.count(new_code) == 1 and text.count(new_name) == 1:
+            pass
+        else:
+            raise SystemExit(
+                f"FATAL unexpected version contract in {contract_name}: "
+                f"code832={text.count(old_code)}, code833={text.count(new_code)}, "
+                f"name746={text.count(old_name)}, name747={text.count(new_name)}"
+            )
         contract.write_text(text, encoding="utf-8")
 
     g = gradle.read_text(encoding="utf-8")
-    g = g.replace('versionCode = 832', 'versionCode = 833', 1).replace('versionName = "8.3.746"', 'versionName = "8.3.747"', 1)
+    if g.count("versionCode = 832") != 1 or g.count('versionName = "8.3.746"') != 1:
+        raise SystemExit("FATAL ambiguous Gradle version transition")
+    g = g.replace("versionCode = 832", "versionCode = 833", 1).replace('versionName = "8.3.746"', 'versionName = "8.3.747"', 1)
     gradle.write_text(g, encoding="utf-8")
     print("PASS: v8.3.747 Pixel dynamic colours and Plus Jakarta Sans applied")
 

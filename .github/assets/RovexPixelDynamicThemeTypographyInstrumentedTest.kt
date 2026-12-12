@@ -1,9 +1,15 @@
 package com.localqbank.library
 
 import android.os.Build
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,6 +17,47 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class RovexPixelDynamicThemeTypographyInstrumentedTest {
+    @Test fun prominentPixelSurfaceMaintainsOnSurfaceContrastInLightAndDarkModes() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val oldTheme = ThemeManager.get(context)
+        val oldDynamic = ThemeManager.dynamicColorEnabled(context)
+        try {
+            ThemeManager.set(context, ThemeManager.PIXEL)
+            ThemeManager.setDynamicColorEnabled(context, true)
+            val modes = listOf(Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES)
+            modes.forEach { nightMode ->
+                val configuration = Configuration(context.resources.configuration).apply {
+                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightMode
+                }
+                val modeContext = context.createConfigurationContext(configuration)
+                val roles = ThemeManager.colorRoles(modeContext)
+                val prominent = RovexVisualSurfaceStyle.pixelSurface(modeContext, 24f, true)
+                assertTrue("Prominent Pixel surface must layer its chromatic wash", prominent is LayerDrawable)
+                val bitmap = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888)
+                try {
+                    prominent.setBounds(0, 0, bitmap.width, bitmap.height)
+                    prominent.draw(Canvas(bitmap))
+                    for (x in 8..64 step 8) for (y in 8..64 step 8) {
+                        val rendered = bitmap.getPixel(x, y)
+                        assertTrue(
+                            "onSurface contrast fell below WCAG AA in nightMode=$nightMode at ($x,$y): " +
+                                RovexContrastPolicy.contrastRatio(roles.onSurface, rendered),
+                            RovexContrastPolicy.contrastRatio(roles.onSurface, rendered) >= 4.5
+                        )
+                    }
+                } finally {
+                    bitmap.recycle()
+                }
+                val ordinary = RovexVisualSurfaceStyle.pixelSurface(modeContext, 24f, false)
+                assertTrue("Ordinary Pixel surface must remain a single neutral fill", ordinary is GradientDrawable)
+                assertFalse(ordinary is LayerDrawable)
+            }
+        } finally {
+            ThemeManager.setDynamicColorEnabled(context, oldDynamic)
+            ThemeManager.set(context, oldTheme)
+        }
+    }
+
     @Test fun bundledVariableFontLoadsAndSemanticStatusRolesStayStable() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val oldTheme = ThemeManager.get(context)

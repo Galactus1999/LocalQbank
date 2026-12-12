@@ -51,6 +51,18 @@ class RovexPixelDynamicThemeTypographyRegressionSourceTest {
         assertTrue(settings.contains("Plus Jakarta Sans"))
     }
 
+    @Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested() {
+        val surfaces = source("RovexVisualSurfaceStyle.kt")
+        assertTrue(surfaces.contains("fun pixelSurface(context: Context, radiusDp: Float, prominent: Boolean)"))
+        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)"))
+        assertTrue(surfaces.contains("pixelSurface(context, radiusDp, true)"))
+        assertTrue(surfaces.contains("alphaColor(roles.primary, if (dark) 44 else 30)"))
+        assertTrue(surfaces.contains("alphaColor(roles.secondary, if (dark) 26 else 16)"))
+        assertTrue(surfaces.contains("alphaColor(roles.tertiary, if (dark) 18 else 12)"))
+        assertTrue(surfaces.contains("if (!prominent) return base"))
+        assertTrue(surfaces.contains("return LayerDrawable(arrayOf(base, wash))"))
+    }
+
     @Test fun composeSurfacesShareThePixelTypeface() {
         assertTrue(source("ui/ai/BenAiComposeSurface.kt").contains("RovexVisualTypography.composeFontFamily(context)"))
         assertTrue(source("ExamQBankDistributionActivity.kt").contains("RovexVisualTypography.composeFontFamily(this@ExamQBankDistributionActivity)"))

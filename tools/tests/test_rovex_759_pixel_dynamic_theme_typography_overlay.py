@@ -90,6 +90,20 @@ class PixelDynamicThemeTypographyOverlayTest(unittest.TestCase):
         self.assertTrue((self.project / BASE / "RovexPixelDynamicThemeTypographyRegressionSourceTest.kt").is_file())
         self.assertTrue((self.project / "app/src/androidTest/java/com/localqbank/library/RovexPixelDynamicThemeTypographyInstrumentedTest.kt").is_file())
 
+    def test_prominent_pixel_surfaces_are_chromatic_and_contrast_tested(self):
+        style = (self.project / BASE / "RovexVisualSurfaceStyle.kt").read_text(encoding="utf-8")
+        self.assertIn("fun pixelSurface(context: Context, radiusDp: Float, prominent: Boolean)", style)
+        self.assertIn("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)", style)
+        self.assertIn("pixelSurface(context, radiusDp, true)", style)
+        source_test = (self.project / "app/src/test/java/com/localqbank/library/RovexPixelDynamicThemeTypographyRegressionSourceTest.kt").read_text(encoding="utf-8")
+        device_test = (self.project / "app/src/androidTest/java/com/localqbank/library/RovexPixelDynamicThemeTypographyInstrumentedTest.kt").read_text(encoding="utf-8")
+        self.assertIn("prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested", source_test)
+        self.assertIn("prominentPixelSurfaceMaintainsOnSurfaceContrastInLightAndDarkModes", device_test)
+        for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+            contract = (self.project / "app/src/test/java/com/localqbank/library" / contract_name).read_text(encoding="utf-8")
+            self.assertIn("versionCode = 833", contract)
+            self.assertIn('"8.3.747"', contract)
+
     def test_overlay_is_idempotent_and_preserves_package_identity(self):
         gradle = self.project / "app/build.gradle.kts"
         before = gradle.read_text(encoding="utf-8")
