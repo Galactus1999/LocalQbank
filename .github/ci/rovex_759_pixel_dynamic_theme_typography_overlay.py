@@ -134,10 +134,23 @@ def patch(root: Path) -> None:
          "    fun glass(context: Context, radiusDp: Float, prominent: Boolean = false): Drawable {",
          pixel_surface + "    fun glass(context: Context, radiusDp: Float, prominent: Boolean = false): Drawable {",
          "Pixel prominent surface material")
-    once(surfaces,
-         "        if (!RovexSurfaceSettings.isGlassEnabled(context)) {",
-         "        if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)\n        if (!RovexSurfaceSettings.isGlassEnabled(context)) {",
-         "prominent Pixel glass routing")
+    # Scope the insertion to glass() because the glass-disabled guard also exists in selection().
+    surface_source = surfaces.read_text(encoding="utf-8")
+    glass_start = surface_source.find("    fun glass(context: Context, radiusDp: Float, prominent: Boolean = False): Drawable {")
+    if glass_start < 0:
+        glass_start = surface_source.find("    fun glass(context: Context, radiusDp: Float, prominent: Boolean = false): Drawable {")
+    glass_end = surface_source.find("    /** Platform ripple", glass_start)
+    if glass_start < 0 or glass_end < 0:
+        raise SystemExit("FATAL Pixel glass() boundaries changed")
+    glass_body = surface_source[glass_start:glass_end]
+    glass_guard = "        if (!RovexSurfaceSettings.isGlassEnabled(context)) {"
+    glass_route = "        if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)\\n"
+    if glass_route.strip() not in glass_body:
+        if glass_body.count(glass_guard) != 1:
+            raise SystemExit(f"FATAL prominent Pixel glass routing: expected one guard inside glass(), found {glass_body.count(glass_guard)}")
+        glass_body = glass_body.replace(glass_guard, glass_route + glass_guard, 1)
+        surface_source = surface_source[:glass_start] + glass_body + surface_source[glass_end:]
+        surfaces.write_text(surface_source, encoding="utf-8")
     once(surfaces,
          """        val content = GradientDrawable().apply { cornerRadius = radius; setColor(if (filled) roles.surfaceElevated else Color.TRANSPARENT) }""",
          """        val content = if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {
