@@ -65,6 +65,10 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
   # v8.3.732 carries malformed Phase 21 source-contract assertions; repair only its test source.
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.732_Phase22_Home_StudyTools_Source.zip" ]]; then
     python3 "$ROOT/.github/ci/rovex_phase21_contract_test_repair_overlay.py" "$project"
+    # Phase 23 fixes the MiniCPM5 execution gate and adds governed QBank tools/orbit.
+    # It runs after Phase 21 source-contract alignment on this exact v8.3.732 baseline.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
   fi
   # v8.3.446 is an auditable CI overlay over the repository-stored v8.3.445
   # source archive. It is intentionally version-specific and is applied only to
@@ -159,6 +163,13 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
 
 fi
 [[ -d "$project" ]] || fail "Resolved project directory does not exist: $project"
+# Fail closed if a selected source archive contains Ben but omits the audited MiniCPM5 route/orbit.
+ben_registry="$project/app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt"
+if [[ -f "$ben_registry" ]]; then
+  grep -Fq 'fun installedGenerative(context: android.content.Context): ModelProfile?' "$ben_registry" || fail "Selected source lacks Phase 23 Ben MiniCPM5 admission; update the source archive or port the audited overlay"
+  grep -Fq 'tools = listOf(tool(toolRegistry))' "$project/app/src/main/java/com/localqbank/library/BenLiteRtLmGenerator.kt" || fail "Selected source lacks Ben's governed LiteRT QBank tools"
+  grep -Fq 'BenOrbitOverlay.attach(activity)' "$project/app/src/main/java/com/localqbank/library/ResilienceManager.kt" || fail "Selected source lacks the floating Ben Orbit lifecycle integration"
+fi
 # ZIP archives and cross-platform packagers may strip the Unix executable bit.
 # Normalize the launcher before CI invokes it as ./gradlew.
 [[ -f "$project/gradlew" ]] || fail "Gradle wrapper not found: $project/gradlew"
