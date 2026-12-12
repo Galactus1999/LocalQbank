@@ -33,7 +33,7 @@ class RovexPixelDynamicThemeTypographyRegressionSourceTest {
     @Test fun plusJakartaSansIsBundledAndUsesNativeVariableWeightApi() {
         val typography = source("RovexVisualTypography.kt")
         assertTrue(typography.contains("Typeface.Builder(context.assets, PLUS_JAKARTA_ASSET)"))
-        assertTrue(typography.contains("setFontVariationSettings(\"'wght' $weight\")"))
+        assertTrue(typography.contains("setFontVariationSettings(\"'wght' \$weight\")"))
         assertTrue(typography.contains("setFallback(\"sans-serif\")"))
         assertTrue(java.io.File("src/main/assets/fonts/PlusJakartaSans[wght].ttf").length() > 100_000L)
         assertTrue(java.io.File("src/main/assets/fonts/PlusJakartaSans-OFL.txt").isFile)
