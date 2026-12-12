@@ -144,7 +144,7 @@ def patch(root: Path) -> None:
         raise SystemExit("FATAL Pixel glass() boundaries changed")
     glass_body = surface_source[glass_start:glass_end]
     glass_guard = "        if (!RovexSurfaceSettings.isGlassEnabled(context)) {"
-    glass_route = "        if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)\\n"
+    glass_route = "        if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)\n"
     if glass_route.strip() not in glass_body:
         if glass_body.count(glass_guard) != 1:
             raise SystemExit(f"FATAL prominent Pixel glass routing: expected one guard inside glass(), found {glass_body.count(glass_guard)}")
