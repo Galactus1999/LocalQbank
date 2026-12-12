@@ -56,6 +56,12 @@ def main() -> None:
         "val question = try { qbank.questionById(hit.id) } catch (_: Exception) { null }",
         1
     )
+    tools = tools.replace(
+        "@ToolParam(description = \\"Maximum number of result locations, 1 to 2; default 2\\") limit: Int = 2",
+        "@ToolParam(description = \\"Maximum number of result locations, 1 to 6; default 6\\") limit: Int = 6",
+        1
+    )
+    tools = tools.replace("limit.coerceIn(1, 2)", "limit.coerceIn(1, 6)", 1)
     tool_marker = "    data class Tool("
     extra_tools = '''    @LiteRtTool(description = "Read the user's currently selected medical entrance exam track and its study emphasis. Read-only; does not change settings.")
     fun getCurrentExamTrack(): Map<String, Any> {
@@ -260,6 +266,7 @@ def main() -> None:
         assertTrue(tools.contains("fun getCurrentExamTrack()"))
         assertTrue(tools.contains("fun getStudyStrategy()"))
         assertTrue(tools.contains("MAX_TOOL_CALLS = 4"))
+        assertTrue(tools.contains("limit.coerceIn(1, 6)"))
         val window = BenContextWindowPolicy.build(
             "myocardial infarction management ".repeat(20),
             "NEET-PG cardiology context ".repeat(20),
@@ -288,6 +295,7 @@ def main() -> None:
     require("closeConversationLocked()" in generator, "per-turn conversation cleanup missing")
     require("MAX_TOOL_CALLS = 4" in tools, "per-turn read-only tool budget missing")
     require("fun getCurrentExamTrack()" in tools and "fun getStudyStrategy()" in tools, "expanded local read-only tool set missing")
+    require("limit.coerceIn(1, 6)" in tools, "QBank facet search result budget missing")
     context_policy_source = (project / "app/src/main/java/com/localqbank/library/BenContextWindowPolicy.kt").read_text(encoding="utf-8")
     require("minOf(320, cap / 3)" in context_policy_source and "if (compact) 420" in context_policy_source, "MiniCPM compact evidence budget missing")
     require("shouldContinue = {" in tools, "bounded local-QBank alias search missing")
