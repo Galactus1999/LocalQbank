@@ -65,6 +65,7 @@ class PixelDynamicThemeTypographyOverlayTest(unittest.TestCase):
         for semantic in ("success =", "error =", "warning ="):
             self.assertNotIn(semantic, dynamic)
         self.assertIn("contrastRatio(candidate, background) >= 4.5", dynamic)
+        self.assertIn("info = readable(infoCandidate, infoContainer, fallback.info)", dynamic)
 
     def test_variable_font_is_bundled_licensed_and_version_pinned(self):
         gradle = (self.project / "app/build.gradle.kts").read_text(encoding="utf-8")
