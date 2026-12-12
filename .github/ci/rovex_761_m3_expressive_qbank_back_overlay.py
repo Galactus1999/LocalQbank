@@ -235,6 +235,6 @@ patch(p,'''    @Test fun dynamicPixelUsesAllThreeAccentsAndBothNeutralPalettes()
         assertTrue(palette.contains("navSurface = nav"))
     }''','palette regression')
 patch(p,'''        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)"))''','''        assertTrue(surfaces.contains("return pixelSurface(context, radiusDp, prominent)"))
-        assertTrue(not surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent)"))''','Pixel surface regression')
+        assertTrue(!surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent)"))''','Pixel surface regression')
 
 print('ROVEX_761 applied')
