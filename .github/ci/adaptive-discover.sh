@@ -126,6 +126,11 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_759_pixel_dynamic_theme_typography_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_760_qbank_exam_selector_overlay.py"
     python3 "$ROOT/.github/ci/rovex_760_qbank_exam_selector_overlay.py" "$project"
+    python3 -m py_compile "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py" "$project"
+    mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
+    cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
+    cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
   fi
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
