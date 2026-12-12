@@ -68,7 +68,7 @@ assertTrue(gradle.contains("versionName = \"8.3.743\""))
             root = Path(temp)
             gradle = root / "app/build.gradle.kts"
             gradle.parent.mkdir(parents=True)
-            gradle.write_text('android { defaultConfig { applicationId = "com.localqbank.library"; versionCode = 834; versionName = "8.3.748" } }')
+            gradle.write_text('android { defaultConfig { applicationId = "com.localqbank.library"; versionCode = 835; versionName = "8.3.749" } }')
             with self.assertRaises(SystemExit):
                 MODULE.patch(root)
 
