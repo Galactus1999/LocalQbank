@@ -134,6 +134,8 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py" "$project"
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py" "$project"
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
