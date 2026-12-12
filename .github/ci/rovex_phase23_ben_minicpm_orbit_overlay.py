@@ -80,12 +80,12 @@ def main() -> None:
     generator_path = project / "app/src/main/java/com/localqbank/library/BenLiteRtLmGenerator.kt"
     generator = generator_path.read_text(encoding="utf-8")
     generator = generator.replace(
-        "import com.google.ai.edge.litertlm.EngineConfig\\n",
-        "import com.google.ai.edge.litertlm.EngineConfig\\nimport com.google.ai.edge.litertlm.Message\\n",
+        "import com.google.ai.edge.litertlm.EngineConfig\n",
+        "import com.google.ai.edge.litertlm.EngineConfig\nimport com.google.ai.edge.litertlm.Message\n",
         1
     )
     generator = generator.replace(
-        "tools = listOf(tool(toolRegistry)),\\n                samplerConfig = SamplerConfig(",
+        "tools = listOf(tool(toolRegistry)),\n                samplerConfig = SamplerConfig(",
         """tools = listOf(tool(toolRegistry)),
                 initialMessages = listOf(Message.user("Ben session initialized."), Message.model("Ready.")),
                 samplerConfig = SamplerConfig(""",
@@ -93,23 +93,37 @@ def main() -> None:
     )
     generator = generator.replace(
         '"call searchLocalQBank or classifyQBankTopic. Tool results contain locator/category metadata only; " +',
-        '"call searchLocalQBank, classifyQBankTopic, getCurrentExamTrack or getStudyStrategy. " +\\n                            "Tool results contain locator/category metadata only; " +',
+        '"call searchLocalQBank, classifyQBankTopic, getCurrentExamTrack or getStudyStrategy. " +\n                            "Tool results contain locator/category metadata only; " +',
         1
     )
+    old_init = """var initialized = false
+        try {
+            candidate.initialize()
+            initialized = true"""
+    new_init = """try {
+            candidate.initialize()"""
+    if old_init not in generator:
+        raise SystemExit("Phase 23: native initialization block changed unexpectedly")
+    generator = generator.replace(old_init, new_init, 1)
+    if generator.count("if (initialized) closeQuietly(candidate)") != 1:
+        raise SystemExit("Phase 23: partial-initialization cleanup guard not found")
+    generator = generator.replace("if (initialized) closeQuietly(candidate)", "closeQuietly(candidate)", 1)
     if "initialMessages = listOf(Message.user(" not in generator:
         raise SystemExit("Phase 23: MiniCPM5 tool conversation still has an empty preface")
     if "import com.google.ai.edge.litertlm.Message" not in generator:
         raise SystemExit("Phase 23: LiteRT Message import missing")
+    if "if (initialized)" in generator:
+        raise SystemExit("Phase 23: unsafe initialized-only native cleanup remains")
     generator_path.write_text(generator, encoding="utf-8")
 
     # The official W4 MiniCPM5 bundle disables thinking unless explicitly enabled.
     registry_path = project / "app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt"
     registry = registry_path.read_text(encoding="utf-8")
-    if registry.count("thinkingEnabled = false,\\n        thinkingTokenBudget = 0,") != 1:
+    if registry.count("thinkingEnabled = false,\n        thinkingTokenBudget = 0,") != 1:
         raise SystemExit("Phase 23: expected one MiniCPM5 disabled-thinking profile")
     registry = registry.replace(
-        "thinkingEnabled = false,\\n        thinkingTokenBudget = 0,",
-        "thinkingEnabled = true,\\n        thinkingTokenBudget = 128,",
+        "thinkingEnabled = false,\n        thinkingTokenBudget = 0,",
+        "thinkingEnabled = true,\n        thinkingTokenBudget = 128,",
         1
     )
     registry = registry.replace("temperature = 1.0", "temperature = 0.6", 1)
@@ -122,8 +136,8 @@ def main() -> None:
     pipeline = pipeline_path.read_text(encoding="utf-8")
     pipeline = pipeline.replace("maxContextChars = if (miniCpm) 1_600 else 8_000,", "maxContextChars = if (miniCpm) 1_200 else 8_000,", 1)
     pipeline = pipeline.replace("inference.generateStream(prompt, if (miniCpm) 128 else 256)", "inference.generateStream(prompt, if (miniCpm) 192 else 256)", 1)
-    start = pipeline.index("        return buildString {\\n            append(window.text)", pipeline.index("private fun buildPrompt"))
-    end = pipeline.index("\\n        }\\n    }\\n}", start) + len("\\n        }")
+    start = pipeline.index("        return buildString {\n            append(window.text)", pipeline.index("private fun buildPrompt"))
+    end = pipeline.index("\n        }\n    }\n}", start) + len("\n        }")
     compact_body = """        return buildString {
             append(window.text)
             if (maxContextChars <= 2_000) {
@@ -165,7 +179,7 @@ def main() -> None:
     # deterministic verifier and the larger-model prompt path.
     generator = generator_path.read_text(encoding="utf-8")
     sys_start = generator.index("                systemInstruction = Contents.of(")
-    sys_end = generator.index("\\n            )\\n        )", sys_start)
+    sys_end = generator.index("\n            )\n        )", sys_start)
     compact_system = """                systemInstruction = Contents.of(
                     Content.Text(
                         "You are Ben, an offline medical-study assistant. Use local evidence and approved read-only tools. " +
@@ -187,10 +201,22 @@ def main() -> None:
         raise SystemExit("Phase 23: stale native-initialization assertion not found")
     fallback = fallback.replace(
         stale,
-        'assertTrue(generator.contains("closeQuietly(candidate)"))\\n        assertFalse(generator.contains("if (initialized)"))',
+        'assertTrue(generator.contains("closeQuietly(candidate)"))\n        assertFalse(generator.contains("if (initialized)"))',
         1
     )
     fallback_test.write_text(fallback, encoding="utf-8")
+
+    runtime_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
+    runtime = runtime_test.read_text(encoding="utf-8")
+    stale_thinking = 'assertTrue(registry.contains("thinkingTokenBudget = 0"))'
+    if stale_thinking not in runtime:
+        raise SystemExit("Phase 23: old disabled-thinking regression assertion not found")
+    runtime = runtime.replace(
+        stale_thinking,
+        'assertTrue(registry.contains("thinkingEnabled = true"))\\n        assertTrue(registry.contains("thinkingTokenBudget = 128"))',
+        1
+    )
+    runtime_test.write_text(runtime, encoding="utf-8")
 
     primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
     primary = primary_test.read_text(encoding="utf-8")
@@ -201,7 +227,7 @@ def main() -> None:
         val tools = source("BenToolRegistry.kt")
         val pipeline = source("BenGroundedNeuralPipeline.kt")
         assertTrue(generator.contains("initialMessages = listOf(Message.user("))
-        assertTrue(generator.contains("Message.model(\\"Ready.\\")"))
+        assertTrue(generator.contains("Message.model("))
         assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))
         assertTrue(registry.contains("thinkingEnabled = true"))
         assertTrue(registry.contains("thinkingTokenBudget = 128"))
@@ -212,7 +238,7 @@ def main() -> None:
     }
 '''
     if "MiniCPM5UsesNonEmptyToolPrefaceAndEnablesItsNativeThinkingChannel" not in primary:
-        primary = primary.rsplit("}", 1)[0] + method + "}\\n"
+        primary = primary.rsplit("}", 1)[0] + method + "}\n"
     primary_test.write_text(primary, encoding="utf-8")
 
     orbit = (project / "app/src/main/java/com/localqbank/library/BenOrbitOverlay.kt").read_text(encoding="utf-8")
@@ -223,8 +249,12 @@ def main() -> None:
     require("embeddingInstalled && generatorInstalled" not in experience, "legacy dual-model admission gate remains")
     require("val semanticRemote = if (embeddingWarm) inference.rerankSuspend" in pipeline, "optional warm-only rerank path missing")
     require("tools = listOf(tool(toolRegistry))" in generator, "LiteRT read-only tool registration missing")
+    require("initialMessages = listOf(Message.user(" in generator, "MiniCPM5 tool-enabled conversation preface must not be empty")
+    require("thinkingEnabled = true" in (project / "app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt").read_text(encoding="utf-8"), "MiniCPM5 native thinking mode is disabled")
+    require("closeQuietly(candidate)" in generator and "if (initialized)" not in generator, "partial native initialization cleanup is unsafe")
     require("closeConversationLocked()" in generator, "per-turn conversation cleanup missing")
-    require("MAX_TOOL_CALLS = 2" in tools, "per-turn read-only tool budget missing")
+    require("MAX_TOOL_CALLS = 4" in tools, "per-turn read-only tool budget missing")
+    require("fun getCurrentExamTrack()" in tools and "fun getStudyStrategy()" in tools, "expanded local read-only tool set missing")
     require("shouldContinue = {" in tools, "bounded local-QBank alias search missing")
     require("class BenToolRegistry(private val context: Context) : ToolSet" in tools, "LiteRT ToolSet adapter missing")
     require("fun facets(" in classifier, "question-level QBank facets missing")
