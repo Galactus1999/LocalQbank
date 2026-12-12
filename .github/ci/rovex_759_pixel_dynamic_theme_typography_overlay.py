@@ -376,7 +376,107 @@ object RovexVisualTypography {
 
     # Align the existing source contract with the equivalent resource-name construction.
     profile_test = root / "app/src/test/java/com/localqbank/library/RovexThemeProfileTest.kt"
-    old_contract = '        assertTrue(palette.contains("system_${'$}{palette}_${'$}tone"))'
+    old_contract = r'        assertTrue(palette.contains("system_${'
+    new_contract = '        assertTrue(palette.contains("\"system_\" + palette + \"_\" + value"))'
+    profile_source = profile_test.read_text(encoding="utf-8")
+    if old_contract in profile_source:
+        profile_source = profile_source.replace(old_contract, new_contract, 1)
+    elif new_contract not in profile_source:
+        raise SystemExit("FATAL dynamic Material You resource-name source contract changed")
+    profile_test.write_text(profile_source, encoding="utf-8")
+    # Regression and runtime tests are copied from this PR's pinned source assets.
+    test_assets = [
+        ("RovexPixelDynamicThemeTypographyRegressionSourceTest.kt", "app/src/test/java/com/localqbank/library/RovexPixelDynamicThemeTypographyRegressionSourceTest.kt"),
+        ("RovexPixelDynamicThemeTypographyInstrumentedTest.kt", "app/src/androidTest/java/com/localqbank/library/RovexPixelDynamicThemeTypographyInstrumentedTest.kt")
+    ]
+    for source_name, target_name in test_assets:
+        source = assets / source_name
+        target = root / target_name
+        if not source.is_file(): raise SystemExit(f"FATAL missing theme regression test asset: {source_name}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
+    for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+        contract = root / "app/src/test/java/com/localqbank/library" / contract_name
+        text = contract.read_text(encoding="utf-8")
+        old_code, new_code = "versionCode = 832", "versionCode = 833"
+        if text.count(old_code) == 1:
+            text = text.replace(old_code, new_code, 1)
+        elif text.count(new_code) != 1:
+            raise SystemExit(
+                f"FATAL unexpected versionCode contract in {contract_name}: "
+                f"code832={text.count(old_code)}, code833={text.count(new_code)}"
+            )
+        # Some generated source contracts assert only versionCode. Update the versionName
+        # literal when present, but do not require an assertion the contract never had.
+        old_name, new_name = "8.3.746", "8.3.747"
+        if text.count(old_name) == 1 and text.count(new_name) == 0:
+            text = text.replace(old_name, new_name, 1)
+        elif text.count(old_name) > 1 or text.count(new_name) > 1:
+            raise SystemExit(f"FATAL ambiguous versionName contract in {contract_name}")
+        contract.write_text(text, encoding="utf-8")
+
+    g = gradle.read_text(encoding="utf-8")
+    if g.count("versionCode = 832") != 1 or g.count('versionName = "8.3.746"') != 1:
+        raise SystemExit("FATAL ambiguous Gradle version transition")
+    g = g.replace("versionCode = 832", "versionCode = 833", 1).replace('versionName = "8.3.746"', 'versionName = "8.3.747"', 1)
+    gradle.write_text(g, encoding="utf-8")
+    print("PASS: v8.3.747 Pixel dynamic colours and Plus Jakarta Sans applied")
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2: raise SystemExit("usage: rovex_759_pixel_dynamic_theme_typography_overlay.py PROJECT_ROOT")
+    patch(Path(sys.argv[1]))
+}{palette}_${'
+    new_contract = '        assertTrue(palette.contains("\"system_\" + palette + \"_\" + value"))'
+    profile_source = profile_test.read_text(encoding="utf-8")
+    if old_contract in profile_source:
+        profile_source = profile_source.replace(old_contract, new_contract, 1)
+    elif new_contract not in profile_source:
+        raise SystemExit("FATAL dynamic Material You resource-name source contract changed")
+    profile_test.write_text(profile_source, encoding="utf-8")
+    # Regression and runtime tests are copied from this PR's pinned source assets.
+    test_assets = [
+        ("RovexPixelDynamicThemeTypographyRegressionSourceTest.kt", "app/src/test/java/com/localqbank/library/RovexPixelDynamicThemeTypographyRegressionSourceTest.kt"),
+        ("RovexPixelDynamicThemeTypographyInstrumentedTest.kt", "app/src/androidTest/java/com/localqbank/library/RovexPixelDynamicThemeTypographyInstrumentedTest.kt")
+    ]
+    for source_name, target_name in test_assets:
+        source = assets / source_name
+        target = root / target_name
+        if not source.is_file(): raise SystemExit(f"FATAL missing theme regression test asset: {source_name}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
+    for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+        contract = root / "app/src/test/java/com/localqbank/library" / contract_name
+        text = contract.read_text(encoding="utf-8")
+        old_code, new_code = "versionCode = 832", "versionCode = 833"
+        if text.count(old_code) == 1:
+            text = text.replace(old_code, new_code, 1)
+        elif text.count(new_code) != 1:
+            raise SystemExit(
+                f"FATAL unexpected versionCode contract in {contract_name}: "
+                f"code832={text.count(old_code)}, code833={text.count(new_code)}"
+            )
+        # Some generated source contracts assert only versionCode. Update the versionName
+        # literal when present, but do not require an assertion the contract never had.
+        old_name, new_name = "8.3.746", "8.3.747"
+        if text.count(old_name) == 1 and text.count(new_name) == 0:
+            text = text.replace(old_name, new_name, 1)
+        elif text.count(old_name) > 1 or text.count(new_name) > 1:
+            raise SystemExit(f"FATAL ambiguous versionName contract in {contract_name}")
+        contract.write_text(text, encoding="utf-8")
+
+    g = gradle.read_text(encoding="utf-8")
+    if g.count("versionCode = 832") != 1 or g.count('versionName = "8.3.746"') != 1:
+        raise SystemExit("FATAL ambiguous Gradle version transition")
+    g = g.replace("versionCode = 832", "versionCode = 833", 1).replace('versionName = "8.3.746"', 'versionName = "8.3.747"', 1)
+    gradle.write_text(g, encoding="utf-8")
+    print("PASS: v8.3.747 Pixel dynamic colours and Plus Jakarta Sans applied")
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2: raise SystemExit("usage: rovex_759_pixel_dynamic_theme_typography_overlay.py PROJECT_ROOT")
+    patch(Path(sys.argv[1]))
+}tone"))'
     new_contract = '        assertTrue(palette.contains("\"system_\" + palette + \"_\" + value"))'
     profile_source = profile_test.read_text(encoding="utf-8")
     if old_contract in profile_source:
