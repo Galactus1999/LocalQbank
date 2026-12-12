@@ -643,6 +643,83 @@ def main() -> None:
     require('action("STUDY INSIGHTS"' in orbit and '"insights" ->' in orbit, "Orbit learner-insights entry missing")
     require("Bounded thinking is enabled with a 128-token budget" in lab, "Model Lab thinking-mode copy is stale")
 
+
+    # Phase 23e: distinguish unsuspended due cards from suspended-card due timestamps.
+    tools_path = project / "app/src/main/java/com/localqbank/library/BenToolRegistry.kt"
+    tools = tools_path.read_text(encoding="utf-8")
+    tools = tools.replace(
+        "Read a bounded summary of existing flashcard/SRS state: due, learning, hard, good and easy cards, reviews today, lifetime reviews, total cards, and a few decks with due cards. Read-only; never changes cards, ratings, or schedules.",
+        "Read a bounded summary of existing flashcard/SRS state: unsuspended due cards, today's due queue after the daily limit, reviews today, lifetime reviews, total cards, hard/again ratings and unseen cards. Read-only; never changes cards, ratings, or schedules.",
+        1
+    )
+    old_flashcard_return = '''        val dueDecks = snapshot.decks.mapNotNull { deck ->
+            val due = snapshot.deckDueStats[deck.id]?.due ?: 0
+            if (due <= 0) null else mapOf(
+                "deck" to deck.name.take(100),
+                "due" to due,
+                "deckId" to deck.id
+            )
+        }.sortedByDescending { (it["due"] as? Int) ?: 0 }.take(5)
+        return mapOf(
+            "ok" to true,
+            "totalCards" to snapshot.allCardCount.coerceAtLeast(0),
+            "due" to snapshot.dueStats.due.coerceAtLeast(0),
+            "learning" to snapshot.dueStats.learning.coerceAtLeast(0),
+            "hard" to snapshot.dueStats.hard.coerceAtLeast(0),
+            "good" to snapshot.dueStats.good.coerceAtLeast(0),
+            "easy" to snapshot.dueStats.easy.coerceAtLeast(0),
+            "reviewsToday" to snapshot.reviewedToday.coerceAtLeast(0),
+            "totalReviews" to snapshot.totalReviews.coerceAtLeast(0),
+            "decksWithDueCards" to dueDecks
+        )'''
+    new_flashcard_return = '''        return mapOf(
+            "ok" to true,
+            "totalCards" to snapshot.allCardCount.coerceAtLeast(0),
+            "dueUnsuspended" to snapshot.reviewCount.coerceAtLeast(0),
+            "dueQueueToday" to (snapshot.modeCounts["due"] ?: 0).coerceAtLeast(0),
+            "reviewsToday" to snapshot.reviewedToday.coerceAtLeast(0),
+            "totalReviews" to snapshot.totalReviews.coerceAtLeast(0),
+            "hardRated" to (snapshot.modeCounts["hard"] ?: 0).coerceAtLeast(0),
+            "againRated" to (snapshot.modeCounts["again"] ?: 0).coerceAtLeast(0),
+            "unseen" to (snapshot.modeCounts["unseen"] ?: 0).coerceAtLeast(0)
+        )'''
+    if old_flashcard_return not in tools:
+        raise SystemExit("Phase 23e: flashcard summary return contract changed unexpectedly")
+    tools = tools.replace(old_flashcard_return, new_flashcard_return, 1)
+    tools = tools.replace('"recentStudyMinutes" to snapshot.recentMinutes.coerceAtLeast(0)', '"recordedStudyMinutes" to snapshot.recentMinutes.coerceAtLeast(0)', 1)
+    tools_path.write_text(tools, encoding="utf-8")
+
+    pipeline_path = project / "app/src/main/java/com/localqbank/library/BenGroundedNeuralPipeline.kt"
+    pipeline = pipeline_path.read_text(encoding="utf-8")
+    pipeline = pipeline.replace('val q = query.lowercase()', 'val q = query.lowercase(java.util.Locale.US)', 1)
+    pipeline = pipeline.replace('"; recorded study minutes="', '"; recorded study minutes (cumulative)="', 1)
+    pipeline = pipeline.replace('"; due unsuspended="', '"; due unsuspended="', 1)
+    pipeline = pipeline.replace('"; hard-rated="', '"; hard-rated="', 1)
+    pipeline_path.write_text(pipeline, encoding="utf-8")
+
+    primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
+    primary = primary_test.read_text(encoding="utf-8")
+    test_method = r'''
+    @Test fun flashcardInsightsExcludeSuspendedCardsAndDoNotMislabelLifetimeMinutesAsRecent() {
+        val tools = source("BenToolRegistry.kt")
+        val pipeline = source("BenGroundedNeuralPipeline.kt")
+        assertTrue(tools.contains("\"dueUnsuspended\" to snapshot.reviewCount"))
+        assertTrue(tools.contains("\"dueQueueToday\" to (snapshot.modeCounts[\"due\"]"))
+        assertFalse(tools.contains("\"due\" to snapshot.dueStats.due"))
+        assertFalse(tools.contains("decksWithDueCards"))
+        assertTrue(tools.contains("\"recordedStudyMinutes\""))
+        assertFalse(tools.contains("\"recentStudyMinutes\""))
+        assertTrue(pipeline.contains("recorded study minutes (cumulative)"))
+        assertTrue(pipeline.contains("query.lowercase(java.util.Locale.US)"))
+    }
+'''
+    if "flashcardInsightsExcludeSuspendedCardsAndDoNotMislabelLifetimeMinutesAsRecent" not in primary:
+        primary = primary.rsplit("}", 1)[0] + test_method + "}\n"
+    primary_test.write_text(primary, encoding="utf-8")
+    require('"dueUnsuspended" to snapshot.reviewCount' in tools, "flashcard due summary includes suspended cards")
+    require('"due" to snapshot.dueStats.due' not in tools, "suspended-card due aggregate remains exposed")
+    require('"recordedStudyMinutes"' in tools, "cumulative study time is mislabeled")
+
     print("PASS: Phase 23 — MiniCPM5 primary admission, optional embedding rerank, bounded read-only tools, QBank facets and Ben Orbit applied")
 
 if __name__ == "__main__":
