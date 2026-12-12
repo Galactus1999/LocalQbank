@@ -19,6 +19,8 @@ class QBankExamSelectorOverlayTest(unittest.TestCase):
                        "examAndQuestionNavigationUsesCompactPopupSelectors",
                        "composeAndNativeViewSurfacesShareThePixelTypefaceOwner",
                        "RovexThemeEngine.applyTypographyOnly(activity)",
+                       "All eligible imported questions",
+                       "includes unclassified tests; explicit other-exam markers are excluded",
                        "assertFalse(activity.contains(\"ComposeView\"))"):
             self.assertIn(marker,s)
 if __name__=="__main__":unittest.main()
