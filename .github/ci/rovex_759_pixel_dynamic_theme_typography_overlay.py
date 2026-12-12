@@ -165,10 +165,11 @@ object RovexVisualTypography {
             is Button -> RovexVisualTypography.applyPixelTypeface(view, activity, 600)
             is TextView -> {
                 val id = runCatching { view.resources.getResourceEntryName(view.id).lowercase() }.getOrDefault("")
+                val textSp = view.textSize / activity.resources.displayMetrics.scaledDensity.coerceAtLeast(1f)
                 val weight = when {
-                    id.contains("title") || id.contains("headline") || id.contains("hero") || view.textSize >= 22f -> 700
+                    id.contains("title") || id.contains("headline") || id.contains("hero") || textSp >= 22f -> 700
                     view.typeface?.isBold == true -> 600
-                    view.textSize >= 16f -> 500
+                    textSp >= 16f -> 500
                     else -> 400
                 }
                 RovexVisualTypography.applyPixelTypeface(view, activity, weight)
@@ -181,10 +182,11 @@ object RovexVisualTypography {
     s = engine.read_text(encoding="utf-8")
     old_text = '        if (v.textSize >= 16f) v.typeface = Typeface.create(v.typeface, Typeface.BOLD)'
     new_text = '''        if (ThemeManager.get(a) == ThemeManager.PIXEL) {
+            val textSp = v.textSize / a.resources.displayMetrics.scaledDensity.coerceAtLeast(1f)
             val weight = when {
-                id.contains("title") || id.contains("headline") || id.contains("hero") || v.textSize >= 22f -> 700
+                id.contains("title") || id.contains("headline") || id.contains("hero") || textSp >= 22f -> 700
                 v.typeface?.isBold == true -> 600
-                v.textSize >= 16f -> 500
+                textSp >= 16f -> 500
                 else -> 400
             }
             RovexVisualTypography.applyPixelTypeface(v, a, weight)
