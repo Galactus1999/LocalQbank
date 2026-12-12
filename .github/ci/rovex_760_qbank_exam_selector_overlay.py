@@ -194,8 +194,9 @@ def patch(root):
                         assertTrue("subject pathways visible", (list?.adapter?.itemCount ?: 0) >= 20)
                     }
                     var groupOpened = false
-                    val adapterCount = scenario.onActivity { activity ->
-                        activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!.adapter!!.itemCount
+                    var adapterCount = 0
+                    scenario.onActivity { activity ->
+                        adapterCount = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!.adapter!!.itemCount
                     }
                     for (position in 0 until adapterCount) {
                         scenario.onActivity { activity ->
