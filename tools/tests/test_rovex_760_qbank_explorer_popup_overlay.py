@@ -44,7 +44,8 @@ class QBankExplorerPopupOverlayTest(unittest.TestCase):
         self.assertIn("versionCode = 834", gradle); self.assertIn('versionName = "8.3.748"', gradle)
         for name in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
             contract = (self.source / "app/src/test/java/com/localqbank/library" / name).read_text()
-            self.assertIn("versionCode = 834", contract); self.assertIn('versionName = "8.3.748"', contract)
+            self.assertIn("versionCode = 834", contract)
+            self.assertTrue('versionName = "8.3.748"' in contract or 'versionName = \"8.3.748\"' in contract)
     def test_overlay_is_idempotent_on_generated_source(self):
         activity = self.project / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt"
         before = activity.read_bytes()
