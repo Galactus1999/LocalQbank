@@ -291,6 +291,17 @@ object RovexVisualTypography {
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
 
+    for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+        contract = root / "app/src/test/java/com/localqbank/library" / contract_name
+        text = contract.read_text(encoding="utf-8")
+        if 'versionCode = 832' in text and 'versionName = "8.3.746"' in text:
+            if text.count('versionCode = 832') != 1 or text.count('versionName = "8.3.746"') != 1:
+                raise SystemExit(f"FATAL ambiguous version contract in {contract_name}")
+            text = text.replace('versionCode = 832', 'versionCode = 833', 1).replace('versionName = "8.3.746"', 'versionName = "8.3.747"', 1)
+        elif 'versionCode = 833' not in text or 'versionName = "8.3.747"' not in text:
+            raise SystemExit(f"FATAL unexpected version contract in {contract_name}")
+        contract.write_text(text, encoding="utf-8")
+
     g = gradle.read_text(encoding="utf-8")
     g = g.replace('versionCode = 832', 'versionCode = 833', 1).replace('versionName = "8.3.746"', 'versionName = "8.3.747"', 1)
     gradle.write_text(g, encoding="utf-8")
