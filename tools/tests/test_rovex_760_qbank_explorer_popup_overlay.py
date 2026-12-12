@@ -8,6 +8,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+if len(sys.argv) < 2: raise RuntimeError("expected ADAPTIVE_PROJECT path argument")
+SOURCE_PATH = Path(sys.argv.pop(1)).resolve()
 SPEC = importlib.util.spec_from_file_location("rovex_760", ROOT / ".github/ci/rovex_760_qbank_explorer_popup_overlay.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
@@ -15,9 +17,7 @@ SPEC.loader.exec_module(MODULE)
 class QBankExplorerPopupOverlayTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if len(sys.argv) < 2:
-            raise RuntimeError("expected ADAPTIVE_PROJECT path argument")
-        cls.source = Path(sys.argv[1]).resolve()
+        cls.source = SOURCE_PATH
         if not (cls.source / "app/build.gradle.kts").is_file():
             raise RuntimeError("ADAPTIVE_PROJECT does not contain the generated Android source")
     def setUp(self):
@@ -52,6 +52,4 @@ class QBankExplorerPopupOverlayTest(unittest.TestCase):
         self.assertEqual(before, activity.read_bytes())
 
 if __name__ == "__main__":
-    # unittest interprets the source path as a test-name filter; remove it first.
-    source = sys.argv.pop(1)
     unittest.main(argv=[sys.argv[0]])
