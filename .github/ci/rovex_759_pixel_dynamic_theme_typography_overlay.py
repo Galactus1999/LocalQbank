@@ -374,6 +374,16 @@ object RovexVisualTypography {
     new_lifecycle = '''                if (!hasScreenOwnedTheme(activity)) {\n                    RovexAdaptiveUi.apply(activity)\n                    RovexThemeEngine.apply(activity)\n                } else {\n                    // Preserve screen-owned semantic colours while sharing the theme typography.\n                    RovexThemeEngine.applyTypographyOnly(activity)\n                }\n'''
     once(lifecycle, old_lifecycle, new_lifecycle, "screen-owned typography lifecycle")
 
+    # Align the existing source contract with the equivalent resource-name construction.
+    profile_test = root / "app/src/test/java/com/localqbank/library/RovexThemeProfileTest.kt"
+    old_contract = '        assertTrue(palette.contains("system_${'$}{palette}_${'$}tone"))'
+    new_contract = '        assertTrue(palette.contains("\"system_\" + palette + \"_\" + value"))'
+    profile_source = profile_test.read_text(encoding="utf-8")
+    if old_contract in profile_source:
+        profile_source = profile_source.replace(old_contract, new_contract, 1)
+    elif new_contract not in profile_source:
+        raise SystemExit("FATAL dynamic Material You resource-name source contract changed")
+    profile_test.write_text(profile_source, encoding="utf-8")
     # Regression and runtime tests are copied from this PR's pinned source assets.
     test_assets = [
         ("RovexPixelDynamicThemeTypographyRegressionSourceTest.kt", "app/src/test/java/com/localqbank/library/RovexPixelDynamicThemeTypographyRegressionSourceTest.kt"),
