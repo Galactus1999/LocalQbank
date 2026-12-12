@@ -175,6 +175,22 @@ def main() -> None:
     pipeline = pipeline[:start] + compact_body + pipeline[end:]
     pipeline_path.write_text(pipeline, encoding="utf-8")
 
+    # Rebalance the 1.2K-character compact window so question text cannot crowd
+    # all supporting evidence out of the model's small prefill budget.
+    context_policy_path = project / "app/src/main/java/com/localqbank/library/BenContextWindowPolicy.kt"
+    context_policy = context_policy_path.read_text(encoding="utf-8")
+    context_policy_replacements = [
+        ("val queryLimit = if (compact) minOf(520, cap / 2) else 900", "val queryLimit = if (compact) minOf(320, cap / 3) else 900"),
+        ("val historyLimit = if (compact) 220 else 600", "val historyLimit = if (compact) 120 else 600"),
+        ("val examLimit = if (compact) 180 else 1_200", "val examLimit = if (compact) 100 else 1_200"),
+        ("val evidenceItemLimit = if (compact) 520 else EVIDENCE_ITEM_MAX", "val evidenceItemLimit = if (compact) 420 else EVIDENCE_ITEM_MAX"),
+    ]
+    for old, new in context_policy_replacements:
+        if context_policy.count(old) != 1:
+            raise SystemExit("Phase 23: compact context budget contract changed unexpectedly: " + old)
+        context_policy = context_policy.replace(old, new, 1)
+    context_policy_path.write_text(context_policy, encoding="utf-8")
+
     # Shorten the model-specific system preface; the longer policy remains in the
     # deterministic verifier and the larger-model prompt path.
     generator = generator_path.read_text(encoding="utf-8")
@@ -235,6 +251,14 @@ def main() -> None:
         assertTrue(tools.contains("fun getCurrentExamTrack()"))
         assertTrue(tools.contains("fun getStudyStrategy()"))
         assertTrue(tools.contains("MAX_TOOL_CALLS = 4"))
+        val window = BenContextWindowPolicy.build(
+            "myocardial infarction management ".repeat(20),
+            "NEET-PG cardiology context ".repeat(20),
+            listOf("Evidence supporting reperfusion decision and timing. ".repeat(8)),
+            maxChars = 1_200
+        )
+        assertTrue(window.estimatedChars <= 1_200)
+        assertTrue(window.evidenceKept >= 1)
     }
 '''
     if "MiniCPM5UsesNonEmptyToolPrefaceAndEnablesItsNativeThinkingChannel" not in primary:
@@ -255,6 +279,8 @@ def main() -> None:
     require("closeConversationLocked()" in generator, "per-turn conversation cleanup missing")
     require("MAX_TOOL_CALLS = 4" in tools, "per-turn read-only tool budget missing")
     require("fun getCurrentExamTrack()" in tools and "fun getStudyStrategy()" in tools, "expanded local read-only tool set missing")
+    context_policy_source = (project / "app/src/main/java/com/localqbank/library/BenContextWindowPolicy.kt").read_text(encoding="utf-8")
+    require("minOf(320, cap / 3)" in context_policy_source and "if (compact) 420" in context_policy_source, "MiniCPM compact evidence budget missing")
     require("shouldContinue = {" in tools, "bounded local-QBank alias search missing")
     require("class BenToolRegistry(private val context: Context) : ToolSet" in tools, "LiteRT ToolSet adapter missing")
     require("fun facets(" in classifier, "question-level QBank facets missing")
