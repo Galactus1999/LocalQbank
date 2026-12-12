@@ -124,6 +124,8 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_758_flashcard_session_snapshot_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_759_pixel_dynamic_theme_typography_overlay.py"
     python3 "$ROOT/.github/ci/rovex_759_pixel_dynamic_theme_typography_overlay.py" "$project"
+    python3 -m py_compile "$ROOT/.github/ci/rovex_760_qbank_explorer_popup_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_760_qbank_explorer_popup_overlay.py" "$project"
   fi
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then

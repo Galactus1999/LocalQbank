@@ -37,6 +37,7 @@ OVERLAYS = [
     load("rovex_757", "rovex_757_qbank_catalog_terminal_overlay.py"),
     load("rovex_758", "rovex_758_flashcard_session_snapshot_overlay.py"),
     load("rovex_759", "rovex_759_pixel_dynamic_theme_typography_overlay.py"),
+    load("rovex_760", "rovex_760_qbank_explorer_popup_overlay.py"),
 ]
 
 class PixelDynamicThemeTypographyOverlayTest(unittest.TestCase):
@@ -73,8 +74,8 @@ class PixelDynamicThemeTypographyOverlayTest(unittest.TestCase):
         self.assertNotIn("system_${'$'}{palette}_${'$'}tone", profile)
     def test_variable_font_is_bundled_licensed_and_version_pinned(self):
         gradle = (self.project / "app/build.gradle.kts").read_text(encoding="utf-8")
-        self.assertIn("versionCode = 833", gradle)
-        self.assertIn('versionName = "8.3.747"', gradle)
+        self.assertIn("versionCode = 834", gradle)
+        self.assertIn('versionName = "8.3.748"', gradle)
         font = self.project / "app/src/main/assets/fonts/PlusJakartaSans[wght].ttf"
         license_file = self.project / "app/src/main/assets/fonts/PlusJakartaSans-OFL.txt"
         self.assertGreater(font.stat().st_size, 150_000)
@@ -105,7 +106,7 @@ class PixelDynamicThemeTypographyOverlayTest(unittest.TestCase):
         self.assertIn("prominentPixelSurfaceMaintainsOnSurfaceContrastInLightAndDarkModes", device_test)
         for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
             contract = (self.project / "app/src/test/java/com/localqbank/library" / contract_name).read_text(encoding="utf-8")
-            self.assertIn("versionCode = 833", contract)
+            self.assertIn("versionCode = 834", contract)
             self.assertNotIn("versionCode = 832", contract)
             self.assertNotIn("8.3.746", contract)
 
