@@ -194,9 +194,8 @@ def patch(root):
         contract = root / relative; text = contract.read_text(encoding="utf-8")
         if "versionCode = 833" in text:
             text = text.replace("versionCode = 833", "versionCode = 834")
-            text = text.replace('versionName = "8.3.747"', 'versionName = "8.3.748"')
-            text = text.replace('versionName = \"8.3.747\"', 'versionName = \"8.3.748\"')
-        elif "versionCode = 834" not in text or not ('versionName = "8.3.748"' in text or 'versionName = \"8.3.748\"' in text):
+            text = text.replace("8.3.747", "8.3.748")
+        elif "versionCode = 834" not in text or "8.3.748" not in text or "8.3.747" in text:
             raise SystemExit(f"FATAL {relative}: version contract missing")
         contract.write_text(text, encoding="utf-8")
     contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
