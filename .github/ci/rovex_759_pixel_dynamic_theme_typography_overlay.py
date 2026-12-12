@@ -161,7 +161,7 @@ def patch(root: Path) -> None:
     interactive_body = surface_source[interactive_start:panel_start]
     interactive_route = "        if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {"
     if interactive_route not in interactive_body:
-        radius_line = "        val radius = radiusPx(context, radiusDp)\\n"
+        radius_line = "        val radius = radiusPx(context, radiusDp)\n"
         if interactive_body.count(radius_line) != 1:
             raise SystemExit("FATAL Pixel homeInteractive radius anchor changed")
         ripple_branch = """        if (filled && ThemeManager.get(context) == ThemeManager.PIXEL) {
@@ -180,12 +180,12 @@ def patch(root: Path) -> None:
         panel_start = surface_source.find("    fun homePanel(", interactive_start)
         apply_start = surface_source.find("    fun apply(", panel_start)
     panel_body = surface_source[panel_start:apply_start]
-    panel_route = "        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelSurface(context, radiusDp, true)\\n"
+    panel_route = "        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelSurface(context, radiusDp, true)\n"
     if panel_route.strip() not in panel_body:
         signature_end = panel_body.find("{")
         if signature_end < 0:
             raise SystemExit("FATAL Pixel homePanel signature changed")
-        panel_body = panel_body[:signature_end + 1] + "\\n" + panel_route + panel_body[signature_end + 1:]
+        panel_body = panel_body[:signature_end + 1] + "\n" + panel_route + panel_body[signature_end + 1:]
         surface_source = surface_source[:panel_start] + panel_body + surface_source[apply_start:]
     surfaces.write_text(surface_source, encoding="utf-8")
 
