@@ -141,6 +141,7 @@ class SemanticColorOwnershipTest(unittest.TestCase):
         self.assertIn("tertiary = rgb(255,143,160)", pixel)
         self.assertIn("roles.successContainer", pixel)
         self.assertIn("roles.warningContainer", pixel)
+        self.assertNotIn('val theme=source("ThemeManager.kt")', pixel)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
