@@ -133,6 +133,50 @@ class FlashcardPhase2PerformanceContractTest {
     tp.parent.mkdir(parents=True,exist_ok=True)
     tp.write_text(test,encoding="utf-8")
 
+    # Phase 2 moves the aggregate SQL out of FlashcardDb.kt into the dedicated
+    # FlashcardDashboardSql owner. Rewrite Phase 7's generated source contract so
+    # it validates the new ownership boundary instead of searching the old file.
+    legacy_test = r'''package com.localqbank.library
+import java.io.File
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+class FlashcardDashboardSnapshotRegressionTest {
+    private fun source(path: String): String {
+        val root = File(System.getProperty("user.dir"))
+        val candidates = listOf(File(root, "src/main/$path"), File(root, "app/src/main/$path"))
+        return candidates.firstOrNull { it.isFile }?.readText() ?: error("Missing $path")
+    }
+    @Test fun viewModelUsesOneRepositorySnapshotInsteadOfPerDeckQueries() {
+        val vm = source("java/com/localqbank/library/FlashcardViewModel.kt")
+        assertTrue(vm.contains("repository.dashboardSnapshot()"))
+        assertFalse(vm.contains("repository.modeCount("))
+        assertFalse(vm.contains("repository.dueStats("))
+    }
+    @Test fun repositoryAndDatabaseExposeGroupedDashboardSnapshot() {
+        val repo = source("java/com/localqbank/library/FlashcardReviewRepository.kt")
+        val db = source("java/com/localqbank/library/FlashcardDb.kt")
+        val sql = source("java/com/localqbank/library/FlashcardDashboardSql.kt")
+        assertTrue(repo.contains("override fun dashboardSnapshot() = db.dashboardSnapshot()"))
+        assertTrue(db.contains("FlashcardDashboardSql.DECK_AGGREGATES"))
+        assertTrue(db.contains("FlashcardDashboardSql.DAILY_LIMITS"))
+        assertTrue(sql.contains("FROM card GROUP BY deck_id"))
+        assertTrue(sql.contains("SUM(CASE WHEN last_rating=2 AND suspended=0"))
+        assertTrue(sql.contains("WHERE reviewed_at>=?"))
+        assertTrue(sql.contains("SUM(CASE WHEN old_interval>0 THEN 1 ELSE 0 END)"))
+        assertTrue(sql.contains("SUM(CASE WHEN old_interval=0 THEN 1 ELSE 0 END)"))
+    }
+}
+'''
+    legacy_path = root/TEST/"FlashcardDashboardSnapshotRegressionTest.kt"
+    if not legacy_path.is_file():
+        raise SystemExit("FATAL Phase2 expected Phase7 snapshot regression contract is missing")
+    previous = legacy_path.read_text(encoding="utf-8")
+    if "class FlashcardDashboardSnapshotRegressionTest" not in previous:
+        raise SystemExit("FATAL Phase2 unexpected Phase7 snapshot regression test")
+    if previous != legacy_test:
+        legacy_path.write_text(legacy_test, encoding="utf-8")
+
     bench='''package com.localqbank.library
 import android.database.sqlite.SQLiteDatabase
 import android.os.SystemClock
