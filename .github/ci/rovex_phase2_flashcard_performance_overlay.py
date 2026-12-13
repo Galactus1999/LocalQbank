@@ -182,6 +182,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -189,21 +190,22 @@ import org.junit.runner.RunWith
 class FlashcardDashboardScaleBenchmarkTest {
  private fun plan(db:SQLiteDatabase,sql:String,args:Array<String>)=db.rawQuery("EXPLAIN QUERY PLAN $sql",args).use{c->buildString{while(c.moveToNext())append(c.getString(3)).append(" | ")}}
  private fun runQuery(db:SQLiteDatabase,sql:String,args:Array<String>):Long{val t=SystemClock.elapsedRealtimeNanos();db.rawQuery(sql,args).use{c->while(c.moveToNext()){for(i in 0 until c.columnCount)c.getLong(i)}};return (SystemClock.elapsedRealtimeNanos()-t)/1_000_000L}
+ private fun checksum(db:SQLiteDatabase,sql:String,args:Array<String>):Long{var h=1125899906842597L;db.rawQuery(sql,args).use{c->while(c.moveToNext()){for(i in 0 until c.columnCount){h=31*h+(if(c.isNull(i))Long.MIN_VALUE else c.getLong(i))}}};return h}
  private fun median(v:List<Long>)=v.sorted()[v.size/2]
  @Test fun benchmarkDashboardAggregatesAt1k10k100k(){
   val db=SQLiteDatabase.create(null)
   try{
    db.execSQL("CREATE TABLE card(id INTEGER PRIMARY KEY,deck_id INTEGER,position INTEGER,due INTEGER,interval INTEGER,lapses INTEGER,ease REAL,bookmarked INTEGER,suspended INTEGER,last_rating INTEGER,reps INTEGER,marked INTEGER)")
    db.execSQL("CREATE TABLE review_log(id INTEGER PRIMARY KEY,card_id INTEGER,reviewed_at INTEGER,old_interval INTEGER)")
-   db.execSQL("CREATE INDEX idx_flash_deck ON card(deck_id,position)")
-   db.execSQL("CREATE INDEX idx_flash_due ON card(due,deck_id)")
-   db.execSQL("CREATE INDEX idx_flash_bookmarked ON card(bookmarked,deck_id)")
-   db.execSQL("CREATE INDEX idx_flash_reviewed_at ON review_log(reviewed_at)")
-   db.execSQL("CREATE INDEX idx_flash_review_card_history ON review_log(card_id,id DESC)")
    val now=System.currentTimeMillis()
    val ci=db.compileStatement("INSERT INTO card VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
    val ri=db.compileStatement("INSERT INTO review_log VALUES(?,?,?,?)")
    for(size in listOf(1000,10000,100000)){
+    // Start each size with the unindexed schema. Capture the actual baseline plan and
+    // timings before considering candidate indexes; never infer index value from a
+    // post-index-only plan.
+    db.execSQL("DROP INDEX IF EXISTS idx_flash_deck")
+    db.execSQL("DROP INDEX IF EXISTS idx_flash_reviewed_at")
     db.beginTransaction()
     try{
      db.delete("card",null,null);db.delete("review_log",null,null)
@@ -217,11 +219,30 @@ class FlashcardDashboardScaleBenchmarkTest {
      db.setTransactionSuccessful()
     }finally{db.endTransaction()}
     val da=Array(6){now.toString()};val ra=arrayOf((now-86400000L).toString())
-    val dp=plan(db,FlashcardDashboardSql.DECK_AGGREGATES,da);val rp=plan(db,FlashcardDashboardSql.DAILY_LIMITS,ra)
-    val dt=(0..5).map{runQuery(db,FlashcardDashboardSql.DECK_AGGREGATES,da)}.drop(1)
-    val rt=(0..5).map{runQuery(db,FlashcardDashboardSql.DAILY_LIMITS,ra)}.drop(1)
-    Log.i("RovexFlashcardBench","cards="+size+" deckMedianMs="+median(dt)+" dailyMedianMs="+median(rt)+" deckPlan="+dp+" dailyPlan="+rp)
-    assertTrue(dp.isNotBlank());assertTrue(rp.isNotBlank())
+    val baselineDeckPlan=plan(db,FlashcardDashboardSql.DECK_AGGREGATES,da)
+    val baselineDailyPlan=plan(db,FlashcardDashboardSql.DAILY_LIMITS,ra)
+    val baselineDeckChecksum=checksum(db,FlashcardDashboardSql.DECK_AGGREGATES,da)
+    val baselineDailyChecksum=checksum(db,FlashcardDashboardSql.DAILY_LIMITS,ra)
+    val baselineDeckMs=median((0..5).map{runQuery(db,FlashcardDashboardSql.DECK_AGGREGATES,da)}.drop(1))
+    val baselineDailyMs=median((0..5).map{runQuery(db,FlashcardDashboardSql.DAILY_LIMITS,ra)}.drop(1))
+    assertTrue(baselineDeckPlan.isNotBlank());assertTrue(baselineDailyPlan.isNotBlank())
+    // Candidate indexes are test-only and are created only after baseline evidence.
+    // These are the only candidates justified by the SQL shape: GROUP BY deck_id and
+    // the reviewed_at range. CASE aggregates do not justify separate due/bookmark indexes.
+    db.execSQL("CREATE INDEX idx_flash_deck ON card(deck_id)")
+    db.execSQL("CREATE INDEX idx_flash_reviewed_at ON review_log(reviewed_at)")
+    val candidateDeckPlan=plan(db,FlashcardDashboardSql.DECK_AGGREGATES,da)
+    val candidateDailyPlan=plan(db,FlashcardDashboardSql.DAILY_LIMITS,ra)
+    assertTrue(candidateDeckPlan.isNotBlank());assertTrue(candidateDailyPlan.isNotBlank())
+    assertEquals(baselineDeckChecksum,checksum(db,FlashcardDashboardSql.DECK_AGGREGATES,da))
+    assertEquals(baselineDailyChecksum,checksum(db,FlashcardDashboardSql.DAILY_LIMITS,ra))
+    val candidateDeckMs=median((0..5).map{runQuery(db,FlashcardDashboardSql.DECK_AGGREGATES,da)}.drop(1))
+    val candidateDailyMs=median((0..5).map{runQuery(db,FlashcardDashboardSql.DAILY_LIMITS,ra)}.drop(1))
+    Log.i("RovexFlashcardBench","cards="+size+
+      " baselineDeckMedianMs="+baselineDeckMs+" candidateDeckMedianMs="+candidateDeckMs+
+      " baselineDailyMedianMs="+baselineDailyMs+" candidateDailyMedianMs="+candidateDailyMs+
+      " baselineDeckPlan="+baselineDeckPlan+" candidateDeckPlan="+candidateDeckPlan+
+      " baselineDailyPlan="+baselineDailyPlan+" candidateDailyPlan="+candidateDailyPlan)
    }
    ci.close();ri.close()
   }finally{db.close()}
