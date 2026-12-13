@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for direct Compose implementation resolution and Kotlin 2.4 alignment."""
+"""Regression tests for canonical Compose plugin-marker resolution and Kotlin 2.4 alignment."""
 import importlib.util
 import tempfile
 import unittest
@@ -43,20 +43,19 @@ android {
             encoding="utf-8",
         )
 
-    def test_maps_plugin_id_to_published_implementation_module(self):
+    def test_resolves_plugin_id_through_official_plugin_portal(self):
         MODULE.patch(self.root)
         root = (self.root / "build.gradle.kts").read_text(encoding="utf-8")
         settings = (self.root / "settings.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('id("com.android.application") version "9.1.1" apply false', root)
         self.assertIn('id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false', root)
         self.assertNotIn('version "2.2.10"', root)
-        self.assertIn('if (requested.id.id == "org.jetbrains.kotlin.plugin.compose")', settings)
-        self.assertIn(
-            'useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:" + requested.version)',
-            settings,
-        )
-        self.assertIn("mavenCentral()", settings)
+        self.assertNotIn("resolutionStrategy", settings)
+        self.assertNotIn("useModule(", settings)
+        self.assertIn("google()", settings)
         self.assertIn("gradlePluginPortal()", settings)
+        self.assertIn("mavenCentral()", settings)
+        self.assertLess(settings.index("gradlePluginPortal()"), settings.index("mavenCentral()"))
 
     def test_is_idempotent(self):
         MODULE.patch(self.root)
