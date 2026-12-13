@@ -129,11 +129,9 @@ def main() -> None:
     registry = registry_path.read_text(encoding="utf-8")
     if registry.count("thinkingEnabled = false,\n        thinkingTokenBudget = 0,") != 1:
         raise SystemExit("Phase 23: expected one MiniCPM5 disabled-thinking profile")
-    registry = registry.replace(
-        "thinkingEnabled = false,\n        thinkingTokenBudget = 0,",
-        "thinkingEnabled = true,\n        thinkingTokenBudget = 128,",
-        1
-    )
+    if "thinkingEnabled = false,\n        thinkingTokenBudget = 0," not in registry:
+        raise SystemExit("Phase 23: MiniCPM5 must remain in fast-recall mode with native thinking disabled")
+    # MiniCPM5 is the bounded fast-recall engine; Ben's deterministic planner/verifier owns reasoning.
     registry = registry.replace("temperature = 1.0", "temperature = 0.6", 1)
     registry_path.write_text(registry, encoding="utf-8")
 
@@ -143,7 +141,9 @@ def main() -> None:
     pipeline_path = project / "app/src/main/java/com/localqbank/library/BenGroundedNeuralPipeline.kt"
     pipeline = pipeline_path.read_text(encoding="utf-8")
     pipeline = pipeline.replace("maxContextChars = if (miniCpm) 1_600 else 8_000,", "maxContextChars = if (miniCpm) 1_200 else 8_000,", 1)
-    pipeline = pipeline.replace("inference.generateStream(prompt, if (miniCpm) 128 else 256)", "inference.generateStream(prompt, if (miniCpm) 192 else 256)", 1)
+    # Keep MiniCPM5 output bounded for low-memory fast recall.
+    if "inference.generateStream(prompt, if (miniCpm) 128 else 256)" not in pipeline:
+        raise SystemExit("Phase 23: MiniCPM5 fast-recall generation budget changed unexpectedly")
     start = pipeline.index("        return buildString {\n            append(window.text)", pipeline.index("private fun buildPrompt"))
     end = pipeline.index("\n        }\n    }\n}", start) + len("\n        }")
     compact_body = """        return buildString {
@@ -235,11 +235,9 @@ def main() -> None:
     stale_thinking = 'assertTrue(registry.contains("thinkingEnabled = false"))\n        assertTrue(registry.contains("thinkingTokenBudget = 0"))'
     if stale_thinking not in runtime:
         raise SystemExit("Phase 23: old disabled-thinking regression assertions not found")
-    runtime = runtime.replace(
-        stale_thinking,
-        'assertTrue(registry.contains("thinkingEnabled = true"))\n        assertTrue(registry.contains("thinkingTokenBudget = 128"))',
-        1
-    )
+    # Keep the existing disabled-thinking regression unchanged; it is a fast-recall model.
+    if "thinkingEnabled = true" in runtime or "thinkingTokenBudget = 128" in runtime:
+        raise SystemExit("Phase 23: stale test unexpectedly enables MiniCPM5 reasoning")
     runtime_test.write_text(runtime, encoding="utf-8")
 
     primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
@@ -257,8 +255,12 @@ def main() -> None:
         assertTrue(generator.contains("initialMessages = listOf(Message.user("))
         assertTrue(generator.contains("Message.model("))
         assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))
-        assertTrue(registry.contains("thinkingEnabled = true"))
-        assertTrue(registry.contains("thinkingTokenBudget = 128"))
+        assertTrue(registry.contains("thinkingEnabled = false"))
+        assertTrue(registry.contains("thinkingTokenBudget = 0"))
+        assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256)"))
+        val learnerHelper = pipeline.substringAfter("private fun buildLearnerEvidence(").substringBefore("private fun buildPrompt(")
+        assertFalse(learnerHelper.contains("runCatching"))
+        assertTrue(learnerHelper.contains("catch (_: Exception)"))
         assertTrue(pipeline.contains("maxContextChars = if (miniCpm) 1_200"))
         assertTrue(tools.contains("fun getCurrentExamTrack()"))
         assertTrue(tools.contains("fun getStudyStrategy()"))
@@ -306,7 +308,7 @@ def main() -> None:
     require("val semanticRemote = if (embeddingWarm) inference.rerankSuspend" in pipeline, "optional warm-only rerank path missing")
     require("tools = listOf(tool(toolRegistry))" in generator, "LiteRT read-only tool registration missing")
     require("initialMessages = listOf(Message.user(" in generator, "MiniCPM5 tool-enabled conversation preface must not be empty")
-    require("thinkingEnabled = true" in (project / "app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt").read_text(encoding="utf-8"), "MiniCPM5 native thinking mode is disabled")
+    require("thinkingEnabled = false" in (project / "app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt").read_text(encoding="utf-8"), "MiniCPM5 fast-recall mode unexpectedly enables native thinking")
     require("closeQuietly(candidate)" in generator and "if (initialized)" not in generator, "expected LiteRT initialization patch block missing before lifecycle correction")
     require("closeConversationLocked()" in generator, "per-turn conversation cleanup missing")
     require("MAX_TOOL_CALLS = 4" in tools, "per-turn read-only tool budget missing")
@@ -534,12 +536,16 @@ def main() -> None:
         ).any { q.contains(it) }
         if (!insightIntent) return emptyList()
 
-        val learner = runCatching {
+        val learner = try {
             com.localqbank.library.learning.LocalLearningObservatoryRepository(app).snapshot()
-        }.getOrNull()
-        val flashcards = runCatching {
+        } catch (_: Exception) {
+            null
+        }
+        val flashcards = try {
             SqliteFlashcardReviewRepository(app).use { it.dashboardSnapshot() }
-        }.getOrNull()
+        } catch (_: Exception) {
+            null
+        }
         if (learner == null && flashcards == null) return emptyList()
         if ((learner?.questionsAttempted ?: 0) <= 0 &&
             (flashcards?.allCardCount ?: 0) <= 0 &&
@@ -652,11 +658,8 @@ def main() -> None:
     lab_path = project / "app/src/main/java/com/localqbank/library/BenModelLabActivity.kt"
     lab = lab_path.read_text(encoding="utf-8")
     old_copy = "Thinking is disabled for bounded mobile latency; grounded retrieval and Ben's verifier remain active."
-    new_copy = "Bounded thinking is enabled with a 128-token budget; grounded retrieval and Ben's verifier remain active."
     if old_copy not in lab:
-        raise SystemExit("Phase 23d: stale MiniCPM thinking-mode copy not found")
-    lab = lab.replace(old_copy, new_copy, 1)
-    lab_path.write_text(lab, encoding="utf-8")
+        raise SystemExit("Phase 23d: MiniCPM5 Model Lab must describe fast-recall mode truthfully")
 
     primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
     primary = primary_test.read_text(encoding="utf-8")
@@ -667,8 +670,8 @@ def main() -> None:
         assertTrue(orbit.contains("action(\"STUDY INSIGHTS\""))
         assertTrue(orbit.contains("\"insights\" ->"))
         assertTrue(orbit.contains("Do not change cards, scores, schedules or study data."))
-        assertTrue(lab.contains("Bounded thinking is enabled with a 128-token budget"))
-        assertFalse(lab.contains("Thinking is disabled for bounded mobile latency"))
+        assertTrue(lab.contains("Thinking is disabled for bounded mobile latency"))
+        assertFalse(lab.contains("Bounded thinking is enabled with a 128-token budget"))
     }
 '''
     if "orbitExposesReadOnlyLearnerInsightsAndModelLabDescribesActualThinkingMode" not in primary:
