@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class RovexQBankBackNavigationInstrumentedTest {
-    @Test fun systemBackUnwindsTestTopicAndSubjectInsteadOfFinishingExplorer() {
+    @Test fun systemBackUnwindsTestsSubtopicsTopicsAndSubjectsInsteadOfFinishingExplorer() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val preferences = context.getSharedPreferences("qbank_exam_distribution", Context.MODE_PRIVATE)
         val oldTrack = preferences.getString("active_track", null)
@@ -64,8 +64,12 @@ class RovexQBankBackNavigationInstrumentedTest {
                     field("selectedTests").set(activity, emptyList<Any>())
 
                     activity.onBackPressedDispatcher.onBackPressed()
-                    assertNotNull("Back from tests must return to the topic's subtopic list", field("selectedTopic").get(activity))
+                    assertNotNull("Back from tests must return to the subtopic list", field("selectedTopic").get(activity))
                     assertNull("Back from tests must clear the test list", field("selectedTests").get(activity))
+                    assertEquals("Back from tests must preserve the selected subtopic", "Regression subtopic", field("selectedSubtopic").get(activity))
+                    activity.onBackPressedDispatcher.onBackPressed()
+                    assertNull("Back from subtopic must clear only the subtopic", field("selectedSubtopic").get(activity))
+                    assertNotNull("Back from subtopic must preserve its topic", field("selectedTopic").get(activity))
                     activity.onBackPressedDispatcher.onBackPressed()
                     assertNull("Back from topic must return to the subject list", field("selectedTopic").get(activity))
                     assertEquals(groupId, field("selectedGroup").get(activity))
