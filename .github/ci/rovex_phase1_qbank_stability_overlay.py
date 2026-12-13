@@ -122,7 +122,12 @@ class QBankPhase1StabilityRegressionTest {
 }
 ''',encoding='utf-8')
  a=(root/B/'AppState.kt').read_text(); load=(root/B/'QBankLoadingEngine.kt').read_text(); qsrc=q.read_text()
+ qdb=(root/B/'QBankDb.kt').read_text(); fdb=(root/B/'FlashcardDb.kt').read_text()
  if 'isolatedMutation -> Unit' not in a or '"qbank_metadata_changed"' not in a: raise SystemExit('FATAL Phase1 AppState contract')
+ if qdb.count('AppState.changed("qbank_metadata_changed")') != 2: raise SystemExit('FATAL Phase1 both QBank metadata paths must be isolated')
+ if qdb.count('AppState.changed("progress_changed")') != 2: raise SystemExit('FATAL Phase1 both QBank reset paths must use progress invalidation')
+ if qdb.count('AppState.changed("notes_changed")') != 1: raise SystemExit('FATAL Phase1 notes mutation reason')
+ if fdb.count('AppState.changed("flashcard_changed")') != 12: raise SystemExit('FATAL Phase1 flashcard mutation call count')
  if 'PerformanceManager.progress(app)' in load.split('fun loadSectionBundle(',1)[1].split('fun warmSource(',1)[0]: raise SystemExit('FATAL Phase1 section progress scan remains')
  if 'chunked(400)' not in qsrc: raise SystemExit('FATAL Phase1 bulk query not batched')
  print('PASS: Phase 1 QBank stability overlay')
