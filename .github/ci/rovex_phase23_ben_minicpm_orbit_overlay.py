@@ -247,7 +247,7 @@ def main() -> None:
         raise SystemExit("Phase 23: old two-call tool-budget regression assertion not found")
     primary = primary.replace(old_budget_assertion, 'assertTrue(tools.contains("MAX_TOOL_CALLS = 4"))', 1)
     method = r'''
-    @Test fun MiniCPM5UsesNonEmptyToolPrefaceAndEnablesItsNativeThinkingChannel() {
+    @Test fun MiniCPM5UsesNonEmptyToolPrefaceAndKeepsNativeThinkingDisabled() {
         val generator = source("BenLiteRtLmGenerator.kt")
         val registry = source("BenNeuralModelRegistry.kt")
         val tools = source("BenToolRegistry.kt")
@@ -276,7 +276,7 @@ def main() -> None:
         assertTrue(window.evidenceKept >= 1)
     }
 '''
-    if "MiniCPM5UsesNonEmptyToolPrefaceAndEnablesItsNativeThinkingChannel" not in primary:
+    if "MiniCPM5UsesNonEmptyToolPrefaceAndKeepsNativeThinkingDisabled" not in primary:
         primary = primary.rsplit("}", 1)[0] + method + "}\n"
     primary_test.write_text(primary, encoding="utf-8")
 
@@ -678,7 +678,7 @@ def main() -> None:
         primary = primary.rsplit("}", 1)[0] + orbit_test + "}\n"
     primary_test.write_text(primary, encoding="utf-8")
     require('action("STUDY INSIGHTS"' in orbit and '"insights" ->' in orbit, "Orbit learner-insights entry missing")
-    require("Bounded thinking is enabled with a 128-token budget" in lab, "Model Lab thinking-mode copy is stale")
+    require("Thinking is disabled for bounded mobile latency" in lab, "Model Lab fast-recall copy is stale")
 
 
     # Phase 23e: distinguish unsuspended due cards from suspended-card due timestamps.
