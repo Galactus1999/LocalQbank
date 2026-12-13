@@ -307,8 +307,11 @@ object RovexThemeEngine {
     once(pixel_test, 'tertiary = rgb(255,153,132)', 'tertiary = rgb(255,143,160)', "Pixel dark tertiary contract")
     once(pixel_test,
          'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(213,82,102)"));assertTrue(p.contains("tertiary = rgb(255,143,160)"));assertTrue(p.contains("bg = rgb(15,27,48)"))',
-         'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(213,82,102)"));assertTrue(p.contains("tertiary = rgb(255,143,160)"));assertTrue(p.contains("bg = rgb(15,27,48)"));val theme=source("ThemeManager.kt");assertTrue(theme.contains("roles.successContainer"));assertTrue(theme.contains("roles.warningContainer"))',
+         'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(213,82,102)"));assertTrue(p.contains("tertiary = rgb(255,143,160)"));assertTrue(p.contains("bg = rgb(15,27,48)"));assertTrue(source("ThemeManager.kt").contains("roles.successContainer"));assertTrue(source("ThemeManager.kt").contains("roles.warningContainer"))',
          "Pixel semantic accent mapping contract")
+    generated_pixel_test = pixel_test.read_text(encoding="utf-8")
+    if 'val theme=source("ThemeManager.kt")' in generated_pixel_test:
+        raise SystemExit("FATAL duplicate-prone local theme binding remains in Pixel regression test")
 
     g2 = g.replace('versionCode = 827', 'versionCode = 828', 1).replace('versionName = "8.3.741"', 'versionName = "8.3.742"', 1)
     if g2 == g or 'versionCode = 828' not in g2 or 'versionName = "8.3.742"' not in g2:
