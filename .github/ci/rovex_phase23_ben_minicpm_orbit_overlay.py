@@ -104,24 +104,28 @@ def main() -> None:
         '"call searchLocalQBank, classifyQBankTopic, getCurrentExamTrack or getStudyStrategy. " +\n                            "Tool results contain locator/category metadata only; " +',
         1
     )
-    old_init = """var initialized = false
-        try {
-            candidate.initialize()
-            initialized = true"""
-    new_init = """try {
-            candidate.initialize()"""
-    if old_init not in generator:
-        raise SystemExit("Phase 23: native initialization block changed unexpectedly")
-    generator = generator.replace(old_init, new_init, 1)
-    if generator.count("if (initialized) closeQuietly(candidate)") != 1:
-        raise SystemExit("Phase 23: partial-initialization cleanup guard not found")
-    generator = generator.replace("if (initialized) closeQuietly(candidate)", "closeQuietly(candidate)", 1)
+    # Keep the initialization fence: Engine.close() is invalid if initialize() throws.
+    # If initialization succeeded but session creation later fails, close the unpublished
+    # native engine best-effort. Catch Exception only; never swallow OOM/LinkageError.
+    cleanup_old = "if (initialized) runCatching { candidate.close() }"
+    cleanup_safe = """if (initialized) {
+                try {
+                    candidate.close()
+                } catch (_: Exception) {
+                    // Best-effort cleanup after successful initialization only.
+                }
+            }"""
+    if "var initialized = false" not in generator or "initialized = true" not in generator:
+        raise SystemExit("Phase 23: initialized-state fence is missing")
+    if generator.count(cleanup_old) != 1:
+        raise SystemExit("Phase 23: expected one conditional failed-session cleanup")
+    generator = generator.replace(cleanup_old, cleanup_safe, 1)
+    if "if (initialized)" not in generator or "runCatching { candidate.close() }" in generator:
+        raise SystemExit("Phase 23: native cleanup is not guarded by successful initialization")
     if "initialMessages = listOf(Message.user(" not in generator:
         raise SystemExit("Phase 23: MiniCPM5 tool conversation still has an empty preface")
     if "import com.google.ai.edge.litertlm.Message" not in generator:
         raise SystemExit("Phase 23: LiteRT Message import missing")
-    if "if (initialized)" in generator:
-        raise SystemExit("Phase 23: unsafe initialized-only native cleanup remains")
     generator_path.write_text(generator, encoding="utf-8")
 
     # The official W4 MiniCPM5 bundle disables thinking unless explicitly enabled.
@@ -216,18 +220,19 @@ def main() -> None:
     generator = generator[:sys_start] + compact_system + generator[sys_end:]
     generator_path.write_text(generator, encoding="utf-8")
 
-    # Repair the stale lifecycle assertion and add explicit contracts for the
-    # MiniCPM5 template preface, reasoning switch, and newly exposed safe tools.
+    # Assert close is attempted only after initialize() returned successfully.
     fallback_test = project / "app/src/test/java/com/localqbank/library/BenLiteRtBackendFallbackRegressionTest.kt"
     fallback = fallback_test.read_text(encoding="utf-8")
     stale = 'assertTrue(generator.contains("if (initialized) runCatching { candidate.close() }"))'
-    if stale not in fallback:
-        raise SystemExit("Phase 23: stale native-initialization assertion not found")
-    fallback = fallback.replace(
-        stale,
-        'assertTrue(generator.contains("closeQuietly(candidate)"))\n        assertFalse(generator.contains("if (initialized)"))',
-        1
-    )
+    corrected = '''assertTrue(generator.contains("var initialized = false"))
+        assertTrue(generator.contains("initialized = true"))
+        assertTrue(generator.contains("if (initialized)"))
+        assertTrue(generator.contains("candidate.close()"))
+        assertFalse(generator.contains("runCatching { candidate.close() }"))'''
+    if stale in fallback:
+        fallback = fallback.replace(stale, corrected, 1)
+    elif corrected not in fallback:
+        raise SystemExit("Phase 23: native initialization lifecycle contract is missing or ambiguous")
     fallback_test.write_text(fallback, encoding="utf-8")
 
     runtime_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
@@ -330,18 +335,20 @@ def main() -> None:
     # authoritative; these are bounded read-only projections, not a second learner engine.
     generator_path = project / "app/src/main/java/com/localqbank/library/BenLiteRtLmGenerator.kt"
     generator = generator_path.read_text(encoding="utf-8")
-    unsafe_init_cleanup = """        } catch (error: Exception) {
-            closeQuietly(candidate)
-            throw error
-        }"""
     safe_init_cleanup = """        } catch (error: Exception) {
-            // LiteRT-LM Engine.close() is invalid when initialize() itself failed.
-            // The candidate was never published; leave native failure handling to LiteRT-LM.
+            if (initialized) {
+                try {
+                    candidate.close()
+                } catch (_: Exception) {
+                    // Best-effort cleanup after successful initialization only.
+                }
+            }
             throw error
         }"""
-    if unsafe_init_cleanup not in generator:
-        raise SystemExit("Phase 23b: expected unsafe failed-initialize close path not found")
-    generator = generator.replace(unsafe_init_cleanup, safe_init_cleanup, 1)
+    if safe_init_cleanup not in generator:
+        raise SystemExit("Phase 23b: safe initialized-only cleanup path is missing")
+    if "closeQuietly(candidate)" in generator or "runCatching { candidate.close() }" in generator:
+        raise SystemExit("Phase 23b: unsafe native close wrapper remains")
     old_tools_prompt = "Available tools: searchLocalQBank, classifyQBankTopic, getCurrentExamTrack, getStudyStrategy. "
     new_tools_prompt = "Available tools: searchLocalQBank, classifyQBankTopic, getCurrentExamTrack, getStudyStrategy, getLearnerPerformanceSummary, getFlashcardRevisionSummary. "
     if old_tools_prompt not in generator:
@@ -349,20 +356,17 @@ def main() -> None:
     generator = generator.replace(old_tools_prompt, new_tools_prompt, 1)
     generator_path.write_text(generator, encoding="utf-8")
 
-    # The upstream source-contract test still asserted that an uninitialized Engine
-    # should be closed. LiteRT-LM Engine.close() calls checkInitialized(); after
-    # initialize() throws, close() itself throws IllegalStateException.
-    # Align the test with the runtime contract rather than weakening production cleanup.
+    # Phase 23b revalidates the exact LiteRT-LM lifecycle contract: do not close an
+    # engine when initialize() throws; do close it if initialization completed and
+    # a later unpublished session-creation step fails.
     fallback_test_path = project / "app/src/test/java/com/localqbank/library/BenLiteRtBackendFallbackRegressionTest.kt"
     fallback_test = fallback_test_path.read_text(encoding="utf-8")
-    stale_assertion = 'assertTrue(generator.contains("closeQuietly(candidate)"))'
-    corrected_assertion = 'assertFalse(generator.contains("closeQuietly(candidate)"))'
-    if stale_assertion not in fallback_test:
-        raise SystemExit("Phase 23b: stale failed-initialize cleanup assertion not found")
-    fallback_test = fallback_test.replace(stale_assertion, corrected_assertion, 1)
-    if "LiteRT-LM Engine.close() is invalid when initialize() itself failed." not in generator:
-        raise SystemExit("Phase 23b: failed-initialize lifecycle guard missing")
-    fallback_test_path.write_text(fallback_test, encoding="utf-8")
+    if 'assertTrue(generator.contains("if (initialized)"))' not in fallback_test:
+        raise SystemExit("Phase 23b: initialized-only cleanup regression assertion missing")
+    if 'assertFalse(generator.contains("runCatching { candidate.close() }"))' not in fallback_test:
+        raise SystemExit("Phase 23b: fatal-error-swallowing cleanup regression assertion missing")
+    if safe_init_cleanup not in generator:
+        raise SystemExit("Phase 23b: failed-initialize close guard missing")
 
     tools_path = project / "app/src/main/java/com/localqbank/library/BenToolRegistry.kt"
     tools = tools_path.read_text(encoding="utf-8")
