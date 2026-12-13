@@ -104,24 +104,28 @@ def main() -> None:
         '"call searchLocalQBank, classifyQBankTopic, getCurrentExamTrack or getStudyStrategy. " +\n                            "Tool results contain locator/category metadata only; " +',
         1
     )
-    old_init = """var initialized = false
-        try {
-            candidate.initialize()
-            initialized = true"""
-    new_init = """try {
-            candidate.initialize()"""
-    if old_init not in generator:
-        raise SystemExit("Phase 23: native initialization block changed unexpectedly")
-    generator = generator.replace(old_init, new_init, 1)
-    if generator.count("if (initialized) closeQuietly(candidate)") != 1:
-        raise SystemExit("Phase 23: partial-initialization cleanup guard not found")
-    generator = generator.replace("if (initialized) closeQuietly(candidate)", "closeQuietly(candidate)", 1)
+    # Keep the initialization fence: Engine.close() is invalid if initialize() throws.
+    # If initialization succeeded but session creation later fails, close the unpublished
+    # native engine best-effort. Catch Exception only; never swallow OOM/LinkageError.
+    cleanup_old = "if (initialized) runCatching { candidate.close() }"
+    cleanup_safe = """if (initialized) {
+                try {
+                    candidate.close()
+                } catch (_: Exception) {
+                    // Best-effort cleanup after successful initialization only.
+                }
+            }"""
+    if "var initialized = false" not in generator or "initialized = true" not in generator:
+        raise SystemExit("Phase 23: initialized-state fence is missing")
+    if generator.count(cleanup_old) != 1:
+        raise SystemExit("Phase 23: expected one conditional failed-session cleanup")
+    generator = generator.replace(cleanup_old, cleanup_safe, 1)
+    if "if (initialized)" not in generator or "runCatching { candidate.close() }" in generator:
+        raise SystemExit("Phase 23: native cleanup is not guarded by successful initialization")
     if "initialMessages = listOf(Message.user(" not in generator:
         raise SystemExit("Phase 23: MiniCPM5 tool conversation still has an empty preface")
     if "import com.google.ai.edge.litertlm.Message" not in generator:
         raise SystemExit("Phase 23: LiteRT Message import missing")
-    if "if (initialized)" in generator:
-        raise SystemExit("Phase 23: unsafe initialized-only native cleanup remains")
     generator_path.write_text(generator, encoding="utf-8")
 
     # The official W4 MiniCPM5 bundle disables thinking unless explicitly enabled.
@@ -129,11 +133,9 @@ def main() -> None:
     registry = registry_path.read_text(encoding="utf-8")
     if registry.count("thinkingEnabled = false,\n        thinkingTokenBudget = 0,") != 1:
         raise SystemExit("Phase 23: expected one MiniCPM5 disabled-thinking profile")
-    registry = registry.replace(
-        "thinkingEnabled = false,\n        thinkingTokenBudget = 0,",
-        "thinkingEnabled = true,\n        thinkingTokenBudget = 128,",
-        1
-    )
+    if "thinkingEnabled = false,\n        thinkingTokenBudget = 0," not in registry:
+        raise SystemExit("Phase 23: MiniCPM5 must remain in fast-recall mode with native thinking disabled")
+    # MiniCPM5 is the bounded fast-recall engine; Ben's deterministic planner/verifier owns reasoning.
     registry = registry.replace("temperature = 1.0", "temperature = 0.6", 1)
     registry_path.write_text(registry, encoding="utf-8")
 
@@ -143,7 +145,9 @@ def main() -> None:
     pipeline_path = project / "app/src/main/java/com/localqbank/library/BenGroundedNeuralPipeline.kt"
     pipeline = pipeline_path.read_text(encoding="utf-8")
     pipeline = pipeline.replace("maxContextChars = if (miniCpm) 1_600 else 8_000,", "maxContextChars = if (miniCpm) 1_200 else 8_000,", 1)
-    pipeline = pipeline.replace("inference.generateStream(prompt, if (miniCpm) 128 else 256)", "inference.generateStream(prompt, if (miniCpm) 192 else 256)", 1)
+    # Keep MiniCPM5 output bounded for low-memory fast recall.
+    if "inference.generateStream(prompt, if (miniCpm) 128 else 256)" not in pipeline:
+        raise SystemExit("Phase 23: MiniCPM5 fast-recall generation budget changed unexpectedly")
     start = pipeline.index("        return buildString {\n            append(window.text)", pipeline.index("private fun buildPrompt"))
     end = pipeline.index("\n        }\n    }\n}", start) + len("\n        }")
     compact_body = """        return buildString {
@@ -216,18 +220,19 @@ def main() -> None:
     generator = generator[:sys_start] + compact_system + generator[sys_end:]
     generator_path.write_text(generator, encoding="utf-8")
 
-    # Repair the stale lifecycle assertion and add explicit contracts for the
-    # MiniCPM5 template preface, reasoning switch, and newly exposed safe tools.
+    # Assert close is attempted only after initialize() returned successfully.
     fallback_test = project / "app/src/test/java/com/localqbank/library/BenLiteRtBackendFallbackRegressionTest.kt"
     fallback = fallback_test.read_text(encoding="utf-8")
     stale = 'assertTrue(generator.contains("if (initialized) runCatching { candidate.close() }"))'
-    if stale not in fallback:
-        raise SystemExit("Phase 23: stale native-initialization assertion not found")
-    fallback = fallback.replace(
-        stale,
-        'assertTrue(generator.contains("closeQuietly(candidate)"))\n        assertFalse(generator.contains("if (initialized)"))',
-        1
-    )
+    corrected = '''assertTrue(generator.contains("var initialized = false"))
+        assertTrue(generator.contains("initialized = true"))
+        assertTrue(generator.contains("if (initialized)"))
+        assertTrue(generator.contains("candidate.close()"))
+        assertFalse(generator.contains("runCatching { candidate.close() }"))'''
+    if stale in fallback:
+        fallback = fallback.replace(stale, corrected, 1)
+    elif corrected not in fallback:
+        raise SystemExit("Phase 23: native initialization lifecycle contract is missing or ambiguous")
     fallback_test.write_text(fallback, encoding="utf-8")
 
     runtime_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
@@ -235,11 +240,9 @@ def main() -> None:
     stale_thinking = 'assertTrue(registry.contains("thinkingEnabled = false"))\n        assertTrue(registry.contains("thinkingTokenBudget = 0"))'
     if stale_thinking not in runtime:
         raise SystemExit("Phase 23: old disabled-thinking regression assertions not found")
-    runtime = runtime.replace(
-        stale_thinking,
-        'assertTrue(registry.contains("thinkingEnabled = true"))\n        assertTrue(registry.contains("thinkingTokenBudget = 128"))',
-        1
-    )
+    # Keep the existing disabled-thinking regression unchanged; it is a fast-recall model.
+    if "thinkingEnabled = true" in runtime or "thinkingTokenBudget = 128" in runtime:
+        raise SystemExit("Phase 23: stale test unexpectedly enables MiniCPM5 reasoning")
     runtime_test.write_text(runtime, encoding="utf-8")
 
     primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
@@ -249,7 +252,7 @@ def main() -> None:
         raise SystemExit("Phase 23: old two-call tool-budget regression assertion not found")
     primary = primary.replace(old_budget_assertion, 'assertTrue(tools.contains("MAX_TOOL_CALLS = 4"))', 1)
     method = r'''
-    @Test fun MiniCPM5UsesNonEmptyToolPrefaceAndEnablesItsNativeThinkingChannel() {
+    @Test fun MiniCPM5UsesNonEmptyToolPrefaceAndKeepsNativeThinkingDisabled() {
         val generator = source("BenLiteRtLmGenerator.kt")
         val registry = source("BenNeuralModelRegistry.kt")
         val tools = source("BenToolRegistry.kt")
@@ -257,8 +260,12 @@ def main() -> None:
         assertTrue(generator.contains("initialMessages = listOf(Message.user("))
         assertTrue(generator.contains("Message.model("))
         assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))
-        assertTrue(registry.contains("thinkingEnabled = true"))
-        assertTrue(registry.contains("thinkingTokenBudget = 128"))
+        assertTrue(registry.contains("thinkingEnabled = false"))
+        assertTrue(registry.contains("thinkingTokenBudget = 0"))
+        assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256)"))
+        val learnerHelper = pipeline.substringAfter("private fun buildLearnerEvidence(").substringBefore("private fun buildPrompt(")
+        assertFalse(learnerHelper.contains("runCatching"))
+        assertTrue(learnerHelper.contains("catch (_: Exception)"))
         assertTrue(pipeline.contains("maxContextChars = if (miniCpm) 1_200"))
         assertTrue(tools.contains("fun getCurrentExamTrack()"))
         assertTrue(tools.contains("fun getStudyStrategy()"))
@@ -274,7 +281,7 @@ def main() -> None:
         assertTrue(window.evidenceKept >= 1)
     }
 '''
-    if "MiniCPM5UsesNonEmptyToolPrefaceAndEnablesItsNativeThinkingChannel" not in primary:
+    if "MiniCPM5UsesNonEmptyToolPrefaceAndKeepsNativeThinkingDisabled" not in primary:
         primary = primary.rsplit("}", 1)[0] + method + "}\n"
     primary_test.write_text(primary, encoding="utf-8")
 
@@ -306,7 +313,7 @@ def main() -> None:
     require("val semanticRemote = if (embeddingWarm) inference.rerankSuspend" in pipeline, "optional warm-only rerank path missing")
     require("tools = listOf(tool(toolRegistry))" in generator, "LiteRT read-only tool registration missing")
     require("initialMessages = listOf(Message.user(" in generator, "MiniCPM5 tool-enabled conversation preface must not be empty")
-    require("thinkingEnabled = true" in (project / "app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt").read_text(encoding="utf-8"), "MiniCPM5 native thinking mode is disabled")
+    require("thinkingEnabled = false" in (project / "app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt").read_text(encoding="utf-8"), "MiniCPM5 fast-recall mode unexpectedly enables native thinking")
     require("closeQuietly(candidate)" in generator and "if (initialized)" not in generator, "expected LiteRT initialization patch block missing before lifecycle correction")
     require("closeConversationLocked()" in generator, "per-turn conversation cleanup missing")
     require("MAX_TOOL_CALLS = 4" in tools, "per-turn read-only tool budget missing")
@@ -328,18 +335,20 @@ def main() -> None:
     # authoritative; these are bounded read-only projections, not a second learner engine.
     generator_path = project / "app/src/main/java/com/localqbank/library/BenLiteRtLmGenerator.kt"
     generator = generator_path.read_text(encoding="utf-8")
-    unsafe_init_cleanup = """        } catch (error: Exception) {
-            closeQuietly(candidate)
-            throw error
-        }"""
     safe_init_cleanup = """        } catch (error: Exception) {
-            // LiteRT-LM Engine.close() is invalid when initialize() itself failed.
-            // The candidate was never published; leave native failure handling to LiteRT-LM.
+            if (initialized) {
+                try {
+                    candidate.close()
+                } catch (_: Exception) {
+                    // Best-effort cleanup after successful initialization only.
+                }
+            }
             throw error
         }"""
-    if unsafe_init_cleanup not in generator:
-        raise SystemExit("Phase 23b: expected unsafe failed-initialize close path not found")
-    generator = generator.replace(unsafe_init_cleanup, safe_init_cleanup, 1)
+    if safe_init_cleanup not in generator:
+        raise SystemExit("Phase 23b: safe initialized-only cleanup path is missing")
+    if "closeQuietly(candidate)" in generator or "runCatching { candidate.close() }" in generator:
+        raise SystemExit("Phase 23b: unsafe native close wrapper remains")
     old_tools_prompt = "Available tools: searchLocalQBank, classifyQBankTopic, getCurrentExamTrack, getStudyStrategy. "
     new_tools_prompt = "Available tools: searchLocalQBank, classifyQBankTopic, getCurrentExamTrack, getStudyStrategy, getLearnerPerformanceSummary, getFlashcardRevisionSummary. "
     if old_tools_prompt not in generator:
@@ -347,20 +356,17 @@ def main() -> None:
     generator = generator.replace(old_tools_prompt, new_tools_prompt, 1)
     generator_path.write_text(generator, encoding="utf-8")
 
-    # The upstream source-contract test still asserted that an uninitialized Engine
-    # should be closed. LiteRT-LM Engine.close() calls checkInitialized(); after
-    # initialize() throws, close() itself throws IllegalStateException.
-    # Align the test with the runtime contract rather than weakening production cleanup.
+    # Phase 23b revalidates the exact LiteRT-LM lifecycle contract: do not close an
+    # engine when initialize() throws; do close it if initialization completed and
+    # a later unpublished session-creation step fails.
     fallback_test_path = project / "app/src/test/java/com/localqbank/library/BenLiteRtBackendFallbackRegressionTest.kt"
     fallback_test = fallback_test_path.read_text(encoding="utf-8")
-    stale_assertion = 'assertTrue(generator.contains("closeQuietly(candidate)"))'
-    corrected_assertion = 'assertFalse(generator.contains("closeQuietly(candidate)"))'
-    if stale_assertion not in fallback_test:
-        raise SystemExit("Phase 23b: stale failed-initialize cleanup assertion not found")
-    fallback_test = fallback_test.replace(stale_assertion, corrected_assertion, 1)
-    if "LiteRT-LM Engine.close() is invalid when initialize() itself failed." not in generator:
-        raise SystemExit("Phase 23b: failed-initialize lifecycle guard missing")
-    fallback_test_path.write_text(fallback_test, encoding="utf-8")
+    if 'assertTrue(generator.contains("if (initialized)"))' not in fallback_test:
+        raise SystemExit("Phase 23b: initialized-only cleanup regression assertion missing")
+    if 'assertFalse(generator.contains("runCatching { candidate.close() }"))' not in fallback_test:
+        raise SystemExit("Phase 23b: fatal-error-swallowing cleanup regression assertion missing")
+    if safe_init_cleanup not in generator:
+        raise SystemExit("Phase 23b: failed-initialize close guard missing")
 
     tools_path = project / "app/src/main/java/com/localqbank/library/BenToolRegistry.kt"
     tools = tools_path.read_text(encoding="utf-8")
@@ -534,12 +540,16 @@ def main() -> None:
         ).any { q.contains(it) }
         if (!insightIntent) return emptyList()
 
-        val learner = runCatching {
+        val learner = try {
             com.localqbank.library.learning.LocalLearningObservatoryRepository(app).snapshot()
-        }.getOrNull()
-        val flashcards = runCatching {
+        } catch (_: Exception) {
+            null
+        }
+        val flashcards = try {
             SqliteFlashcardReviewRepository(app).use { it.dashboardSnapshot() }
-        }.getOrNull()
+        } catch (_: Exception) {
+            null
+        }
         if (learner == null && flashcards == null) return emptyList()
         if ((learner?.questionsAttempted ?: 0) <= 0 &&
             (flashcards?.allCardCount ?: 0) <= 0 &&
@@ -652,11 +662,8 @@ def main() -> None:
     lab_path = project / "app/src/main/java/com/localqbank/library/BenModelLabActivity.kt"
     lab = lab_path.read_text(encoding="utf-8")
     old_copy = "Thinking is disabled for bounded mobile latency; grounded retrieval and Ben's verifier remain active."
-    new_copy = "Bounded thinking is enabled with a 128-token budget; grounded retrieval and Ben's verifier remain active."
     if old_copy not in lab:
-        raise SystemExit("Phase 23d: stale MiniCPM thinking-mode copy not found")
-    lab = lab.replace(old_copy, new_copy, 1)
-    lab_path.write_text(lab, encoding="utf-8")
+        raise SystemExit("Phase 23d: MiniCPM5 Model Lab must describe fast-recall mode truthfully")
 
     primary_test = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
     primary = primary_test.read_text(encoding="utf-8")
@@ -667,15 +674,15 @@ def main() -> None:
         assertTrue(orbit.contains("action(\"STUDY INSIGHTS\""))
         assertTrue(orbit.contains("\"insights\" ->"))
         assertTrue(orbit.contains("Do not change cards, scores, schedules or study data."))
-        assertTrue(lab.contains("Bounded thinking is enabled with a 128-token budget"))
-        assertFalse(lab.contains("Thinking is disabled for bounded mobile latency"))
+        assertTrue(lab.contains("Thinking is disabled for bounded mobile latency"))
+        assertFalse(lab.contains("Bounded thinking is enabled with a 128-token budget"))
     }
 '''
     if "orbitExposesReadOnlyLearnerInsightsAndModelLabDescribesActualThinkingMode" not in primary:
         primary = primary.rsplit("}", 1)[0] + orbit_test + "}\n"
     primary_test.write_text(primary, encoding="utf-8")
     require('action("STUDY INSIGHTS"' in orbit and '"insights" ->' in orbit, "Orbit learner-insights entry missing")
-    require("Bounded thinking is enabled with a 128-token budget" in lab, "Model Lab thinking-mode copy is stale")
+    require("Thinking is disabled for bounded mobile latency" in lab, "Model Lab fast-recall copy is stale")
 
 
     # Phase 23e: distinguish unsuspended due cards from suspended-card due timestamps.
