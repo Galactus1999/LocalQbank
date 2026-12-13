@@ -189,7 +189,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FlashcardDashboardScaleBenchmarkTest {
  private fun plan(db:SQLiteDatabase,sql:String,args:Array<String>)=db.rawQuery("EXPLAIN QUERY PLAN $sql",args).use{c->buildString{while(c.moveToNext())append(c.getString(3)).append(" | ")}}
- private fun runQuery(db:SQLiteDatabase,sql:String,args:Array<String>):Long{val t=SystemClock.elapsedRealtimeNanos();db.rawQuery(sql,args).use{c->while(c.moveToNext()){for(i in 0 until c.columnCount)c.getLong(i)}};return (SystemClock.elapsedRealtimeNanos()-t)/1_000_000L}
+ private fun runQuery(db:SQLiteDatabase,sql:String,args:Array<String>):Long{val t=SystemClock.elapsedRealtimeNanos();db.rawQuery(sql,args).use{c->while(c.moveToNext()){for(i in 0 until c.columnCount)c.getLong(i)}};return (SystemClock.elapsedRealtimeNanos()-t)/1_000L}
  private fun checksum(db:SQLiteDatabase,sql:String,args:Array<String>):Long{var h=1125899906842597L;db.rawQuery(sql,args).use{c->while(c.moveToNext()){for(i in 0 until c.columnCount){h=31*h+(if(c.isNull(i))Long.MIN_VALUE else c.getLong(i))}}};return h}
  private fun median(v:List<Long>)=v.sorted()[v.size/2]
  @Test fun benchmarkDashboardAggregatesAt1k10k100k(){
@@ -239,8 +239,8 @@ class FlashcardDashboardScaleBenchmarkTest {
     val candidateDeckMs=median((0..5).map{runQuery(db,FlashcardDashboardSql.DECK_AGGREGATES,da)}.drop(1))
     val candidateDailyMs=median((0..5).map{runQuery(db,FlashcardDashboardSql.DAILY_LIMITS,ra)}.drop(1))
     Log.i("RovexFlashcardBench","cards="+size+
-      " baselineDeckMedianMs="+baselineDeckMs+" candidateDeckMedianMs="+candidateDeckMs+
-      " baselineDailyMedianMs="+baselineDailyMs+" candidateDailyMedianMs="+candidateDailyMs+
+      " baselineDeckMedianUs="+baselineDeckMs+" candidateDeckMedianUs="+candidateDeckMs+
+      " baselineDailyMedianUs="+baselineDailyMs+" candidateDailyMedianUs="+candidateDailyMs+
       " baselineDeckPlan="+baselineDeckPlan+" candidateDeckPlan="+candidateDeckPlan+
       " baselineDailyPlan="+baselineDailyPlan+" candidateDailyPlan="+candidateDailyPlan)
    }
