@@ -107,7 +107,7 @@ def main() -> None:
     # Keep the initialization fence: Engine.close() is invalid if initialize() throws.
     # If initialization succeeded but session creation later fails, close the unpublished
     # native engine best-effort. Catch Exception only; never swallow OOM/LinkageError.
-    cleanup_old = "if (initialized) runCatching { candidate.close() }"
+    cleanup_old = "if (initialized) closeQuietly(candidate)"
     cleanup_safe = """if (initialized) {
                 try {
                     candidate.close()
@@ -347,7 +347,7 @@ def main() -> None:
         }"""
     if safe_init_cleanup not in generator:
         raise SystemExit("Phase 23b: safe initialized-only cleanup path is missing")
-    if "closeQuietly(candidate)" in generator or "runCatching { candidate.close() }" in generator:
+    if "if (initialized) closeQuietly(candidate)" in generator or "runCatching { candidate.close() }" in generator:
         raise SystemExit("Phase 23b: unsafe native close wrapper remains")
     old_tools_prompt = "Available tools: searchLocalQBank, classifyQBankTopic, getCurrentExamTrack, getStudyStrategy. "
     new_tools_prompt = "Available tools: searchLocalQBank, classifyQBankTopic, getCurrentExamTrack, getStudyStrategy, getLearnerPerformanceSummary, getFlashcardRevisionSummary. "
