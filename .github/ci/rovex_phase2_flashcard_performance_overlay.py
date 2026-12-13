@@ -202,6 +202,15 @@ class FlashcardDashboardScaleBenchmarkTest {
    db.execSQL("CREATE TABLE card(id INTEGER PRIMARY KEY,deck_id INTEGER,position INTEGER,due INTEGER,interval INTEGER,lapses INTEGER,ease REAL,bookmarked INTEGER,suspended INTEGER,last_rating INTEGER,reps INTEGER,marked INTEGER)")
    db.execSQL("CREATE TABLE review_log(id INTEGER PRIMARY KEY,card_id INTEGER,reviewed_at INTEGER,old_interval INTEGER)")
    val now=System.currentTimeMillis()
+   // Compute the local-day boundary before inserting the future-dated fixture below.
+   // Calendar arithmetic preserves 23/25-hour DST days; a fixed millisecond day does not.
+   val dayStart=java.util.Calendar.getInstance().apply {
+    set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0)
+    set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0)
+   }.timeInMillis
+   val nextDayStart=java.util.Calendar.getInstance().apply {
+    timeInMillis=dayStart;add(java.util.Calendar.DAY_OF_YEAR,1)
+   }.timeInMillis
    val ci=db.compileStatement("INSERT INTO card VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
    val ri=db.compileStatement("INSERT INTO review_log VALUES(?,?,?,?)")
    for(size in listOf(1000,10000,100000)){
@@ -225,13 +234,6 @@ class FlashcardDashboardScaleBenchmarkTest {
      db.setTransactionSuccessful()
     }finally{db.endTransaction()}
     val da=Array(6){now.toString()}
-    val dayStart=java.util.Calendar.getInstance().apply {
-     set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0)
-     set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0)
-    }.timeInMillis
-    val nextDayStart=java.util.Calendar.getInstance().apply {
-     timeInMillis=dayStart;add(java.util.Calendar.DAY_OF_YEAR,1)
-    }.timeInMillis
     val ra=arrayOf(dayStart.toString(),nextDayStart.toString())
     val baselineDeckPlan=plan(db,FlashcardDashboardSql.DECK_AGGREGATES,da)
     val baselineDailyPlan=plan(db,FlashcardDashboardSql.DAILY_LIMITS,ra)
@@ -267,6 +269,8 @@ class FlashcardDashboardScaleBenchmarkTest {
  }
 }
 '''
+    if bench.index("val nextDayStart=") > bench.index("ri.bindLong(3,nextDayStart+12345L)"):
+        raise SystemExit("FATAL Phase2 benchmark boundary must be initialized before future fixture insertion")
     bp=root/AT/"FlashcardDashboardScaleBenchmarkTest.kt"
     bp.parent.mkdir(parents=True,exist_ok=True)
     bp.write_text(bench,encoding="utf-8")
