@@ -314,7 +314,7 @@ def main() -> None:
     require("tools = listOf(tool(toolRegistry))" in generator, "LiteRT read-only tool registration missing")
     require("initialMessages = listOf(Message.user(" in generator, "MiniCPM5 tool-enabled conversation preface must not be empty")
     require("thinkingEnabled = false" in (project / "app/src/main/java/com/localqbank/library/BenNeuralModelRegistry.kt").read_text(encoding="utf-8"), "MiniCPM5 fast-recall mode unexpectedly enables native thinking")
-    require("closeQuietly(candidate)" in generator and "if (initialized)" not in generator, "expected LiteRT initialization patch block missing before lifecycle correction")
+    require("if (initialized)" in generator and "candidate.close()" in generator, "expected initialized-only LiteRT cleanup block missing before lifecycle correction")
     require("closeConversationLocked()" in generator, "per-turn conversation cleanup missing")
     require("MAX_TOOL_CALLS = 4" in tools, "per-turn read-only tool budget missing")
     require("fun getCurrentExamTrack()" in tools and "fun getStudyStrategy()" in tools, "base local read-only tool set missing")
@@ -483,11 +483,15 @@ def main() -> None:
         assertFalse(tools.contains("INSERT INTO card"))
     }
 
-    @Test fun failedLiteRtEngineInitializationDoesNotCallCloseOnUninitializedEngine() {
+    @Test fun failedLiteRtEngineInitializationClosesOnlyAfterSuccessfulInit() {
         val generator = source("BenLiteRtLmGenerator.kt")
+        assertTrue(generator.contains("var initialized = false"))
         assertTrue(generator.contains("candidate.initialize()"))
-        assertTrue(generator.contains("LiteRT-LM Engine.close() is invalid when initialize() itself failed."))
+        assertTrue(generator.contains("initialized = true"))
+        assertTrue(generator.contains("if (initialized)"))
+        assertTrue(generator.contains("candidate.close()"))
         assertFalse(generator.contains("closeQuietly(candidate)"))
+        assertFalse(generator.contains("runCatching { candidate.close() }"))
     }
 '''
     if "optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData" not in primary:
