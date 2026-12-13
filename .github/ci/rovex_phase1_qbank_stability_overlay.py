@@ -4,11 +4,15 @@ from pathlib import Path
 import sys
 B=Path('app/src/main/java/com/localqbank/library')
 
-def rep(root, rel, old, new, label, count=1):
+def rep(root, rel, old, new, label, count=1, postcondition_count=None):
  p=root/rel; s=p.read_text(encoding='utf-8')
- if new in s: return
  n=s.count(old)
- if n!=count: raise SystemExit(f'FATAL Phase1 {label}: expected {count}, found {n}')
+ if n == 0:
+  expected = count if postcondition_count is None else postcondition_count
+  actual = s.count(new)
+  if actual == expected: return
+  raise SystemExit(f'FATAL Phase1 {label}: expected {count} old or {expected} new, found old={n} new={actual}')
+ if n != count: raise SystemExit(f'FATAL Phase1 {label}: expected {count}, found {n}')
  p.write_text(s.replace(old,new,count),encoding='utf-8')
 
 def patch(root):
@@ -47,21 +51,21 @@ def patch(root):
 ''','''            db.execSQL("UPDATE source SET display_name=?,series_number=? WHERE id=?", arrayOf<Any?>(name, seriesNumber.trim().take(80), sourceId))
             AppState.changed("qbank_metadata_changed")
             true
-''','source metadata reason')
+''','source metadata reason',postcondition_count=2)
  rep(root,B/'QBankDb.kt','''            searchIndexCoordinator.markDirty()
             AppState.changed()
             true
 ''','''            searchIndexCoordinator.markDirty()
             AppState.changed("qbank_metadata_changed")
             true
-''','test metadata reason')
- rep(root,B/'QBankDb.kt','if (reset) AppState.changed()','if (reset) AppState.changed("progress_changed")','test reset reason')
+''','test metadata reason',postcondition_count=2)
+ rep(root,B/'QBankDb.kt','if (reset) AppState.changed()','if (reset) AppState.changed("progress_changed")','test reset reason',postcondition_count=2)
  rep(root,B/'QBankDb.kt','''        if (reset) {
             PerformanceManager.invalidateProgress()
             AppState.changed()
         }
 ''','''        if (reset) AppState.changed("progress_changed")
-''','source reset reason')
+''','source reset reason',postcondition_count=2)
  rep(root,B/'QBankDb.kt','private val notesRepository by lazy { QBankNotesRepository({ db }) { AppState.changed() } }','private val notesRepository by lazy { QBankNotesRepository({ db }) { AppState.changed("notes_changed") } }','note reason')
  rep(root,B/'MainRepository.kt','''            BackupManager(app).onProgressChanged(true)
             PerformanceManager.invalidateProgress()
@@ -109,8 +113,8 @@ import org.junit.Test
 import java.io.File
 class QBankPhase1StabilityRegressionTest {
  private fun src(n:String)=File("src/main/java/com/localqbank/library/$n").readText()
- @Test fun mutationDomainsAreSeparated(){val a=src("AppState.kt");val p=src("ProgressStore.kt");val f=src("FlashcardDb.kt");assertTrue(a.contains("PerformanceManager.invalidateProgress()"));assertTrue(a.contains("isolatedMutation -> Unit"));assertTrue(p.contains("AppState.changed(\\\"progress_changed\\\")"));assertFalse(p.contains("PerformanceManager.invalidateProgress()"));assertTrue(f.contains("AppState.changed(\\\"flashcard_changed\\\")"));assertFalse(f.contains("AppState.changed()"))}
- @Test fun metadataAndProgressMutationsUseCorrectReason(){val q=src("QBankDb.kt");assertTrue(q.contains("AppState.changed(\\\"qbank_metadata_changed\\\")"));assertTrue(q.contains("AppState.changed(\\\"progress_changed\\\")"));assertTrue(q.contains("AppState.changed(\\\"notes_changed\\\")"))}
+ @Test fun mutationDomainsAreSeparated(){val a=src("AppState.kt");val p=src("ProgressStore.kt");val f=src("FlashcardDb.kt");assertTrue(a.contains("PerformanceManager.invalidateProgress()"));assertTrue(a.contains("isolatedMutation -> Unit"));assertTrue(p.contains("AppState.changed(\\\"progress_changed\\\")"));assertFalse(p.contains("PerformanceManager.invalidateProgress()"));assertEquals(12,f.split("AppState.changed(\\\"flashcard_changed\\\")").size-1);assertFalse(f.contains("AppState.changed()"))}
+ @Test fun metadataAndProgressMutationsUseCorrectReason(){val q=src("QBankDb.kt");assertEquals(2,q.split("AppState.changed(\\\"qbank_metadata_changed\\\")").size-1);assertEquals(2,q.split("AppState.changed(\\\"progress_changed\\\")").size-1);assertTrue(q.contains("AppState.changed(\\\"notes_changed\\\")"))}
  @Test fun sectionLoadDoesNotBuildGlobalProgress(){val s=src("QBankLoadingEngine.kt").substringAfter("fun loadSectionBundle(").substringBefore("fun warmSource(");assertFalse(s.contains("PerformanceManager.progress(app)"));assertTrue(s.contains("db.testProgressSummaries(sourceId)"))}
  @Test fun metadataPoolsUseLightRefs(){assertFalse(src("StudyToolsActivity.kt").contains("PerformanceManager.refs("));assertTrue(src("StudyToolsActivity.kt").contains("PerformanceManager.lightRefs("));val q=File("src/main/java/com/localqbank/library/data/quiz/QuizDataSources.kt").readText();assertTrue(q.contains("PerformanceManager.lightRefs(app)"));assertFalse(q.contains("PerformanceManager.refs(app)"))}
  @Test fun bulkQuestionReadIsBatched(){val s=src("QBankQuestionRepository.kt").substringAfter("fun questions(testId: String): List<Question>").substringBefore("fun allStableKeys()");assertTrue(s.contains("chunked(400)"));assertTrue(s.contains("option_item WHERE question_id IN"));assertTrue(s.contains("question_image WHERE question_id IN"));assertFalse(s.contains("images(id,"))}
