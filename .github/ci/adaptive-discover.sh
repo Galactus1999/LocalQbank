@@ -128,6 +128,9 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_760_qbank_exam_selector_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py"
     python3 "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py" "$project"
+    # Apply Phase 23 after the 742–761 stack but before Phase 1/2 data/performance overlays.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py"
