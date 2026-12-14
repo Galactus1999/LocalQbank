@@ -17,7 +17,8 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
     def test_mbbs_topic_mapping_requires_specific_evidence(self):
         source = OVERLAY.read_text(encoding="utf-8")
         for marker in ("hasSpecificTopicEvidence", "hasSpecificSubtopicEvidence",
-                       "winner.value - runnerUp.value < 18", "variants.maxBy { it.score }"):
+                       "winner.value - runnerUp.value < 18", "variants.maxBy { it.score }",
+                       "hasBothMbbsMarkers"):
             self.assertIn(marker, source)
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
