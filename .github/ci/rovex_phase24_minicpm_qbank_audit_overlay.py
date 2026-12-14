@@ -329,7 +329,7 @@ def main(root):
                 val result = withContext(Dispatchers.IO) {
                     when (code) {
                         tokenizerCode -> neuralModelManager.importEmbeddingGemmaTokenizer(uri)?.let { "EmbeddingGemma tokenizer installed" }
-                        embeddingCode, generativeCode, gemma1bCode, minicpm5Code -> {
+                        embeddingCode, generativeCode, gemma1bCode -> {
                             val profile = when (code) {
                                 embeddingCode -> BenNeuralModelRegistry.embeddingGemma300m
                                 gemma1bCode -> BenNeuralModelRegistry.gemma3_1b_int4
@@ -373,8 +373,6 @@ def main(root):
     rep(lab,'        gem.addView(label("Preferred global model: MiniCPM5-1B INT4. Download minicpm_wi4b32_wi8_afp32.litertlm from litert-community/MiniCPM5-1B, then import it here. Thinking is disabled for bounded mobile latency; grounded retrieval and Ben\'s verifier remain active. CPU backend is used for Snapdragon and Dimensity portability; no vendor NPU is required."), lpWrap(4, 6))\n','        gem.addView(label("Ben generator: Gemma 3 1B INT4 when installed and admitted, with Gemma 3 270M fallback. MiniCPM is not part of Ben\'s generator or import path."), lpWrap(4, 6))\n',"restore Gemma-first Ben Model Lab copy")
     rep(lab,'        gem.addView(button(if (installed(BenNeuralModelRegistry.minicpm5_1b)) "REPLACE MINICPM5-1B" else "IMPORT MINICPM5-1B • 793 MB") { pick(minicpm5Code) }, lp(0, 8))\n','        // MiniCPM import is intentionally not exposed in Ben Model Lab.\n',"remove MiniCPM import button from Ben Model Lab")
     rep(lab,'        output = label("MiniCPM5 (or the admitted local fallback) output will appear here.")','        output = label("Gemma 3 1B INT4 (or Gemma 3 270M fallback) output will appear here.")',"restore Ben output model identity")
-    rep(lab,'                        embeddingCode, generativeCode, gemma1bCode, minicpm5Code -> {','                        embeddingCode, generativeCode, gemma1bCode -> {',"remove MiniCPM from Ben import dispatch")
-    rep(lab,'                                minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b\n','                                // MiniCPM profile is resolved by its independent CPM owner.\n',"remove MiniCPM profile from Ben import dispatch")
     rep(lab,'        val mini = m.installed(BenNeuralModelRegistry.minicpm5_1b)\n','        // MiniCPM installation state is not part of Ben runtime status.\n',"remove MiniCPM status from Ben Model Lab")
     rep(lab,'        val g = m.installed(BenNeuralModelRegistry.gemma3_270m)\n','        val g1 = m.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n        val g = m.installed(BenNeuralModelRegistry.gemma3_270m)\n',"show Gemma 1B installation state")
     rep_optional_display(lab,'            append("MiniCPM5-1B: \${if (mini != null) "INSTALLED (\${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n','            append("Gemma 3 1B INT4: \${if (g1 != null) "INSTALLED (\${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n            append("Selected Ben generator: \${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")\n',"restore Gemma-only Ben status")
