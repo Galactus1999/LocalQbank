@@ -68,8 +68,8 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             target = Path(tmp) / "BenModelLabActivity.kt"
             target.write_text('status.text = "Local model status"; val unrelated = mini.bytes', encoding="utf-8")
             module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
-            self.assertEqual(target.read_text(encoding="utf-8"), 'status.text = "Local model status"')
-            target.write_text('append("MiniCPM5: ").append(mini.bytes)', encoding="utf-8")
+            self.assertEqual(target.read_text(encoding="utf-8"), 'status.text = "Local model status"; val unrelated = mini.bytes')
+            target.write_text('append("MiniCPM5-1B: ").append(mini.bytes)', encoding="utf-8")
             with self.assertRaises(SystemExit):
                 module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
 
