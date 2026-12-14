@@ -134,6 +134,9 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     # Phase 24 pins the selected model across Binder/native layers, moves model imports off-main, and hardens MBBS evidence mapping.
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py" "$project"
+    # Keep the pre-existing MiniCPM primary-path source contract aligned with the pinned-model call.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py"
