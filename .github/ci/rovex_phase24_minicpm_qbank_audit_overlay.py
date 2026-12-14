@@ -394,6 +394,12 @@ def main(root):
         assertTrue(client.contains("modelId?.takeIf { it.isNotBlank() }"))
         assertTrue(routing.contains("\\\"what should i study\\\""))
         assertTrue(routing.contains("\\\"study plan\\\""))
+        val lab = source("BenModelLabActivity.kt")
+        val settings = source("SettingsScreen.kt")
+        assertTrue(lab.contains("Ben generator: Gemma 3 1B INT4"))
+        assertFalse(lab.contains("minicpm5Code"))
+        assertTrue(settings.contains("Gemma-only local generation"))
+        assertFalse(settings.contains("MiniCPM5-first local generation"))
     }''',
         "Ben regression test")
     routing_test = Path(root) / "app/src/test/java/com/localqbank/library/BenSmallLanguageModelRoutingRegressionTest.kt"
