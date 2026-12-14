@@ -361,6 +361,7 @@ def main(root):
         val registry = source("BenNeuralModelRegistry.kt")
         val pipeline = source("BenGroundedNeuralPipeline.kt")
         val routing = source("ExperiencePerformanceManager.kt")
+        val client = source("BenInferenceProcessClient.kt")
         assertTrue(registry.contains("listOf(gemma3_1b_int4, gemma3_270m)"))
         assertFalse(registry.contains("listOf(minicpm5_1b, gemma3_1b_int4"))
         assertTrue(pipeline.contains("maxContextChars = 8_000"))
