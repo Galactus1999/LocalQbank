@@ -287,6 +287,115 @@ def main(root):
     }
 
 ''',"MiniCPM regression tests")
+
+    # Phase 25a: restore Ben's pre-MiniCPM model/routing boundary. MiniCPM must not
+    # become Ben's preferred generator or shrink Ben's evidence/context budget.
+    rep(r,
+        'return listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m)\n            .firstOrNull { models.installed(it) != null }',
+        'return listOf(gemma3_1b_int4, gemma3_270m)\n            .firstOrNull { models.installed(it) != null }',
+        "Ben installed model candidates")
+    rep(r,
+        'val candidates = listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m)',
+        'val candidates = listOf(gemma3_1b_int4, gemma3_270m)',
+        "Ben admitted model candidates")
+    rep(r,
+        'listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }',
+        'listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }',
+        "Ben pinned profile candidates")
+    rep(p,
+        '        val miniCpm = generatorProfile.id == BenNeuralModelRegistry.minicpm5_1b.id\n        val prompt = buildPrompt(\n            contextPack, evidencePack, evidence, groundedExamContext,\n            understanding.visualIntent, understanding.visualKinds, cognitivePlan,\n            maxContextChars = if (miniCpm) 1_200 else 8_000,\n            conversationHistory = boundedHistory\n        )',
+        '        val prompt = buildPrompt(\n            contextPack, evidencePack, evidence, groundedExamContext,\n            understanding.visualIntent, understanding.visualKinds, cognitivePlan,\n            maxContextChars = 8_000,\n            conversationHistory = boundedHistory\n        )',
+        "restore Ben evidence context budget")
+    rep(p,
+        'inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)',
+        'inference.generateStream(prompt, 256, modelId = generatorProfile.id)',
+        "restore Ben generation budget")
+    e = b / "ExperiencePerformanceManager.kt"
+    rep(e,
+        '''    private fun isActionCommand(command: String): Boolean {
+        val q = command.trim().lowercase()
+        // These operations have explicit deterministic UI/workflow owners.
+        // Read-only performance, weak-area, revision and flashcard questions are
+        // deliberately not blocked from the optional SLM analysis path.
+        return listOf(
+            "create flashcard", "create flash card", "make flashcard", "make flash card",
+            "add flashcard", "add flash card", "generate flashcard", "generate flash card",
+            "delete flashcard", "delete flash card", "suspend card", "reschedule card",
+            "create note", "save note", "make a note", "start quiz", "open study tools",
+            "wrong questions"
+        ).any { q.contains(it) }
+    }''',
+        '''    private fun isActionCommand(command: String): Boolean {
+        val q = command.lowercase()
+        return listOf("flashcard", "flash card", "create note", "save note", "what should i study", "study plan", "wrong questions", "make a note", "start quiz", "open study tools").any { q.contains(it) }
+    }''',
+        "restore Ben deterministic command routing")
+
+    primary = Path(root) / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
+    rep(primary,
+        'assertTrue(source("BenInferenceProcessService.kt").contains("profileById(requestedModelId)"))',
+        'assertTrue(source("BenInferenceProcessService.kt").contains("generativeProfile(requestedModelId)"))',
+        "Ben IPC identity test")
+    rep(primary,
+        'assertTrue(source("BenLiteRtLmGenerator.kt").contains("profileById(modelId)"))',
+        'assertTrue(source("BenLiteRtLmGenerator.kt").contains("generativeProfile(modelId)"))',
+        "Ben native identity test")
+    rep(primary,
+        'assertTrue(engine.contains("\\\"what should i study\\\"").not())',
+        'assertTrue(engine.contains("\\\"what should i study\\\""))\n        assertTrue(engine.contains("\\\"study plan\\\""))',
+        "restore Ben study command route")
+    rep(primary,
+        '''    @Test fun MiniCPM5UsesNonEmptyToolPrefaceAndKeepsNativeThinkingDisabled() {
+        val generator = source("BenLiteRtLmGenerator.kt")
+        val registry = source("BenNeuralModelRegistry.kt")
+        val tools = source("BenToolRegistry.kt")
+        val pipeline = source("BenGroundedNeuralPipeline.kt")
+        assertTrue(generator.contains("initialMessages = listOf(Message.user("))
+        assertTrue(generator.contains("Message.model("))
+        assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))
+        assertTrue(registry.contains("thinkingEnabled = false"))
+        assertTrue(registry.contains("thinkingTokenBudget = 0"))
+        assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)"))
+        val learnerHelper = pipeline.substringAfter("private fun buildLearnerEvidence(").substringBefore("private fun buildPrompt(")
+        assertFalse(learnerHelper.contains("runCatching"))
+        assertTrue(learnerHelper.contains("catch (_: Exception)"))
+        assertTrue(pipeline.contains("maxContextChars = if (miniCpm) 1_200"))
+        assertTrue(tools.contains("fun getCurrentExamTrack()"))
+        assertTrue(tools.contains("fun getStudyStrategy()"))
+        assertTrue(tools.contains("MAX_TOOL_CALLS = 4"))
+        assertTrue(tools.contains("limit.coerceIn(1, 6)"))
+        val window = BenContextWindowPolicy.build(
+            "myocardial infarction management ".repeat(20),
+            "NEET-PG cardiology context ".repeat(20),
+            listOf("Evidence supporting reperfusion decision and timing. ".repeat(8)),
+            maxChars = 1_200
+        )
+        assertTrue(window.estimatedChars <= 1_200)
+        assertTrue(window.evidenceKept >= 1)
+    }''',
+        '''    @Test fun BenRetainsItsOwnGeneratorAndFullGroundedContext() {
+        val registry = source("BenNeuralModelRegistry.kt")
+        val pipeline = source("BenGroundedNeuralPipeline.kt")
+        val routing = source("ExperiencePerformanceManager.kt")
+        assertTrue(registry.contains("listOf(gemma3_1b_int4, gemma3_270m)"))
+        assertFalse(registry.contains("listOf(minicpm5_1b, gemma3_1b_int4"))
+        assertTrue(pipeline.contains("maxContextChars = 8_000"))
+        assertTrue(pipeline.contains("inference.generateStream(prompt, 256, modelId = generatorProfile.id)"))
+        assertFalse(pipeline.contains("if (miniCpm)"))
+        assertTrue(routing.contains("\\\"what should i study\\\""))
+        assertTrue(routing.contains("\\\"study plan\\\""))
+    }''',
+        "Ben regression test")
+    portable = Path(root) / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
+    rep(portable,
+        'assertTrue(lab.contains("neuralModelManager.importModel(uri, profile!!)"))',
+        'assertTrue(lab.contains("neuralModelManager.importModel(uri, profile)"))',
+        "non-null model import assertion")
+    rep(portable,
+        'assertFalse(lab.contains("val installed = neuralModelManager.importModel(uri, profile)"))',
+        'assertFalse(lab.contains("neuralModelManager.importModel(uri, profile!!)"))',
+        "remove stale null-assertion source contract")
+
     print("Phase 24 audit overlay applied")
 
 if __name__ == "__main__":
