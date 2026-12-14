@@ -21,13 +21,11 @@ def rep(path, old, new, label):
         f"found old={old_count}, new={new_count}"
     )
 def rep_optional_display(path, old, new, label):
-    """Replace a presentation-only row when the selected source baseline has it.
+    """Replace the legacy MiniCPM presentation row across known source formatting variants.
 
-    Some supported source archives expose model status through a different
-    generic summary. Absence of this exact optional row is valid only when
-    no stale MiniCPM byte-count expression remains after the MiniCPM status
-    variable has been removed. Core runtime/source transformations keep using
-    the strict fail-closed rep() helper above.
+    Phase 23 may rewrite the row before this Phase 24 presentation cleanup runs.
+    Accept that only when exactly one MiniCPM byte-count append row remains;
+    ambiguous or unrelated occurrences still fail closed.
     """
     p=Path(path)
     text=p.read_text(encoding="utf-8")
@@ -37,13 +35,54 @@ def rep_optional_display(path, old, new, label):
         return
     if old_count == 0 and new_count == 1:
         return
-    if old_count == 0 and new_count == 0 and "mini.bytes" not in text:
-        print(f"{label}: optional legacy status row absent; existing summary retained")
-        return
+    if old_count == 0 and new_count == 0:
+        lines=text.splitlines(keepends=True)
+        candidates=[i for i,line in enumerate(lines)
+                    if "append(" in line and "mini.bytes" in line and "MiniCPM5" in line]
+        if len(candidates) == 1:
+            i=candidates[0]
+            indent=lines[i][:len(lines[i])-len(lines[i].lstrip())]
+            lines[i]=indent + new.lstrip()
+            p.write_text("".join(lines),encoding="utf-8")
+            return
+        if not candidates and "mini.bytes" not in text:
+            print(f"{label}: optional legacy status row absent; existing summary retained")
+            return
+        raise SystemExit(
+            f"{label}: expected one transformed MiniCPM status row in {p}, "
+            f"found candidates={len(candidates)}, mini_bytes={'mini.bytes' in text}"
+        )
     raise SystemExit(
-        f"{label}: ambiguous or stale optional status row in {p}, "
-        f"found old={old_count}, new={new_count}, mini_bytes={'mini.bytes' in text}"
+        f"{label}: ambiguous optional status row in {p}, "
+        f"found old={old_count}, new={new_count}"
     )
+
+def self_test_optional_display():
+    """Exercise exact, Phase-23-reformatted, absent, and ambiguous row cases."""
+    import tempfile
+    from pathlib import Path
+    old='            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\\n'
+    new='            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\\n            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")\\n'
+    with tempfile.TemporaryDirectory() as d:
+        p=Path(d)/"Lab.kt"
+        p.write_text(old,encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test exact")
+        assert p.read_text(encoding="utf-8") == new
+        variant='        append("MiniCPM5-1B: status ${mini.bytes} MB")\\n'
+        p.write_text(variant,encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test transformed")
+        assert p.read_text(encoding="utf-8") == new
+        p.write_text("generic summary\\n",encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test absent")
+        assert p.read_text(encoding="utf-8") == "generic summary\\n"
+        p.write_text(variant+variant,encoding="utf-8")
+        try:
+            rep_optional_display(p,old,new,"self-test ambiguous")
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("ambiguous MiniCPM status rows must fail closed")
+
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
     if block.strip() in text: return
@@ -531,5 +570,6 @@ class BenGemmaIsolationRegressionTest {
     print("Phase 24 audit overlay applied")
 
 if __name__ == "__main__":
+    self_test_optional_display()
     if len(sys.argv) != 2: raise SystemExit("usage: rovex_phase24_minicpm_qbank_audit_overlay.py <project-root>")
     main(Path(sys.argv[1]))
