@@ -25,6 +25,15 @@ def before(path, marker, block, label):
     if block.strip() in text: return
     if text.count(marker) != 1: raise SystemExit(f"{label}: insertion marker mismatch")
     p.write_text(text.replace(marker,block+marker,1),encoding="utf-8")
+def regex_rep(path, pattern, replacement, label):
+    import re
+    p=Path(path); text=p.read_text(encoding="utf-8")
+    if replacement.strip() in text: return
+    matches=list(re.finditer(pattern,text,re.DOTALL))
+    if len(matches) != 1:
+        raise SystemExit(f"{label}: expected exactly one regex match in {p}, found {len(matches)}")
+    match=matches[0]
+    p.write_text(text[:match.start()] + replacement + text[match.end():], encoding="utf-8")
 def main(root):
     b=Path(root)/"app/src/main/java/com/localqbank/library"
     r,c,s,p,g,lab,m,q,repo=[b/n for n in ("BenNeuralModelRegistry.kt","BenInferenceProcessClient.kt","BenInferenceProcessService.kt","BenGroundedNeuralPipeline.kt","BenLiteRtLmGenerator.kt","BenModelLabActivity.kt","BenNeuralModelManager.kt","ExamQBankDistributionActivity.kt","ExamQBankDistributionRepository.kt")]
@@ -344,35 +353,8 @@ def main(root):
         'assertTrue(engine.contains("\\\"what should i study\\\"").not())',
         'assertTrue(engine.contains("\\\"what should i study\\\""))\n        assertTrue(engine.contains("\\\"study plan\\\""))',
         "restore Ben study command route")
-    rep(primary,
-        '''    @Test fun MiniCPM5UsesNonEmptyToolPrefaceAndKeepsNativeThinkingDisabled() {
-        val generator = source("BenLiteRtLmGenerator.kt")
-        val registry = source("BenNeuralModelRegistry.kt")
-        val tools = source("BenToolRegistry.kt")
-        val pipeline = source("BenGroundedNeuralPipeline.kt")
-        assertTrue(generator.contains("initialMessages = listOf(Message.user("))
-        assertTrue(generator.contains("Message.model("))
-        assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))
-        assertTrue(registry.contains("thinkingEnabled = false"))
-        assertTrue(registry.contains("thinkingTokenBudget = 0"))
-        assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)"))
-        val learnerHelper = pipeline.substringAfter("private fun buildLearnerEvidence(").substringBefore("private fun buildPrompt(")
-        assertFalse(learnerHelper.contains("runCatching"))
-        assertTrue(learnerHelper.contains("catch (_: Exception)"))
-        assertTrue(pipeline.contains("maxContextChars = if (miniCpm) 1_200"))
-        assertTrue(tools.contains("fun getCurrentExamTrack()"))
-        assertTrue(tools.contains("fun getStudyStrategy()"))
-        assertTrue(tools.contains("MAX_TOOL_CALLS = 4"))
-        assertTrue(tools.contains("limit.coerceIn(1, 6)"))
-        val window = BenContextWindowPolicy.build(
-            "myocardial infarction management ".repeat(20),
-            "NEET-PG cardiology context ".repeat(20),
-            listOf("Evidence supporting reperfusion decision and timing. ".repeat(8)),
-            maxChars = 1_200
-        )
-        assertTrue(window.estimatedChars <= 1_200)
-        assertTrue(window.evidenceKept >= 1)
-    }''',
+    regex_rep(primary,
+        r'    @Test fun MiniCPM5UsesNonEmptyToolPrefaceAndKeepsNativeThinkingDisabled\(\) \{.*?\n    \}',
         '''    @Test fun BenRetainsItsOwnGeneratorAndFullGroundedContext() {
         val registry = source("BenNeuralModelRegistry.kt")
         val pipeline = source("BenGroundedNeuralPipeline.kt")
