@@ -236,7 +236,7 @@ def main(root):
         assertTrue(lab.contains("withContext(Dispatchers.IO)"))
         assertTrue(lab.contains("neuralModelManager.importModel(uri, profile!!)"))
         assertFalse(lab.contains("val installed = neuralModelManager.importModel(uri, profile)"))
-        assertTrue(manager.contains("@Synchronized\n    fun importModel("))
+        assertTrue(manager.contains("@Synchronized\\n    fun importModel("))
     }
 
 ''',"MiniCPM regression tests")
