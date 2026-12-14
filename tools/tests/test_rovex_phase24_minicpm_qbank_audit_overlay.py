@@ -123,6 +123,26 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 module.regex_rep(target, pattern, replacement, "ambiguous fallback telemetry")
 
+    def test_optional_comment_rewrite_is_idempotent_and_absent_safe(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "BenGroundedNeuralPipeline.kt"
+            target.write_text("// MiniCPM cache comment", encoding="utf-8")
+            module.rep_optional_comment(target, "// MiniCPM cache comment", "// model cache comment", "comment")
+            self.assertEqual(target.read_text(encoding="utf-8"), "// model cache comment")
+            module.rep_optional_comment(target, "// MiniCPM cache comment", "// model cache comment", "comment repeat")
+            self.assertEqual(target.read_text(encoding="utf-8"), "// model cache comment")
+            target.write_text("unrelated runtime source", encoding="utf-8")
+            module.rep_optional_comment(target, "// MiniCPM cache comment", "// model cache comment", "comment absent")
+            self.assertEqual(target.read_text(encoding="utf-8"), "unrelated runtime source")
+            target.write_text("// MiniCPM cache comment\\n// MiniCPM cache comment", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                module.rep_optional_comment(target, "// MiniCPM cache comment", "// model cache comment", "ambiguous comment")
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
