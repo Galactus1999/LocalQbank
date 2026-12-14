@@ -456,6 +456,30 @@ def main(root):
     }''',
         "Gemma-only Ben Model Lab contract")
 
+    cancel_test = Path(root) / "app/src/test/java/com/localqbank/library/BenNativeCancelOnceTest.kt"
+    cancel_test_source = '''package com.localqbank.library
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class BenNativeCancelOnceTest {
+    @Test fun repeatedBinderCollectorAndFlowCancellationRequestsReachNativeOnce() {
+        var nativeCancelCalls = 0
+        val gate = BenNativeCancelOnce { nativeCancelCalls++ }
+        gate.request()
+        gate.request()
+        gate.request()
+        assertEquals(1, nativeCancelCalls)
+    }
+}
+'''
+    if cancel_test.exists():
+        if cancel_test.read_text(encoding="utf-8") != cancel_test_source:
+            raise SystemExit("Ben native cancellation regression test changed unexpectedly")
+    else:
+        cancel_test.parent.mkdir(parents=True, exist_ok=True)
+        cancel_test.write_text(cancel_test_source, encoding="utf-8")
+
     print("Phase 24 audit overlay applied")
 
 if __name__ == "__main__":
