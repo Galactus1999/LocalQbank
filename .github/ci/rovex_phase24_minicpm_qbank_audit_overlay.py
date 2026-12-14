@@ -169,6 +169,21 @@ def self_test_unique_kotlin_call():
         except SystemExit: pass
         else: raise AssertionError("ambiguous Kotlin call anchors must fail closed")
 
+def rep_optional_comment(path, old, new, label):
+    """Update documentation when present; never fail a build for an absent comment."""
+    p=Path(path)
+    text=p.read_text(encoding="utf-8")
+    old_count, new_count = text.count(old), text.count(new)
+    if old_count == 1 and new_count == 0:
+        p.write_text(text.replace(old,new,1),encoding="utf-8")
+        return
+    if old_count == 0 and new_count == 1:
+        return
+    if old_count == 0 and new_count == 0:
+        print(f"{label}: optional documentation anchor absent; runtime source unchanged")
+        return
+    raise SystemExit(f"{label}: ambiguous documentation anchor in {p}; old={old_count}, new={new_count}")
+
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
     if block.strip() in text: return
@@ -354,13 +369,13 @@ def main(root):
     rep(settings,'            val mini=neuralModelManager.installed(BenNeuralModelRegistry.minicpm5_1b)\n','            val g1=neuralModelManager.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n',"remove MiniCPM selection from Settings summary")
     rep_unique_kotlin_call(settings,"tableRow",("MiniCPM5","mini.bytes"),'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")',"Preferred Gemma 3 1B INT4","show Gemma as preferred Ben generator")
     rep_unique_kotlin_call(settings,"tableRow",("Pipeline","MiniCPM5"),'tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier",true)',"QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier","restore Gemma-only Ben pipeline description")
-    rep(p,'// MiniCPM5 is the primary generator and must work without EmbeddingGemma. Probe only','// Ben\'s Gemma generator is selected independently and must work without EmbeddingGemma. Probe only',"correct Ben generator architecture comment")
+    rep_optional_comment(p,'// MiniCPM5 is the primary generator and must work without EmbeddingGemma. Probe only','// Ben\'s Gemma generator is selected independently and must work without EmbeddingGemma. Probe only',"correct Ben generator architecture comment")
     regex_rep(p, r'else\s+"EmbeddingGemma cold/unavailable\s+\(\$\{warmCheckElapsed\}ms\);\s+continuing with lexical retrieval and [^"]*MiniCPM5[^"]*"', 'else "EmbeddingGemma cold/unavailable (${warmCheckElapsed}ms); continuing with lexical retrieval and Gemma generation"', "correct Ben reranker fallback telemetry")
-    rep(p,'// must not suppress the primary MiniCPM5 generator; keep the deterministic lexical order.','// must not suppress the admitted Gemma generator; keep the deterministic lexical order.',"correct Ben reranker comment")
-    rep(p,'MiniCPM\'s compact context cannot truncate','the bounded Gemma context cannot truncate',"correct Ben context comment")
-    rep(g,'// MiniCPM cache or leak one study context into the next request. The Engine','// model cache or leak one study context into the next request. The Engine',"generalize generator lifecycle comment")
-    rep(g,'MiniCPM cache or leak one study context','model cache or leak one study context',"generalize generator cache comment")
-    rep(repo,'// reranker, never a prerequisite for MiniCPM5 or another installed generator.','// reranker, never a prerequisite for the admitted Gemma generator.',"correct Ben generator independence comment")
+    rep_optional_comment(p,'// must not suppress the primary MiniCPM5 generator; keep the deterministic lexical order.','// must not suppress the admitted Gemma generator; keep the deterministic lexical order.',"correct Ben reranker comment")
+    rep_optional_comment(p,'MiniCPM\'s compact context cannot truncate','the bounded Gemma context cannot truncate',"correct Ben context comment")
+    rep_optional_comment(g,'// MiniCPM cache or leak one study context into the next request. The Engine','// model cache or leak one study context into the next request. The Engine',"generalize generator lifecycle comment")
+    rep_optional_comment(g,'MiniCPM cache or leak one study context','model cache or leak one study context',"generalize generator cache comment")
+    rep_optional_comment(repo,'// reranker, never a prerequisite for MiniCPM5 or another installed generator.','// reranker, never a prerequisite for the admitted Gemma generator.',"correct Ben generator independence comment")
 
     rep(repo,'        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n','        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n        val hasBothMbbsMarkers = hasNeetPgMarker && hasIniCetMarker\n',"combined NEET-PG and INI-CET marker")
     rep(repo,'            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.NEET_PG -> (!hasIniCetMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to NEET-PG")
