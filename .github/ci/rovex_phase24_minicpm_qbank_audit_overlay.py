@@ -95,6 +95,83 @@ def self_test_optional_display():
         else:
             raise AssertionError("stale MiniCPM status label must fail closed")
 
+def _kotlin_call_end(source, open_at):
+    """Return the exclusive end of one Kotlin call, respecting strings/comments."""
+    depth = 0
+    state = "code"
+    block_depth = 0
+    i = open_at
+    while i < len(source):
+        if state == "code":
+            if source.startswith("//", i): state = "line_comment"; i += 2; continue
+            if source.startswith("/*", i): state = "block_comment"; block_depth = 1; i += 2; continue
+            if source.startswith('"""', i): state = "triple_string"; i += 3; continue
+            ch = source[i]
+            if ch == '"': state = "string"
+            elif ch == "'": state = "char"
+            elif ch == "(": depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0: return i + 1
+        elif state in ("string", "char"):
+            quote = '"' if state == "string" else "'"
+            if source[i] == "\\\\": i += 2; continue
+            if source[i] == quote: state = "code"
+        elif state == "triple_string":
+            if source.startswith('"""', i): state = "code"; i += 3; continue
+        elif state == "line_comment":
+            if source[i] == "\\n": state = "code"
+        elif state == "block_comment":
+            if source.startswith("/*", i): block_depth += 1; i += 2; continue
+            if source.startswith("*/", i):
+                block_depth -= 1; i += 2
+                if block_depth == 0: state = "code"
+                continue
+        i += 1
+    raise SystemExit("Kotlin call parser: unmatched parenthesis")
+
+def rep_unique_kotlin_call(path, function, required_tokens, new_call, new_marker, label):
+    """Replace exactly one Kotlin call selected by semantic markers, not whitespace."""
+    import re
+    p = Path(path)
+    source = p.read_text(encoding="utf-8")
+    applied = source.count(new_marker)
+    if applied == 1: return
+    if applied > 1: raise SystemExit(f"{label}: replacement marker is ambiguous in {p}: {applied}")
+    matches = []
+    for match in re.finditer(r"\\b" + re.escape(function) + r"\\s*\\(", source):
+        open_at = source.find("(", match.start(), match.end())
+        end = _kotlin_call_end(source, open_at)
+        call = source[match.start():end]
+        if all(token in call for token in required_tokens): matches.append((match.start(), end))
+    if len(matches) != 1:
+        relevant = [line.strip() for line in source.splitlines()
+                    if function + "(" in line or (function in line and any(t in line for t in required_tokens))]
+        raise SystemExit(f"{label}: expected one {function} call containing {required_tokens} in {p}; found={len(matches)}; relevant_lines={relevant[:12]}")
+    start, end = matches[0]
+    line_start = source.rfind("\\n", 0, start) + 1
+    prefix = source[line_start:start]
+    indent = prefix if not prefix.strip() else ""
+    p.write_text(source[:line_start] + indent + new_call + source[end:], encoding="utf-8")
+
+def self_test_unique_kotlin_call():
+    """Cover whitespace, nested expressions, string interpolation and ambiguity."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "SettingsScreen.kt"
+        old = '    tableRow ( this, "Preferred MiniCPM5-1B", if (mini != null) "Installed ${mini.bytes / (1024 * 1024)} MB" else "Missing" )\\n'
+        new = 'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")'
+        p.write_text(old, encoding="utf-8")
+        rep_unique_kotlin_call(p,"tableRow",("Preferred MiniCPM5-1B","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test row")
+        result = p.read_text(encoding="utf-8")
+        assert "Preferred Gemma 3 1B INT4" in result and "MiniCPM5-1B" not in result
+        rep_unique_kotlin_call(p,"tableRow",("Preferred MiniCPM5-1B","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test row repeat")
+        assert p.read_text(encoding="utf-8") == result
+        p.write_text(old + old, encoding="utf-8")
+        try: rep_unique_kotlin_call(p,"tableRow",("Preferred MiniCPM5-1B","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test ambiguous")
+        except SystemExit: pass
+        else: raise AssertionError("ambiguous Kotlin call anchors must fail closed")
+
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
     if block.strip() in text: return
@@ -278,8 +355,8 @@ def main(root):
     rep_optional_display(lab,'            append("MiniCPM5-1B: \${if (mini != null) "INSTALLED (\${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n','            append("Gemma 3 1B INT4: \${if (g1 != null) "INSTALLED (\${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n            append("Selected Ben generator: \${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")\n',"restore Gemma-only Ben status")
     rep(settings,'visualCard(root,"Neural lab","MiniCPM5-first local generation; EmbeddingGemma is an optional warm semantic reranker"){','visualCard(root,"Ben Neural Engine","Gemma-only local generation; MiniCPM is not used by Ben. EmbeddingGemma is an optional warm semantic reranker"){',"restore Gemma-only Settings summary")
     rep(settings,'            val mini=neuralModelManager.installed(BenNeuralModelRegistry.minicpm5_1b)\n','            val g1=neuralModelManager.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n',"remove MiniCPM selection from Settings summary")
-    rep(settings,'            tableRow(this,"Preferred MiniCPM5-1B",if(mini!=null)"Installed • \${mini.bytes/(1024*1024)} MB" else "Missing")\n','            tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • \${g1.bytes/(1024*1024)} MB" else "Missing")\n',"show Gemma as preferred Ben generator")
-    rep(settings,'            tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → MiniCPM5/generator → deterministic verifier",true)\n','            tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier",true)\n',"restore Gemma-only Ben pipeline description")
+    rep_unique_kotlin_call(settings,"tableRow",("Preferred MiniCPM5-1B","mini.bytes"),'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")',"Preferred Gemma 3 1B INT4","show Gemma as preferred Ben generator")
+    rep_unique_kotlin_call(settings,"tableRow",("Pipeline","MiniCPM5"),'tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier",true)',"QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier","restore Gemma-only Ben pipeline description")
     rep(p,'// MiniCPM5 is the primary generator and must work without EmbeddingGemma. Probe only','// Ben\'s Gemma generator is selected independently and must work without EmbeddingGemma. Probe only',"correct Ben generator architecture comment")
     rep(p,'else "EmbeddingGemma cold/unavailable (\${warmCheckElapsed}ms); continuing with lexical retrieval and MiniCPM5 generation"','else "EmbeddingGemma cold/unavailable (\${warmCheckElapsed}ms); continuing with lexical retrieval and Gemma generation"',"correct Ben reranker fallback telemetry")
     rep(p,'// must not suppress the primary MiniCPM5 generator; keep the deterministic lexical order.','// must not suppress the admitted Gemma generator; keep the deterministic lexical order.',"correct Ben reranker comment")
@@ -583,5 +660,6 @@ class BenGemmaIsolationRegressionTest {
 
 if __name__ == "__main__":
     self_test_optional_display()
+    self_test_unique_kotlin_call()
     if len(sys.argv) != 2: raise SystemExit("usage: rovex_phase24_minicpm_qbank_audit_overlay.py <project-root>")
     main(Path(sys.argv[1]))
