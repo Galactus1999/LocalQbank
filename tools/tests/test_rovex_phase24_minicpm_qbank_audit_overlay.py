@@ -69,9 +69,14 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             target.write_text('status.text = "Local model status"; val unrelated = mini.bytes', encoding="utf-8")
             module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
             self.assertEqual(target.read_text(encoding="utf-8"), 'status.text = "Local model status"; val unrelated = mini.bytes')
-            target.write_text('append("MiniCPM5-1B: ").append(mini.bytes)', encoding="utf-8")
+            target.write_text('    append ( "MiniCPM5-1B: " + formatBytes(mini.bytes) )', encoding="utf-8")
+            module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
+            migrated = target.read_text(encoding="utf-8")
+            self.assertIn('append("Ben generator: "', migrated)
+            self.assertNotIn("MiniCPM5-1B:", migrated)
+            target.write_text('append("MiniCPM5-1B: ").append(mini.bytes)\\nappend("MiniCPM5-1B: ").append(mini.bytes)', encoding="utf-8")
             with self.assertRaises(SystemExit):
-                module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
+                module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "ambiguous duplicate status rows")
 
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
