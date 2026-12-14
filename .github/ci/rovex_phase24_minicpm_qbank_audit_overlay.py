@@ -42,7 +42,7 @@ def rep_optional_display(path, old, new, label):
         if len(candidates) == 1:
             i=candidates[0]
             indent=lines[i][:len(lines[i])-len(lines[i].lstrip())]
-            lines[i]=indent + new.lstrip()
+            lines[i]=new
             p.write_text("".join(lines),encoding="utf-8")
             return
         if not candidates and "mini.bytes" not in text:
@@ -61,18 +61,18 @@ def self_test_optional_display():
     """Exercise exact, Phase-23-reformatted, absent, and ambiguous row cases."""
     import tempfile
     from pathlib import Path
-    old='            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\\n'
-    new='            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\\n            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")\\n'
+    old='            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n'
+    new='            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")\n'
     with tempfile.TemporaryDirectory() as d:
         p=Path(d)/"Lab.kt"
         p.write_text(old,encoding="utf-8")
         rep_optional_display(p,old,new,"self-test exact")
         assert p.read_text(encoding="utf-8") == new
-        variant='        append("MiniCPM5-1B: status ${mini.bytes} MB")\\n'
+        variant='        append("MiniCPM5-1B: status ${mini.bytes} MB")\n'
         p.write_text(variant,encoding="utf-8")
         rep_optional_display(p,old,new,"self-test transformed")
         assert p.read_text(encoding="utf-8") == new
-        p.write_text("generic summary\\n",encoding="utf-8")
+        p.write_text("generic summary\n",encoding="utf-8")
         rep_optional_display(p,old,new,"self-test absent")
         assert p.read_text(encoding="utf-8") == "generic summary\\n"
         p.write_text(variant+variant,encoding="utf-8")
