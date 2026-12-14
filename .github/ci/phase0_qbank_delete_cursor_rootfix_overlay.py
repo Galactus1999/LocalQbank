@@ -108,7 +108,17 @@ def main(root):
         raise SystemExit("QBank deletion manager or isolation instrumented test is missing")
     source = manager.read_text(encoding="utf-8")
     source = rep(source, EARLY_OLD, EARLY_NEW, "missing-source retry cleanup")
-    source = rep(source, OLD_GLOBAL, NEW_GLOBAL, "global cursor cleanup call")
+    old_global_count = source.count(OLD_GLOBAL)
+    new_global_count = source.count(NEW_GLOBAL)
+    if old_global_count == 1 and new_global_count == 1:
+        source = source.replace(OLD_GLOBAL, NEW_GLOBAL, 1)
+    elif old_global_count == 0 and new_global_count == 2:
+        pass
+    else:
+        raise SystemExit(
+            "global cursor cleanup call: expected one source-present call and one missing-source call; "
+            f"old={old_global_count}, new={new_global_count}"
+        )
     source = rep(source, OLD_CLEAR, NEW_CLEAR, "duplicate global cursor cleanup removal")
     if HELPER.strip() not in source:
         if source.count(HELPER_MARKER) != 1:
