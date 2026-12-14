@@ -24,6 +24,33 @@ def main() -> None:
     compressed = base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip(), validate=True)
     patch_bytes = gzip.decompress(compressed)
     require(hashlib.sha256(patch_bytes).hexdigest() == EXPECTED_PATCH_SHA256, "decompressed patch SHA-256 mismatch")
+
+    # The patch and its post-patch transformations form one transaction. Re-entry
+    # after a complete application must be a verified no-op; a partial application
+    # fails closed instead of duplicating inserted tools/tests or corrupting source.
+    base = project / "app/src/main/java/com/localqbank/library"
+    gradle_text = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
+    tools_text = (base / "BenToolRegistry.kt").read_text(encoding="utf-8")
+    pipeline_text = (base / "BenGroundedNeuralPipeline.kt").read_text(encoding="utf-8")
+    orbit_text = (base / "BenOrbitOverlay.kt").read_text(encoding="utf-8")
+    context_text = (base / "BenContextWindowPolicy.kt").read_text(encoding="utf-8")
+    primary_text = (project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt").read_text(encoding="utf-8")
+    sentinels = [
+        "versionCode = 836" in gradle_text and 'versionName = "8.3.750"' in gradle_text,
+        "fun getCurrentExamTrack()" in tools_text,
+        '"dueUnsuspended" to snapshot.reviewCount' in tools_text,
+        "buildLearnerEvidence(clean, 1)" in pipeline_text,
+        "LOCAL_LEARNER_SNAPSHOT" in pipeline_text,
+        'action("STUDY INSIGHTS"' in orbit_text and '"insights" ->' in orbit_text,
+        "Retrieved local evidence records" in context_text,
+        "flashcardInsightsExcludeSuspendedCardsAndDoNotMislabelLifetimeMinutesAsRecent" in primary_text,
+    ]
+    if all(sentinels):
+        print("PASS: Phase 23 overlay already fully applied; verified no-op")
+        return
+    if any(sentinels):
+        require(False, "partial Phase 23 overlay detected; refusing to reapply a non-transactional transformation stack")
+
     with tempfile.NamedTemporaryFile(prefix="rovex-phase23-", suffix=".patch", delete=False) as handle:
         handle.write(patch_bytes)
         patch_path = Path(handle.name)
