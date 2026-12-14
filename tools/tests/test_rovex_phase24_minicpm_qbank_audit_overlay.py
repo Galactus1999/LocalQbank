@@ -22,6 +22,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         self.assertIn("BenNativeCancelOnce", source)
         self.assertIn("prompt.trim().take(BenAiResourceGate.BASE_PROMPT_WINDOW_CHARS)", source)
         self.assertIn("BenNativeCancelOnceTest.kt", source)
+        self.assertIn("BenGemmaIsolationRegressionTest.kt", source)
         self.assertNotIn("rep(c,'            putInt(BenInferenceProcessService.KEY_MAX_TOKENS", source)
 
     def test_phase23_full_overlay_reentry_is_a_verified_noop(self):
