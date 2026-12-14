@@ -8,8 +8,21 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
     def test_model_identity_is_pinned_through_all_runtime_layers(self):
         source = OVERLAY.read_text(encoding="utf-8")
         for marker in ("KEY_MODEL_ID", "requestedModelId", "generativeProfile(requestedModelId)",
-                       "modelId = profile.id", "modelId = generatorProfile.id", "generativeProfile(modelId)"):
+                       "modelId = profile.id", "modelId = generatorProfile.id", "generativeProfile(modelId)",
+                       "modelId?.takeIf { it.isNotBlank() }"):
             self.assertIn(marker, source)
+
+    def test_phase24_replaces_phase23_model_id_write_without_duplication(self):
+        source = OVERLAY.read_text(encoding="utf-8")
+        self.assertIn("rep(c,'            modelId?.let { putString(BenInferenceProcessService.KEY_MODEL_ID, it) }", source)
+        self.assertIn("modelId?.takeIf { it.isNotBlank() }", source)
+        self.assertNotIn("rep(c,'            putInt(BenInferenceProcessService.KEY_MAX_TOKENS", source)
+
+    def test_phase23_full_overlay_reentry_is_a_verified_noop(self):
+        phase23 = (ROOT / ".github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py").read_text(encoding="utf-8")
+        self.assertIn("if all(sentinels):", phase23)
+        self.assertIn("if any(sentinels):", phase23)
+        self.assertIn("partial Phase 23 overlay detected", phase23)
     def test_large_imports_are_off_main_thread_and_serialized(self):
         source = OVERLAY.read_text(encoding="utf-8")
         for marker in ("withContext(Dispatchers.IO)", "@Synchronized", "modelImportInProgress"):
