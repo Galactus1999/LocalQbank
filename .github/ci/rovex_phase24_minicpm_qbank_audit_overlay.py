@@ -368,6 +368,11 @@ def main(root):
         assertTrue(routing.contains("\\\"study plan\\\""))
     }''',
         "Ben regression test")
+    routing_test = Path(root) / "app/src/test/java/com/localqbank/library/BenSmallLanguageModelRoutingRegressionTest.kt"
+    rep(routing_test,
+        "listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m)",
+        "listOf(gemma3_1b_int4, gemma3_270m)",
+        "Ben model fallback order contract")
     portable = Path(root) / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     rep(portable,
         'assertTrue(lab.contains("neuralModelManager.importModel(uri, profile!!)"))',
