@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Align the MiniCPM primary-path regression assertion with Phase 24's pinned model ID."""
+"""Align the MiniCPM primary-path assertion with Phase 23/24 pinned-model call forms."""
 from pathlib import Path
 import sys
 
 OLD = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256)"))'
+PHASE23 = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id)"))'
 NEW = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)"))'
 
 def main(root: Path) -> None:
@@ -11,15 +12,19 @@ def main(root: Path) -> None:
     if not target.is_file():
         raise SystemExit(f"MiniCPM regression test not found: {target}")
     source = target.read_text(encoding="utf-8")
-    old_count, new_count = source.count(OLD), source.count(NEW)
-    if old_count == 1 and new_count == 0:
-        target.write_text(source.replace(OLD, NEW, 1), encoding="utf-8")
+    counts = (source.count(OLD), source.count(PHASE23), source.count(NEW))
+    if counts in ((1, 0, 0), (0, 1, 0)):
+        source = source.replace(OLD if counts[0] else PHASE23, NEW, 1)
+        target.write_text(source, encoding="utf-8")
         print("Phase 24 MiniCPM regression contract aligned")
         return
-    if old_count == 0 and new_count == 1:
+    if counts == (0, 0, 1):
         print("Phase 24 MiniCPM regression contract already aligned")
         return
-    raise SystemExit(f"MiniCPM regression contract anchor mismatch: old={old_count}, new={new_count}")
+    raise SystemExit(
+        f"MiniCPM regression contract anchor mismatch: old={counts[0]}, "
+        f"phase23={counts[1]}, new={counts[2]}"
+    )
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
