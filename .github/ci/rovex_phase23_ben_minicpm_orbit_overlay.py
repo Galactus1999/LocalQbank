@@ -35,7 +35,8 @@ def main() -> None:
     orbit_path = base / "BenOrbitOverlay.kt"
     orbit_text = orbit_path.read_text(encoding="utf-8") if orbit_path.is_file() else ""
     context_text = (base / "BenContextWindowPolicy.kt").read_text(encoding="utf-8")
-    primary_text = (project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt").read_text(encoding="utf-8")
+    primary_path = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
+    primary_text = primary_path.read_text(encoding="utf-8") if primary_path.is_file() else ""
     sentinels = [
         "versionCode = 836" in gradle_text and 'versionName = "8.3.750"' in gradle_text,
         "fun getCurrentExamTrack()" in tools_text,
