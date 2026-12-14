@@ -58,7 +58,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 module.rep(target, "OLD", "NEW", "ambiguous source")
 
-    def test_optional_model_status_row_accepts_baseline_without_legacy_row_but_rejects_stale_reference(self):
+    def test_optional_model_status_row_accepts_baseline_and_unique_transformed_row_but_rejects_ambiguity(self):
         import importlib.util
         import tempfile
         spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
@@ -66,10 +66,15 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "BenModelLabActivity.kt"
-            target.write_text('status.text = "Local model status"; val unrelated = mini.bytes', encoding="utf-8")
+            baseline = 'status.text = "Local model status"; val unrelated = mini.bytes'
+            target.write_text(baseline, encoding="utf-8")
             module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
-            self.assertEqual(target.read_text(encoding="utf-8"), 'status.text = "Local model status"; val unrelated = mini.bytes')
+            self.assertEqual(target.read_text(encoding="utf-8"), baseline)
             target.write_text('append("MiniCPM5-1B: ").append(mini.bytes)', encoding="utf-8")
+            module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
+            self.assertEqual(target.read_text(encoding="utf-8"), "GEMMA_STATUS")
+            stale = 'append("MiniCPM5-1B: ").append(mini.bytes)\\nappend("MiniCPM5-1B: ").append(mini.bytes)'
+            target.write_text(stale, encoding="utf-8")
             with self.assertRaises(SystemExit):
                 module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
 
