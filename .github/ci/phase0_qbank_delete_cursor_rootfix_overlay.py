@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Repair source-deletion retries so explicit global cursors are cleared after source-row removal."""
+from pathlib import Path
+import sys
+
+EARLY_OLD = """                if (!exists) {
+                    val orphan = db.rawQuery(
+                        "SELECT COUNT(*) FROM test WHERE source_id=?",
+                        arrayOf(sourceId.toString())
+                    ).use { c -> c.moveToFirst(); c.getLong(0) }
+                    return@runCatching orphan == 0L
+                }
+"""
+EARLY_NEW = """                if (!exists) {
+                    val orphan = db.rawQuery(
+                        "SELECT COUNT(*) FROM test WHERE source_id=?",
+                        arrayOf(sourceId.toString())
+                    ).use { c -> c.moveToFirst(); c.getLong(0) }
+                    if (orphan != 0L) return@runCatching false
+
+                    // Idempotent retry after the source row has already disappeared must still
+                    // finish source-owned metadata cleanup. Global cursors carry a durable source
+                    // ID, so ownership remains resolvable even after the test/source rows are gone.
+                    withWriteRetry("delete-missing-source-progress") {
+                        QBankWriteCoordinator.lock.lock()
+                        var transactionStarted = false
+                        try {
+                            db.beginTransactionNonExclusive()
+                            transactionStarted = true
+                            clearGlobalCursorMetadataForSource(sourceId)
+                            QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, null)
+                            db.setTransactionSuccessful()
+                        } finally {
+                            if (transactionStarted) db.endTransaction()
+                            QBankWriteCoordinator.lock.unlock()
+                        }
+                    }
+                    return@runCatching true
+                }
+"""
+OLD_GLOBAL = """                        val globalResumeBelongsToSource = globalCursorBelongsToSource(
+                            sourceId, progressMeta("last_resume_global").orEmpty()
+                        )
+                        val globalSolvedBelongsToSource = globalCursorBelongsToSource(
+                            sourceId, progressMeta("last_solved_global").orEmpty()
+                        )
+"""
+NEW_GLOBAL = """                        clearGlobalCursorMetadataForSource(sourceId)
+"""
+OLD_CLEAR = """                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
+                        if (globalResumeBelongsToSource) putProgressMeta("last_resume_global", "")
+                        if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")
+"""
+NEW_CLEAR = """                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
+"""
+HELPER_MARKER = """    private fun progressMeta(key: String): String? = db.rawQuery(
+"""
+HELPER = """    private fun clearGlobalCursorMetadataForSource(sourceId: Long) {
+        if (globalCursorBelongsToSource(sourceId, progressMeta("last_resume_global").orEmpty())) {
+            putProgressMeta("last_resume_global", "")
+        }
+        if (globalCursorBelongsToSource(sourceId, progressMeta("last_solved_global").orEmpty())) {
+            putProgressMeta("last_solved_global", "")
+        }
+    }
+
+"""
+TEST_MARKER = """    @Test
+    fun repeatedDeleteIsIdempotentAndCannotAffectAnotherSource() {
+"""
+TEST_METHOD = """    @Test
+    fun repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors() {
+        assertTrue(db.deleteSource(1L, repairSearchIndex = false))
+
+        // Simulate durable metadata surviving an interrupted/older deletion after the
+        // source and test rows have already disappeared. The encoded source ID is authoritative.
+        db.putProgressMeta("last_resume_global", "delete-test|0|1|3000")
+        db.putProgressMeta("last_solved_global", "delete-test|0|1|3000")
+        db.putProgressMeta("source:1:resume", "delete-test|0")
+
+        assertTrue(db.deleteSource(1L, repairSearchIndex = false))
+        assertEquals("", db.getProgressMeta("last_resume_global"))
+        assertEquals("", db.getProgressMeta("last_solved_global"))
+        assertNull(db.getProgressMeta("source:1:resume"))
+
+        // A retry for source 1 must not erase the other source's global study position.
+        db.putProgressMeta("last_resume_global", "keep-test|0|2|4000")
+        db.putProgressMeta("last_solved_global", "keep-test|0|2|4000")
+        assertTrue(db.deleteSource(1L, repairSearchIndex = false))
+        assertEquals("keep-test|0|2|4000", db.getProgressMeta("last_resume_global"))
+        assertEquals("keep-test|0|2|4000", db.getProgressMeta("last_solved_global"))
+    }
+
+"""
+def rep(text, old, new, label):
+    old_count, new_count = text.count(old), text.count(new)
+    if old_count == 1 and new_count == 0:
+        return text.replace(old, new, 1)
+    if old_count == 0 and new_count == 1:
+        return text
+    raise SystemExit(f"{label}: expected exactly one old or new anchor; old={old_count}, new={new_count}")
+
+def main(root):
+    root = Path(root)
+    manager = root / "app/src/main/java/com/localqbank/library/QBankSourceDeletionManager.kt"
+    test = root / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
+    if not manager.is_file() or not test.is_file():
+        raise SystemExit("QBank deletion manager or isolation instrumented test is missing")
+    source = manager.read_text(encoding="utf-8")
+    source = rep(source, EARLY_OLD, EARLY_NEW, "missing-source retry cleanup")
+    source = rep(source, OLD_GLOBAL, NEW_GLOBAL, "global cursor cleanup call")
+    source = rep(source, OLD_CLEAR, NEW_CLEAR, "duplicate global cursor cleanup removal")
+    source = rep(source, HELPER_MARKER, HELPER + HELPER_MARKER, "global cursor cleanup helper")
+    manager.write_text(source, encoding="utf-8")
+
+    tests = test.read_text(encoding="utf-8")
+    tests = rep(tests, TEST_MARKER, TEST_METHOD + TEST_MARKER, "missing-source retry regression test")
+    test.write_text(tests, encoding="utf-8")
+    print("PASS: missing-source deletion retries clean only explicitly owned global cursors")
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: qbank-delete-cursor-rootfix-overlay.py <extracted-project-root>")
+    main(sys.argv[1])
