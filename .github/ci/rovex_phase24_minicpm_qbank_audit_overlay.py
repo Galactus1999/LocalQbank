@@ -178,7 +178,11 @@ def main(root):
                 }
                 subject to row
 '''
-    new_block='''                val candidates = taxonomy.classify(metadata, 20) +
+    new_block='''                val metadataSegments = buildList {
+                    add(row.name); add(row.source)
+                    row.path.split(pathSeparator).map(String::trim).filter { it.length >= 3 }.forEach(::add)
+                }.distinct()
+                val candidates = taxonomy.classify(metadata, 20) +
                     metadataSegments.flatMap { segment -> taxonomy.search(segment, 12) }
                 // Merge by canonical concept using the strongest score and all matched evidence.
                 val ranked = candidates.groupBy { it.node.conceptId }.values.map { variants ->
@@ -231,7 +235,7 @@ def main(root):
 ''',"classification evidence helpers")
 
     qt=Path(root)/"app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
-    rep(qt,'        assertTrue(activity.contains("taxonomy.search(segment, 6)"))\n','        assertTrue(activity.contains("taxonomy.search(segment, 12)"))\n',"expanded metadata segment search bound")
+    rep(qt,'        assertTrue(activity.contains("taxonomy.classifySpecific(metadata, 40)"))\n','        assertTrue(activity.contains("taxonomy.classify(metadata, 20)"))\n        assertTrue(activity.contains("taxonomy.search(segment, 12)"))\n',"expanded metadata segment search bound")
     rep(qt,'        assertTrue(activity.contains("ranked.firstOrNull()?.node?.subject"))\n',
         '        assertTrue(activity.contains("hasSpecificTopicEvidence"))\n        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))\n        assertTrue(activity.contains("subjectScores"))\n        assertTrue(activity.contains("winner.value - runnerUp.value < 18"))\n        assertFalse(activity.contains("ranked.firstOrNull()?.node?.subject"))\n',"QBank contract update")
     before(qt,'    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
