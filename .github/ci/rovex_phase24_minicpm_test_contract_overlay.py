@@ -12,6 +12,14 @@ def main(root: Path) -> None:
     if not target.is_file():
         raise SystemExit(f"MiniCPM regression test not found: {target}")
     source = target.read_text(encoding="utf-8")
+    # Phase 25 restores Ben to its Gemma-only pathway; the old MiniCPM-primary
+    # assertion is intentionally absent and must not be reintroduced.
+    if "BenRetainsItsOwnGeneratorAndFullGroundedContext" in source:
+        required = "inference.generateStream(prompt, 256, modelId = generatorProfile.id)"
+        if required not in source:
+            raise SystemExit("Ben restoration regression contract is incomplete")
+        print("Phase 25 Ben restoration contract verified; MiniCPM is no longer a Ben primary-path assertion")
+        return
     counts = (source.count(OLD), source.count(PHASE23), source.count(NEW))
     if counts in ((1, 0, 0), (0, 1, 0)):
         source = source.replace(OLD if counts[0] else PHASE23, NEW, 1)
