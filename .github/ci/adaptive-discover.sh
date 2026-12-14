@@ -137,6 +137,21 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     # Keep the pre-existing MiniCPM primary-path source contract aligned with the pinned-model call.
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py" "$project"
+
+    # Re-run the complete Phase 23/24 stack before later overlays. The hash guard
+    # proves that a second application is a true no-op, not merely a successful exit.
+    overlay_snapshot() {
+      find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 |
+        sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}'
+    }
+    overlay_before="$(overlay_snapshot)"
+    python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py" "$project"
+    overlay_after="$(overlay_snapshot)"
+    [[ "$overlay_before" == "$overlay_after" ]] || fail "Phase 23/24 overlays changed source on second application"
+    log "PASS: Phase 23/24 ordering and repeat-application idempotence"
+
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py"
