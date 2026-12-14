@@ -74,7 +74,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             migrated = target.read_text(encoding="utf-8")
             self.assertIn('append("Ben generator: "', migrated)
             self.assertNotIn("MiniCPM5-1B:", migrated)
-            target.write_text('append("MiniCPM5-1B: ").append(mini.bytes)\\nappend("MiniCPM5-1B: ").append(mini.bytes)', encoding="utf-8")
+            target.write_text('append("MiniCPM5-1B: ").append(mini.bytes)\nappend("MiniCPM5-1B: ").append(mini.bytes)', encoding="utf-8")
             with self.assertRaises(SystemExit):
                 module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "ambiguous duplicate status rows")
 
