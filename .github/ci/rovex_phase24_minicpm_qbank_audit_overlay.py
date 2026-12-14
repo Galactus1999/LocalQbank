@@ -177,6 +177,19 @@ def self_test_unique_kotlin_call():
             rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test ambiguous pipeline pin")
         except SystemExit: pass
         else: raise AssertionError("ambiguous generateStream calls must fail closed")
+        registry = (
+            "    fun generativeProfile(id: String): ModelProfile? = listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }\\n"
+            "    fun profileById(id: String): ModelProfile? = listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }\\n"
+        )
+        p.write_text(registry, encoding="utf-8")
+        profile_old = "listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }"
+        profile_new = "listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }"
+        rep_function_body(p,"fun generativeProfile(id: String): ModelProfile?",profile_old,profile_new,"test scoped profile")
+        result = p.read_text(encoding="utf-8")
+        self.assertIn("fun generativeProfile(id: String): ModelProfile? = " + profile_new, result)
+        self.assertIn("fun profileById(id: String): ModelProfile? = " + profile_new, result)
+        rep_function_body(p,"fun generativeProfile(id: String): ModelProfile?",profile_old,profile_new,"test scoped profile repeat")
+        self.assertEqual(p.read_text(encoding="utf-8"), result)
         p.write_text(old + old, encoding="utf-8")
         try: rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test ambiguous")
         except SystemExit: pass
