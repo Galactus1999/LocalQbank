@@ -39,7 +39,7 @@ def rep_optional_display(path, old, new, label):
         return
     if old_count == 0 and new_count == 0:
         pattern = re.compile(
-            r"^[ \\t]*append\\(\\s*['\"]MiniCPM5-1B:\\s*['\"].*mini\\.bytes.*\\)\\s*$",
+            r"""^[ \t]*append\(\s*["']MiniCPM5-1B:\s*["'].*mini\.bytes.*\)\s*$""",
             re.MULTILINE,
         )
         matches = list(pattern.finditer(text))
@@ -47,8 +47,7 @@ def rep_optional_display(path, old, new, label):
             line = matches[0].group(0)
             indent = line[:len(line) - len(line.lstrip())]
             replacement = (
-                indent + 'append("Gemma 3 1B INT4: \\${if (g1 != null) "INSTALLED (\\${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\\\n")\\n'
-                + indent + 'append("Selected Ben generator: \\${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\\\n")'
+                indent + 'append("Ben generator: " + (BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED") + "\\n")'
             )
             p.write_text(text[:matches[0].start()] + replacement + text[matches[0].end():], encoding="utf-8")
             return
