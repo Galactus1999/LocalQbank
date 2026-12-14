@@ -199,8 +199,16 @@ def rep_optional_comment(path, old, new, label):
 
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
-    if block.strip() in text: return
-    if text.count(marker) != 1: raise SystemExit(f"{label}: insertion marker mismatch")
+    nonempty=[line.strip() for line in block.splitlines() if line.strip()]
+    code_lines=[line for line in nonempty if not line.startswith(("//","/*","*","*/"))]
+    signature=(code_lines or nonempty or [""])[0]
+    signature_count=text.count(signature) if signature else 0
+    if signature_count == 1: return
+    if signature_count > 1:
+        raise SystemExit(f"{label}: inserted block signature is ambiguous: {signature_count}")
+    marker_count=text.count(marker)
+    if marker_count != 1:
+        raise SystemExit(f"{label}: insertion marker mismatch; marker={marker_count}, signature={signature!r}")
     p.write_text(text.replace(marker,block+marker,1),encoding="utf-8")
 def regex_rep(path, pattern, replacement, label):
     import re
