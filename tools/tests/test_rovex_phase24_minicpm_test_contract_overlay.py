@@ -17,17 +17,22 @@ class Phase24MiniCpmTestContractOverlayTest(unittest.TestCase):
         self.assertLess(phase24, repair)
         self.assertLess(repair, phase1)
 
-    def test_stale_assertion_is_rewritten_and_overlay_is_idempotent(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
-            target.parent.mkdir(parents=True)
-            target.write_text('assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256)"))\n', encoding="utf-8")
-            subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
-            result = target.read_text(encoding="utf-8")
-            self.assertIn("modelId = generatorProfile.id", result)
-            subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
-            self.assertEqual(result, target.read_text(encoding="utf-8"))
+    def test_stale_and_phase23_assertions_are_rewritten_and_overlay_is_idempotent(self):
+        variants = (
+            'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256)"))\\n',
+            'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id)"))\\n',
+        )
+        for initial in variants:
+            with self.subTest(initial=initial), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
+                target.parent.mkdir(parents=True)
+                target.write_text(initial, encoding="utf-8")
+                subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
+                result = target.read_text(encoding="utf-8")
+                self.assertIn("modelId = generatorProfile.id", result)
+                subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
+                self.assertEqual(result, target.read_text(encoding="utf-8"))
 
 if __name__ == "__main__":
     unittest.main()
