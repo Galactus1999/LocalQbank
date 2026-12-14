@@ -64,14 +64,14 @@ def self_test_optional_display():
     """Exercise exact, Phase-23-reformatted, absent, unrelated and ambiguous cases."""
     import tempfile
     from pathlib import Path
-    old = r'            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")' + "\\n"
-    new = r'            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")' + "\\n" + r'            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")' + "\\n"
+    old = r'            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\n")' + "\n"
+    new = r'            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\n")' + "\n" + r'            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\n")' + "\n"
     with tempfile.TemporaryDirectory() as d:
         p=Path(d)/"Lab.kt"
         p.write_text(old,encoding="utf-8")
         rep_optional_display(p,old,new,"self-test exact")
         assert p.read_text(encoding="utf-8") == new
-        variant = r'        append("MiniCPM5-1B: status ${mini.bytes} MB")' + "\\n"
+        variant = r'        append("MiniCPM5-1B: status ${mini.bytes} MB")' + "\n"
         p.write_text(variant,encoding="utf-8")
         rep_optional_display(p,old,new,"self-test transformed")
         expected = new.replace("            ", "        ")
@@ -87,7 +87,7 @@ def self_test_optional_display():
             pass
         else:
             raise AssertionError("ambiguous MiniCPM status rows must fail closed")
-        p.write_text('MiniCPM5-1B: stale reference ${mini.bytes}\\n',encoding="utf-8")
+        p.write_text('MiniCPM5-1B: stale reference ${mini.bytes}\n',encoding="utf-8")
         try:
             rep_optional_display(p,old,new,"self-test stale")
         except SystemExit:
