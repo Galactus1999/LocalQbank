@@ -164,6 +164,19 @@ def self_test_unique_kotlin_call():
         assert "Preferred Gemma 3 1B INT4" in result and "MiniCPM5-1B" not in result
         rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test row repeat")
         assert p.read_text(encoding="utf-8") == result
+        pipeline = 'inference.generateStream (prompt, if (miniCpm) 128 else 256, generatorProfile.id).collect { event -> }'
+        p.write_text(pipeline, encoding="utf-8")
+        pipeline_new = "generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)"
+        rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test pipeline pin")
+        pinned = p.read_text(encoding="utf-8")
+        assert "modelId = generatorProfile.id" in pinned
+        rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test pipeline pin repeat")
+        assert p.read_text(encoding="utf-8") == pinned
+        p.write_text(pipeline + "\\n" + pipeline, encoding="utf-8")
+        try:
+            rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test ambiguous pipeline pin")
+        except SystemExit: pass
+        else: raise AssertionError("ambiguous generateStream calls must fail closed")
         p.write_text(old + old, encoding="utf-8")
         try: rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test ambiguous")
         except SystemExit: pass
