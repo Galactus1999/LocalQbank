@@ -3,9 +3,23 @@
 from pathlib import Path
 import sys
 def rep(path, old, new, label):
-    p=Path(path); text=p.read_text(encoding="utf-8"); n=text.count(old)
-    if n != 1: raise SystemExit(f"{label}: expected one anchor in {p}, found {n}")
-    p.write_text(text.replace(old,new,1),encoding="utf-8")
+    p=Path(path)
+    text=p.read_text(encoding="utf-8")
+    old_count, new_count = text.count(old), text.count(new)
+    # Earlier overlays may already have applied this exact transformation.
+    # Accept only one old anchor, one new anchor, or the additive case where
+    # the old anchor is intentionally contained inside the replacement block.
+    if old_count == 1 and new_count == 0:
+        p.write_text(text.replace(old, new, 1), encoding="utf-8")
+        return
+    if old_count == 0 and new_count == 1:
+        return
+    if old_count == 1 and new_count == 1 and old in new:
+        return
+    raise SystemExit(
+        f"{label}: expected one unapplied or already-applied anchor in {p}, "
+        f"found old={old_count}, new={new_count}"
+    )
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
     if block.strip() in text: return
