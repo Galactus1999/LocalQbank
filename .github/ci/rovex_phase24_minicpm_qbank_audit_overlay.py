@@ -188,6 +188,7 @@ def main(root):
 ''',"classification evidence helpers")
 
     qt=Path(root)/"app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
+    rep(qt,'        assertTrue(activity.contains("taxonomy.search(segment, 6)"))\n','        assertTrue(activity.contains("taxonomy.search(segment, 12)"))\n',"expanded metadata segment search bound")
     rep(qt,'        assertTrue(activity.contains("ranked.firstOrNull()?.node?.subject"))\n',
         '        assertTrue(activity.contains("hasSpecificTopicEvidence"))\n        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))\n        assertTrue(activity.contains("subjectScores"))\n        assertTrue(activity.contains("winner.value - runnerUp.value < 18"))\n        assertFalse(activity.contains("ranked.firstOrNull()?.node?.subject"))\n',"QBank contract update")
     before(qt,'    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
