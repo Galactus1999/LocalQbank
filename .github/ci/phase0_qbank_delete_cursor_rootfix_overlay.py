@@ -110,7 +110,10 @@ def main(root):
     source = rep(source, EARLY_OLD, EARLY_NEW, "missing-source retry cleanup")
     source = rep(source, OLD_GLOBAL, NEW_GLOBAL, "global cursor cleanup call")
     source = rep(source, OLD_CLEAR, NEW_CLEAR, "duplicate global cursor cleanup removal")
-    source = rep(source, HELPER_MARKER, HELPER + HELPER_MARKER, "global cursor cleanup helper")
+    if HELPER.strip() not in source:
+        if source.count(HELPER_MARKER) != 1:
+            raise SystemExit(f"global cursor cleanup helper: expected one insertion marker, found {source.count(HELPER_MARKER)}")
+        source = source.replace(HELPER_MARKER, HELPER + HELPER_MARKER, 1)
     manager.write_text(source, encoding="utf-8")
 
     tests = test.read_text(encoding="utf-8")
