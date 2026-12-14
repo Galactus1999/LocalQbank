@@ -115,12 +115,12 @@ def _kotlin_call_end(source, open_at):
                 if depth == 0: return i + 1
         elif state in ("string", "char"):
             quote = '"' if state == "string" else "'"
-            if source[i] == "\\\\": i += 2; continue
-            if source[i] == quote: state = "code"
+            if source[i] == "\\": i += 2; continue
+            if source[i] == "\n": state = "code"
         elif state == "triple_string":
             if source.startswith('"""', i): state = "code"; i += 3; continue
         elif state == "line_comment":
-            if source[i] == "\\n": state = "code"
+            if source[i] == "\n": state = "code"
         elif state == "block_comment":
             if source.startswith("/*", i): block_depth += 1; i += 2; continue
             if source.startswith("*/", i):
@@ -139,7 +139,7 @@ def rep_unique_kotlin_call(path, function, required_tokens, new_call, new_marker
     if applied == 1: return
     if applied > 1: raise SystemExit(f"{label}: replacement marker is ambiguous in {p}: {applied}")
     matches = []
-    for match in re.finditer(r"\\b" + re.escape(function) + r"\\s*\\(", source):
+    for match in re.finditer(r"\b" + re.escape(function) + r"\s*\(", source):
         open_at = source.find("(", match.start(), match.end())
         end = _kotlin_call_end(source, open_at)
         call = source[match.start():end]
@@ -149,7 +149,7 @@ def rep_unique_kotlin_call(path, function, required_tokens, new_call, new_marker
                     if function + "(" in line or (function in line and any(t in line for t in required_tokens))]
         raise SystemExit(f"{label}: expected one {function} call containing {required_tokens} in {p}; found={len(matches)}; relevant_lines={relevant[:12]}")
     start, end = matches[0]
-    line_start = source.rfind("\\n", 0, start) + 1
+    line_start = source.rfind("\n", 0, start) + 1
     prefix = source[line_start:start]
     indent = prefix if not prefix.strip() else ""
     p.write_text(source[:line_start] + indent + new_call + source[end:], encoding="utf-8")
@@ -159,7 +159,7 @@ def self_test_unique_kotlin_call():
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "SettingsScreen.kt"
-        old = '    tableRow ( this, "Preferred MiniCPM5-1B", if (mini != null) "Installed ${mini.bytes / (1024 * 1024)} MB" else "Missing" )\\n'
+        old = '    tableRow ( this, "Preferred MiniCPM5-1B", if (mini != null) "Installed ${mini.bytes / (1024 * 1024)} MB" else "Missing" )\n'
         new = 'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")'
         p.write_text(old, encoding="utf-8")
         rep_unique_kotlin_call(p,"tableRow",("Preferred MiniCPM5-1B","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test row")
