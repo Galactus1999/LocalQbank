@@ -174,6 +174,12 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 module.before(target, anchor, block, "before ambiguous signature")
 
+    def test_registry_resolver_insertion_uses_stable_signature(self):
+        source = OVERLAY.read_text(encoding="utf-8")
+        self.assertIn("before(r,'    fun recommended(): ModelProfile = embeddingGemma300m", source)
+        self.assertNotIn("rep(r,'    fun recommended(): ModelProfile = embeddingGemma300m", source)
+        self.assertIn("fun generativeProfile(id: String): ModelProfile?", source)
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
