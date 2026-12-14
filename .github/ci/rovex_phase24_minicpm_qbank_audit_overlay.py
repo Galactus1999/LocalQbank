@@ -38,13 +38,28 @@ def main(root):
     rep(c,'            putInt(BenInferenceProcessService.KEY_MAX_TOKENS, maxTokens.coerceIn(32, 256))\n','            putInt(BenInferenceProcessService.KEY_MAX_TOKENS, maxTokens.coerceIn(32, 256))\n            modelId?.takeIf { it.isNotBlank() }?.let { putString(BenInferenceProcessService.KEY_MODEL_ID, it) }\n',"IPC model id")
     rep(c,'    suspend fun generateSuspend(prompt: String, maxTokens: Int = 160): String? {\n','    suspend fun generateSuspend(prompt: String, maxTokens: Int = 160, modelId: String? = null): String? {\n',"client suspend signature")
     rep(c,'        generateStream(prompt, maxTokens).collect { event ->\n','        generateStream(prompt, maxTokens, modelId).collect { event ->\n',"client suspend forwarding")
-    rep(s,'                        runGeneration(control, benIpcGetText(message.data, KEY_PROMPT), message.data.getInt(KEY_MAX_TOKENS, 160))\n','                        runGeneration(control, benIpcGetText(message.data, KEY_PROMPT), message.data.getInt(KEY_MAX_TOKENS, 160), message.data.getString(KEY_MODEL_ID).orEmpty())\n',"service forwarding")
-    rep(s,'    private suspend fun runGeneration(control: GenerationControl, prompt: String, maxTokens: Int) {\n','    private suspend fun runGeneration(control: GenerationControl, prompt: String, maxTokens: Int, requestedModelId: String) {\n',"service signature")
-    rep(s,'''        val profile = BenNeuralModelRegistry.selectGenerative(applicationContext)
-            ?: run {
-                sendTerminal(control, failed = true, error = "No installed Ben model passes resource admission")
-                return
-            }
+    rep(s,'''                        runGeneration(
+                            control,
+                            benIpcGetText(message.data, KEY_PROMPT),
+                            message.data.getInt(KEY_MAX_TOKENS, 160),
+                            message.data.getString(KEY_MODEL_ID)
+                        )''','''                        runGeneration(
+                            control,
+                            benIpcGetText(message.data, KEY_PROMPT),
+                            message.data.getInt(KEY_MAX_TOKENS, 160),
+                            message.data.getString(KEY_MODEL_ID).orEmpty()
+                        )''',"service forwarding")
+    rep(s,'    private suspend fun runGeneration(control: GenerationControl, prompt: String, maxTokens: Int, requestedModelId: String?) {\n','    private suspend fun runGeneration(control: GenerationControl, prompt: String, maxTokens: Int, requestedModelId: String) {\n',"service signature")
+    rep(s,'''        // Pin the model chosen by the caller so prompt/output budgets cannot target a
+        // different model after a second, independent admission decision in this process.
+        val profile = if (requestedModelId.isNullOrBlank()) {
+            BenNeuralModelRegistry.selectGenerative(applicationContext)
+        } else {
+            BenNeuralModelRegistry.profileById(requestedModelId)
+        } ?: run {
+            sendTerminal(control, failed = true, error = "Requested Ben model is unknown")
+            return
+        }
 ''','''        // The caller sized the prompt/output budget for one profile. Never switch profiles
         // across the Binder boundary when RAM or thermal admission changes.
         val profile = if (requestedModelId.isBlank()) {
@@ -60,31 +75,41 @@ def main(root):
     rep(s,'        const val KEY_MAX_TOKENS = "maxTokens"\n','        const val KEY_MAX_TOKENS = "maxTokens"\n        const val KEY_MODEL_ID = "modelId"\n',"IPC constant")
     rep(g,'        generateStream(prompt, maxOutputTokens).collect { chunks += it }\n','        generateStream(prompt, maxOutputTokens, modelId = selected.id).collect { chunks += it }\n',"generator one-shot pin")
     rep(g,'        onNativeCancelReady: (((() -> Unit)) -> Unit)? = null,\n','        onNativeCancelReady: (((() -> Unit)) -> Unit)? = null,\n        modelId: String? = null,\n',"generator model parameter")
-    rep(g,'        val selected = BenNeuralModelRegistry.selectGenerative(app)\n','        val selected = if (modelId.isNullOrBlank()) BenNeuralModelRegistry.selectGenerative(app) else BenNeuralModelRegistry.generativeProfile(modelId)\n',"generator profile pin")
+    rep(g,'        val selected = if (modelId.isNullOrBlank()) BenNeuralModelRegistry.selectGenerative(app)\n            else BenNeuralModelRegistry.profileById(modelId)\n','        val selected = if (modelId.isNullOrBlank()) BenNeuralModelRegistry.selectGenerative(app) else BenNeuralModelRegistry.generativeProfile(modelId)\n',"generator profile pin")
     rep(s,'                onNativeCancelReady = { cancel -> control.nativeCancel = cancel },\n','                onNativeCancelReady = { cancel -> control.nativeCancel = cancel },\n                modelId = profile.id,\n',"service to generator pin")
-    rep(p,'            inference.generateStream(prompt, if (miniCpm) 128 else 256).collect { event ->\n','            inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id).collect { event ->\n',"pipeline pin")
-    rep(lab,'BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192) }','BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192, modelId = selected.id) }',"Model Lab pin")
+    rep(p,'            inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id).collect { event ->\n','            inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id).collect { event ->\n',"pipeline pin")
+    rep(lab,'BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192, selected.id) }','BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192, modelId = selected.id) }',"Model Lab pin")
     rep(m,'    fun importEmbeddingGemmaTokenizer(uri: Uri): File? {\n','    @Synchronized\n    fun importEmbeddingGemmaTokenizer(uri: Uri): File? {\n',"serialize tokenizer writes")
     rep(m,'    fun importModel(uri: Uri, profile: BenNeuralModelRegistry.ModelProfile): InstalledModel? {\n','    @Synchronized\n    fun importModel(uri: Uri, profile: BenNeuralModelRegistry.ModelProfile): InstalledModel? {\n',"serialize model writes")
     rep(lab,'    private var pendingRequest = -1\n','    private var pendingRequest = -1\n    @Volatile private var modelImportInProgress = false\n',"import guard")
     old_import='''    private fun handleDocument(code: Int, uri: android.net.Uri) {
-        when (code) {
-            tokenizerCode -> {
-                val installed = neuralModelManager.importEmbeddingGemmaTokenizer(uri)
-                if(installed != null) Toast.makeText(this,"EmbeddingGemma sentencepiece.model installed",Toast.LENGTH_SHORT).show() else RovexUndoSnackbar.show(window.decorView,"Tokenizer import failed or the file is invalid.")
-            }
-            embeddingCode, generativeCode, gemma1bCode, minicpm5Code -> {
-                val profile = when (code) {
-                    embeddingCode -> BenNeuralModelRegistry.embeddingGemma300m
-                    gemma1bCode -> BenNeuralModelRegistry.gemma3_1b_int4
-                    minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b
-                    else -> BenNeuralModelRegistry.gemma3_270m
+        status.text = "Import queued • validating selected file in background…"
+        output.text = "Importing model data. Keep the app open until validation and checksum verification finish."
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                when (code) {
+                    tokenizerCode -> neuralModelManager.importEmbeddingGemmaTokenizer(uri)?.let { "EmbeddingGemma tokenizer installed" }
+                    embeddingCode, generativeCode, gemma1bCode, minicpm5Code -> {
+                        val profile = when (code) {
+                            embeddingCode -> BenNeuralModelRegistry.embeddingGemma300m
+                            gemma1bCode -> BenNeuralModelRegistry.gemma3_1b_int4
+                            minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b
+                            else -> BenNeuralModelRegistry.gemma3_270m
+                        }
+                        neuralModelManager.importModel(uri, profile)?.let { profile.name + " installed and validated" }
+                    }
+                    else -> null
                 }
-                val installed = neuralModelManager.importModel(uri, profile)
-                if(installed != null) Toast.makeText(this,"\x24{profile.name} installed",Toast.LENGTH_SHORT).show() else RovexUndoSnackbar.show(window.decorView,"Import failed: incompatible artifact or size.")
             }
+            if (result != null) {
+                output.text = result
+                Toast.makeText(this@BenModelLabActivity, result, Toast.LENGTH_SHORT).show()
+            } else {
+                output.text = "Import failed: invalid file, size, header, or SHA-256. Existing model was preserved."
+                RovexUndoSnackbar.show(window.decorView, "Import failed: incompatible artifact or size.")
+            }
+            refresh()
         }
-        refresh()
     }
 '''
     new_import='''    private fun handleDocument(code: Int, uri: android.net.Uri) {
@@ -92,36 +117,41 @@ def main(root):
             RovexUndoSnackbar.show(window.decorView, "A model import is already in progress.")
             return
         }
-        val profile = when (code) {
-            embeddingCode -> BenNeuralModelRegistry.embeddingGemma300m
-            generativeCode -> BenNeuralModelRegistry.gemma3_270m
-            gemma1bCode -> BenNeuralModelRegistry.gemma3_1b_int4
-            minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b
-            else -> null
-        }
-        if (code != tokenizerCode && profile == null) return
         modelImportInProgress = true
-        status.text = if (code == tokenizerCode) "Importing tokenizer in the background…"
-            else "Importing \x24{profile!!.name} in the background. Rovex remains responsive."
-        aiToggle?.isEnabled = false
+        status.text = "Import queued • validating selected file in background…"
+        output.text = "Importing model data. Keep the app open until validation and checksum verification finish."
         lifecycleScope.launch {
-            var installed = false
             try {
-                installed = withContext(Dispatchers.IO) {
-                    if (code == tokenizerCode) neuralModelManager.importEmbeddingGemmaTokenizer(uri) != null
-                    else neuralModelManager.importModel(uri, profile!!) != null
+                val result = withContext(Dispatchers.IO) {
+                    when (code) {
+                        tokenizerCode -> neuralModelManager.importEmbeddingGemmaTokenizer(uri)?.let { "EmbeddingGemma tokenizer installed" }
+                        embeddingCode, generativeCode, gemma1bCode, minicpm5Code -> {
+                            val profile = when (code) {
+                                embeddingCode -> BenNeuralModelRegistry.embeddingGemma300m
+                                gemma1bCode -> BenNeuralModelRegistry.gemma3_1b_int4
+                                minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b
+                                else -> BenNeuralModelRegistry.gemma3_270m
+                            }
+                            neuralModelManager.importModel(uri, profile)?.let { profile.name + " installed and validated" }
+                        }
+                        else -> null
+                    }
                 }
-                if (installed && !isFinishing && !isDestroyed) {
-                    val name = if (code == tokenizerCode) "EmbeddingGemma tokenizer" else profile!!.name
-                    Toast.makeText(this@BenModelLabActivity, "\x24name installed", Toast.LENGTH_SHORT).show()
-                } else if (!installed && !isFinishing && !isDestroyed) {
-                    RovexUndoSnackbar.show(window.decorView, "Import failed: size, SHA-256 or LiteRT artifact validation failed. Existing model remains intact.")
+                if (!isFinishing && !isDestroyed) {
+                    if (result != null) {
+                        output.text = result
+                        Toast.makeText(this@BenModelLabActivity, result, Toast.LENGTH_SHORT).show()
+                    } else {
+                        output.text = "Import failed: invalid file, size, header, or SHA-256. Existing model was preserved."
+                        RovexUndoSnackbar.show(window.decorView, "Import failed: incompatible artifact or size.")
+                    }
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 if (!isFinishing && !isDestroyed) {
-                    RovexUndoSnackbar.show(window.decorView, "Import failed: \x24{error.javaClass.simpleName}. Existing model remains intact.")
+                    output.text = "Import failed: " + error.javaClass.simpleName + ". Existing model was preserved."
+                    RovexUndoSnackbar.show(window.decorView, "Import failed safely; existing model was preserved.")
                 }
             } finally {
                 modelImportInProgress = false
@@ -137,10 +167,9 @@ def main(root):
     rep(repo,'            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.NEET_PG -> (!hasIniCetMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to NEET-PG")
     rep(repo,'            QBankExamTrack.INI_CET -> !hasNeetPgMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.INI_CET -> (!hasNeetPgMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to INI-CET")
 
-    old_block='''                val ranked = (taxonomy.classify(metadata, 12) +
-                    metadataSegments.flatMap { segment -> taxonomy.search(segment, 6) })
-                    .distinctBy { it.node.conceptId }
-                    .sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
+    old_block='''                // Require topic/subtopic/deep-topic/alias evidence. Subject-only labels
+                // remain unclassified and are reachable through All eligible imported questions.
+                val ranked = taxonomy.classifySpecific(metadata, 40)
                 val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
                 val nodes = ranked.map { it.node }.filter { it.subject == subject }
                 topicMatches[row.testId] = nodes.map { it.topic }.toSet()
