@@ -137,7 +137,13 @@ def main(root):
     manager.write_text(source, encoding="utf-8")
 
     tests = test.read_text(encoding="utf-8")
-    tests = rep(tests, TEST_MARKER, TEST_METHOD + TEST_MARKER, "missing-source retry regression test")
+    if TEST_METHOD.strip() not in tests:
+        if tests.count(TEST_MARKER) != 1:
+            raise SystemExit(
+                "missing-source retry regression test: expected one insertion marker, "
+                f"found {tests.count(TEST_MARKER)}"
+            )
+        tests = tests.replace(TEST_MARKER, TEST_METHOD + TEST_MARKER, 1)
     test.write_text(tests, encoding="utf-8")
     print("PASS: missing-source deletion retries clean only explicitly owned global cursors")
 
