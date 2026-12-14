@@ -149,10 +149,7 @@ def rep_unique_kotlin_call(path, function, required_tokens, new_call, new_marker
                     if function + "(" in line or (function in line and any(t in line for t in required_tokens))]
         raise SystemExit(f"{label}: expected one {function} call containing {required_tokens} in {p}; found={len(matches)}; relevant_lines={relevant[:12]}")
     start, end = matches[0]
-    line_start = source.rfind("\n", 0, start) + 1
-    prefix = source[line_start:start]
-    indent = prefix if not prefix.strip() else ""
-    p.write_text(source[:line_start] + indent + new_call + source[end:], encoding="utf-8")
+    p.write_text(source[:start] + new_call + source[end:], encoding="utf-8")
 
 def self_test_unique_kotlin_call():
     """Cover whitespace, nested expressions, string interpolation and ambiguity."""
