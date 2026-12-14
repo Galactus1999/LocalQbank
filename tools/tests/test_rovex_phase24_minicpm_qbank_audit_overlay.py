@@ -20,6 +20,24 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
                        "winner.value - runnerUp.value < 18", "variants.maxBy { it.score }",
                        "hasBothMbbsMarkers"):
             self.assertIn(marker, source)
+
+    def test_replace_helper_is_idempotent_and_fails_closed_on_ambiguity(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "source.kt"
+            target.write_text("before OLD after", encoding="utf-8")
+            module.rep(target, "OLD", "NEW", "first application")
+            self.assertEqual(target.read_text(encoding="utf-8"), "before NEW after")
+            module.rep(target, "OLD", "NEW", "repeat application")
+            self.assertEqual(target.read_text(encoding="utf-8"), "before NEW after")
+            target.write_text("OLD and OLD", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                module.rep(target, "OLD", "NEW", "ambiguous source")
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
