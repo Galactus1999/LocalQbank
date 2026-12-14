@@ -103,6 +103,26 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         module.self_test_optional_display()
         module.self_test_unique_kotlin_call()
 
+    def test_pipeline_fallback_rewrite_accepts_phase23_wording_and_fails_ambiguous(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        pattern = r'else\\s+"EmbeddingGemma cold/unavailable\\s+\\(\\$\\{warmCheckElapsed\\}ms\\);\\s+continuing with lexical retrieval and [^"]*MiniCPM5[^"]*"'
+        replacement = 'else "EmbeddingGemma cold/unavailable (${warmCheckElapsed}ms); continuing with lexical retrieval and Gemma generation"'
+        variant = 'else "EmbeddingGemma cold/unavailable (${warmCheckElapsed}ms); continuing with lexical retrieval and MiniCPM5 fast-recall generation"'
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "BenGroundedNeuralPipeline.kt"
+            target.write_text(variant, encoding="utf-8")
+            module.regex_rep(target, pattern, replacement, "fallback telemetry")
+            self.assertEqual(target.read_text(encoding="utf-8"), replacement)
+            module.regex_rep(target, pattern, replacement, "fallback telemetry repeat")
+            self.assertEqual(target.read_text(encoding="utf-8"), replacement)
+            target.write_text(variant + "\\n" + variant, encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                module.regex_rep(target, pattern, replacement, "ambiguous fallback telemetry")
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
