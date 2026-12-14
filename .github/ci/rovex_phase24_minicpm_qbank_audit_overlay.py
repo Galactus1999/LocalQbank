@@ -480,6 +480,30 @@ class BenNativeCancelOnceTest {
         cancel_test.parent.mkdir(parents=True, exist_ok=True)
         cancel_test.write_text(cancel_test_source, encoding="utf-8")
 
+    gemma_test = Path(root) / "app/src/test/java/com/localqbank/library/BenGemmaIsolationRegressionTest.kt"
+    gemma_test_source = '''package com.localqbank.library
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class BenGemmaIsolationRegressionTest {
+    @Test fun benGeneratorResolutionIsGemmaOnlyEvenWhenMiniCpmProfileExists() {
+        assertEquals(BenNeuralModelRegistry.gemma3_1b_int4,
+            BenNeuralModelRegistry.generativeProfile("gemma3_1b_it_int4"))
+        assertEquals(BenNeuralModelRegistry.gemma3_270m,
+            BenNeuralModelRegistry.generativeProfile("gemma3_270m_it"))
+        assertNull(BenNeuralModelRegistry.generativeProfile("minicpm5_1b_w4"))
+    }
+}
+'''
+    if gemma_test.exists():
+        if gemma_test.read_text(encoding="utf-8") != gemma_test_source:
+            raise SystemExit("Ben Gemma isolation regression test changed unexpectedly")
+    else:
+        gemma_test.parent.mkdir(parents=True, exist_ok=True)
+        gemma_test.write_text(gemma_test_source, encoding="utf-8")
+
     print("Phase 24 audit overlay applied")
 
 if __name__ == "__main__":
