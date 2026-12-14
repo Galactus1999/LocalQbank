@@ -144,6 +144,14 @@ jobs:
           python3 tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py
           python3 -m py_compile .github/ci/rovex_760_qbank_exam_selector_overlay.py tools/tests/test_rovex_760_qbank_exam_selector_overlay.py
           python3 tools/tests/test_rovex_760_qbank_exam_selector_overlay.py
+          python3 -m py_compile \
+            .github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py \
+            .github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py \
+            .github/ci/rovex_phase24_minicpm_test_contract_overlay.py \
+            tools/tests/test_rovex_phase24_minicpm_qbank_audit_overlay.py \
+            tools/tests/test_rovex_phase24_minicpm_test_contract_overlay.py
+          python3 tools/tests/test_rovex_phase24_minicpm_qbank_audit_overlay.py
+          python3 tools/tests/test_rovex_phase24_minicpm_test_contract_overlay.py
 
       - name: Test Firebase configuration validator
         shell: bash
