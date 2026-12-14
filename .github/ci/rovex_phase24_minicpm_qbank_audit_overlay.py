@@ -44,7 +44,9 @@ def main(root):
     fun recommended(): ModelProfile = embeddingGemma300m
 ''',"registry resolver")
     rep(c,'    fun generateStream(prompt: String, maxTokens: Int = 160): Flow<GenerationEvent> = callbackFlow<GenerationEvent> {','    fun generateStream(prompt: String, maxTokens: Int = 160, modelId: String? = null): Flow<GenerationEvent> = callbackFlow<GenerationEvent> {',"client stream signature")
-    rep(c,'            putInt(BenInferenceProcessService.KEY_MAX_TOKENS, maxTokens.coerceIn(32, 256))\n','            putInt(BenInferenceProcessService.KEY_MAX_TOKENS, maxTokens.coerceIn(32, 256))\n            modelId?.takeIf { it.isNotBlank() }?.let { putString(BenInferenceProcessService.KEY_MODEL_ID, it) }\n',"IPC model id")
+    # Phase 23 already creates the IPC model-id write. Tighten that single write
+    # in place rather than inserting a second Bundle assignment for the same key.
+    rep(c,'            modelId?.let { putString(BenInferenceProcessService.KEY_MODEL_ID, it) }\n','            modelId?.takeIf { it.isNotBlank() }?.let { putString(BenInferenceProcessService.KEY_MODEL_ID, it) }\n',"IPC model id nonblank")
     rep(c,'    suspend fun generateSuspend(prompt: String, maxTokens: Int = 160): String? {\n','    suspend fun generateSuspend(prompt: String, maxTokens: Int = 160, modelId: String? = null): String? {\n',"client suspend signature")
     rep(c,'        generateStream(prompt, maxTokens).collect { event ->\n','        generateStream(prompt, maxTokens, modelId).collect { event ->\n',"client suspend forwarding")
     rep(s,'''                        runGeneration(
