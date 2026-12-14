@@ -13,7 +13,7 @@ def before(path, marker, block, label):
     p.write_text(text.replace(marker,block+marker,1),encoding="utf-8")
 def main(root):
     b=Path(root)/"app/src/main/java/com/localqbank/library"
-    r,c,s,p,g,lab,m,q=[b/n for n in ("BenNeuralModelRegistry.kt","BenInferenceProcessClient.kt","BenInferenceProcessService.kt","BenGroundedNeuralPipeline.kt","BenLiteRtLmGenerator.kt","BenModelLabActivity.kt","BenNeuralModelManager.kt","ExamQBankDistributionActivity.kt")]
+    r,c,s,p,g,lab,m,q,repo=[b/n for n in ("BenNeuralModelRegistry.kt","BenInferenceProcessClient.kt","BenInferenceProcessService.kt","BenGroundedNeuralPipeline.kt","BenLiteRtLmGenerator.kt","BenModelLabActivity.kt","BenNeuralModelManager.kt","ExamQBankDistributionActivity.kt","ExamQBankDistributionRepository.kt")]
     rep(r,'    fun recommended(): ModelProfile = embeddingGemma300m\n','''    /** Resolve an explicitly selected generator; do not silently substitute another model. */
     fun generativeProfile(id: String): ModelProfile? =
         listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }
@@ -119,6 +119,10 @@ def main(root):
     rep(lab,old_import,new_import,"background model import")
     rep(lab,'            toggle.isEnabled = BenNeuralModelRegistry.installedGenerative(this) != null\n','            toggle.isEnabled = !modelImportInProgress && BenNeuralModelRegistry.installedGenerative(this) != null\n',"disable toggle during import")
 
+    rep(repo,'        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n','        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n        val hasBothMbbsMarkers = hasNeetPgMarker && hasIniCetMarker\n',"combined NEET-PG and INI-CET marker")
+    rep(repo,'            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.NEET_PG -> (!hasIniCetMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to NEET-PG")
+    rep(repo,'            QBankExamTrack.INI_CET -> !hasNeetPgMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.INI_CET -> (!hasNeetPgMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to INI-CET")
+
     old_block='''                val ranked = (taxonomy.classify(metadata, 12) +
                     metadataSegments.flatMap { segment -> taxonomy.search(segment, 6) })
                     .distinctBy { it.node.conceptId }
@@ -196,6 +200,16 @@ def main(root):
     }
 
 ''',"QBank regression test")
+    before(qt,'    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
+'''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
+        val repository = source("ExamQBankDistributionRepository.kt")
+        assertTrue(repository.contains("hasBothMbbsMarkers"))
+        assertTrue(repository.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
+        assertTrue(repository.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))
+    }
+
+''',"dual-labeled MBBS import regression test")
+
     mt=Path(root)/"app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     before(mt,'    @Test fun modelLabImportsMiniCpm() {\n',
 '''    @Test fun inferencePinsTheCallerSelectedModelAcrossTheIsolatedProcess() {
