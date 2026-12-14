@@ -116,7 +116,7 @@ def _kotlin_call_end(source, open_at):
         elif state in ("string", "char"):
             quote = '"' if state == "string" else "'"
             if source[i] == "\\": i += 2; continue
-            if source[i] == "\n": state = "code"
+            if source[i] == quote: state = "code"
         elif state == "triple_string":
             if source.startswith('"""', i): state = "code"; i += 3; continue
         elif state == "line_comment":
