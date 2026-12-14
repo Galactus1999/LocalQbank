@@ -16,6 +16,9 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         source = OVERLAY.read_text(encoding="utf-8")
         self.assertIn("rep(c,'            modelId?.let { putString(BenInferenceProcessService.KEY_MODEL_ID, it) }", source)
         self.assertIn("modelId?.takeIf { it.isNotBlank() }", source)
+        self.assertIn("Ben generator: Gemma 3 1B INT4", source)
+        self.assertIn("Gemma-only local generation", source)
+        self.assertIn("remove MiniCPM import entry from Ben Model Lab", source)
         self.assertNotIn("rep(c,'            putInt(BenInferenceProcessService.KEY_MAX_TOKENS", source)
 
     def test_phase23_full_overlay_reentry_is_a_verified_noop(self):
