@@ -1,0 +1,64 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OVERLAY = ROOT / ".github/ci/phase0_qbank_delete_cursor_rootfix_overlay.py"
+
+MANAGER = """package com.localqbank.library
+class QBankSourceDeletionManager {
+                if (!exists) {
+                    val orphan = db.rawQuery(
+                        "SELECT COUNT(*) FROM test WHERE source_id=?",
+                        arrayOf(sourceId.toString())
+                    ).use { c -> c.moveToFirst(); c.getLong(0) }
+                    return@runCatching orphan == 0L
+                }
+                        val globalResumeBelongsToSource = globalCursorBelongsToSource(
+                            sourceId, progressMeta("last_resume_global").orEmpty()
+                        )
+                        val globalSolvedBelongsToSource = globalCursorBelongsToSource(
+                            sourceId, progressMeta("last_solved_global").orEmpty()
+                        )
+                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
+                        if (globalResumeBelongsToSource) putProgressMeta("last_resume_global", "")
+                        if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")
+    private fun progressMeta(key: String): String? = db.rawQuery(
+}
+"""
+TESTS = """class QBankDeletionIsolationTest {
+    @Test
+    fun repeatedDeleteIsIdempotentAndCannotAffectAnotherSource() {
+}
+"""
+
+class Phase0QBankDeleteCursorOverlayTest(unittest.TestCase):
+    def test_overlay_repairs_retry_path_and_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manager = root / "app/src/main/java/com/localqbank/library/QBankSourceDeletionManager.kt"
+            test = root / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
+            manager.parent.mkdir(parents=True)
+            test.parent.mkdir(parents=True)
+            manager.write_text(MANAGER, encoding="utf-8")
+            test.write_text(TESTS, encoding="utf-8")
+            result = subprocess.run([sys.executable, str(OVERLAY), str(root)], check=False, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, msg=result.stdout + result.stderr)
+            first_manager = manager.read_text(encoding="utf-8")
+            first_test = test.read_text(encoding="utf-8")
+            self.assertIn('delete-missing-source-progress', first_manager)
+            self.assertIn('clearGlobalCursorMetadataForSource(sourceId)', first_manager)
+            self.assertIn('globalCursorBelongsToSource(sourceId, progressMeta("last_resume_global")', first_manager)
+            self.assertIn('repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors', first_test)
+            self.assertEqual(2, first_manager.count("clearGlobalCursorMetadataForSource(sourceId)"))
+            self.assertEqual(1, first_test.count("fun repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors"))
+            self.assertIn("deleteResumeKeysForSource(db, sourceId, null)", first_manager)
+            result = subprocess.run([sys.executable, str(OVERLAY), str(root)], check=False, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, msg=result.stdout + result.stderr)
+            self.assertEqual(first_manager, manager.read_text(encoding="utf-8"))
+            self.assertEqual(first_test, test.read_text(encoding="utf-8"))
+
+if __name__ == "__main__":
+    unittest.main()
