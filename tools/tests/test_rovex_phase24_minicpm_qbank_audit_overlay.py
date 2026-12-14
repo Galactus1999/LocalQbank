@@ -78,6 +78,11 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
 
+    def test_model_lab_status_uses_activity_context_not_build_string_receiver(self):
+        source = OVERLAY.read_text(encoding="utf-8")
+        self.assertIn("selectGenerative(this@BenModelLabActivity)", source)
+        self.assertNotIn("selectGenerative(this)", source)
+
     def test_settings_summary_overlay_targets_settings_screen_not_qbank_explorer(self):
         source = OVERLAY.read_text(encoding="utf-8")
         self.assertIn('"SettingsScreen.kt"', source)
