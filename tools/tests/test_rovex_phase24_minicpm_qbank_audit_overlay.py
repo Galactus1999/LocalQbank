@@ -73,6 +73,27 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
 
+    def test_settings_summary_overlay_targets_settings_screen_not_qbank_explorer(self):
+        source = OVERLAY.read_text(encoding="utf-8")
+        self.assertIn('"SettingsScreen.kt"', source)
+        for label in (
+            "restore Gemma-only Settings summary",
+            "remove MiniCPM selection from Settings summary",
+            "show Gemma as preferred Ben generator",
+            "restore Gemma-only Ben pipeline description",
+        ):
+            line = next(line for line in source.splitlines() if label in line)
+            self.assertTrue(line.lstrip().startswith("rep(settings,"), line)
+        self.assertIn('rep(q,old_block,new_block,"evidence-specific MBBS topic assignment")', source)
+        self.assertNotIn('rep(q,\'visualCard(root,"Neural lab"', source)
+
+    def test_phase23_status_rewrite_helper_self_test(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.self_test_optional_display()
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
