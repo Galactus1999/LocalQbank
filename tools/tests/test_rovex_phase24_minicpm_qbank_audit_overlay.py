@@ -109,7 +109,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        pattern = r'else\\s+"EmbeddingGemma cold/unavailable\\s+\\(\\$\\{warmCheckElapsed\\}ms\\);\\s+continuing with lexical retrieval and [^"]*MiniCPM5[^"]*"'
+        pattern = r'else\s+"EmbeddingGemma cold/unavailable\s+\(\$\{warmCheckElapsed\}ms\);\s+continuing with lexical retrieval and [^"]*MiniCPM5[^"]*"'
         replacement = 'else "EmbeddingGemma cold/unavailable (${warmCheckElapsed}ms); continuing with lexical retrieval and Gemma generation"'
         variant = 'else "EmbeddingGemma cold/unavailable (${warmCheckElapsed}ms); continuing with lexical retrieval and MiniCPM5 fast-recall generation"'
         with tempfile.TemporaryDirectory() as tmp:
@@ -119,7 +119,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), replacement)
             module.regex_rep(target, pattern, replacement, "fallback telemetry repeat")
             self.assertEqual(target.read_text(encoding="utf-8"), replacement)
-            target.write_text(variant + "\\n" + variant, encoding="utf-8")
+            target.write_text(variant + "\n" + variant, encoding="utf-8")
             with self.assertRaises(SystemExit):
                 module.regex_rep(target, pattern, replacement, "ambiguous fallback telemetry")
 
