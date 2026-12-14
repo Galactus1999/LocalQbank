@@ -88,7 +88,10 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             "restore Gemma-only Ben pipeline description",
         ):
             line = next(line for line in source.splitlines() if label in line)
-            self.assertTrue(line.lstrip().startswith("rep(settings,"), line)
+            if label in ("show Gemma as preferred Ben generator", "restore Gemma-only Ben pipeline description"):
+                self.assertTrue(line.lstrip().startswith("rep_unique_kotlin_call(settings,"), line)
+            else:
+                self.assertTrue(line.lstrip().startswith("rep(settings,"), line)
         self.assertIn('rep(q,old_block,new_block,"evidence-specific MBBS topic assignment")', source)
         self.assertNotIn('rep(q,\'visualCard(root,"Neural lab"', source)
 
@@ -98,6 +101,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         module.self_test_optional_display()
+        module.self_test_unique_kotlin_call()
 
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
