@@ -485,6 +485,8 @@ jobs:
           echo "Source archive size: $size bytes"
           if [[ "$ADAPTIVE_IS_ROVEX" == "true" ]]; then [[ "$size" -lt 25000000 ]]; fi
           test -s "$source_zip"
+          unzip -tq "$source_zip"
+          unzip -Z1 "$source_zip" | grep -Fxq 'gradlew'
           (cd "$GITHUB_WORKSPACE" && sha256sum adaptive-release.apk adaptive-source.zip > adaptive-artifacts.sha256 && sha256sum -c adaptive-artifacts.sha256)
           test -s "$GITHUB_WORKSPACE/adaptive-artifacts.sha256"
 
