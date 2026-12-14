@@ -131,6 +131,9 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     # Apply Phase 23 after the 742–761 stack but before Phase 1/2 data/performance overlays.
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
+    # Phase 24 pins the selected model across Binder/native layers, moves model imports off-main, and hardens MBBS evidence mapping.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py"
