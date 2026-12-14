@@ -21,13 +21,11 @@ def rep(path, old, new, label):
         f"found old={old_count}, new={new_count}"
     )
 def rep_optional_display(path, old, new, label):
-    """Replace a presentation-only row when the selected source baseline has it.
+    """Replace the legacy MiniCPM status row, including the verified Phase-23 form.
 
-    Some supported source archives expose model status through a different
-    generic summary. Absence of this exact optional row is valid only when
-    no stale MiniCPM byte-count expression remains after the MiniCPM status
-    variable has been removed. Core runtime/source transformations keep using
-    the strict fail-closed rep() helper above.
+    A baseline with no MiniCPM status row is a valid no-op only when the legacy
+    status label is absent. Unrelated references to a local variable named
+    'mini' are not treated as stale UI.
     """
     p=Path(path)
     text=p.read_text(encoding="utf-8")
@@ -37,13 +35,66 @@ def rep_optional_display(path, old, new, label):
         return
     if old_count == 0 and new_count == 1:
         return
-    if old_count == 0 and new_count == 0 and 'append("MiniCPM5-1B:' not in text:
-        print(f"{label}: optional legacy status row absent; existing summary retained")
-        return
+    if old_count == 0 and new_count == 0:
+        lines=text.splitlines(keepends=True)
+        candidates=[i for i,line in enumerate(lines)
+                    if "append(" in line and "mini.bytes" in line and "MiniCPM5" in line]
+        if len(candidates) == 1:
+            i=candidates[0]
+            indent=lines[i][:len(lines[i])-len(lines[i].lstrip())]
+            replacement_lines=new.splitlines(keepends=True)
+            replacement="".join(indent + line.lstrip(" ") if line.strip() else line
+                                for line in replacement_lines)
+            lines[i]=replacement
+            p.write_text("".join(lines),encoding="utf-8")
+            return
+        if not candidates and "MiniCPM5-1B:" not in text:
+            print(f"{label}: optional legacy status row absent; existing summary retained")
+            return
+        raise SystemExit(
+            f"{label}: expected one transformed MiniCPM status row in {p}, "
+            f"found candidates={len(candidates)}, legacy_label={'MiniCPM5-1B:' in text}"
+        )
     raise SystemExit(
-        f"{label}: ambiguous or stale optional status row in {p}, "
-        f"found old={old_count}, new={new_count}, mini_bytes={'mini.bytes' in text}"
+        f"{label}: ambiguous optional status row in {p}, "
+        f"found old={old_count}, new={new_count}"
     )
+
+def self_test_optional_display():
+    """Exercise exact, Phase-23-reformatted, absent, unrelated and ambiguous cases."""
+    import tempfile
+    from pathlib import Path
+    old = r'            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")' + "\\n"
+    new = r'            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")' + "\\n" + r'            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")' + "\\n"
+    with tempfile.TemporaryDirectory() as d:
+        p=Path(d)/"Lab.kt"
+        p.write_text(old,encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test exact")
+        assert p.read_text(encoding="utf-8") == new
+        variant = r'        append("MiniCPM5-1B: status ${mini.bytes} MB")' + "\\n"
+        p.write_text(variant,encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test transformed")
+        expected = new.replace("            ", "        ")
+        assert p.read_text(encoding="utf-8") == expected
+        unrelated='status.text = "Local model status"; val unrelated = mini.bytes'
+        p.write_text(unrelated,encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test unrelated")
+        assert p.read_text(encoding="utf-8") == unrelated
+        p.write_text(variant+variant,encoding="utf-8")
+        try:
+            rep_optional_display(p,old,new,"self-test ambiguous")
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("ambiguous MiniCPM status rows must fail closed")
+        p.write_text('MiniCPM5-1B: stale reference ${mini.bytes}\\n',encoding="utf-8")
+        try:
+            rep_optional_display(p,old,new,"self-test stale")
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("stale MiniCPM status label must fail closed")
+
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
     if block.strip() in text: return
@@ -60,7 +111,7 @@ def regex_rep(path, pattern, replacement, label):
     p.write_text(text[:match.start()] + replacement + text[match.end():], encoding="utf-8")
 def main(root):
     b=Path(root)/"app/src/main/java/com/localqbank/library"
-    r,c,s,p,g,lab,m,q,repo=[b/n for n in ("BenNeuralModelRegistry.kt","BenInferenceProcessClient.kt","BenInferenceProcessService.kt","BenGroundedNeuralPipeline.kt","BenLiteRtLmGenerator.kt","BenModelLabActivity.kt","BenNeuralModelManager.kt","ExamQBankDistributionActivity.kt","ExamQBankDistributionRepository.kt")]
+    r,c,s,p,g,lab,m,q,settings,repo=[b/n for n in ("BenNeuralModelRegistry.kt","BenInferenceProcessClient.kt","BenInferenceProcessService.kt","BenGroundedNeuralPipeline.kt","BenLiteRtLmGenerator.kt","BenModelLabActivity.kt","BenNeuralModelManager.kt","ExamQBankDistributionActivity.kt","SettingsScreen.kt","ExamQBankDistributionRepository.kt")]
     rep(r,'    fun recommended(): ModelProfile = embeddingGemma300m\n','''    /** Resolve an explicitly selected generator; do not silently substitute another model. */
     fun generativeProfile(id: String): ModelProfile? =
         listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }
@@ -225,10 +276,10 @@ def main(root):
     rep(lab,'        val mini = m.installed(BenNeuralModelRegistry.minicpm5_1b)\n','        // MiniCPM installation state is not part of Ben runtime status.\n',"remove MiniCPM status from Ben Model Lab")
     rep(lab,'        val g = m.installed(BenNeuralModelRegistry.gemma3_270m)\n','        val g1 = m.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n        val g = m.installed(BenNeuralModelRegistry.gemma3_270m)\n',"show Gemma 1B installation state")
     rep_optional_display(lab,'            append("MiniCPM5-1B: \${if (mini != null) "INSTALLED (\${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n','            append("Gemma 3 1B INT4: \${if (g1 != null) "INSTALLED (\${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n            append("Selected Ben generator: \${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")\n',"restore Gemma-only Ben status")
-    rep(q,'visualCard(root,"Neural lab","MiniCPM5-first local generation; EmbeddingGemma is an optional warm semantic reranker"){','visualCard(root,"Ben Neural Engine","Gemma-only local generation; MiniCPM is not used by Ben. EmbeddingGemma is an optional warm semantic reranker"){',"restore Gemma-only Settings summary")
-    rep(q,'            val mini=neuralModelManager.installed(BenNeuralModelRegistry.minicpm5_1b)\n','            val g1=neuralModelManager.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n',"remove MiniCPM selection from Settings summary")
-    rep(q,'            tableRow(this,"Preferred MiniCPM5-1B",if(mini!=null)"Installed • \${mini.bytes/(1024*1024)} MB" else "Missing")\n','            tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • \${g1.bytes/(1024*1024)} MB" else "Missing")\n',"show Gemma as preferred Ben generator")
-    rep(q,'            tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → MiniCPM5/generator → deterministic verifier",true)\n','            tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier",true)\n',"restore Gemma-only Ben pipeline description")
+    rep(settings,'visualCard(root,"Neural lab","MiniCPM5-first local generation; EmbeddingGemma is an optional warm semantic reranker"){','visualCard(root,"Ben Neural Engine","Gemma-only local generation; MiniCPM is not used by Ben. EmbeddingGemma is an optional warm semantic reranker"){',"restore Gemma-only Settings summary")
+    rep(settings,'            val mini=neuralModelManager.installed(BenNeuralModelRegistry.minicpm5_1b)\n','            val g1=neuralModelManager.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n',"remove MiniCPM selection from Settings summary")
+    rep(settings,'            tableRow(this,"Preferred MiniCPM5-1B",if(mini!=null)"Installed • \${mini.bytes/(1024*1024)} MB" else "Missing")\n','            tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • \${g1.bytes/(1024*1024)} MB" else "Missing")\n',"show Gemma as preferred Ben generator")
+    rep(settings,'            tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → MiniCPM5/generator → deterministic verifier",true)\n','            tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier",true)\n',"restore Gemma-only Ben pipeline description")
     rep(p,'// MiniCPM5 is the primary generator and must work without EmbeddingGemma. Probe only','// Ben\'s Gemma generator is selected independently and must work without EmbeddingGemma. Probe only',"correct Ben generator architecture comment")
     rep(p,'else "EmbeddingGemma cold/unavailable (\${warmCheckElapsed}ms); continuing with lexical retrieval and MiniCPM5 generation"','else "EmbeddingGemma cold/unavailable (\${warmCheckElapsed}ms); continuing with lexical retrieval and Gemma generation"',"correct Ben reranker fallback telemetry")
     rep(p,'// must not suppress the primary MiniCPM5 generator; keep the deterministic lexical order.','// must not suppress the admitted Gemma generator; keep the deterministic lexical order.',"correct Ben reranker comment")
@@ -531,5 +582,6 @@ class BenGemmaIsolationRegressionTest {
     print("Phase 24 audit overlay applied")
 
 if __name__ == "__main__":
+    self_test_optional_display()
     if len(sys.argv) != 2: raise SystemExit("usage: rovex_phase24_minicpm_qbank_audit_overlay.py <project-root>")
     main(Path(sys.argv[1]))
