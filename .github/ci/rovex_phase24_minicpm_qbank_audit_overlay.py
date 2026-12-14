@@ -87,6 +87,22 @@ def main(root):
     rep(g,'        generateStream(prompt, maxOutputTokens).collect { chunks += it }\n','        generateStream(prompt, maxOutputTokens, modelId = selected.id).collect { chunks += it }\n',"generator one-shot pin")
     rep(g,'        onNativeCancelReady: (((() -> Unit)) -> Unit)? = null,\n','        onNativeCancelReady: (((() -> Unit)) -> Unit)? = null,\n        modelId: String? = null,\n',"generator model parameter")
     rep(g,'        val selected = if (modelId.isNullOrBlank()) BenNeuralModelRegistry.selectGenerative(app)\n            else BenNeuralModelRegistry.profileById(modelId)\n','        val selected = if (modelId.isNullOrBlank()) BenNeuralModelRegistry.selectGenerative(app) else BenNeuralModelRegistry.generativeProfile(modelId)\n',"generator profile pin")
+    # LiteRT-LM cancellation poisons the active Conversation. All Binder, flow and
+    # collector cancellation paths share one atomic native-cancel gate; the conversation
+    # and engine are then closed before the isolated-process release barrier completes.
+    before(g,'class BenLiteRtLmGenerator(','''internal class BenNativeCancelOnce(private val cancel: () -> Unit) {
+    private val requested = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun request() {
+        if (requested.compareAndSet(false, true)) cancel()
+    }
+}
+
+''',"native cancellation once gate")
+    rep(g,'        val clean = prompt.trim().take(6_000)\n','        val clean = prompt.trim().take(BenAiResourceGate.BASE_PROMPT_WINDOW_CHARS)\n',"align native prompt with governed 8K context budget")
+    rep(g,'                val now = System.currentTimeMillis()\n                try {\n','                val now = System.currentTimeMillis()\n                var nativeCancelGate: BenNativeCancelOnce? = null\n                try {\n',"native cancel gate scope")
+    rep(g,'                    val active = createConversation(selected)\n                    conversation = active\n                    toolRegistry.beginRequest()\n                    onNativeCancelReady?.invoke { cancelQuietly(active) }\n','                    val active = createConversation(selected)\n                    conversation = active\n                    val cancelGate = BenNativeCancelOnce { cancelQuietly(active) }\n                    nativeCancelGate = cancelGate\n                    toolRegistry.beginRequest()\n                    onNativeCancelReady?.invoke { cancelGate.request() }\n',"share native cancel gate with IPC")
+    rep(g,'                            cancelQuietly(active)\n                            throw CancellationException("Ben inference cancelled")\n','                            cancelGate.request()\n                            throw CancellationException("Ben inference cancelled")\n',"coalesce collector cancellation")
+    rep(g,'                } catch (error: CancellationException) {\n                    conversation?.let { cancelQuietly(it) }\n                    closeLocked()\n','                } catch (error: CancellationException) {\n                    nativeCancelGate?.request()\n                    closeLocked()\n',"coalesce cancellation cleanup")
     rep(s,'                onNativeCancelReady = { cancel -> control.nativeCancel = cancel },\n','                onNativeCancelReady = { cancel -> control.nativeCancel = cancel },\n                modelId = profile.id,\n',"service to generator pin")
     rep(p,'            inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id).collect { event ->\n','            inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id).collect { event ->\n',"pipeline pin")
     rep(lab,'BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192, selected.id) }','BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192, modelId = selected.id) }',"Model Lab pin")
