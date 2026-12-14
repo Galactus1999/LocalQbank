@@ -367,6 +367,8 @@ def main(root):
         assertTrue(pipeline.contains("maxContextChars = 8_000"))
         assertTrue(pipeline.contains("inference.generateStream(prompt, 256, modelId = generatorProfile.id)"))
         assertFalse(pipeline.contains("if (miniCpm)"))
+        assertTrue(Regex("""putString\(BenInferenceProcessService\.KEY_MODEL_ID, it\)""").findAll(client).count() == 1)
+        assertTrue(client.contains("modelId?.takeIf { it.isNotBlank() }"))
         assertTrue(routing.contains("\\\"what should i study\\\""))
         assertTrue(routing.contains("\\\"study plan\\\""))
     }''',
