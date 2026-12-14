@@ -295,7 +295,7 @@ def write_manifest(out: Path, src: Path, project: Path, source_version: str, sou
 
 
 def artifact_contract_audit():
-    """Prevent successful CI uploads that silently omit the generated source ZIP."""
+    """Prevent successful CI uploads that silently omit or corrupt the generated source ZIP."""
     workflow_path = ROOT / ".github" / "workflows" / "_adaptive-android.yml"
     workflow = read_text(workflow_path)
     if not workflow:
@@ -303,9 +303,10 @@ def artifact_contract_audit():
 
     required_packaging = [
         'source_zip="$GITHUB_WORKSPACE/adaptive-source.zip"',
+        'test -s "$source_zip"',
         'unzip -tq "$source_zip"',
-        "grep -Fxq 'gradlew'",
-        'sha256sum "$source_zip"',
+        "unzip -Z1 \"$source_zip\" | grep -Fxq 'gradlew'",
+        'sha256sum adaptive-release.apk adaptive-source.zip > adaptive-artifacts.sha256',
     ]
     missing = [item for item in required_packaging if item not in workflow]
     if missing:
@@ -315,12 +316,14 @@ def artifact_contract_audit():
     if upload_marker not in workflow:
         die("Could not locate adaptive artifact upload step.")
     upload_body = workflow.split(upload_marker, 1)[1].split("      - name:", 1)[0]
-    if "adaptive-release.apk" not in upload_body or "adaptive-source.zip" not in upload_body:
-        die("Adaptive artifact upload must include both release APK and source ZIP.")
+    required_uploads = ("adaptive-release.apk", "adaptive-source.zip", "adaptive-artifacts.sha256")
+    missing_uploads = [item for item in required_uploads if item not in upload_body]
+    if missing_uploads:
+        die("Adaptive artifact upload is missing required outputs: " + "; ".join(missing_uploads))
     if "$RUNNER_TEMP/adaptive-source.zip" in upload_body:
         die("Artifact upload uses an unexpanded RUNNER_TEMP variable; source ZIP may be silently omitted.")
 
-    print("PHASE0 ARTIFACT CONTRACT: PASS (validated source ZIP is included in upload paths)")
+    print("PHASE0 ARTIFACT CONTRACT: PASS (validated source ZIP, release APK, and checksum are uploaded)")
 
 def main():
     overlay_test = ROOT / "tools" / "tests" / "test_rovex_738_overlay.py"
