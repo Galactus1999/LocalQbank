@@ -66,7 +66,7 @@ def self_test_optional_display():
     from pathlib import Path
     old = r'            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\n")' + "\n"
     new = r'            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\n")' + "\n" + r'            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\n")' + "\n"
-    assert r"\\${" not in new
+    assert r"\${" not in new
     assert "${if (g1 != null)" in new
     with tempfile.TemporaryDirectory() as d:
         p=Path(d)/"Lab.kt"
