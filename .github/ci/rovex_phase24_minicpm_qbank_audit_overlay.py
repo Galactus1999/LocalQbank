@@ -333,7 +333,6 @@ def main(root):
                             val profile = when (code) {
                                 embeddingCode -> BenNeuralModelRegistry.embeddingGemma300m
                                 gemma1bCode -> BenNeuralModelRegistry.gemma3_1b_int4
-                                minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b
                                 else -> BenNeuralModelRegistry.gemma3_270m
                             }
                             neuralModelManager.importModel(uri, profile)?.let { profile.name + " installed and validated" }
