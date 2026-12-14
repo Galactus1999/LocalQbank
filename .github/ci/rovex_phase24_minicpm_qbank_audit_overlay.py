@@ -172,7 +172,7 @@ def self_test_unique_kotlin_call():
         assert "modelId = generatorProfile.id" in pinned
         rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test pipeline pin repeat")
         assert p.read_text(encoding="utf-8") == pinned
-        p.write_text(pipeline + "\\n" + pipeline, encoding="utf-8")
+        p.write_text(pipeline + "\n" + pipeline, encoding="utf-8")
         try:
             rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test ambiguous pipeline pin")
         except SystemExit: pass
