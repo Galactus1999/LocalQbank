@@ -140,16 +140,22 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
 
     # Re-run the complete Phase 23/24 stack before later overlays. The hash guard
     # proves that a second application is a true no-op, not merely a successful exit.
-    overlay_snapshot() {
+    overlay_manifest() {
       find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 |
-        sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}'
+        sort -z | xargs -0 -r sha256sum
     }
-    overlay_before="$(overlay_snapshot)"
+    overlay_before_manifest="$(overlay_manifest)"
+    overlay_before="$(printf '%s\\n' "$overlay_before_manifest" | sha256sum | awk '{print $1}')"
     python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py" "$project"
     python3 "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py" "$project"
-    overlay_after="$(overlay_snapshot)"
-    [[ "$overlay_before" == "$overlay_after" ]] || fail "Phase 23/24 overlays changed source on second application"
+    overlay_after_manifest="$(overlay_manifest)"
+    overlay_after="$(printf '%s\\n' "$overlay_after_manifest" | sha256sum | awk '{print $1}')"
+    if [[ "$overlay_before" != "$overlay_after" ]]; then
+      echo "Phase 23/24 second-application changed-file manifest:"
+      diff -u <(printf '%s\\n' "$overlay_before_manifest") <(printf '%s\\n' "$overlay_after_manifest") || true
+      fail "Phase 23/24 overlays changed source on second application"
+    fi
     log "PASS: Phase 23/24 ordering and repeat-application idempotence"
 
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py"
