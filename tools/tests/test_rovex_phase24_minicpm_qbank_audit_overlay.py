@@ -152,6 +152,28 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         self.assertNotIn("remove MiniCPM from Ben import dispatch", source)
         self.assertNotIn("remove MiniCPM profile from Ben import dispatch", source)
 
+    def test_before_insertion_is_idempotent_after_later_block_edits(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "Contract.kt"
+            anchor = "    @Test fun existingContract() {\\n"
+            block = "    @Test fun insertedContract() {\\n        assertTrue(true)\\n    }\\n\\n"
+            target.write_text(anchor, encoding="utf-8")
+            module.before(target, anchor, block, "before self-test")
+            once = target.read_text(encoding="utf-8")
+            self.assertIn("insertedContract", once)
+            edited = once.replace("assertTrue(true)", "assertTrue(false)")
+            target.write_text(edited, encoding="utf-8")
+            module.before(target, anchor, block, "before repeat after downstream edit")
+            self.assertEqual(target.read_text(encoding="utf-8"), edited)
+            target.write_text(edited + block, encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                module.before(target, anchor, block, "before ambiguous signature")
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
