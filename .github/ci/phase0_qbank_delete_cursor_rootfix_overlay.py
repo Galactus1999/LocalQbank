@@ -119,7 +119,17 @@ def main(root):
             "global cursor cleanup call: expected one source-present call and one missing-source call; "
             f"old={old_global_count}, new={new_global_count}"
         )
-    source = rep(source, OLD_CLEAR, NEW_CLEAR, "duplicate global cursor cleanup removal")
+    old_clear_count = source.count(OLD_CLEAR)
+    new_clear_count = source.count(NEW_CLEAR)
+    if old_clear_count == 1 and new_clear_count == 1:
+        source = source.replace(OLD_CLEAR, NEW_CLEAR, 1)
+    elif old_clear_count == 0 and new_clear_count == 1:
+        pass
+    else:
+        raise SystemExit(
+            "duplicate global cursor cleanup removal: expected one canonical metadata cleanup; "
+            f"old={old_clear_count}, new={new_clear_count}"
+        )
     if HELPER.strip() not in source:
         if source.count(HELPER_MARKER) != 1:
             raise SystemExit(f"global cursor cleanup helper: expected one insertion marker, found {source.count(HELPER_MARKER)}")
