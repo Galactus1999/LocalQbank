@@ -39,7 +39,7 @@ def rep_optional_display(path, old, new, label):
         return
     if old_count == 0 and new_count == 0:
         pattern = re.compile(
-            r"""^[ \t]*append\(\s*["']MiniCPM5-1B:\s*["'].*mini\.bytes.*\)\s*$""",
+            r"""^[ \t]*append\s*\(\s*["']MiniCPM5-1B:.*mini\.bytes.*\)\s*$""",
             re.MULTILINE,
         )
         matches = list(pattern.finditer(text))
