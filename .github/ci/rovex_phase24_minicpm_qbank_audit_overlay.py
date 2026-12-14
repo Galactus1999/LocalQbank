@@ -74,7 +74,7 @@ def self_test_optional_display():
         assert p.read_text(encoding="utf-8") == new
         p.write_text("generic summary\n",encoding="utf-8")
         rep_optional_display(p,old,new,"self-test absent")
-        assert p.read_text(encoding="utf-8") == "generic summary\\n"
+        assert p.read_text(encoding="utf-8") == "generic summary\n"
         p.write_text(variant+variant,encoding="utf-8")
         try:
             rep_optional_display(p,old,new,"self-test ambiguous")
