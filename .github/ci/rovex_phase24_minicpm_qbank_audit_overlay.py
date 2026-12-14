@@ -178,8 +178,8 @@ def self_test_unique_kotlin_call():
         except SystemExit: pass
         else: raise AssertionError("ambiguous generateStream calls must fail closed")
         registry = (
-            "    fun generativeProfile(id: String): ModelProfile? = listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }\\n"
-            "    fun profileById(id: String): ModelProfile? = listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }\\n"
+            "    fun generativeProfile(id: String): ModelProfile? = listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }\n"
+            "    fun profileById(id: String): ModelProfile? = listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }\n"
         )
         p.write_text(registry, encoding="utf-8")
         profile_old = "listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }"
