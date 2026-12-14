@@ -37,7 +37,7 @@ def rep_optional_display(path, old, new, label):
         return
     if old_count == 0 and new_count == 1:
         return
-    if old_count == 0 and new_count == 0 and "mini.bytes" not in text:
+    if old_count == 0 and new_count == 0 and 'append("MiniCPM5-1B:' not in text:
         print(f"{label}: optional legacy status row absent; existing summary retained")
         return
     raise SystemExit(
