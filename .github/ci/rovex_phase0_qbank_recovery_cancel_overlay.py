@@ -103,18 +103,16 @@ def patch(root):
 ''',
 '''    private fun cancelRecoveryWork() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        runCatching {
-            val workManager = WorkManager.getInstance(context)
-            workManager.cancelUniqueWork(QBANK_RECOVERY_WORK).result.get(10, java.util.concurrent.TimeUnit.SECONDS)
-            val work = workManager.getWorkInfosForUniqueWork(QBANK_RECOVERY_WORK)
-                .get(10, java.util.concurrent.TimeUnit.SECONDS)
-            check(work.all { it.state.isFinished }) { "QBank recovery work remained active during test database reset" }
-            // A cancelled worker may be unwinding a bounded SQLite batch. Synchronize with the
-            // shared write coordinator before replacing the provider-owned test database.
-            QBankWriteCoordinator.lock.lock()
-            try { /* wait for any active QBank write transaction to leave its critical section */ }
-            finally { QBankWriteCoordinator.lock.unlock() }
-        }
+        val workManager = WorkManager.getInstance(context)
+        workManager.cancelUniqueWork(QBANK_RECOVERY_WORK).result.get(10, java.util.concurrent.TimeUnit.SECONDS)
+        val work = workManager.getWorkInfosForUniqueWork(QBANK_RECOVERY_WORK)
+            .get(10, java.util.concurrent.TimeUnit.SECONDS)
+        check(work.all { it.state.isFinished }) { "QBank recovery work remained active during test database reset" }
+        // A cancelled worker may be unwinding a bounded SQLite batch. Synchronize with the
+        // shared write coordinator before replacing the provider-owned test database.
+        QBankWriteCoordinator.lock.lock()
+        try { /* wait for any active QBank write transaction to leave its critical section */ }
+        finally { QBankWriteCoordinator.lock.unlock() }
         check(context.getSharedPreferences("qbank_recovery_state", Context.MODE_PRIVATE)
             .edit().clear().commit()) { "Unable to reset QBank recovery test state" }
     }
