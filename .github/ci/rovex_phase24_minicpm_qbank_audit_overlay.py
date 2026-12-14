@@ -67,7 +67,7 @@ def main(root):
                     else -> BenNeuralModelRegistry.gemma3_270m
                 }
                 val installed = neuralModelManager.importModel(uri, profile)
-                if(installed != null) Toast.makeText(this,"\\x24{profile.name} installed",Toast.LENGTH_SHORT).show() else RovexUndoSnackbar.show(window.decorView,"Import failed: incompatible artifact or size.")
+                if(installed != null) Toast.makeText(this,"\x24{profile.name} installed",Toast.LENGTH_SHORT).show() else RovexUndoSnackbar.show(window.decorView,"Import failed: incompatible artifact or size.")
             }
         }
         refresh()
@@ -88,7 +88,7 @@ def main(root):
         if (code != tokenizerCode && profile == null) return
         modelImportInProgress = true
         status.text = if (code == tokenizerCode) "Importing tokenizer in the background…"
-            else "Importing \\x24{profile!!.name} in the background. Rovex remains responsive."
+            else "Importing \x24{profile!!.name} in the background. Rovex remains responsive."
         aiToggle?.isEnabled = false
         lifecycleScope.launch {
             var installed = false
@@ -99,7 +99,7 @@ def main(root):
                 }
                 if (installed && !isFinishing && !isDestroyed) {
                     val name = if (code == tokenizerCode) "EmbeddingGemma tokenizer" else profile!!.name
-                    Toast.makeText(this@BenModelLabActivity, "\\x24name installed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@BenModelLabActivity, "\x24name installed", Toast.LENGTH_SHORT).show()
                 } else if (!installed && !isFinishing && !isDestroyed) {
                     RovexUndoSnackbar.show(window.decorView, "Import failed: size, SHA-256 or LiteRT artifact validation failed. Existing model remains intact.")
                 }
@@ -107,7 +107,7 @@ def main(root):
                 throw cancelled
             } catch (error: Exception) {
                 if (!isFinishing && !isDestroyed) {
-                    RovexUndoSnackbar.show(window.decorView, "Import failed: \\x24{error.javaClass.simpleName}. Existing model remains intact.")
+                    RovexUndoSnackbar.show(window.decorView, "Import failed: \x24{error.javaClass.simpleName}. Existing model remains intact.")
                 }
             } finally {
                 modelImportInProgress = false
