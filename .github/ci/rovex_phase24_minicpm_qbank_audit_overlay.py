@@ -146,7 +146,7 @@ def rep_unique_kotlin_call(path, function, required_tokens, new_call, new_marker
         if all(token in call for token in required_tokens): matches.append((match.start(), end))
     if len(matches) != 1:
         relevant = [line.strip() for line in source.splitlines()
-                    if function + "(" in line or (function in line and any(t in line for t in required_tokens))]
+                    if function in line and any(t in line for t in required_tokens)]
         raise SystemExit(f"{label}: expected one {function} call containing {required_tokens} in {p}; found={len(matches)}; relevant_lines={relevant[:12]}")
     start, end = matches[0]
     p.write_text(source[:start] + new_call + source[end:], encoding="utf-8")
@@ -159,13 +159,13 @@ def self_test_unique_kotlin_call():
         old = '    tableRow ( this, "Preferred MiniCPM5-1B", if (mini != null) "Installed ${mini.bytes / (1024 * 1024)} MB" else "Missing" )\n'
         new = 'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")'
         p.write_text(old, encoding="utf-8")
-        rep_unique_kotlin_call(p,"tableRow",("MiniCPM5",),new,"Preferred Gemma 3 1B INT4","test row")
+        rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test row")
         result = p.read_text(encoding="utf-8")
         assert "Preferred Gemma 3 1B INT4" in result and "MiniCPM5-1B" not in result
-        rep_unique_kotlin_call(p,"tableRow",("MiniCPM5",),new,"Preferred Gemma 3 1B INT4","test row repeat")
+        rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test row repeat")
         assert p.read_text(encoding="utf-8") == result
         p.write_text(old + old, encoding="utf-8")
-        try: rep_unique_kotlin_call(p,"tableRow",("MiniCPM5",),new,"Preferred Gemma 3 1B INT4","test ambiguous")
+        try: rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test ambiguous")
         except SystemExit: pass
         else: raise AssertionError("ambiguous Kotlin call anchors must fail closed")
 
@@ -352,7 +352,7 @@ def main(root):
     rep_optional_display(lab,'            append("MiniCPM5-1B: \${if (mini != null) "INSTALLED (\${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n','            append("Gemma 3 1B INT4: \${if (g1 != null) "INSTALLED (\${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n            append("Selected Ben generator: \${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")\n',"restore Gemma-only Ben status")
     rep(settings,'visualCard(root,"Neural lab","MiniCPM5-first local generation; EmbeddingGemma is an optional warm semantic reranker"){','visualCard(root,"Ben Neural Engine","Gemma-only local generation; MiniCPM is not used by Ben. EmbeddingGemma is an optional warm semantic reranker"){',"restore Gemma-only Settings summary")
     rep(settings,'            val mini=neuralModelManager.installed(BenNeuralModelRegistry.minicpm5_1b)\n','            val g1=neuralModelManager.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n',"remove MiniCPM selection from Settings summary")
-    rep_unique_kotlin_call(settings,"tableRow",("MiniCPM5",),'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")',"Preferred Gemma 3 1B INT4","show Gemma as preferred Ben generator")
+    rep_unique_kotlin_call(settings,"tableRow",("MiniCPM5","mini.bytes"),'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")',"Preferred Gemma 3 1B INT4","show Gemma as preferred Ben generator")
     rep_unique_kotlin_call(settings,"tableRow",("Pipeline","MiniCPM5"),'tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier",true)',"QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier","restore Gemma-only Ben pipeline description")
     rep(p,'// MiniCPM5 is the primary generator and must work without EmbeddingGemma. Probe only','// Ben\'s Gemma generator is selected independently and must work without EmbeddingGemma. Probe only',"correct Ben generator architecture comment")
     rep(p,'else "EmbeddingGemma cold/unavailable (\${warmCheckElapsed}ms); continuing with lexical retrieval and MiniCPM5 generation"','else "EmbeddingGemma cold/unavailable (\${warmCheckElapsed}ms); continuing with lexical retrieval and Gemma generation"',"correct Ben reranker fallback telemetry")
