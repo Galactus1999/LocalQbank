@@ -197,6 +197,27 @@ def rep_optional_comment(path, old, new, label):
         return
     raise SystemExit(f"{label}: ambiguous documentation anchor in {p}; old={old_count}, new={new_count}")
 
+def rep_function_body(path, signature, old, new, label):
+    """Replace an anchor inside one named Kotlin function, not across the whole file."""
+    import re
+    p=Path(path)
+    text=p.read_text(encoding="utf-8")
+    start=text.find(signature)
+    if start < 0: raise SystemExit(f"{label}: function signature not found: {signature}")
+    tail=text[start+len(signature):]
+    next_fun=re.search(r"(?m)^\s{4}fun\s+[A-Za-z0-9_]+\s*\(",tail)
+    next_close=re.search(r"(?m)^\}",tail)
+    ends=[m.start() for m in (next_fun,next_close) if m]
+    end=start+len(signature)+(min(ends) if ends else len(tail))
+    region=text[start:end]
+    old_count,new_count=region.count(old),region.count(new)
+    if old_count == 1 and new_count == 0:
+        region=region.replace(old,new,1)
+        p.write_text(text[:start]+region+text[end:],encoding="utf-8")
+        return
+    if old_count == 0 and new_count == 1: return
+    raise SystemExit(f"{label}: scoped anchor mismatch in {signature}; old={old_count}, new={new_count}")
+
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
     nonempty=[line.strip() for line in block.splitlines() if line.strip()]
@@ -530,7 +551,7 @@ def main(root):
         'val candidates = listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m)',
         'val candidates = listOf(gemma3_1b_int4, gemma3_270m)',
         "Ben admitted model candidates")
-    rep(r,
+    rep_function_body(r,"fun generativeProfile(id: String): ModelProfile?",
         'listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }',
         'listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }',
         "Ben pinned profile candidates")
