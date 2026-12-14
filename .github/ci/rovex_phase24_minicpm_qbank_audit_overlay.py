@@ -256,11 +256,10 @@ def regex_rep(path, pattern, replacement, label):
 def main(root):
     b=Path(root)/"app/src/main/java/com/localqbank/library"
     r,c,s,p,g,lab,m,q,settings,repo=[b/n for n in ("BenNeuralModelRegistry.kt","BenInferenceProcessClient.kt","BenInferenceProcessService.kt","BenGroundedNeuralPipeline.kt","BenLiteRtLmGenerator.kt","BenModelLabActivity.kt","BenNeuralModelManager.kt","ExamQBankDistributionActivity.kt","SettingsScreen.kt","ExamQBankDistributionRepository.kt")]
-    rep(r,'    fun recommended(): ModelProfile = embeddingGemma300m\n','''    /** Resolve an explicitly selected generator; do not silently substitute another model. */
+    before(r,'    fun recommended(): ModelProfile = embeddingGemma300m\n','''    /** Resolve an explicitly selected generator; do not silently substitute another model. */
     fun generativeProfile(id: String): ModelProfile? =
         listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }
 
-    fun recommended(): ModelProfile = embeddingGemma300m
 ''',"registry resolver")
     rep(c,'    fun generateStream(prompt: String, maxTokens: Int = 160): Flow<GenerationEvent> = callbackFlow<GenerationEvent> {','    fun generateStream(prompt: String, maxTokens: Int = 160, modelId: String? = null): Flow<GenerationEvent> = callbackFlow<GenerationEvent> {',"client stream signature")
     # Phase 23 already creates the IPC model-id write. Tighten that single write
