@@ -66,7 +66,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "BenModelLabActivity.kt"
-            target.write_text('status.text = "Local model status"', encoding="utf-8")
+            target.write_text('status.text = "Local model status"; val unrelated = mini.bytes', encoding="utf-8")
             module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
             self.assertEqual(target.read_text(encoding="utf-8"), 'status.text = "Local model status"')
             target.write_text('append("MiniCPM5: ").append(mini.bytes)', encoding="utf-8")
