@@ -32,7 +32,8 @@ def main() -> None:
     gradle_text = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
     tools_text = (base / "BenToolRegistry.kt").read_text(encoding="utf-8")
     pipeline_text = (base / "BenGroundedNeuralPipeline.kt").read_text(encoding="utf-8")
-    orbit_text = (base / "BenOrbitOverlay.kt").read_text(encoding="utf-8")
+    orbit_path = base / "BenOrbitOverlay.kt"
+    orbit_text = orbit_path.read_text(encoding="utf-8") if orbit_path.is_file() else ""
     context_text = (base / "BenContextWindowPolicy.kt").read_text(encoding="utf-8")
     primary_text = (project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt").read_text(encoding="utf-8")
     sentinels = [
