@@ -863,17 +863,6 @@ def main() -> None:
     repair(j+"BenLiteRtLmGenerator.kt",
         "        val selected = BenNeuralModelRegistry.selectGenerative(app)\n",
         "        val selected = if (modelId.isNullOrBlank()) BenNeuralModelRegistry.selectGenerative(app)\n            else BenNeuralModelRegistry.profileById(modelId)\n", "generator exact model")
-    repair(j+"BenLiteRtLmGenerator.kt",
-        """                    active.sendMessageAsync(
-                        Contents.of(Content.Text(clean)),
-                        maxOutputToken = outputLimit,
-                    ).collect { message ->
-""",
-        """                    active.sendMessageStream(
-                        Contents.of(Content.Text(clean)),
-                        maxOutputToken = outputLimit,
-                    ).collect { message ->
-""", "LiteRT stream API")
     repair(j+"BenGroundedNeuralPipeline.kt",
         "            inference.generateStream(prompt, if (miniCpm) 128 else 256).collect { event ->\n",
         "            inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id).collect { event ->\n", "pipeline model identity")
@@ -974,8 +963,6 @@ def main() -> None:
     c = p.read_text(encoding="utf-8")
     c = c.replace('assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256)"))',
                   'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id)"))')
-    c = c.replace('        assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))\n',
-                  '        assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))\n        assertTrue(generator.contains("active.sendMessageStream("))\n        assertFalse(generator.contains("sendMessageAsync("))\n')
     newtests = '''    @Test fun selectedModelIdentityIsPinnedAcrossBinderAndNativeRuntime() {
         assertTrue(source("BenInferenceProcessClient.kt").contains("KEY_MODEL_ID, it"))
         assertTrue(source("BenInferenceProcessService.kt").contains("profileById(requestedModelId)"))
