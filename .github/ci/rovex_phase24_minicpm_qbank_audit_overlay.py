@@ -21,14 +21,14 @@ def rep(path, old, new, label):
         f"found old={old_count}, new={new_count}"
     )
 def rep_optional_display(path, old, new, label):
-    """Replace a presentation-only row when the selected source baseline has it.
+    """Replace the legacy status row by semantic identity, not brittle formatting.
 
-    Some supported source archives expose model status through a different
-    generic summary. Absence of this exact optional row is valid only when
-    no stale MiniCPM byte-count expression remains after the MiniCPM status
-    variable has been removed. Core runtime/source transformations keep using
-    the strict fail-closed rep() helper above.
+    The selected archive can contain equivalent Kotlin append() rows with
+    different whitespace/escaping. Match only the presentation row identified
+    by both its MiniCPM label and byte-count expression. Unrelated MiniCPM
+    references elsewhere in the activity are deliberately ignored.
     """
+    import re
     p=Path(path)
     text=p.read_text(encoding="utf-8")
     old_count, new_count = text.count(old), text.count(new)
@@ -37,13 +37,29 @@ def rep_optional_display(path, old, new, label):
         return
     if old_count == 0 and new_count == 1:
         return
-    if old_count == 0 and new_count == 0 and 'append("MiniCPM5-1B:' not in text:
-        print(f"{label}: optional legacy status row absent; existing summary retained")
-        return
+    if old_count == 0 and new_count == 0:
+        pattern = re.compile(
+            r"^[ \\t]*append\\(\\s*['\"]MiniCPM5-1B:\\s*['\"].*mini\\.bytes.*\\)\\s*$",
+            re.MULTILINE,
+        )
+        matches = list(pattern.finditer(text))
+        if len(matches) == 1:
+            line = matches[0].group(0)
+            indent = line[:len(line) - len(line.lstrip())]
+            replacement = (
+                indent + 'append("Gemma 3 1B INT4: \\${if (g1 != null) "INSTALLED (\\${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\\\n")\\n'
+                + indent + 'append("Selected Ben generator: \\${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\\\n")'
+            )
+            p.write_text(text[:matches[0].start()] + replacement + text[matches[0].end():], encoding="utf-8")
+            return
+        if not re.search(r"MiniCPM5-1B:", text):
+            print(f"{label}: optional legacy status row absent; existing summary retained")
+            return
     raise SystemExit(
         f"{label}: ambiguous or stale optional status row in {p}, "
         f"found old={old_count}, new={new_count}, mini_bytes={'mini.bytes' in text}"
     )
+
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
     if block.strip() in text: return
