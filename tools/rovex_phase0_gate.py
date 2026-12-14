@@ -293,6 +293,38 @@ def write_manifest(out: Path, src: Path, project: Path, source_version: str, sou
     out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     (ROOT / "phase0-selected-source.txt").write_text(str(src) + "\n", encoding="utf-8")
 
+
+def artifact_contract_audit():
+    """Prevent successful CI uploads that silently omit or corrupt the generated source ZIP."""
+    workflow_path = ROOT / ".github" / "workflows" / "_adaptive-android.yml"
+    workflow = read_text(workflow_path)
+    if not workflow:
+        die("Missing adaptive Android workflow for release-artifact contract audit.")
+
+    required_packaging = [
+        'source_zip="$GITHUB_WORKSPACE/adaptive-source.zip"',
+        'test -s "$source_zip"',
+        'unzip -tq "$source_zip"',
+        "unzip -Z1 \"$source_zip\" | grep -Fxq 'gradlew'",
+        'sha256sum adaptive-release.apk adaptive-source.zip > adaptive-artifacts.sha256',
+    ]
+    missing = [item for item in required_packaging if item not in workflow]
+    if missing:
+        die("Adaptive source-archive validation contract missing: " + "; ".join(missing))
+
+    upload_marker = "      - name: Upload adaptive artifacts"
+    if upload_marker not in workflow:
+        die("Could not locate adaptive artifact upload step.")
+    upload_body = workflow.split(upload_marker, 1)[1].split("      - name:", 1)[0]
+    required_uploads = ("adaptive-release.apk", "adaptive-source.zip", "adaptive-artifacts.sha256")
+    missing_uploads = [item for item in required_uploads if item not in upload_body]
+    if missing_uploads:
+        die("Adaptive artifact upload is missing required outputs: " + "; ".join(missing_uploads))
+    if "$RUNNER_TEMP/adaptive-source.zip" in upload_body:
+        die("Artifact upload uses an unexpanded RUNNER_TEMP variable; source ZIP may be silently omitted.")
+
+    print("PHASE0 ARTIFACT CONTRACT: PASS (validated source ZIP, release APK, and checksum are uploaded)")
+
 def main():
     overlay_test = ROOT / "tools" / "tests" / "test_rovex_738_overlay.py"
     if not overlay_test.is_file():
@@ -418,6 +450,7 @@ def main():
         throwable_audit(current, baseline)
         db_construction_diff(current, baseline)
         test_presence_audit(project)
+        artifact_contract_audit()
 
         out = ROOT / "phase0-verification-manifest.json"
         write_manifest(out, src, project, source_version, source_code)
