@@ -143,6 +143,15 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 module.rep_optional_comment(target, "// MiniCPM cache comment", "// model cache comment", "ambiguous comment")
 
+    def test_import_block_uses_final_gemma_only_state_for_idempotence(self):
+        source = OVERLAY.read_text(encoding="utf-8")
+        new_import = source.split("new_import='''", 1)[1].split("'''", 1)[0]
+        self.assertIn("modelImportInProgress", new_import)
+        self.assertIn("gemma1bCode", new_import)
+        self.assertNotIn("minicpm5Code", new_import)
+        self.assertNotIn("remove MiniCPM from Ben import dispatch", source)
+        self.assertNotIn("remove MiniCPM profile from Ben import dispatch", source)
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
