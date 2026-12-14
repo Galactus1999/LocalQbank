@@ -765,6 +765,267 @@ def main() -> None:
     require('"due" to snapshot.dueStats.due' not in tools, "suspended-card due aggregate remains exposed")
     require('"recordedStudyMinutes"' in tools, "cumulative study time is mislabeled")
 
+
+    # Phase 23 repair: pin the admitted model identity end-to-end, keep large imports off
+    # the UI thread, use the current LiteRT-LM streaming API, and reject subject-only
+    # QBank topic assignments.
+    def repair(rel, old, new, label):
+        path = project / rel
+        source = path.read_text(encoding="utf-8")
+        if new in source:
+            return
+        if source.count(old) != 1:
+            raise SystemExit("FATAL Phase 23 repair " + label + ": exact anchor count " + str(source.count(old)))
+        path.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+    def repair_between(rel, start, end, new, label):
+        path = project / rel
+        source = path.read_text(encoding="utf-8")
+        if new.strip() in source:
+            return
+        if source.count(start) != 1 or source.count(end) != 1:
+            raise SystemExit("FATAL Phase 23 repair " + label + ": structural anchors changed")
+        i = source.index(start)
+        j = source.index(end, i)
+        if j <= i:
+            raise SystemExit("FATAL Phase 23 repair " + label + ": anchor order changed")
+        path.write_text(source[:i] + new + source[j:], encoding="utf-8")
+
+    j = "app/src/main/java/com/localqbank/library/"
+    t = "app/src/test/java/com/localqbank/library/"
+
+    repair(j+"BenNeuralModelRegistry.kt",
+        "    /** Preferred installed model, independent of the current RAM/thermal admission decision. */\n    fun installedGenerative(context: android.content.Context): ModelProfile? {\n",
+        """    /** Resolve an IPC-pinned model identity without silently substituting another model. */
+    fun profileById(id: String?): ModelProfile? = when (id) {
+        minicpm5_1b.id -> minicpm5_1b
+        gemma3_1b_int4.id -> gemma3_1b_int4
+        gemma3_270m.id -> gemma3_270m
+        else -> null
+    }
+
+    /** Preferred installed model, independent of the current RAM/thermal admission decision. */
+    fun installedGenerative(context: android.content.Context): ModelProfile? {
+""", "registry lookup")
+    repair(j+"BenInferenceProcessClient.kt",
+        "fun generateStream(prompt: String, maxTokens: Int = 160): Flow<GenerationEvent> = callbackFlow<GenerationEvent> {",
+        "fun generateStream(prompt: String, maxTokens: Int = 160, modelId: String? = null): Flow<GenerationEvent> = callbackFlow<GenerationEvent> {", "IPC client signature")
+    repair(j+"BenInferenceProcessClient.kt",
+        '            putInt(BenInferenceProcessService.KEY_MAX_TOKENS, maxTokens.coerceIn(32, 256))\n',
+        '            putInt(BenInferenceProcessService.KEY_MAX_TOKENS, maxTokens.coerceIn(32, 256))\n            modelId?.let { putString(BenInferenceProcessService.KEY_MODEL_ID, it) }\n', "IPC model id")
+    repair(j+"BenInferenceProcessClient.kt",
+        "suspend fun generateSuspend(prompt: String, maxTokens: Int = 160): String? {",
+        "suspend fun generateSuspend(prompt: String, maxTokens: Int = 160, modelId: String? = null): String? {", "IPC suspend signature")
+    repair(j+"BenInferenceProcessClient.kt",
+        "        generateStream(prompt, maxTokens).collect { event ->\n",
+        "        generateStream(prompt, maxTokens, modelId).collect { event ->\n", "IPC suspend forwarding")
+    repair(j+"BenInferenceProcessService.kt",
+        "runGeneration(control, benIpcGetText(message.data, KEY_PROMPT), message.data.getInt(KEY_MAX_TOKENS, 160))",
+        """runGeneration(
+                            control,
+                            benIpcGetText(message.data, KEY_PROMPT),
+                            message.data.getInt(KEY_MAX_TOKENS, 160),
+                            message.data.getString(KEY_MODEL_ID)
+                        )""", "service IPC model id")
+    repair(j+"BenInferenceProcessService.kt",
+        "private suspend fun runGeneration(control: GenerationControl, prompt: String, maxTokens: Int) {",
+        "private suspend fun runGeneration(control: GenerationControl, prompt: String, maxTokens: Int, requestedModelId: String?) {", "service signature")
+    repair(j+"BenInferenceProcessService.kt",
+        """        val profile = BenNeuralModelRegistry.selectGenerative(applicationContext)
+            ?: run {
+                sendTerminal(control, failed = true, error = "No installed Ben model passes resource admission")
+                return
+            }
+""",
+        """        // Pin the model chosen by the caller so prompt/output budgets cannot target a
+        // different model after a second, independent admission decision in this process.
+        val profile = if (requestedModelId.isNullOrBlank()) {
+            BenNeuralModelRegistry.selectGenerative(applicationContext)
+        } else {
+            BenNeuralModelRegistry.profileById(requestedModelId)
+        } ?: run {
+            sendTerminal(control, failed = true, error = "Requested Ben model is unknown")
+            return
+        }
+""", "service exact model")
+    repair(j+"BenInferenceProcessService.kt",
+        "                onNativeCancelReady = { cancel -> control.nativeCancel = cancel },\n",
+        "                onNativeCancelReady = { cancel -> control.nativeCancel = cancel },\n                modelId = profile.id,\n", "generator pinned model")
+    repair(j+"BenInferenceProcessService.kt",
+        '        const val KEY_MAX_TOKENS = "maxTokens"\n',
+        '        const val KEY_MAX_TOKENS = "maxTokens"\n        const val KEY_MODEL_ID = "modelId"\n', "IPC model key")
+    repair(j+"BenLiteRtLmGenerator.kt",
+        "        generateStream(prompt, maxOutputTokens).collect { chunks += it }\n",
+        "        generateStream(prompt, maxOutputTokens, modelId = selected.id).collect { chunks += it }\n", "generator one-shot pin")
+    repair(j+"BenLiteRtLmGenerator.kt",
+        "        onNativeCancelReady: (((() -> Unit)) -> Unit)? = null,\n    ): Flow<String> = channelFlow {",
+        "        onNativeCancelReady: (((() -> Unit)) -> Unit)? = null,\n        modelId: String? = null,\n    ): Flow<String> = channelFlow {", "generator signature")
+    repair(j+"BenLiteRtLmGenerator.kt",
+        "        val selected = BenNeuralModelRegistry.selectGenerative(app)\n",
+        "        val selected = if (modelId.isNullOrBlank()) BenNeuralModelRegistry.selectGenerative(app)\n            else BenNeuralModelRegistry.profileById(modelId)\n", "generator exact model")
+    repair(j+"BenLiteRtLmGenerator.kt",
+        """                    active.sendMessageAsync(
+                        Contents.of(Content.Text(clean)),
+                        maxOutputToken = outputLimit,
+                    ).collect { message ->
+""",
+        """                    active.sendMessageStream(
+                        Contents.of(Content.Text(clean)),
+                        maxOutputToken = outputLimit,
+                    ).collect { message ->
+""", "LiteRT stream API")
+    repair(j+"BenGroundedNeuralPipeline.kt",
+        "            inference.generateStream(prompt, if (miniCpm) 128 else 256).collect { event ->\n",
+        "            inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id).collect { event ->\n", "pipeline model identity")
+    repair(j+"BenModelLabActivity.kt",
+        "BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192) }",
+        "BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192, selected.id) }", "Model Lab model identity")
+
+    repair_between(j+"BenModelLabActivity.kt",
+        "    private fun handleDocument(code: Int, uri: android.net.Uri) {",
+        "\n    private fun refresh() {",
+"""    private fun handleDocument(code: Int, uri: android.net.Uri) {
+        status.text = "Import queued • validating selected file in background…"
+        output.text = "Importing model data. Keep the app open until validation and checksum verification finish."
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                when (code) {
+                    tokenizerCode -> neuralModelManager.importEmbeddingGemmaTokenizer(uri)?.let { "EmbeddingGemma tokenizer installed" }
+                    embeddingCode, generativeCode, gemma1bCode, minicpm5Code -> {
+                        val profile = when (code) {
+                            embeddingCode -> BenNeuralModelRegistry.embeddingGemma300m
+                            gemma1bCode -> BenNeuralModelRegistry.gemma3_1b_int4
+                            minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b
+                            else -> BenNeuralModelRegistry.gemma3_270m
+                        }
+                        neuralModelManager.importModel(uri, profile)?.let { profile.name + " installed and validated" }
+                    }
+                    else -> null
+                }
+            }
+            if (result != null) {
+                output.text = result
+                Toast.makeText(this@BenModelLabActivity, result, Toast.LENGTH_SHORT).show()
+            } else {
+                output.text = "Import failed: invalid file, size, header, or SHA-256. Existing model was preserved."
+                RovexUndoSnackbar.show(window.decorView, "Import failed: incompatible artifact or size.")
+            }
+            refresh()
+        }
+    }
+""", "large model import on IO")
+
+    repair(j+"MedicalTaxonomyRepository.kt",
+        "    fun classify(text: String, limit: Int = 5): List<MedicalTaxonomyMatch> {\n",
+        """    /** Subject-only metadata must not populate arbitrary child topics. */
+    fun classifySpecific(text: String, limit: Int = 40): List<MedicalTaxonomyMatch> =
+        rankSpecificNodes(nodes, text, limit)
+
+    fun classify(text: String, limit: Int = 5): List<MedicalTaxonomyMatch> {
+""", "specific taxonomy API")
+    repair(j+"MedicalTaxonomyRepository.kt",
+        "        internal fun rankNodes(nodes: List<MedicalTaxonomyNode>, query: String, limit: Int = 12): List<MedicalTaxonomyMatch> {\n",
+        """        internal fun rankSpecificNodes(nodes: List<MedicalTaxonomyNode>, query: String, limit: Int = 40): List<MedicalTaxonomyMatch> {
+            val hay = normalize(query)
+            if (hay.length < 2) return emptyList()
+            return nodes.mapNotNull { node ->
+                val terms = (listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases)
+                    .map(::normalize).filter { it.length >= 2 }.distinct()
+                val matched = terms.filter { containsPhrase(hay, it) }
+                if (matched.isEmpty()) return@mapNotNull null
+                val score = matched.sumOf { term ->
+                    when {
+                        normalize(node.subtopic) == term -> 110
+                        normalize(node.topic) == term -> 85
+                        node.deepTopics.any { normalize(it) == term } -> 65
+                        else -> 45
+                    } + term.split(' ').size.coerceAtMost(4) * 4
+                }
+                MedicalTaxonomyMatch(node, score, matched.take(8))
+            }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
+                .distinctBy { it.node.conceptId }.take(limit.coerceIn(1, 80))
+        }
+
+        internal fun rankNodes(nodes: List<MedicalTaxonomyNode>, query: String, limit: Int = 12): List<MedicalTaxonomyMatch> {
+""", "specific taxonomy ranker")
+    repair(j+"ExamQBankDistributionActivity.kt",
+        """                // Imported packs split useful specialty evidence across title and path.
+                // Keep explicit exam-marker exclusion, then use bounded per-segment alias search.
+                val metadataSegments = buildList {
+                    add(row.name); add(row.source)
+                    row.path.split(pathSeparator).map(String::trim).filter { it.length >= 3 }.forEach(::add)
+                }.distinct()
+                val ranked = (taxonomy.classify(metadata, 12) +
+                    metadataSegments.flatMap { segment -> taxonomy.search(segment, 6) })
+                    .distinctBy { it.node.conceptId }
+                    .sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
+                val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
+                val nodes = ranked.map { it.node }.filter { it.subject == subject }
+""",
+        """                // Require topic/subtopic/deep-topic/alias evidence. Subject-only labels
+                // remain unclassified and are reachable through All eligible imported questions.
+                val ranked = taxonomy.classifySpecific(metadata, 40)
+                val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
+                val nodes = ranked.map { it.node }.filter { it.subject == subject }
+""", "QBank specificity")
+
+    # Update old source contracts and add focused regressions.
+    p = project/(t+"BenMiniCpmPrimaryPathRegressionTest.kt")
+    c = p.read_text(encoding="utf-8")
+    c = c.replace('assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256)"))',
+                  'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id)"))')
+    c = c.replace('        assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))\n',
+                  '        assertTrue(generator.contains("thinkingConfig = ThinkingConfig("))\n        assertTrue(generator.contains("active.sendMessageStream("))\n        assertFalse(generator.contains("sendMessageAsync("))\n')
+    newtests = '''    @Test fun selectedModelIdentityIsPinnedAcrossBinderAndNativeRuntime() {
+        assertTrue(source("BenInferenceProcessClient.kt").contains("KEY_MODEL_ID, it"))
+        assertTrue(source("BenInferenceProcessService.kt").contains("profileById(requestedModelId)"))
+        assertTrue(source("BenLiteRtLmGenerator.kt").contains("profileById(modelId)"))
+        assertTrue(source("BenGroundedNeuralPipeline.kt").contains("generatorProfile.id).collect"))
+    }
+    @Test fun modelImportRunsOnIoDispatcher() {
+        val lab = source("BenModelLabActivity.kt")
+        val handler = lab.substringAfter("private fun handleDocument(").substringBefore("private fun refresh()")
+        assertTrue(handler.contains("withContext(Dispatchers.IO)"))
+        assertTrue(handler.contains("neuralModelManager.importModel(uri, profile)"))
+    }
+'''
+    if "selectedModelIdentityIsPinnedAcrossBinderAndNativeRuntime" not in c:
+        marker = "    @Test fun optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData() {"
+        if c.count(marker) != 1: raise SystemExit("FATAL MiniCPM test insertion anchor")
+        c = c.replace(marker, newtests+marker, 1)
+    p.write_text(c, encoding="utf-8")
+
+    p = project/(t+"MedicalTaxonomyRouteSearchTest.kt")
+    c = p.read_text(encoding="utf-8")
+    newtests = '''    @Test fun broadSubjectOnlyMetadataDoesNotAssignArbitraryTopics() {
+        assertTrue(MedicalTaxonomyRepository.rankSpecificNodes(listOf(myocardial, renal), "General Medicine", 10).isEmpty())
+    }
+    @Test fun specificAliasEvidenceSelectsOnlyTheSupportedConcept() {
+        val hits = MedicalTaxonomyRepository.rankSpecificNodes(listOf(myocardial, renal), "General Medicine heart attack", 10)
+        assertEquals(1, hits.size)
+        assertEquals(myocardial.conceptId, hits.first().node.conceptId)
+    }
+'''
+    if "broadSubjectOnlyMetadataDoesNotAssignArbitraryTopics" not in c:
+        marker = "    @Test fun routeFacetsAreAdditiveAndRetainTheSubjectCatalogue() {"
+        if c.count(marker) != 1: raise SystemExit("FATAL taxonomy test insertion anchor")
+        c = c.replace(marker, newtests+marker, 1)
+    p.write_text(c, encoding="utf-8")
+
+    p = project/(t+"RovexQBankExplorerAndInteractiveGraphContractTest.kt")
+    c = p.read_text(encoding="utf-8")
+    c = c.replace('''    @Test fun mbbsImportedMetadataUsesBoundedSegmentedAliasEvidence() {
+        val activity = source("ExamQBankDistributionActivity.kt")
+        assertTrue(activity.contains("metadataSegments"))
+        assertTrue(activity.contains("taxonomy.search(segment, 6)"))
+''', '''    @Test fun mbbsImportedMetadataUsesSpecificTopicEvidence() {
+        val activity = source("ExamQBankDistributionActivity.kt")
+        val taxonomy = source("MedicalTaxonomyRepository.kt")
+        assertTrue(activity.contains("taxonomy.classifySpecific(metadata, 40)"))
+        assertTrue(taxonomy.contains("listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases"))
+''', 1)
+    p.write_text(c, encoding="utf-8")
+
     print("PASS: Phase 23 — MiniCPM5 primary admission, optional embedding rerank, bounded read-only tools, QBank facets and Ben Orbit applied")
 
 if __name__ == "__main__":
