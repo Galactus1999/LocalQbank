@@ -139,7 +139,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             target.write_text("unrelated runtime source", encoding="utf-8")
             module.rep_optional_comment(target, "// MiniCPM cache comment", "// model cache comment", "comment absent")
             self.assertEqual(target.read_text(encoding="utf-8"), "unrelated runtime source")
-            target.write_text("// MiniCPM cache comment\\n// MiniCPM cache comment", encoding="utf-8")
+            target.write_text("// MiniCPM cache comment\n// MiniCPM cache comment", encoding="utf-8")
             with self.assertRaises(SystemExit):
                 module.rep_optional_comment(target, "// MiniCPM cache comment", "// model cache comment", "ambiguous comment")
 
