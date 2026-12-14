@@ -58,6 +58,21 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 module.rep(target, "OLD", "NEW", "ambiguous source")
 
+    def test_optional_model_status_row_accepts_baseline_without_legacy_row_but_rejects_stale_reference(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "BenModelLabActivity.kt"
+            target.write_text('status.text = "Local model status"', encoding="utf-8")
+            module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
+            self.assertEqual(target.read_text(encoding="utf-8"), 'status.text = "Local model status"')
+            target.write_text('append("MiniCPM5: ").append(mini.bytes)', encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
