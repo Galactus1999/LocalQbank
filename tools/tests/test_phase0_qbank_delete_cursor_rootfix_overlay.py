@@ -52,7 +52,8 @@ class Phase0QBankDeleteCursorOverlayTest(unittest.TestCase):
             self.assertIn('clearGlobalCursorMetadataForSource(sourceId)', first_manager)
             self.assertIn('globalCursorBelongsToSource(sourceId, progressMeta("last_resume_global")', first_manager)
             self.assertIn('repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors', first_test)
-            subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
+            result = subprocess.run([sys.executable, str(OVERLAY), str(root)], check=False, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, msg=result.stdout + result.stderr)
             self.assertEqual(first_manager, manager.read_text(encoding="utf-8"))
             self.assertEqual(first_test, test.read_text(encoding="utf-8"))
 
