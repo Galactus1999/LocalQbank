@@ -160,8 +160,8 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "Contract.kt"
-            anchor = "    @Test fun existingContract() {\\n"
-            block = "    @Test fun insertedContract() {\\n        assertTrue(true)\\n    }\\n\\n"
+            anchor = "    @Test fun existingContract() {\n"
+            block = "    @Test fun insertedContract() {\n        assertTrue(true)\n    }\n\n"
             target.write_text(anchor, encoding="utf-8")
             module.before(target, anchor, block, "before self-test")
             once = target.read_text(encoding="utf-8")
