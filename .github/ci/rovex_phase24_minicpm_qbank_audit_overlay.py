@@ -417,6 +417,17 @@ def main(root):
         'assertFalse(lab.contains("neuralModelManager.importModel(uri, profile!!)"))',
         "remove stale null-assertion source contract")
 
+    regex_rep(portable,
+        r'    @Test fun modelLabImportsMiniCpm\(\) \{.*?\n    \}',
+        '''    @Test fun benModelLabUsesGemmaAndDoesNotImportMiniCpm() {
+        val lab = source("java/com/localqbank/library/BenModelLabActivity.kt")
+        assertTrue(lab.contains("BenNeuralModelRegistry.gemma3_1b_int4"))
+        assertTrue(lab.contains("IMPORT GEMMA 3 1B INT4"))
+        assertFalse(lab.contains("minicpm5Code"))
+        assertFalse(lab.contains("IMPORT MINICPM5-1B"))
+    }''',
+        "Gemma-only Ben Model Lab contract")
+
     print("Phase 24 audit overlay applied")
 
 if __name__ == "__main__":
