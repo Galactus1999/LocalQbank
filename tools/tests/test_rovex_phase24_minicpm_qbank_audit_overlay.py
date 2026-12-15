@@ -195,7 +195,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         q = chr(92) + '"'
         old = f'assertTrue(engine.contains("{q}what should i study{q}").not())'
         new = (
-            f'assertTrue(engine.contains("{q}what should i study{q}"))' + "\\n" +
+            f'assertTrue(engine.contains("{q}what should i study{q}"))' + "\n" +
             f'        assertTrue(engine.contains("{q}study plan{q}"))'
         )
         with tempfile.TemporaryDirectory() as tmp:
