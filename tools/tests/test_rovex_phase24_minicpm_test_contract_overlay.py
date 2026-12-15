@@ -43,11 +43,11 @@ class Phase24MiniCpmTestContractOverlayTest(unittest.TestCase):
     @Test fun optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData() {
         val tools = source("BenToolRegistry.kt")
         val engine = source("ExperiencePerformanceManager.kt")
-        assertTrue(engine.contains("Qwhat should i studyQ"))
-        assertTrue(engine.contains("Qstudy planQ"))
+        assertTrue(engine.contains("__QUOTE__what should i study__QUOTE__"))
+        assertTrue(engine.contains("__QUOTE__study plan__QUOTE__"))
         assertTrue(engine.contains("fastDeterministicFallback(command)"))
     }
-}'''.replace("Q", q)
+}'''.replace("__QUOTE__", q)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
@@ -69,9 +69,9 @@ class Phase24MiniCpmTestContractOverlayTest(unittest.TestCase):
         assertTrue(pipeline.contains("inference.generateStream(prompt, 256, modelId = generatorProfile.id)"))
     }
     @Test fun optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData() {
-        assertTrue(engine.contains("Qwhat should i studyQ"))
+        assertTrue(engine.contains("__QUOTE__what should i study__QUOTE__"))
     }
-}'''.replace("Q", q)
+}'''.replace("__QUOTE__", q)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
