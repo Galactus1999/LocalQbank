@@ -91,6 +91,7 @@ jobs:
           python3 -m py_compile .github/ci/rovex_753_semantic_color_ownership_overlay.py .github/ci/rovex_755_clinical_route_overlay.py
           python3 -m py_compile .github/ci/rovex_757_qbank_catalog_terminal_overlay.py tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py
           python3 -m py_compile tools/tests/test_rovex_753_semantic_color_ownership_overlay.py tools/tests/test_rovex_755_clinical_route_overlay.py
+          python3 -m py_compile .github/ci/rovex_phase0_qbank_recovery_cancel_overlay.py tools/tests/test_rovex_phase0_qbank_recovery_cancel_overlay.py
           bash .github/ci/adaptive-discover.sh
 
       - name: Run Pixel Expressive overlay regression tests
@@ -143,6 +144,8 @@ jobs:
           python3 tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py
           python3 -m py_compile .github/ci/rovex_760_qbank_exam_selector_overlay.py tools/tests/test_rovex_760_qbank_exam_selector_overlay.py
           python3 tools/tests/test_rovex_760_qbank_exam_selector_overlay.py
+          python3 -m py_compile tools/tests/test_rovex_phase0_qbank_recovery_cancel_overlay.py
+          python3 tools/tests/test_rovex_phase0_qbank_recovery_cancel_overlay.py
 
       - name: Test Firebase configuration validator
         shell: bash
