@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Repair source-deletion retries so explicit global cursors are cleared after source-row removal."""
 from pathlib import Path
+import re
 import sys
 
 EARLY_OLD = """                if (!exists) {
@@ -103,6 +104,10 @@ def rep(text, old, new, label):
         return text
     raise SystemExit(f"{label}: expected exactly one old or new anchor; old={old_count}, new={new_count}")
 
+def helper_call_count(text):
+    return len(re.findall(r"\\bclearGlobalCursorMetadataForSource\\s*\\(\\s*sourceId\\s*\\)", text))
+
+
 def rep_in_scope(text, start_marker, end_marker, old, new, label):
     """Replace only the source-present progress transaction; preserve finalization cleanup."""
     start_count, end_count = text.count(start_marker), text.count(end_marker)
@@ -116,19 +121,23 @@ def rep_in_scope(text, start_marker, end_marker, old, new, label):
         raise SystemExit(f"{label}: invalid scope boundary ordering")
     scope = text[start:end]
     old_count, new_count, bare_count = scope.count(old), scope.count(new), scope.count(BARE_CLEAR)
-    if old_count == 1 and new_count == 0:
+    helper_count = helper_call_count(scope)
+    if old_count == 1 and helper_count == 0:
         scope = scope.replace(old, new, 1)
-    elif old_count == 0 and new_count == 1:
+    elif old_count == 1 and helper_count == 1:
+        # The helper call may already be present with different indentation than the
+        # legacy global declaration anchor. Keep it and remove only the obsolete booleans.
+        scope = scope.replace(old, BARE_CLEAR, 1)
+    elif old_count == 0 and new_count == 1 and helper_count == 1:
         pass
-    elif old_count == 0 and new_count == 0 and bare_count == 1:
-        # Some source archives already contain the missing-source helper call but retain
-        # only the source-name cleanup in delete-progress. Add the source-present global
-        # cleanup here; treating the bare metadata call as fully transformed loses cursors.
+    elif old_count == 0 and bare_count == 1 and helper_count == 1:
+        pass
+    elif old_count == 0 and bare_count == 1 and helper_count == 0:
         scope = scope.replace(BARE_CLEAR, new, 1)
     else:
         raise SystemExit(
-            f"{label}: expected one legacy, complete, or partial source-present cleanup; "
-            f"old={old_count}, new={new_count}, bare={bare_count}"
+            f"{label}: ambiguous source-present cleanup; old={old_count}, "
+            f"complete={new_count}, bare={bare_count}, helper_calls={helper_count}"
         )
     return text[:start] + scope + text[end:]
 
@@ -142,19 +151,17 @@ def main(root):
     source = manager.read_text(encoding="utf-8")
     source = rep(source, EARLY_OLD, EARLY_NEW, "missing-source retry cleanup")
     old_global_count = source.count(OLD_GLOBAL)
-    new_global_count = source.count(NEW_GLOBAL)
-    if old_global_count == 1 and new_global_count == 1:
+    helper_calls = helper_call_count(source)
+    if old_global_count == 1 and helper_calls == 0:
         source = source.replace(OLD_GLOBAL, NEW_GLOBAL, 1)
-    elif old_global_count == 0 and new_global_count == 2:
-        pass
-    elif old_global_count == 0 and new_global_count == 1 and source.count(EARLY_NEW) == 1:
-        # The selected archive has the missing-source path transformed already, but its
-        # source-present transaction still needs the helper call (handled by rep_in_scope).
+    elif old_global_count == 0 and helper_calls in (1, 2):
+        # One call means the missing-source path is already transformed; two means both
+        # paths are present. The scoped pass below verifies/fixes the source-present path.
         pass
     else:
         raise SystemExit(
-            "global cursor cleanup call: expected one source-present call and one missing-source call; "
-            f"old={old_global_count}, new={new_global_count}"
+            "global cursor cleanup: expected one legacy declaration or one/two helper calls; "
+            f"old={old_global_count}, helper_calls={helper_calls}"
         )
     source = rep_in_scope(
         source,
@@ -168,10 +175,10 @@ def main(root):
         if source.count(HELPER_MARKER) != 1:
             raise SystemExit(f"global cursor cleanup helper: expected one insertion marker, found {source.count(HELPER_MARKER)}")
         source = source.replace(HELPER_MARKER, HELPER + HELPER_MARKER, 1)
-    if source.count("clearGlobalCursorMetadataForSource(sourceId)") != 2:
+    if helper_call_count(source) != 2:
         raise SystemExit(
             "global cursor cleanup: expected exactly one missing-source and one source-present call; "
-            f"found={source.count('clearGlobalCursorMetadataForSource(sourceId)')}"
+            f"found={helper_call_count(source)}"
         )
     manager.write_text(source, encoding="utf-8")
 
