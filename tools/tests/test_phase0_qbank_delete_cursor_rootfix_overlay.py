@@ -16,6 +16,7 @@ class QBankSourceDeletionManager {
                     ).use { c -> c.moveToFirst(); c.getLong(0) }
                     return@runCatching orphan == 0L
                 }
+                withWriteRetry("delete-progress") {
                         val globalResumeBelongsToSource = globalCursorBelongsToSource(
                             sourceId, progressMeta("last_resume_global").orEmpty()
                         )
@@ -25,6 +26,11 @@ class QBankSourceDeletionManager {
                         QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
                         if (globalResumeBelongsToSource) putProgressMeta("last_resume_global", "")
                         if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")
+                }
+                var questionBatches = 0
+                withWriteRetry("delete-source-finalize") {
+                    QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
+                }
     private fun progressMeta(key: String): String? = db.rawQuery(
 }
 """
@@ -53,6 +59,10 @@ class Phase0QBankDeleteCursorOverlayTest(unittest.TestCase):
             self.assertIn('globalCursorBelongsToSource(sourceId, progressMeta("last_resume_global")', first_manager)
             self.assertIn('repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors', first_test)
             self.assertEqual(2, first_manager.count("clearGlobalCursorMetadataForSource(sourceId)"))
+            # The source-present transaction is transformed, while the independent finalizer
+            # retains its own source-name metadata cleanup. This catches the old global-count bug.
+            self.assertEqual(2, first_manager.count("deleteResumeKeysForSource(db, sourceId, sourceName)"))
+            self.assertEqual(1, first_manager.count('withWriteRetry("delete-source-finalize")'))
             self.assertEqual(1, first_test.count("fun repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors"))
             self.assertIn("deleteResumeKeysForSource(db, sourceId, null)", first_manager)
             result = subprocess.run([sys.executable, str(OVERLAY), str(root)], check=False, capture_output=True, text=True)
