@@ -132,5 +132,29 @@ class Phase0QBankDeleteCursorOverlayTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, msg=result.stdout + result.stderr)
             self.assertEqual(transformed, manager.read_text(encoding="utf-8"))
 
+
+    def test_overlay_repairs_indentation_drift_without_rewriting_valid_transaction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manager = root / "app/src/main/java/com/localqbank/library/QBankSourceDeletionManager.kt"
+            test = root / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
+            manager.parent.mkdir(parents=True)
+            test.parent.mkdir(parents=True)
+            # This selected-archive state has the correct transaction and helper calls,
+            # but one call is indented differently from the overlay's canonical template.
+            manager.write_text(PARTIAL_MANAGER, encoding="utf-8")
+            test.write_text(TESTS, encoding="utf-8")
+            result = subprocess.run([sys.executable, str(OVERLAY), str(root)], check=False, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, msg=result.stdout + result.stderr)
+            transformed = manager.read_text(encoding="utf-8")
+            self.assertEqual(2, len(__import__("re").findall(
+                r"\bclearGlobalCursorMetadataForSource\s*\(\s*sourceId\s*\)", transformed
+            )))
+            self.assertEqual(1, transformed.count('withWriteRetry("delete-missing-source-progress")'))
+            self.assertEqual(1, transformed.count('withWriteRetry("delete-source-finalize")'))
+            result = subprocess.run([sys.executable, str(OVERLAY), str(root)], check=False, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, msg=result.stdout + result.stderr)
+            self.assertEqual(transformed, manager.read_text(encoding="utf-8"))
+
 if __name__ == "__main__":
     unittest.main()

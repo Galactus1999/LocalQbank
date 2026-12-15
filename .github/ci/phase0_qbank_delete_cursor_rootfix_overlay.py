@@ -104,6 +104,65 @@ def rep(text, old, new, label):
         return text
     raise SystemExit(f"{label}: expected exactly one old or new anchor; old={old_count}, new={new_count}")
 
+def ensure_missing_source_cleanup(source):
+    """Accept only a fully repaired missing-source branch, regardless of indentation.
+
+    The selected archive can contain a partially applied earlier overlay. Do not
+    compare a large Kotlin block byte-for-byte when the semantic transaction is
+    already present; validate the unique branch and its complete transaction.
+    """
+    old_count = source.count(EARLY_OLD)
+    new_count = source.count(EARLY_NEW)
+    if old_count == 1 and new_count == 0:
+        return source.replace(EARLY_OLD, EARLY_NEW, 1)
+    if old_count == 0 and new_count == 1:
+        return source
+
+    if old_count != 0 or new_count != 0:
+        raise SystemExit(
+            "missing-source retry cleanup: ambiguous legacy/transformed anchors; "
+            f"old={old_count}, new={new_count}"
+        )
+
+    starts = list(re.finditer(r"(?m)^[ \t]*if \(!exists\) \{[ \t]*$", source))
+    if len(starts) != 1:
+        raise SystemExit(
+            "missing-source retry cleanup: expected one recognizable already-repaired "
+            f"missing-source branch; found={len(starts)}"
+        )
+    start = starts[0].start()
+    tail = source[start:]
+    endings = list(re.finditer(
+        r"(?m)^[ \t]*return@runCatching true[ \t]*\n[ \t]*\}",
+        tail,
+    ))
+    if len(endings) != 1:
+        raise SystemExit(
+            "missing-source retry cleanup: expected one terminal success boundary; "
+            f"found={len(endings)}"
+        )
+    block = tail[:endings[0].end()]
+    required = (
+        "if (orphan != 0L) return@runCatching false",
+        'withWriteRetry("delete-missing-source-progress")',
+        "QBankWriteCoordinator.lock.lock()",
+        "db.beginTransactionNonExclusive()",
+        "clearGlobalCursorMetadataForSource(sourceId)",
+        "QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, null)",
+        "db.setTransactionSuccessful()",
+        "if (transactionStarted) db.endTransaction()",
+        "QBankWriteCoordinator.lock.unlock()",
+        "return@runCatching true",
+    )
+    missing = [item for item in required if item not in block]
+    if missing:
+        raise SystemExit(
+            "missing-source retry cleanup: indentation-independent branch is incomplete; "
+            + "; ".join(missing)
+        )
+    return source
+
+
 def helper_call_count(text):
     return len(re.findall(r"\bclearGlobalCursorMetadataForSource\s*\(\s*sourceId\s*\)", text))
 
@@ -149,20 +208,11 @@ def main(root):
     if not manager.is_file() or not test.is_file():
         raise SystemExit("QBank deletion manager or isolation instrumented test is missing")
     source = manager.read_text(encoding="utf-8")
-    source = rep(source, EARLY_OLD, EARLY_NEW, "missing-source retry cleanup")
-    old_global_count = source.count(OLD_GLOBAL)
-    helper_calls = helper_call_count(source)
-    if old_global_count == 1 and helper_calls == 0:
-        source = source.replace(OLD_GLOBAL, NEW_GLOBAL, 1)
-    elif old_global_count == 0 and helper_calls in (1, 2):
-        # One call means the missing-source path is already transformed; two means both
-        # paths are present. The scoped pass below verifies/fixes the source-present path.
-        pass
-    else:
-        raise SystemExit(
-            "global cursor cleanup: expected one legacy declaration or one/two helper calls; "
-            f"old={old_global_count}, helper_calls={helper_calls}"
-        )
+    source = ensure_missing_source_cleanup(source)
+    # Do not gate on file-wide counts here. After the missing-source branch is
+    # transformed, exactly one helper call is a valid intermediate state while the
+    # source-present delete-progress scope still contains its legacy declaration.
+    # rep_in_scope below owns that transition and validates only the correct scope.
     source = rep_in_scope(
         source,
         'withWriteRetry("delete-progress") {',
