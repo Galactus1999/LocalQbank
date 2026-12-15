@@ -44,7 +44,12 @@ def rep_ben_read_only_route(path, old, new, label):
         'engine.contains("neuralPipeline.run(command, chatHistory)")',
         "val actionRouting = engine.substringAfter",
     )
-    if old_count == 0 and new_count == 0 and all(source.count(marker) == 1 for marker in phase25_markers):
+    unique_phase25_markers = (phase25_markers[0], phase25_markers[2], phase25_markers[3])
+    if (
+        old_count == 0 and new_count == 0
+        and all(source.count(marker) == 1 for marker in unique_phase25_markers)
+        and source.count(phase25_markers[1]) >= 1
+    ):
         if source.count("assertTrue(pipeline.contains(") >= 2 and source.count("assertFalse(actionRouting.contains(") == 2:
             return
     raise SystemExit(
