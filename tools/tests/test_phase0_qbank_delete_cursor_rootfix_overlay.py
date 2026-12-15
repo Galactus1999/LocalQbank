@@ -16,10 +16,10 @@ class QBankSourceDeletionManager {
                     ).use { c -> c.moveToFirst(); c.getLong(0) }
                     return@runCatching orphan == 0L
                 }
+                withWriteRetry("delete-progress") {
                         val globalResumeBelongsToSource = globalCursorBelongsToSource(
                             sourceId, progressMeta("last_resume_global").orEmpty()
                         )
-                withWriteRetry("delete-progress") {
                         val globalSolvedBelongsToSource = globalCursorBelongsToSource(
                             sourceId, progressMeta("last_solved_global").orEmpty()
                         )
