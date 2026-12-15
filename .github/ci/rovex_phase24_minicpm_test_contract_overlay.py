@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Align the MiniCPM primary-path assertion with Phase 23/24 pinned-model call forms."""
+"""Align MiniCPM/Ben regression contracts with the separated Phase 25 routing."""
 from pathlib import Path
 import sys
 
@@ -7,18 +7,41 @@ OLD = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCp
 PHASE23 = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id)"))'
 NEW = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)"))'
 
+OLD_READ_ONLY = r'''        assertTrue(engine.contains("\"what should i study\""))
+        assertTrue(engine.contains("\"study plan\""))'''
+NEW_READ_ONLY = r'''        val pipeline = source("BenGroundedNeuralPipeline.kt")
+        assertTrue(pipeline.contains("\"what should i study\""))
+        assertTrue(pipeline.contains("\"study plan\""))
+        assertTrue(engine.contains("val useNeural = !actionCommand && !localSearchCommand && selectedGenerator != null"))
+        assertTrue(engine.contains("neuralPipeline.run(command, chatHistory)"))
+        val actionRouting = engine.substringAfter("private fun isActionCommand").substringBefore("private fun trimCache")
+        assertFalse(actionRouting.contains("\"what should i study\""))
+        assertFalse(actionRouting.contains("\"study plan\""))'''
+
+def repair_phase25_read_only_routing(source: str) -> str:
+    old_count = source.count(OLD_READ_ONLY)
+    new_count = source.count(NEW_READ_ONLY)
+    if old_count == 1 and new_count == 0:
+        return source.replace(OLD_READ_ONLY, NEW_READ_ONLY, 1)
+    if old_count == 0 and new_count == 1:
+        return source
+    raise SystemExit(
+        "Ben read-only learner-insight contract mismatch: "
+        f"old={old_count}, new={new_count}"
+    )
+
 def main(root: Path) -> None:
     target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
     if not target.is_file():
         raise SystemExit(f"MiniCPM regression test not found: {target}")
     source = target.read_text(encoding="utf-8")
-    # Phase 25 restores Ben to its Gemma-only pathway; the old MiniCPM-primary
-    # assertion is intentionally absent and must not be reintroduced.
     if "BenRetainsItsOwnGeneratorAndFullGroundedContext" in source:
+        source = repair_phase25_read_only_routing(source)
         required = "inference.generateStream(prompt, 256, modelId = generatorProfile.id)"
         if required not in source:
             raise SystemExit("Ben restoration regression contract is incomplete")
-        print("Phase 25 Ben restoration contract verified; MiniCPM is no longer a Ben primary-path assertion")
+        target.write_text(source, encoding="utf-8")
+        print("PASS: Phase 25 Ben Gemma-only route and read-only learner-insight contract verified")
         return
     counts = (source.count(OLD), source.count(PHASE23), source.count(NEW))
     if counts in ((1, 0, 0), (0, 1, 0)):
