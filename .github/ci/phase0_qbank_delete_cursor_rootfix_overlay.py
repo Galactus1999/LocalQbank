@@ -105,7 +105,7 @@ def rep(text, old, new, label):
     raise SystemExit(f"{label}: expected exactly one old or new anchor; old={old_count}, new={new_count}")
 
 def helper_call_count(text):
-    return len(re.findall(r"\\bclearGlobalCursorMetadataForSource\\s*\\(\\s*sourceId\\s*\\)", text))
+    return len(re.findall(r"\bclearGlobalCursorMetadataForSource\s*\(\s*sourceId\s*\)", text))
 
 
 def rep_in_scope(text, start_marker, end_marker, old, new, label):
