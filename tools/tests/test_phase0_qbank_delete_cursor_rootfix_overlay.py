@@ -43,10 +43,28 @@ TESTS = """class QBankDeletionIsolationTest {
 PARTIAL_MANAGER = """package com.localqbank.library
 class QBankSourceDeletionManager {
                 if (!exists) {
+                    val orphan = db.rawQuery(
+                        "SELECT COUNT(*) FROM test WHERE source_id=?",
+                        arrayOf(sourceId.toString())
+                    ).use { c -> c.moveToFirst(); c.getLong(0) }
                     if (orphan != 0L) return@runCatching false
+
+                    // Idempotent retry after the source row has already disappeared must still
+                    // finish source-owned metadata cleanup. Global cursors carry a durable source
+                    // ID, so ownership remains resolvable even after the test/source rows are gone.
                     withWriteRetry("delete-missing-source-progress") {
-                        clearGlobalCursorMetadataForSource(sourceId)
-                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, null)
+                        QBankWriteCoordinator.lock.lock()
+                        var transactionStarted = false
+                        try {
+                            db.beginTransactionNonExclusive()
+                            transactionStarted = true
+                            clearGlobalCursorMetadataForSource(sourceId)
+                            QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, null)
+                            db.setTransactionSuccessful()
+                        } finally {
+                            if (transactionStarted) db.endTransaction()
+                            QBankWriteCoordinator.lock.unlock()
+                        }
                     }
                     return@runCatching true
                 }
