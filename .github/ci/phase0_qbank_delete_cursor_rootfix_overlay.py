@@ -100,6 +100,32 @@ def rep(text, old, new, label):
         return text
     raise SystemExit(f"{label}: expected exactly one old or new anchor; old={old_count}, new={new_count}")
 
+def rep_in_scope(text, start_marker, end_marker, old, new, label):
+    """Replace only the source-present progress transaction; preserve finalization cleanup."""
+    start_count, end_count = text.count(start_marker), text.count(end_marker)
+    if start_count != 1 or end_count != 1:
+        raise SystemExit(
+            f"{label}: expected unique scope boundaries; start={start_count}, end={end_count}"
+        )
+    start = text.index(start_marker)
+    end = text.index(end_marker, start + len(start_marker))
+    if end <= start:
+        raise SystemExit(f"{label}: invalid scope boundary ordering")
+    scope = text[start:end]
+    old_count, new_count = scope.count(old), scope.count(new)
+    # NEW_CLEAR is the first line of OLD_CLEAR.
+    if old_count == 1 and new_count == 1 and new in old:
+        scope = scope.replace(old, new, 1)
+    elif old_count == 0 and new_count == 1:
+        pass
+    else:
+        raise SystemExit(
+            f"{label}: expected one old or already-transformed cleanup in delete-progress; "
+            f"old={old_count}, new={new_count}"
+        )
+    return text[:start] + scope + text[end:]
+
+
 def main(root):
     root = Path(root)
     manager = root / "app/src/main/java/com/localqbank/library/QBankSourceDeletionManager.kt"
@@ -119,17 +145,14 @@ def main(root):
             "global cursor cleanup call: expected one source-present call and one missing-source call; "
             f"old={old_global_count}, new={new_global_count}"
         )
-    old_clear_count = source.count(OLD_CLEAR)
-    new_clear_count = source.count(NEW_CLEAR)
-    if old_clear_count == 1 and new_clear_count == 1:
-        source = source.replace(OLD_CLEAR, NEW_CLEAR, 1)
-    elif old_clear_count == 0 and new_clear_count == 1:
-        pass
-    else:
-        raise SystemExit(
-            "duplicate global cursor cleanup removal: expected one canonical metadata cleanup; "
-            f"old={old_clear_count}, new={new_clear_count}"
-        )
+    source = rep_in_scope(
+        source,
+        'withWriteRetry("delete-progress") {',
+        "var questionBatches = 0",
+        OLD_CLEAR,
+        NEW_CLEAR,
+        "source-present global cursor cleanup",
+    )
     if HELPER.strip() not in source:
         if source.count(HELPER_MARKER) != 1:
             raise SystemExit(f"global cursor cleanup helper: expected one insertion marker, found {source.count(HELPER_MARKER)}")
