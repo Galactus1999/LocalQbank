@@ -20,6 +20,38 @@ def rep(path, old, new, label):
         f"{label}: expected one unapplied or already-applied anchor in {p}, "
         f"found old={old_count}, new={new_count}"
     )
+
+def rep_ben_read_only_route(path, old, new, label):
+    """Accept the Phase-25 downstream route contract on Phase-24 overlay re-entry.
+
+    Phase 24 first restores the study-intent strings in ExperiencePerformanceManager.
+    The Phase-25 contract overlay then moves those intent markers to the grounded
+    pipeline and asserts that the engine dispatches to it without treating the
+    read-only query as a mutating action. That later, semantically stronger state
+    must remain a valid no-op when the Phase-24 stack is replayed.
+    """
+    p = Path(path)
+    source = p.read_text(encoding="utf-8")
+    old_count, new_count = source.count(old), source.count(new)
+    if old_count == 1 and new_count == 0:
+        p.write_text(source.replace(old, new, 1), encoding="utf-8")
+        return
+    if old_count == 0 and new_count == 1:
+        return
+    phase25_markers = (
+        "BenRetainsItsOwnGeneratorAndFullGroundedContext",
+        'source("BenGroundedNeuralPipeline.kt")',
+        'engine.contains("neuralPipeline.run(command, chatHistory)")',
+        "val actionRouting = engine.substringAfter",
+    )
+    if old_count == 0 and new_count == 0 and all(source.count(marker) == 1 for marker in phase25_markers):
+        if source.count("assertTrue(pipeline.contains(") >= 2 and source.count("assertFalse(actionRouting.contains(") == 2:
+            return
+    raise SystemExit(
+        f"{label}: expected Phase-24 route anchor or verified Phase-25 downstream contract "
+        f"in {p}, found old={old_count}, new={new_count}"
+    )
+
 def rep_optional_display(path, old, new, label):
     """Replace the legacy MiniCPM status row, including the verified Phase-23 form.
 
@@ -611,7 +643,7 @@ def main(root):
         'assertTrue(lab.contains("Thinking is disabled for bounded mobile latency"))',
         'assertTrue(lab.contains("Selected Ben generator:"))',
         "assert actual Ben Model Lab runtime status rather than obsolete thinking copy")
-    rep(primary,
+    rep_ben_read_only_route(primary,
         'assertTrue(engine.contains("\\\"what should i study\\\"").not())',
         'assertTrue(engine.contains("\\\"what should i study\\\""))\n        assertTrue(engine.contains("\\\"study plan\\\""))',
         "restore Ben study command route")
