@@ -7,16 +7,21 @@ OLD = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCp
 PHASE23 = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id)"))'
 NEW = 'assertTrue(pipeline.contains("inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)"))'
 
-OLD_READ_ONLY = r'''        assertTrue(engine.contains("\"what should i study\""))
-        assertTrue(engine.contains("\"study plan\""))'''
-NEW_READ_ONLY = r'''        val pipeline = source("BenGroundedNeuralPipeline.kt")
-        assertTrue(pipeline.contains("\"what should i study\""))
-        assertTrue(pipeline.contains("\"study plan\""))
-        assertTrue(engine.contains("val useNeural = !actionCommand && !localSearchCommand && selectedGenerator != null"))
-        assertTrue(engine.contains("neuralPipeline.run(command, chatHistory)"))
-        val actionRouting = engine.substringAfter("private fun isActionCommand").substringBefore("private fun trimCache")
-        assertFalse(actionRouting.contains("\"what should i study\""))
-        assertFalse(actionRouting.contains("\"study plan\""))'''
+Q = chr(92) + '"'
+OLD_READ_ONLY = "\n".join([
+    f'        assertTrue(engine.contains("{Q}what should i study{Q}"))',
+    f'        assertTrue(engine.contains("{Q}study plan{Q}"))',
+])
+NEW_READ_ONLY = "\n".join([
+    '        val pipeline = source("BenGroundedNeuralPipeline.kt")',
+    f'        assertTrue(pipeline.contains("{Q}what should i study{Q}"))',
+    f'        assertTrue(pipeline.contains("{Q}study plan{Q}"))',
+    '        assertTrue(engine.contains("val useNeural = !actionCommand && !localSearchCommand && selectedGenerator != null"))',
+    '        assertTrue(engine.contains("neuralPipeline.run(command, chatHistory)"))',
+    '        val actionRouting = engine.substringAfter("private fun isActionCommand").substringBefore("private fun trimCache")',
+    f'        assertFalse(actionRouting.contains("{Q}what should i study{Q}"))',
+    f'        assertFalse(actionRouting.contains("{Q}study plan{Q}"))',
+])
 
 def repair_phase25_read_only_routing(source: str) -> str:
     old_count = source.count(OLD_READ_ONLY)
