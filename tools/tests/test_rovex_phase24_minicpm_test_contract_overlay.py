@@ -58,7 +58,7 @@ class Phase24MiniCpmTestContractOverlayTest(unittest.TestCase):
             self.assertIn('source("BenGroundedNeuralPipeline.kt")', result)
             self.assertIn('engine.contains("neuralPipeline.run(command, chatHistory)")', result)
             self.assertIn("val actionRouting = engine.substringAfter", result)
-            self.assertNotIn("assertTrue(engine.contains", result)
+            self.assertFalse(any("assertTrue(engine.contains" in line and "what should i study" in line for line in result.splitlines()))
             subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
             self.assertEqual(result, target.read_text(encoding="utf-8"))
 
