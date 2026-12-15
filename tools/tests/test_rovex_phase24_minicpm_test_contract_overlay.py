@@ -35,18 +35,19 @@ class Phase24MiniCpmTestContractOverlayTest(unittest.TestCase):
                 self.assertEqual(result, target.read_text(encoding="utf-8"))
 
     def test_phase25_read_only_insight_routing_contract_is_repaired_and_idempotent(self):
-        fixture = r'''class BenMiniCpmPrimaryPathRegressionTest {
+        q = chr(92) + '"'
+        fixture = '''class BenMiniCpmPrimaryPathRegressionTest {
     @Test fun BenRetainsItsOwnGeneratorAndFullGroundedContext() {
         assertTrue(pipeline.contains("inference.generateStream(prompt, 256, modelId = generatorProfile.id)"))
     }
     @Test fun optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData() {
         val tools = source("BenToolRegistry.kt")
         val engine = source("ExperiencePerformanceManager.kt")
-        assertTrue(engine.contains("\"what should i study\""))
-        assertTrue(engine.contains("\"study plan\""))
+        assertTrue(engine.contains("Qwhat should i studyQ"))
+        assertTrue(engine.contains("Qstudy planQ"))
         assertTrue(engine.contains("fastDeterministicFallback(command)"))
     }
-}'''
+}'''.replace("Q", q)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
@@ -62,14 +63,15 @@ class Phase24MiniCpmTestContractOverlayTest(unittest.TestCase):
             self.assertEqual(result, target.read_text(encoding="utf-8"))
 
     def test_phase25_partial_or_ambiguous_contract_fails_closed(self):
-        fixture = r'''class BenMiniCpmPrimaryPathRegressionTest {
+        q = chr(92) + '"'
+        fixture = '''class BenMiniCpmPrimaryPathRegressionTest {
     @Test fun BenRetainsItsOwnGeneratorAndFullGroundedContext() {
         assertTrue(pipeline.contains("inference.generateStream(prompt, 256, modelId = generatorProfile.id)"))
     }
     @Test fun optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData() {
-        assertTrue(engine.contains("\"what should i study\""))
+        assertTrue(engine.contains("Qwhat should i studyQ"))
     }
-}'''
+}'''.replace("Q", q)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
