@@ -58,7 +58,7 @@ class QBankSourceDeletionManager {
                         try {
                             db.beginTransactionNonExclusive()
                             transactionStarted = true
-                            clearGlobalCursorMetadataForSource(sourceId)
+                                clearGlobalCursorMetadataForSource(sourceId)
                             QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, null)
                             db.setTransactionSuccessful()
                         } finally {
