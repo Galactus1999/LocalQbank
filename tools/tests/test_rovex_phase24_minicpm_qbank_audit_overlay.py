@@ -185,6 +185,45 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         self.assertNotIn("rep(r,'    fun recommended(): ModelProfile = embeddingGemma300m", source)
         self.assertIn("fun generativeProfile(id: String): ModelProfile?", source)
 
+
+    def test_phase24_reentry_accepts_verified_phase25_ben_route_contract(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("phase24_overlay", OVERLAY)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        q = chr(92) + '"'
+        old = f'assertTrue(engine.contains("{q}what should i study{q}").not())'
+        new = (
+            f'assertTrue(engine.contains("{q}what should i study{q}"))\\n'
+            f'        assertTrue(engine.contains("{q}study plan{q}"))'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "BenMiniCpmPrimaryPathRegressionTest.kt"
+            target.write_text(old, encoding="utf-8")
+            module.rep_ben_read_only_route(target, old, new, "route first pass")
+            self.assertEqual(target.read_text(encoding="utf-8"), new)
+            module.rep_ben_read_only_route(target, old, new, "route repeat")
+            self.assertEqual(target.read_text(encoding="utf-8"), new)
+
+            phase25 = "\\n".join((
+                "BenRetainsItsOwnGeneratorAndFullGroundedContext",
+                'source("BenGroundedNeuralPipeline.kt")',
+                'engine.contains("neuralPipeline.run(command, chatHistory)")',
+                "val actionRouting = engine.substringAfter",
+                "assertTrue(pipeline.contains(queryOne))",
+                "assertTrue(pipeline.contains(queryTwo))",
+                "assertFalse(actionRouting.contains(queryOne))",
+                "assertFalse(actionRouting.contains(queryTwo))",
+            ))
+            target.write_text(phase25, encoding="utf-8")
+            module.rep_ben_read_only_route(target, old, new, "Phase-25 downstream replay")
+            self.assertEqual(target.read_text(encoding="utf-8"), phase25)
+
+            target.write_text("BenRetainsItsOwnGeneratorAndFullGroundedContext\\n" + phase25, encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                module.rep_ben_read_only_route(target, old, new, "ambiguous downstream state")
+
     def test_phase24_runs_after_phase23_before_phase1(self):
         source = DISCOVER.read_text(encoding="utf-8")
         a=source.index("rovex_phase23_ben_minicpm_orbit_overlay.py")
