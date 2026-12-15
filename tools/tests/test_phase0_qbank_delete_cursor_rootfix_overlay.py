@@ -16,6 +16,7 @@ class QBankSourceDeletionManager {
                     ).use { c -> c.moveToFirst(); c.getLong(0) }
                     return@runCatching orphan == 0L
                 }
+                withWriteRetry("delete-progress") {
                         val globalResumeBelongsToSource = globalCursorBelongsToSource(
                             sourceId, progressMeta("last_resume_global").orEmpty()
                         )
@@ -25,6 +26,11 @@ class QBankSourceDeletionManager {
                         QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
                         if (globalResumeBelongsToSource) putProgressMeta("last_resume_global", "")
                         if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")
+                }
+                var questionBatches = 0
+                withWriteRetry("delete-source-finalize") {
+                    QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
+                }
     private fun progressMeta(key: String): String? = db.rawQuery(
 }
 """
@@ -53,8 +59,11 @@ class Phase0QBankDeleteCursorOverlayTest(unittest.TestCase):
             self.assertIn('globalCursorBelongsToSource(sourceId, progressMeta("last_resume_global")', first_manager)
             self.assertIn('repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors', first_test)
             self.assertEqual(2, first_manager.count("clearGlobalCursorMetadataForSource(sourceId)"))
+            self.assertEqual(2, first_manager.count("deleteResumeKeysForSource(db, sourceId, sourceName)"))
+            self.assertEqual(1, first_manager.count('withWriteRetry("delete-source-finalize")'))
             self.assertEqual(1, first_test.count("fun repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors"))
             self.assertIn("deleteResumeKeysForSource(db, sourceId, null)", first_manager)
+            self.assertNotIn('if (globalResumeBelongsToSource) putProgressMeta("last_resume_global", "")', first_manager)
             result = subprocess.run([sys.executable, str(OVERLAY), str(root)], check=False, capture_output=True, text=True)
             self.assertEqual(0, result.returncode, msg=result.stdout + result.stderr)
             self.assertEqual(first_manager, manager.read_text(encoding="utf-8"))
