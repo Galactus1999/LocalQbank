@@ -132,10 +132,14 @@ def ensure_missing_source_cleanup(source):
         )
     start = starts[0].start()
     tail = source[start:]
-    endings = list(re.finditer(
-        r"(?m)^[ \t]*return@runCatching true[ \t]*\n[ \t]*\}",
-        tail,
-    ))
+    branch_indent = re.match(r"[ \t]*", tail).group(0)
+    return_indent = branch_indent + "    "
+    ending_pattern = (
+        r"(?m)^" + re.escape(return_indent)
+        + r"return@runCatching true[ \t]*\n^"
+        + re.escape(branch_indent) + r"\}"
+    )
+    endings = list(re.finditer(ending_pattern, tail))
     if len(endings) != 1:
         raise SystemExit(
             "missing-source retry cleanup: expected one terminal success boundary; "
