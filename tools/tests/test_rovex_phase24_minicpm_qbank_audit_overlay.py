@@ -209,6 +209,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             phase25 = "\\n".join((
                 "BenRetainsItsOwnGeneratorAndFullGroundedContext",
                 'source("BenGroundedNeuralPipeline.kt")',
+                'source("BenGroundedNeuralPipeline.kt")',
                 'engine.contains("neuralPipeline.run(command, chatHistory)")',
                 "val actionRouting = engine.substringAfter",
                 "assertTrue(pipeline.contains(queryOne))",
