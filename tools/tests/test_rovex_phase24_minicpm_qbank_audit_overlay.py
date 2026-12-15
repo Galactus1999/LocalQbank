@@ -72,7 +72,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), baseline)
             target.write_text('    append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")', encoding="utf-8")
             module.rep_optional_display(target, "OLD_STATUS", "GEMMA_STATUS", "optional status")
-            self.assertEqual(target.read_text(encoding="utf-8"), "GEMMA_STATUS")
+            self.assertEqual(target.read_text(encoding="utf-8"), "    GEMMA_STATUS")
             stale = 'append("MiniCPM5-1B: ").append(mini.bytes)\nappend("MiniCPM5-1B: ").append(mini.bytes)'
             target.write_text(stale, encoding="utf-8")
             with self.assertRaises(SystemExit):
