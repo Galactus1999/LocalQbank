@@ -51,7 +51,10 @@ OLD_CLEAR = """                        QBankProgressMetaOwnership.deleteResumeKe
                         if (globalResumeBelongsToSource) putProgressMeta("last_resume_global", "")
                         if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")
 """
-NEW_CLEAR = """                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
+BARE_CLEAR = """                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
+"""
+NEW_CLEAR = """                        clearGlobalCursorMetadataForSource(sourceId)
+                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
 """
 HELPER_MARKER = """    private fun progressMeta(key: String): String? = db.rawQuery(
 """
@@ -112,16 +115,20 @@ def rep_in_scope(text, start_marker, end_marker, old, new, label):
     if end <= start:
         raise SystemExit(f"{label}: invalid scope boundary ordering")
     scope = text[start:end]
-    old_count, new_count = scope.count(old), scope.count(new)
-    # NEW_CLEAR is the first line of OLD_CLEAR.
-    if old_count == 1 and new_count == 1 and new in old:
+    old_count, new_count, bare_count = scope.count(old), scope.count(new), scope.count(BARE_CLEAR)
+    if old_count == 1 and new_count == 0:
         scope = scope.replace(old, new, 1)
     elif old_count == 0 and new_count == 1:
         pass
+    elif old_count == 0 and new_count == 0 and bare_count == 1:
+        # Some source archives already contain the missing-source helper call but retain
+        # only the source-name cleanup in delete-progress. Add the source-present global
+        # cleanup here; treating the bare metadata call as fully transformed loses cursors.
+        scope = scope.replace(BARE_CLEAR, new, 1)
     else:
         raise SystemExit(
-            f"{label}: expected one old or already-transformed cleanup in delete-progress; "
-            f"old={old_count}, new={new_count}"
+            f"{label}: expected one legacy, complete, or partial source-present cleanup; "
+            f"old={old_count}, new={new_count}, bare={bare_count}"
         )
     return text[:start] + scope + text[end:]
 
@@ -140,6 +147,10 @@ def main(root):
         source = source.replace(OLD_GLOBAL, NEW_GLOBAL, 1)
     elif old_global_count == 0 and new_global_count == 2:
         pass
+    elif old_global_count == 0 and new_global_count == 1 and source.count(EARLY_NEW) == 1:
+        # The selected archive has the missing-source path transformed already, but its
+        # source-present transaction still needs the helper call (handled by rep_in_scope).
+        pass
     else:
         raise SystemExit(
             "global cursor cleanup call: expected one source-present call and one missing-source call; "
@@ -157,6 +168,11 @@ def main(root):
         if source.count(HELPER_MARKER) != 1:
             raise SystemExit(f"global cursor cleanup helper: expected one insertion marker, found {source.count(HELPER_MARKER)}")
         source = source.replace(HELPER_MARKER, HELPER + HELPER_MARKER, 1)
+    if source.count("clearGlobalCursorMetadataForSource(sourceId)") != 2:
+        raise SystemExit(
+            "global cursor cleanup: expected exactly one missing-source and one source-present call; "
+            f"found={source.count('clearGlobalCursorMetadataForSource(sourceId)')}"
+        )
     manager.write_text(source, encoding="utf-8")
 
     tests = test.read_text(encoding="utf-8")
