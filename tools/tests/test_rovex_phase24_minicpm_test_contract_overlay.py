@@ -34,5 +34,50 @@ class Phase24MiniCpmTestContractOverlayTest(unittest.TestCase):
                 subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
                 self.assertEqual(result, target.read_text(encoding="utf-8"))
 
+    def test_phase25_read_only_insight_routing_contract_is_repaired_and_idempotent(self):
+        fixture = r'''class BenMiniCpmPrimaryPathRegressionTest {
+    @Test fun BenRetainsItsOwnGeneratorAndFullGroundedContext() {
+        assertTrue(pipeline.contains("inference.generateStream(prompt, 256, modelId = generatorProfile.id)"))
+    }
+    @Test fun optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData() {
+        val tools = source("BenToolRegistry.kt")
+        val engine = source("ExperiencePerformanceManager.kt")
+        assertTrue(engine.contains("\"what should i study\""))
+        assertTrue(engine.contains("\"study plan\""))
+        assertTrue(engine.contains("fastDeterministicFallback(command)"))
+    }
+}'''
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
+            target.parent.mkdir(parents=True)
+            target.write_text(fixture, encoding="utf-8")
+            subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
+            result = target.read_text(encoding="utf-8")
+            self.assertIn('source("BenGroundedNeuralPipeline.kt")', result)
+            self.assertIn('engine.contains("neuralPipeline.run(command, chatHistory)")', result)
+            self.assertIn('actionRouting.contains("\\"what should i study\\"")', result)
+            self.assertNotIn('assertTrue(engine.contains("\\"what should i study\\""))', result)
+            subprocess.run([sys.executable, str(OVERLAY), str(root)], check=True, capture_output=True, text=True)
+            self.assertEqual(result, target.read_text(encoding="utf-8"))
+
+    def test_phase25_partial_or_ambiguous_contract_fails_closed(self):
+        fixture = r'''class BenMiniCpmPrimaryPathRegressionTest {
+    @Test fun BenRetainsItsOwnGeneratorAndFullGroundedContext() {
+        assertTrue(pipeline.contains("inference.generateStream(prompt, 256, modelId = generatorProfile.id)"))
+    }
+    @Test fun optionalSlmCanReadQBankAndFlashcardSignalsWithoutOwningTheirData() {
+        assertTrue(engine.contains("\"what should i study\""))
+    }
+}'''
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
+            target.parent.mkdir(parents=True)
+            target.write_text(fixture, encoding="utf-8")
+            result = subprocess.run([sys.executable, str(OVERLAY), str(root)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Ben read-only learner-insight contract mismatch", result.stderr)
+
 if __name__ == "__main__":
     unittest.main()
