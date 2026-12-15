@@ -192,4 +192,16 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         c=source.index("rovex_phase1_qbank_stability_overlay.py")
         self.assertLess(a,b); self.assertLess(b,c)
 
+
+    def test_ben_mutating_commands_remain_on_deterministic_router_and_ben_lab_is_gemma_only(self):
+        source = OVERLAY.read_text(encoding="utf-8")
+        for phrase in ("create flashcard", "create flash card", "delete flashcard",
+                       "delete flash card", "suspend card", "reschedule card",
+                       "start quiz", "open study tools"):
+            self.assertIn(phrase, source)
+        self.assertIn("restore Ben deterministic command routing", source)
+        self.assertIn('assertFalse(lab.contains("minicpm5Code"))', source)
+        self.assertIn('assertTrue(lab.contains("Selected Ben generator:"))', source)
+        self.assertNotIn('assertTrue(lab.contains("Thinking is disabled for bounded mobile latency"))', source)
+
 if __name__ == "__main__": unittest.main()

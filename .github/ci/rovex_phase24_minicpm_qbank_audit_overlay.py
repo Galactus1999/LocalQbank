@@ -580,10 +580,14 @@ def main(root):
     e = b / "ExperiencePerformanceManager.kt"
     rep(e,
         '''    private fun isActionCommand(command: String): Boolean {
+        val q = command.lowercase()
+        return listOf("flashcard", "flash card", "create note", "save note", "what should i study", "study plan", "wrong questions", "make a note", "start quiz", "open study tools").any { q.contains(it) }
+    }''',
+        '''    private fun isActionCommand(command: String): Boolean {
         val q = command.trim().lowercase()
-        // These operations have explicit deterministic UI/workflow owners.
-        // Read-only performance, weak-area, revision and flashcard questions are
-        // deliberately not blocked from the optional SLM analysis path.
+        // Mutating study workflows must stay on their explicit deterministic owners.
+        // Read-only performance, weak-area, revision and flashcard questions remain
+        // eligible for the optional SLM analysis path.
         return listOf(
             "create flashcard", "create flash card", "make flashcard", "make flash card",
             "add flashcard", "add flash card", "generate flashcard", "generate flash card",
@@ -592,11 +596,7 @@ def main(root):
             "wrong questions"
         ).any { q.contains(it) }
     }''',
-        '''    private fun isActionCommand(command: String): Boolean {
-        val q = command.lowercase()
-        return listOf("flashcard", "flash card", "create note", "save note", "what should i study", "study plan", "wrong questions", "make a note", "start quiz", "open study tools").any { q.contains(it) }
-    }''',
-        "restore Ben deterministic command routing")
+        "restore Ben deterministic command routing")outing")
 
     primary = Path(root) / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
     rep(primary,
@@ -607,6 +607,10 @@ def main(root):
         'assertTrue(source("BenLiteRtLmGenerator.kt").contains("profileById(modelId)"))',
         'assertTrue(source("BenLiteRtLmGenerator.kt").contains("generativeProfile(modelId)"))',
         "Ben native identity test")
+    rep(primary,
+        'assertTrue(lab.contains("Thinking is disabled for bounded mobile latency"))',
+        'assertTrue(lab.contains("Selected Ben generator:"))',
+        "assert actual Ben Model Lab runtime status rather than obsolete thinking copy")
     rep(primary,
         'assertTrue(engine.contains("\\\"what should i study\\\"").not())',
         'assertTrue(engine.contains("\\\"what should i study\\\""))\n        assertTrue(engine.contains("\\\"study plan\\\""))',
@@ -652,6 +656,10 @@ def main(root):
         "listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m)",
         "listOf(gemma3_1b_int4, gemma3_270m)",
         "Ben model fallback order contract")
+    rep(routing_test,
+        'assertTrue(lab.contains("minicpm5Code"))',
+        'assertFalse(lab.contains("minicpm5Code"))',
+        "Ben Model Lab excludes MiniCPM import dispatch")
     portable = Path(root) / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     rep(portable,
         'assertTrue(lab.contains("neuralModelManager.importModel(uri, profile!!)"))',
