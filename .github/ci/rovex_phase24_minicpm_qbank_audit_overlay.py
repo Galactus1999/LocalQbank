@@ -21,14 +21,12 @@ def rep(path, old, new, label):
         f"found old={old_count}, new={new_count}"
     )
 def rep_optional_display(path, old, new, label):
-    """Replace the legacy status row by semantic identity, not brittle formatting.
+    """Replace the legacy MiniCPM status row, including the verified Phase-23 form.
 
-    The selected archive can contain equivalent Kotlin append() rows with
-    different whitespace/escaping. Match only the presentation row identified
-    by both its MiniCPM label and byte-count expression. Unrelated MiniCPM
-    references elsewhere in the activity are deliberately ignored.
+    A baseline with no MiniCPM status row is a valid no-op only when the legacy
+    status label is absent. Unrelated references to a local variable named
+    'mini' are not treated as stale UI.
     """
-    import re
     p=Path(path)
     text=p.read_text(encoding="utf-8")
     old_count, new_count = text.count(old), text.count(new)
@@ -38,31 +36,215 @@ def rep_optional_display(path, old, new, label):
     if old_count == 0 and new_count == 1:
         return
     if old_count == 0 and new_count == 0:
-        pattern = re.compile(
-            r"""^[ \t]*append\s*\(\s*["']MiniCPM5-1B:.*mini\.bytes.*\)\s*$""",
-            re.MULTILINE,
-        )
-        matches = list(pattern.finditer(text))
-        if len(matches) == 1:
-            line = matches[0].group(0)
-            indent = line[:len(line) - len(line.lstrip())]
-            replacement = (
-                indent + 'append("Ben generator: " + (BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED") + "\\n")'
-            )
-            p.write_text(text[:matches[0].start()] + replacement + text[matches[0].end():], encoding="utf-8")
+        lines=text.splitlines(keepends=True)
+        candidates=[i for i,line in enumerate(lines)
+                    if "append(" in line and "mini.bytes" in line and "MiniCPM5" in line]
+        if len(candidates) == 1:
+            i=candidates[0]
+            indent=lines[i][:len(lines[i])-len(lines[i].lstrip())]
+            replacement_lines=new.splitlines(keepends=True)
+            replacement="".join(indent + line.lstrip(" ") if line.strip() else line
+                                for line in replacement_lines)
+            lines[i]=replacement
+            p.write_text("".join(lines),encoding="utf-8")
             return
-        if not re.search(r"MiniCPM5-1B:", text):
+        if not candidates and "MiniCPM5-1B:" not in text:
             print(f"{label}: optional legacy status row absent; existing summary retained")
             return
+        raise SystemExit(
+            f"{label}: expected one transformed MiniCPM status row in {p}, "
+            f"found candidates={len(candidates)}, legacy_label={'MiniCPM5-1B:' in text}"
+        )
     raise SystemExit(
-        f"{label}: ambiguous or stale optional status row in {p}, "
-        f"found old={old_count}, new={new_count}, mini_bytes={'mini.bytes' in text}"
+        f"{label}: ambiguous optional status row in {p}, "
+        f"found old={old_count}, new={new_count}"
     )
+
+def self_test_optional_display():
+    """Exercise exact, Phase-23-reformatted, absent, unrelated and ambiguous cases."""
+    import tempfile
+    from pathlib import Path
+    old = r'            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\n")' + "\n"
+    new = r'            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\n")' + "\n" + r'            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this@BenModelLabActivity)?.name ?: "NONE ADMITTED"}\n")' + "\n"
+    assert r"\${" not in new
+    assert "${if (g1 != null)" in new
+    with tempfile.TemporaryDirectory() as d:
+        p=Path(d)/"Lab.kt"
+        p.write_text(old,encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test exact")
+        assert p.read_text(encoding="utf-8") == new
+        variant = r'        append("MiniCPM5-1B: status ${mini.bytes} MB")' + "\n"
+        p.write_text(variant,encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test transformed")
+        expected = new.replace("            ", "        ")
+        assert p.read_text(encoding="utf-8") == expected
+        unrelated='status.text = "Local model status"; val unrelated = mini.bytes'
+        p.write_text(unrelated,encoding="utf-8")
+        rep_optional_display(p,old,new,"self-test unrelated")
+        assert p.read_text(encoding="utf-8") == unrelated
+        p.write_text(variant+variant,encoding="utf-8")
+        try:
+            rep_optional_display(p,old,new,"self-test ambiguous")
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("ambiguous MiniCPM status rows must fail closed")
+        p.write_text('MiniCPM5-1B: stale reference ${mini.bytes}\n',encoding="utf-8")
+        try:
+            rep_optional_display(p,old,new,"self-test stale")
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("stale MiniCPM status label must fail closed")
+
+def _kotlin_call_end(source, open_at):
+    """Return the exclusive end of one Kotlin call, respecting strings/comments."""
+    depth = 0
+    state = "code"
+    block_depth = 0
+    i = open_at
+    while i < len(source):
+        if state == "code":
+            if source.startswith("//", i): state = "line_comment"; i += 2; continue
+            if source.startswith("/*", i): state = "block_comment"; block_depth = 1; i += 2; continue
+            if source.startswith('"""', i): state = "triple_string"; i += 3; continue
+            ch = source[i]
+            if ch == '"': state = "string"
+            elif ch == "'": state = "char"
+            elif ch == "(": depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0: return i + 1
+        elif state in ("string", "char"):
+            quote = '"' if state == "string" else "'"
+            if source[i] == "\\": i += 2; continue
+            if source[i] == quote: state = "code"
+        elif state == "triple_string":
+            if source.startswith('"""', i): state = "code"; i += 3; continue
+        elif state == "line_comment":
+            if source[i] == "\n": state = "code"
+        elif state == "block_comment":
+            if source.startswith("/*", i): block_depth += 1; i += 2; continue
+            if source.startswith("*/", i):
+                block_depth -= 1; i += 2
+                if block_depth == 0: state = "code"
+                continue
+        i += 1
+    raise SystemExit("Kotlin call parser: unmatched parenthesis")
+
+def rep_unique_kotlin_call(path, function, required_tokens, new_call, new_marker, label):
+    """Replace exactly one Kotlin call selected by semantic markers, not whitespace."""
+    import re
+    p = Path(path)
+    source = p.read_text(encoding="utf-8")
+    applied = source.count(new_marker)
+    if applied == 1: return
+    if applied > 1: raise SystemExit(f"{label}: replacement marker is ambiguous in {p}: {applied}")
+    matches = []
+    for match in re.finditer(r"\b" + re.escape(function) + r"\s*\(", source):
+        open_at = source.find("(", match.start(), match.end())
+        end = _kotlin_call_end(source, open_at)
+        call = source[match.start():end]
+        if all(token in call for token in required_tokens): matches.append((match.start(), end))
+    if len(matches) != 1:
+        relevant = [line.strip() for line in source.splitlines()
+                    if function in line and any(t in line for t in required_tokens)]
+        raise SystemExit(f"{label}: expected one {function} call containing {required_tokens} in {p}; found={len(matches)}; relevant_lines={relevant[:12]}")
+    start, end = matches[0]
+    p.write_text(source[:start] + new_call + source[end:], encoding="utf-8")
+
+def self_test_unique_kotlin_call():
+    """Cover whitespace, nested expressions, string interpolation and ambiguity."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "SettingsScreen.kt"
+        old = '    tableRow ( this, "Preferred MiniCPM5-1B", if (mini != null) "Installed ${mini.bytes / (1024 * 1024)} MB" else "Missing" )\n'
+        new = 'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")'
+        p.write_text(old, encoding="utf-8")
+        rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test row")
+        result = p.read_text(encoding="utf-8")
+        assert "Preferred Gemma 3 1B INT4" in result and "MiniCPM5-1B" not in result
+        rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test row repeat")
+        assert p.read_text(encoding="utf-8") == result
+        pipeline = 'inference.generateStream (prompt, if (miniCpm) 128 else 256, generatorProfile.id).collect { event -> }'
+        p.write_text(pipeline, encoding="utf-8")
+        pipeline_new = "generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)"
+        rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test pipeline pin")
+        pinned = p.read_text(encoding="utf-8")
+        assert "modelId = generatorProfile.id" in pinned
+        rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test pipeline pin repeat")
+        assert p.read_text(encoding="utf-8") == pinned
+        p.write_text(pipeline + "\n" + pipeline, encoding="utf-8")
+        try:
+            rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),pipeline_new,pipeline_new,"test ambiguous pipeline pin")
+        except SystemExit: pass
+        else: raise AssertionError("ambiguous generateStream calls must fail closed")
+        registry = (
+            "    fun generativeProfile(id: String): ModelProfile? = listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }\n"
+            "    fun profileById(id: String): ModelProfile? = listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }\n"
+        )
+        p.write_text(registry, encoding="utf-8")
+        profile_old = "listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }"
+        profile_new = "listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }"
+        rep_function_body(p,"fun generativeProfile(id: String): ModelProfile?",profile_old,profile_new,"test scoped profile")
+        result = p.read_text(encoding="utf-8")
+        assert "fun generativeProfile(id: String): ModelProfile? = " + profile_new in result
+        assert "fun profileById(id: String): ModelProfile? = " + profile_new in result
+        rep_function_body(p,"fun generativeProfile(id: String): ModelProfile?",profile_old,profile_new,"test scoped profile repeat")
+        assert p.read_text(encoding="utf-8") == result
+        p.write_text(old + old, encoding="utf-8")
+        try: rep_unique_kotlin_call(p,"tableRow",("MiniCPM5","mini.bytes"),new,"Preferred Gemma 3 1B INT4","test ambiguous")
+        except SystemExit: pass
+        else: raise AssertionError("ambiguous Kotlin call anchors must fail closed")
+
+def rep_optional_comment(path, old, new, label):
+    """Update documentation when present; never fail a build for an absent comment."""
+    p=Path(path)
+    text=p.read_text(encoding="utf-8")
+    old_count, new_count = text.count(old), text.count(new)
+    if old_count == 1 and new_count == 0:
+        p.write_text(text.replace(old,new,1),encoding="utf-8")
+        return
+    if old_count == 0 and new_count == 1:
+        return
+    if old_count == 0 and new_count == 0:
+        print(f"{label}: optional documentation anchor absent; runtime source unchanged")
+        return
+    raise SystemExit(f"{label}: ambiguous documentation anchor in {p}; old={old_count}, new={new_count}")
+
+def rep_function_body(path, signature, old, new, label):
+    """Replace an anchor inside one named Kotlin function, not across the whole file."""
+    import re
+    p=Path(path)
+    text=p.read_text(encoding="utf-8")
+    start=text.find(signature)
+    if start < 0: raise SystemExit(f"{label}: function signature not found: {signature}")
+    tail=text[start+len(signature):]
+    next_fun=re.search(r"(?m)^\s{4}fun\s+[A-Za-z0-9_]+\s*\(",tail)
+    next_close=re.search(r"(?m)^\}",tail)
+    ends=[m.start() for m in (next_fun,next_close) if m]
+    end=start+len(signature)+(min(ends) if ends else len(tail))
+    region=text[start:end]
+    old_count,new_count=region.count(old),region.count(new)
+    if old_count == 1 and new_count == 0:
+        region=region.replace(old,new,1)
+        p.write_text(text[:start]+region+text[end:],encoding="utf-8")
+        return
+    if old_count == 0 and new_count == 1: return
+    raise SystemExit(f"{label}: scoped anchor mismatch in {signature}; old={old_count}, new={new_count}")
 
 def before(path, marker, block, label):
     p=Path(path); text=p.read_text(encoding="utf-8")
-    if block.strip() in text: return
-    if text.count(marker) != 1: raise SystemExit(f"{label}: insertion marker mismatch")
+    nonempty=[line.strip() for line in block.splitlines() if line.strip()]
+    code_lines=[line for line in nonempty if not line.startswith(("//","/*","*","*/"))]
+    signature=(code_lines or nonempty or [""])[0]
+    signature_count=text.count(signature) if signature else 0
+    if signature_count == 1: return
+    if signature_count > 1:
+        raise SystemExit(f"{label}: inserted block signature is ambiguous: {signature_count}")
+    marker_count=text.count(marker)
+    if marker_count != 1:
+        raise SystemExit(f"{label}: insertion marker mismatch; marker={marker_count}, signature={signature!r}")
     p.write_text(text.replace(marker,block+marker,1),encoding="utf-8")
 def regex_rep(path, pattern, replacement, label):
     import re
@@ -75,12 +257,11 @@ def regex_rep(path, pattern, replacement, label):
     p.write_text(text[:match.start()] + replacement + text[match.end():], encoding="utf-8")
 def main(root):
     b=Path(root)/"app/src/main/java/com/localqbank/library"
-    r,c,s,p,g,lab,m,q,repo=[b/n for n in ("BenNeuralModelRegistry.kt","BenInferenceProcessClient.kt","BenInferenceProcessService.kt","BenGroundedNeuralPipeline.kt","BenLiteRtLmGenerator.kt","BenModelLabActivity.kt","BenNeuralModelManager.kt","ExamQBankDistributionActivity.kt","ExamQBankDistributionRepository.kt")]
-    rep(r,'    fun recommended(): ModelProfile = embeddingGemma300m\n','''    /** Resolve an explicitly selected generator; do not silently substitute another model. */
+    r,c,s,p,g,lab,m,q,settings,repo=[b/n for n in ("BenNeuralModelRegistry.kt","BenInferenceProcessClient.kt","BenInferenceProcessService.kt","BenGroundedNeuralPipeline.kt","BenLiteRtLmGenerator.kt","BenModelLabActivity.kt","BenNeuralModelManager.kt","ExamQBankDistributionActivity.kt","SettingsScreen.kt","ExamQBankDistributionRepository.kt")]
+    before(r,'    fun recommended(): ModelProfile = embeddingGemma300m\n','''    /** Resolve an explicitly selected generator; do not silently substitute another model. */
     fun generativeProfile(id: String): ModelProfile? =
         listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }
 
-    fun recommended(): ModelProfile = embeddingGemma300m
 ''',"registry resolver")
     rep(c,'    fun generateStream(prompt: String, maxTokens: Int = 160): Flow<GenerationEvent> = callbackFlow<GenerationEvent> {','    fun generateStream(prompt: String, maxTokens: Int = 160, modelId: String? = null): Flow<GenerationEvent> = callbackFlow<GenerationEvent> {',"client stream signature")
     # Phase 23 already creates the IPC model-id write. Tighten that single write
@@ -143,7 +324,7 @@ def main(root):
     rep(g,'                            cancelQuietly(active)\n                            throw CancellationException("Ben inference cancelled")\n','                            cancelGate.request()\n                            throw CancellationException("Ben inference cancelled")\n',"coalesce collector cancellation")
     rep(g,'                } catch (error: CancellationException) {\n                    conversation?.let { cancelQuietly(it) }\n                    closeLocked()\n','                } catch (error: CancellationException) {\n                    nativeCancelGate?.request()\n                    closeLocked()\n',"coalesce cancellation cleanup")
     rep(s,'                onNativeCancelReady = { cancel -> control.nativeCancel = cancel },\n','                onNativeCancelReady = { cancel -> control.nativeCancel = cancel },\n                modelId = profile.id,\n',"service to generator pin")
-    rep(p,'            inference.generateStream(prompt, if (miniCpm) 128 else 256, generatorProfile.id).collect { event ->\n','            inference.generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id).collect { event ->\n',"pipeline pin")
+    rep_unique_kotlin_call(p,"generateStream",("prompt","generatorProfile.id"),"generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)","generateStream(prompt, if (miniCpm) 128 else 256, modelId = generatorProfile.id)","pipeline pin")
     rep(lab,'BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192, selected.id) }','BenInferenceProcessClient(this@BenModelLabActivity).use { it.generateSuspend(q, 192, modelId = selected.id) }',"Model Lab pin")
     rep(m,'    fun importEmbeddingGemmaTokenizer(uri: Uri): File? {\n','    @Synchronized\n    fun importEmbeddingGemmaTokenizer(uri: Uri): File? {\n',"serialize tokenizer writes")
     rep(m,'    fun importModel(uri: Uri, profile: BenNeuralModelRegistry.ModelProfile): InstalledModel? {\n','    @Synchronized\n    fun importModel(uri: Uri, profile: BenNeuralModelRegistry.ModelProfile): InstalledModel? {\n',"serialize model writes")
@@ -191,11 +372,10 @@ def main(root):
                 val result = withContext(Dispatchers.IO) {
                     when (code) {
                         tokenizerCode -> neuralModelManager.importEmbeddingGemmaTokenizer(uri)?.let { "EmbeddingGemma tokenizer installed" }
-                        embeddingCode, generativeCode, gemma1bCode, minicpm5Code -> {
+                        embeddingCode, generativeCode, gemma1bCode -> {
                             val profile = when (code) {
                                 embeddingCode -> BenNeuralModelRegistry.embeddingGemma300m
                                 gemma1bCode -> BenNeuralModelRegistry.gemma3_1b_int4
-                                minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b
                                 else -> BenNeuralModelRegistry.gemma3_270m
                             }
                             neuralModelManager.importModel(uri, profile)?.let { profile.name + " installed and validated" }
@@ -235,22 +415,20 @@ def main(root):
     rep(lab,'        gem.addView(label("Preferred global model: MiniCPM5-1B INT4. Download minicpm_wi4b32_wi8_afp32.litertlm from litert-community/MiniCPM5-1B, then import it here. Thinking is disabled for bounded mobile latency; grounded retrieval and Ben\'s verifier remain active. CPU backend is used for Snapdragon and Dimensity portability; no vendor NPU is required."), lpWrap(4, 6))\n','        gem.addView(label("Ben generator: Gemma 3 1B INT4 when installed and admitted, with Gemma 3 270M fallback. MiniCPM is not part of Ben\'s generator or import path."), lpWrap(4, 6))\n',"restore Gemma-first Ben Model Lab copy")
     rep(lab,'        gem.addView(button(if (installed(BenNeuralModelRegistry.minicpm5_1b)) "REPLACE MINICPM5-1B" else "IMPORT MINICPM5-1B • 793 MB") { pick(minicpm5Code) }, lp(0, 8))\n','        // MiniCPM import is intentionally not exposed in Ben Model Lab.\n',"remove MiniCPM import button from Ben Model Lab")
     rep(lab,'        output = label("MiniCPM5 (or the admitted local fallback) output will appear here.")','        output = label("Gemma 3 1B INT4 (or Gemma 3 270M fallback) output will appear here.")',"restore Ben output model identity")
-    rep(lab,'                        embeddingCode, generativeCode, gemma1bCode, minicpm5Code -> {','                        embeddingCode, generativeCode, gemma1bCode -> {',"remove MiniCPM from Ben import dispatch")
-    rep(lab,'                                minicpm5Code -> BenNeuralModelRegistry.minicpm5_1b\n','                                // MiniCPM profile is resolved by its independent CPM owner.\n',"remove MiniCPM profile from Ben import dispatch")
     rep(lab,'        val mini = m.installed(BenNeuralModelRegistry.minicpm5_1b)\n','        // MiniCPM installation state is not part of Ben runtime status.\n',"remove MiniCPM status from Ben Model Lab")
     rep(lab,'        val g = m.installed(BenNeuralModelRegistry.gemma3_270m)\n','        val g1 = m.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n        val g = m.installed(BenNeuralModelRegistry.gemma3_270m)\n',"show Gemma 1B installation state")
-    rep_optional_display(lab,'            append("MiniCPM5-1B: \${if (mini != null) "INSTALLED (\${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n','            append("Gemma 3 1B INT4: \${if (g1 != null) "INSTALLED (\${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n            append("Selected Ben generator: \${BenNeuralModelRegistry.selectGenerative(this)?.name ?: "NONE ADMITTED"}\\n")\n',"restore Gemma-only Ben status")
-    rep(q,'visualCard(root,"Neural lab","MiniCPM5-first local generation; EmbeddingGemma is an optional warm semantic reranker"){','visualCard(root,"Ben Neural Engine","Gemma-only local generation; MiniCPM is not used by Ben. EmbeddingGemma is an optional warm semantic reranker"){',"restore Gemma-only Settings summary")
-    rep(q,'            val mini=neuralModelManager.installed(BenNeuralModelRegistry.minicpm5_1b)\n','            val g1=neuralModelManager.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n',"remove MiniCPM selection from Settings summary")
-    rep(q,'            tableRow(this,"Preferred MiniCPM5-1B",if(mini!=null)"Installed • \${mini.bytes/(1024*1024)} MB" else "Missing")\n','            tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • \${g1.bytes/(1024*1024)} MB" else "Missing")\n',"show Gemma as preferred Ben generator")
-    rep(q,'            tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → MiniCPM5/generator → deterministic verifier",true)\n','            tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier",true)\n',"restore Gemma-only Ben pipeline description")
-    rep(p,'// MiniCPM5 is the primary generator and must work without EmbeddingGemma. Probe only','// Ben\'s Gemma generator is selected independently and must work without EmbeddingGemma. Probe only',"correct Ben generator architecture comment")
-    rep(p,'else "EmbeddingGemma cold/unavailable (\${warmCheckElapsed}ms); continuing with lexical retrieval and MiniCPM5 generation"','else "EmbeddingGemma cold/unavailable (\${warmCheckElapsed}ms); continuing with lexical retrieval and Gemma generation"',"correct Ben reranker fallback telemetry")
-    rep(p,'// must not suppress the primary MiniCPM5 generator; keep the deterministic lexical order.','// must not suppress the admitted Gemma generator; keep the deterministic lexical order.',"correct Ben reranker comment")
-    rep(p,'MiniCPM\'s compact context cannot truncate','the bounded Gemma context cannot truncate',"correct Ben context comment")
-    rep(g,'// MiniCPM cache or leak one study context into the next request. The Engine','// model cache or leak one study context into the next request. The Engine',"generalize generator lifecycle comment")
-    rep(g,'MiniCPM cache or leak one study context','model cache or leak one study context',"generalize generator cache comment")
-    rep(repo,'// reranker, never a prerequisite for MiniCPM5 or another installed generator.','// reranker, never a prerequisite for the admitted Gemma generator.',"correct Ben generator independence comment")
+    rep_optional_display(lab,'            append("MiniCPM5-1B: ${if (mini != null) "INSTALLED (${mini.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n','            append("Gemma 3 1B INT4: ${if (g1 != null) "INSTALLED (${g1.bytes / (1024 * 1024)} MB)" else "NOT INSTALLED"}\\n")\n            append("Selected Ben generator: ${BenNeuralModelRegistry.selectGenerative(this@BenModelLabActivity)?.name ?: "NONE ADMITTED"}\\n")\n',"restore Gemma-only Ben status")
+    rep(settings,'visualCard(root,"Neural lab","MiniCPM5-first local generation; EmbeddingGemma is an optional warm semantic reranker"){','visualCard(root,"Ben Neural Engine","Gemma-only local generation; MiniCPM is not used by Ben. EmbeddingGemma is an optional warm semantic reranker"){',"restore Gemma-only Settings summary")
+    rep(settings,'            val mini=neuralModelManager.installed(BenNeuralModelRegistry.minicpm5_1b)\n','            val g1=neuralModelManager.installed(BenNeuralModelRegistry.gemma3_1b_int4)\n',"remove MiniCPM selection from Settings summary")
+    rep_unique_kotlin_call(settings,"tableRow",("MiniCPM5","mini.bytes"),'tableRow(this,"Preferred Gemma 3 1B INT4",if(g1!=null)"Installed • ${g1.bytes/(1024*1024)} MB" else "Missing")',"Preferred Gemma 3 1B INT4","show Gemma as preferred Ben generator")
+    rep_unique_kotlin_call(settings,"tableRow",("Pipeline","MiniCPM5"),'tableRow(this,"Pipeline","QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier",true)',"QBank/FTS → optional warm embedding rerank → Gemma generator → deterministic verifier","restore Gemma-only Ben pipeline description")
+    rep_optional_comment(p,'// MiniCPM5 is the primary generator and must work without EmbeddingGemma. Probe only','// Ben\'s Gemma generator is selected independently and must work without EmbeddingGemma. Probe only',"correct Ben generator architecture comment")
+    regex_rep(p, r'else\s+"EmbeddingGemma cold/unavailable\s+\(\$\{warmCheckElapsed\}ms\);\s+continuing with lexical retrieval and [^"]*MiniCPM5[^"]*"', 'else "EmbeddingGemma cold/unavailable (${warmCheckElapsed}ms); continuing with lexical retrieval and Gemma generation"', "correct Ben reranker fallback telemetry")
+    rep_optional_comment(p,'// must not suppress the primary MiniCPM5 generator; keep the deterministic lexical order.','// must not suppress the admitted Gemma generator; keep the deterministic lexical order.',"correct Ben reranker comment")
+    rep_optional_comment(p,'MiniCPM\'s compact context cannot truncate','the bounded Gemma context cannot truncate',"correct Ben context comment")
+    rep_optional_comment(g,'// MiniCPM cache or leak one study context into the next request. The Engine','// model cache or leak one study context into the next request. The Engine',"generalize generator lifecycle comment")
+    rep_optional_comment(g,'MiniCPM cache or leak one study context','model cache or leak one study context',"generalize generator cache comment")
+    rep_optional_comment(repo,'// reranker, never a prerequisite for MiniCPM5 or another installed generator.','// reranker, never a prerequisite for the admitted Gemma generator.',"correct Ben generator independence comment")
 
     rep(repo,'        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n','        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n        val hasBothMbbsMarkers = hasNeetPgMarker && hasIniCetMarker\n',"combined NEET-PG and INI-CET marker")
     rep(repo,'            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.NEET_PG -> (!hasIniCetMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to NEET-PG")
@@ -387,7 +565,7 @@ def main(root):
         'val candidates = listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m)',
         'val candidates = listOf(gemma3_1b_int4, gemma3_270m)',
         "Ben admitted model candidates")
-    rep(r,
+    rep_function_body(r,"fun generativeProfile(id: String): ModelProfile?",
         'listOf(minicpm5_1b, gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }',
         'listOf(gemma3_1b_int4, gemma3_270m).firstOrNull { it.id == id }',
         "Ben pinned profile candidates")
@@ -546,5 +724,7 @@ class BenGemmaIsolationRegressionTest {
     print("Phase 24 audit overlay applied")
 
 if __name__ == "__main__":
+    self_test_optional_display()
+    self_test_unique_kotlin_call()
     if len(sys.argv) != 2: raise SystemExit("usage: rovex_phase24_minicpm_qbank_audit_overlay.py <project-root>")
     main(Path(sys.argv[1]))
