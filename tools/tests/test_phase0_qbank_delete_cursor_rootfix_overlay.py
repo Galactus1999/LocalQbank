@@ -51,6 +51,7 @@ class QBankSourceDeletionManager {
                     return@runCatching true
                 }
                 withWriteRetry("delete-progress") {
+                        clearGlobalCursorMetadataForSource(sourceId)
                         QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)
                 }
                 var questionBatches = 0
