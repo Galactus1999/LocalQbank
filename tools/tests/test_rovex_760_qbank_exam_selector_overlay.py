@@ -10,6 +10,10 @@ class QBankExamSelectorOverlayTest(unittest.TestCase):
         s=OVERLAY.read_text(encoding="utf-8")
         self.assertIn("versionCode = 833",s)
         self.assertIn("versionCode = 834",s)
+        self.assertIn("versionCode = 835",s)
+        self.assertIn("versionCode = 836",s)
+        self.assertIn('versionName = "8.3.749"',s)
+        self.assertIn('versionName = "8.3.750"',s)
         self.assertIn('applicationId = "com.localqbank.library"',s)
         self.assertIn("FATAL v8.3.748 baseline mismatch",s)
     def test_overlay_covers_compact_selectors_and_both_mbbs_tracks(self):
