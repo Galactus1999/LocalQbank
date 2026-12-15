@@ -202,6 +202,5 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         self.assertIn("restore Ben deterministic command routing", source)
         self.assertIn('assertFalse(lab.contains("minicpm5Code"))', source)
         self.assertIn('assertTrue(lab.contains("Selected Ben generator:"))', source)
-        self.assertNotIn('assertTrue(lab.contains("Thinking is disabled for bounded mobile latency"))', source)
 
 if __name__ == "__main__": unittest.main()

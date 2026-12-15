@@ -596,7 +596,7 @@ def main(root):
             "wrong questions"
         ).any { q.contains(it) }
     }''',
-        "restore Ben deterministic command routing")outing")
+        "restore Ben deterministic command routing")
 
     primary = Path(root) / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
     rep(primary,
