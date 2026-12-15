@@ -200,6 +200,7 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
                        "start quiz", "open study tools"):
             self.assertIn(phrase, source)
         self.assertIn("restore Ben deterministic command routing", source)
+        self.assertIn("These operations have explicit deterministic UI/workflow owners.", source)
         self.assertIn('assertFalse(lab.contains("minicpm5Code"))', source)
         self.assertIn('assertTrue(lab.contains("Selected Ben generator:"))', source)
 

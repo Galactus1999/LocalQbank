@@ -585,9 +585,9 @@ def main(root):
     }''',
         '''    private fun isActionCommand(command: String): Boolean {
         val q = command.trim().lowercase()
-        // Mutating study workflows must stay on their explicit deterministic owners.
-        // Read-only performance, weak-area, revision and flashcard questions remain
-        // eligible for the optional SLM analysis path.
+        // These operations have explicit deterministic UI/workflow owners.
+        // Read-only performance, weak-area, revision and flashcard questions are
+        // deliberately not blocked from the optional SLM analysis path.
         return listOf(
             "create flashcard", "create flash card", "make flashcard", "make flash card",
             "add flashcard", "add flash card", "generate flashcard", "generate flash card",
