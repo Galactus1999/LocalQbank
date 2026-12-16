@@ -209,6 +209,23 @@ def harden_runtime(project: Path) -> None:
         service = service.replace(old_destroy, new_destroy, 1)
     elif new_destroy not in service:
         fail("MiniCPM teardown must remain asynchronous on the Service main thread")
+    runtime_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
+    runtime_test_text = runtime_test.read_text(encoding="utf-8")
+    old_test_anchor = '        assertTrue(controller.contains("MiniCpmForegroundService"))'
+    new_test_anchor = '''        assertTrue(controller.contains("MiniCpmForegroundService"))
+        assertTrue(controller.contains("KEY_REQUEST_ID, requestId"))
+        assertTrue(controller.contains("!continuation.isActive || closed"))
+        assertTrue(service.contains("activeRequestId"))
+        assertTrue(service.contains("cancelActive(message.data.getString(KEY_REQUEST_ID))"))
+        assertTrue(service.contains("if (activeRequestId == requestId)"))
+        assertTrue(service.contains("scope.launch {") && service.contains("nativeMutex.withLock"))
+        assertFalse(service.contains("runBlocking(nativeDispatcher)"))'''
+    if old_test_anchor in runtime_test_text:
+        runtime_test_text = runtime_test_text.replace(old_test_anchor, new_test_anchor, 1)
+    elif new_test_anchor not in runtime_test_text:
+        fail("MiniCPM lifecycle regression assertions are missing or ambiguous")
+    runtime_test.write_text(runtime_test_text, encoding="utf-8")
+
     service_path.write_text(service, encoding="utf-8")
 
 def validate(project: Path) -> None:
