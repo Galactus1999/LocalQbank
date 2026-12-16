@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Phase 25 MiniCPM extraction contract; run against the exact discovered build source."""
+from __future__ import annotations
+import base64
+import gzip
+import hashlib
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+EXPECTED_PATCH_SHA256 = "00458d8db0d0fd3e669051ca2bb6820f4934f56260905af76132093da283871a"
+PARTS = [
+    ".github/ci/payloads/phase25_minicpm_part0.b64",
+    ".github/ci/payloads/phase25_minicpm_part1.b64",
+    ".github/ci/payloads/phase25_minicpm_part2.b64",
+    *[f".github/ci/payloads/phase25_minicpm_part3{x}.b64" for x in "abcdefgh"],
+]
+
+def check(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("FAIL Phase25: " + message)
+
+def main() -> None:
+    check(len(sys.argv) == 2, "usage: test_rovex_phase25_minicpm_independent_runtime_overlay.py <project-root>")
+    project = Path(sys.argv[1]).resolve()
+    encoded = "".join((ROOT / part).read_text(encoding="ascii").strip() for part in PARTS)
+    try:
+        patch = gzip.decompress(base64.b64decode(encoded, validate=True))
+    except Exception as error:
+        raise SystemExit("FAIL Phase25: patch payload decode failed: " + str(error))
+    check(hashlib.sha256(patch).hexdigest() == EXPECTED_PATCH_SHA256, "patch SHA-256 mismatch")
+    base = project / "app/src/main/java/com/localqbank/library"
+    read = lambda name: (base / name).read_text(encoding="utf-8")
+    gradle = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
+    manifest = project / "app/src/main/AndroidManifest.xml"
+    ET.parse(manifest)
+    manifest_text = manifest.read_text(encoding="utf-8")
+    registry = read("BenNeuralModelRegistry.kt")
+    ben_generator = read("BenLiteRtLmGenerator.kt")
+    ben_lab = read("BenModelLabActivity.kt")
+    ben_service = read("BenInferenceProcessService.kt")
+    orbit = read("BenOrbitOverlay.kt")
+    controller = read("MiniCpmInferenceController.kt")
+    mini_service = read("MiniCpmInferenceService.kt")
+    mini_store = read("MiniCpmModelStore.kt")
+    mini_policy = read("MiniCpmResourcePolicy.kt")
+    mini_tools = read("MiniCpmToolRegistry.kt")
+    mini_memory = read("MiniCpmConversationStore.kt")
+    mini_analytics = read("MiniCpmAnalytics.kt")
+    check('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle, "version not advanced")
+    check("minicpm5_1b" not in registry and "MiniCpm" not in registry, "Ben registry still owns MiniCPM")
+    check("MiniCpm" not in ben_generator and "minicpm5" not in ben_generator, "Ben generator still references MiniCPM")
+    check("minicpm" not in ben_lab.lower(), "Ben Model Lab still exposes MiniCPM")
+    check("MiniCPM is not part of Ben's inference service" in ben_service, "Ben IPC missing explicit MiniCPM rejection")
+    check('android:process=":minicpm_process"' in manifest_text, "independent process missing")
+    check(".MiniCpmForegroundService" in manifest_text and ".MiniCpmWorkspaceActivity" in manifest_text, "MiniCPM components missing from manifest")
+    check('android:foregroundServiceType="specialUse"' in manifest_text, "MiniCPM FGS type missing")
+    check(orbit.count('action("') == 1 and 'action("MINICPM WORKSPACE"' in orbit, "Orbit must have exactly one MiniCPM destination")
+    check("ASK BEN" not in orbit and "STUDY INSIGHTS" not in orbit and "BenOrbitContextProvider" not in orbit, "duplicate Ben Orbit contract remains")
+    check("import com.localqbank.library.BenInferenceProcessClient" not in controller, "MiniCPM IPC imports Ben client")
+    check("BenNeuralModelManager" not in mini_store, "MiniCPM store delegates to Ben model manager")
+    check('File(app.filesDir, "minicpm/models")' in mini_store, "MiniCPM model directory is not independent")
+    check("migrateLegacyIfNeeded" in mini_store and "legacyModelFile.delete()" in mini_store, "verified legacy model migration missing")
+    check("estimatedPeakRuntimeMb + MIN_FREE_HEADROOM_MB" in mini_policy and "MIN_FREE_HEADROOM_MB = 512" in mini_policy, "RAM headroom gate missing")
+    check("workspaceForeground" in mini_policy and "THERMAL_SEVERE" in mini_policy and "powerSave" in mini_policy and "batteryPercent" in mini_policy, "resource admission dimensions missing")
+    check("Backend.CPU()" in mini_service and "MiniCpmToolRegistry(applicationContext)" in mini_service, "MiniCPM native runtime/tool registry missing")
+    check("BenToolRegistry" not in mini_tools and "QBankDb(" not in mini_tools, "MiniCPM tools violate ownership or QBank DB construction boundary")
+    check("minicpm/conversation.json" in mini_memory and "AtomicFile" in mini_memory, "independent conversation persistence missing")
+    check("minicpm_analytics" in mini_analytics and "never prompts or answers" in mini_analytics, "privacy-minimal MiniCPM analytics missing")
+    check("BenOrbitContextProvider" not in read("QuizActivity.kt") and "BenOrbitContextProvider" not in read("ExamQBankDistributionActivity.kt"), "orphaned Ben Orbit context providers remain")
+    print("PASS: Phase 25 payload integrity, Ben/Gemma isolation, MiniCPM ownership, Orbit and manifest contracts")
+
+if __name__ == "__main__":
+    main()
