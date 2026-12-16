@@ -81,8 +81,12 @@ def validate(root: Path) -> None:
         expected_code, expected_name = "835", r'versionName = \"8.3.749\"'
     elif 'versionCode = 836' in gradle and 'versionName = "8.3.750"' in gradle:
         expected_code, expected_name = "836", r'versionName = \"8.3.750\"'
+    elif 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle:
+        # Phase 25 is a validated downstream transformation. Its independent
+        # MiniCPM runtime must retain the shared Phase 22 version assertion.
+        expected_code, expected_name = "837", r'versionName = \"8.3.751\"'
     else:
-        raise SystemExit("FATAL clinical route overlay accepts only validated downstream v8.3.744 through v8.3.750")
+        raise SystemExit("FATAL clinical route overlay accepts only validated downstream v8.3.744 through v8.3.751")
     version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
@@ -111,12 +115,12 @@ def validate(root: Path) -> None:
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     gradle_text = gradle.read_text(encoding="utf-8")
-    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text) or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text) or ('versionCode = 834' in gradle_text and 'versionName = "8.3.748"' in gradle_text) or ('versionCode = 835' in gradle_text and 'versionName = "8.3.749"' in gradle_text) or ('versionCode = 836' in gradle_text and 'versionName = "8.3.750"' in gradle_text):
+    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text) or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text) or ('versionCode = 834' in gradle_text and 'versionName = "8.3.748"' in gradle_text) or ('versionCode = 835' in gradle_text and 'versionName = "8.3.749"' in gradle_text) or ('versionCode = 836' in gradle_text and 'versionName = "8.3.750"' in gradle_text) or ('versionCode = 837' in gradle_text and 'versionName = "8.3.751"' in gradle_text):
         validate(root)
         print("PASS: v8.3.755 clinical route overlay already applied; downstream version preserved")
         return
     if not ('versionCode = 829' in gradle_text and 'versionName = "8.3.743"' in gradle_text):
-        raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829 or validated downstream v8.3.744–v8.3.750")
+        raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829 or validated downstream v8.3.744–v8.3.751")
 
     models = root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyModels.kt"
     replace_once(models, '''    val aliases: List<String>
