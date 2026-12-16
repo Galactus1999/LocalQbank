@@ -124,6 +124,15 @@ def harden_runtime(project: Path) -> None:
         controller = controller.replace(old_connected, new_connected, 1)
     elif new_connected not in controller:
         fail("MiniCPM bind callback cancellation guard is missing")
+    controller_anchor = '''                    putString(MiniCpmInferenceService.KEY_PROMPT, prompt.take(MiniCpmPromptBuilder.MAX_PROMPT_CHARS))'''
+    controller_new = '''                    putString(MiniCpmInferenceService.KEY_PROMPT, prompt.take(MiniCpmPromptBuilder.MAX_PROMPT_CHARS))
+                    // SharedPreferences are not a cross-process transport. Send current admission state with every IPC request.
+                    putBoolean(MiniCpmInferenceService.KEY_ENABLED, MiniCpmResourcePolicy(app).enabled)
+                    putBoolean(MiniCpmInferenceService.KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground)'''
+    if controller_anchor in controller:
+        controller = controller.replace(controller_anchor, controller_new, 1)
+    elif controller_new not in controller:
+        fail("MiniCPM controller must send current admission state over IPC")
     controller_path.write_text(controller, encoding="utf-8")
 
     service_path = base / "MiniCpmInferenceService.kt"
@@ -161,6 +170,17 @@ def harden_runtime(project: Path) -> None:
         service = service.replace(old_start, new_start, 1)
     elif new_start not in service:
         fail("MiniCPM generation owner changed; cannot safely scope cancellation")
+    policy_anchor = '''        cancelActive()
+        val prompt = message.data.getString(KEY_PROMPT).orEmpty().take(MiniCpmPromptBuilder.MAX_PROMPT_CHARS)'''
+    policy_new = '''        // Runtime state crosses the process boundary in the request; SharedPreferences caches are process-local.
+        policy.setEnabled(message.data.getBoolean(KEY_ENABLED, false))
+        policy.setWorkspaceForeground(message.data.getBoolean(KEY_FOREGROUND, false))
+        cancelActive()
+        val prompt = message.data.getString(KEY_PROMPT).orEmpty().take(MiniCpmPromptBuilder.MAX_PROMPT_CHARS)'''
+    if policy_anchor in service:
+        service = service.replace(policy_anchor, policy_new, 1)
+    elif policy_new not in service:
+        fail("MiniCPM service must receive current enable/foreground state explicitly")
     old_cancel_active = '''    private fun cancelActive() {
         runCatching { activeConversation?.cancelProcess() }
         activeJob?.cancel()
@@ -274,6 +294,10 @@ class MiniCpmProcessInstrumentedTest {
     old_test_anchor = '        assertTrue(controller.contains("MiniCpmForegroundService"))'
     new_test_anchor = '''        assertTrue(controller.contains("MiniCpmForegroundService"))
         assertTrue(controller.contains("KEY_REQUEST_ID, requestId"))
+        assertTrue(controller.contains("KEY_ENABLED, MiniCpmResourcePolicy(app).enabled"))
+        assertTrue(controller.contains("KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground"))
+        assertTrue(service.contains("KEY_ENABLED, false"))
+        assertTrue(service.contains("KEY_FOREGROUND, false"))
         assertTrue(controller.contains("!continuation.isActive || closed"))
         assertTrue(service.contains("activeRequestId"))
         assertTrue(service.contains("cancelActive(message.data.getString(KEY_REQUEST_ID))"))
@@ -286,6 +310,16 @@ class MiniCpmProcessInstrumentedTest {
         fail("MiniCPM lifecycle regression assertions are missing or ambiguous")
     runtime_test.write_text(runtime_test_text, encoding="utf-8")
 
+    service_keys = '''        const val KEY_PROMPT = "prompt"
+        const val KEY_VALUE = "value"'''
+    service_keys_new = '''        const val KEY_PROMPT = "prompt"
+        const val KEY_ENABLED = "enabled"
+        const val KEY_FOREGROUND = "foreground"
+        const val KEY_VALUE = "value"'''
+    if service_keys in service:
+        service = service.replace(service_keys, service_keys_new, 1)
+    elif service_keys_new not in service:
+        fail("MiniCPM service admission IPC keys are missing")
     service_path.write_text(service, encoding="utf-8")
 
 def validate(project: Path) -> None:
