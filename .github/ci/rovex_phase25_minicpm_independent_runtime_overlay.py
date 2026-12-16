@@ -88,6 +88,8 @@ def normalize(project: Path) -> None:
         fail("QuizActivity must retain exactly one AppCompatActivity() constructor declaration")
 
     orbit_path = project / "app/src/main/java/com/localqbank/library/BenOrbitOverlay.kt"
+    harden_runtime(project)
+
     orbit_text = orbit_path.read_text(encoding="utf-8")
     old_guard = "activity is RovexSplashActivity || activity is BenModelLabActivity) return"
     new_guard = "activity is RovexSplashActivity || activity is BenModelLabActivity || activity is MiniCpmWorkspaceActivity) return"
@@ -95,6 +97,119 @@ def normalize(project: Path) -> None:
         orbit_path.write_text(orbit_text.replace(old_guard, new_guard, 1), encoding="utf-8")
     elif orbit_text.count(new_guard) != 1:
         fail("Orbit must not draw a duplicate launcher inside MiniCPM workspace")
+
+def harden_runtime(project: Path) -> None:
+    """Apply idempotent request-scoped cancellation and nonblocking native teardown."""
+    base = project / "app/src/main/java/com/localqbank/library"
+    controller_path = base / "MiniCpmInferenceController.kt"
+    controller = controller_path.read_text(encoding="utf-8")
+    old_cancel = 'runCatching { target.send(Message.obtain(null, MiniCpmInferenceService.CMD_CANCEL)) }'
+    new_cancel = '''runCatching { target.send(Message.obtain(null, MiniCpmInferenceService.CMD_CANCEL).apply {
+                    data = Bundle().apply { putString(MiniCpmInferenceService.KEY_REQUEST_ID, requestId) }
+                }) }'''
+    if old_cancel in controller:
+        controller = controller.replace(old_cancel, new_cancel, 1)
+    elif new_cancel not in controller:
+        fail("MiniCPM cancellation must carry its originating request ID")
+    # A bind callback can arrive after the collecting coroutine was cancelled or the controller closed.
+    old_connected = '''override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                    val messenger = binder?.let(::Messenger)'''
+    new_connected = '''override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                    if (!continuation.isActive || closed) {
+                        runCatching { app.unbindService(this) }
+                        return
+                    }
+                    val messenger = binder?.let(::Messenger)'''
+    if old_connected in controller:
+        controller = controller.replace(old_connected, new_connected, 1)
+    elif new_connected not in controller:
+        fail("MiniCPM bind callback cancellation guard is missing")
+    controller_path.write_text(controller, encoding="utf-8")
+
+    service_path = base / "MiniCpmInferenceService.kt"
+    service = service_path.read_text(encoding="utf-8")
+    if "private var activeRequestId: String? = null" not in service:
+        anchor = "    @Volatile private var activeJob: Job? = null"
+        if service.count(anchor) != 1:
+            fail("MiniCPM active job owner changed; cannot add request-scoped cancellation safely")
+        service = service.replace(anchor, anchor + "\n    @Volatile private var activeRequestId: String? = null", 1)
+    old_handle = "CMD_CANCEL -> cancelActive()"
+    new_handle = "CMD_CANCEL -> cancelActive(message.data.getString(KEY_REQUEST_ID))"
+    if old_handle in service:
+        service = service.replace(old_handle, new_handle, 1)
+    elif new_handle not in service:
+        fail("MiniCPM IPC cancel command must be request-scoped")
+    old_start = '''        cancelActive()
+        val prompt = message.data.getString(KEY_PROMPT).orEmpty().take(MiniCpmPromptBuilder.MAX_PROMPT_CHARS)
+        if (prompt.isBlank()) { reply(replyTo, REPLY_FAILED, requestId, "Empty prompt"); return }
+        activeJob = scope.launch { runGeneration(requestId, prompt, replyTo) }'''
+    new_start = '''        cancelActive()
+        val prompt = message.data.getString(KEY_PROMPT).orEmpty().take(MiniCpmPromptBuilder.MAX_PROMPT_CHARS)
+        if (prompt.isBlank()) { reply(replyTo, REPLY_FAILED, requestId, "Empty prompt"); return }
+        activeRequestId = requestId
+        activeJob = scope.launch {
+            try {
+                runGeneration(requestId, prompt, replyTo)
+            } finally {
+                if (activeRequestId == requestId) {
+                    activeRequestId = null
+                    activeJob = null
+                }
+            }
+        }'''
+    if old_start in service:
+        service = service.replace(old_start, new_start, 1)
+    elif new_start not in service:
+        fail("MiniCPM generation owner changed; cannot safely scope cancellation")
+    old_cancel_active = '''    private fun cancelActive() {
+        runCatching { activeConversation?.cancelProcess() }
+        activeJob?.cancel()
+        activeJob = null
+    }'''
+    new_cancel_active = '''    private fun cancelActive(requestId: String? = null) {
+        // A late cancellation from an older Flow must never cancel a newer generation.
+        if (requestId != null && activeRequestId != requestId) return
+        runCatching { activeConversation?.cancelProcess() }
+        activeJob?.cancel()
+        activeJob = null
+        activeRequestId = null
+    }'''
+    if old_cancel_active in service:
+        service = service.replace(old_cancel_active, new_cancel_active, 1)
+    elif new_cancel_active not in service:
+        fail("MiniCPM active cancellation implementation changed unexpectedly")
+    # onDestroy must not block Android's main thread waiting for native inference teardown.
+    old_destroy = '''        try { runBlocking(nativeDispatcher) { nativeMutex.withLock { activeConversation?.let { try { it.close() } catch (_: Exception) { } }; activeConversation = null; closeEngine() } } }
+        catch (_: Exception) { }
+        nativeDispatcher.close()
+        binderThread.quitSafely()
+        scope.cancel()
+        super.onDestroy()'''
+    new_destroy = '''        binderThread.quitSafely()
+        // Native cancellation/close may take time on some device backends. Never block the
+        // Service main thread in onDestroy; serialize cleanup behind the native operation.
+        scope.launch {
+            try {
+                nativeMutex.withLock {
+                    withContext(nativeDispatcher) {
+                        activeConversation?.let { try { it.close() } catch (_: Exception) { } }
+                        activeConversation = null
+                        closeEngine()
+                    }
+                }
+            } catch (_: Exception) {
+                // Process teardown remains best-effort; the OS can reclaim this isolated process.
+            } finally {
+                nativeDispatcher.close()
+                scope.cancel()
+            }
+        }
+        super.onDestroy()'''
+    if old_destroy in service:
+        service = service.replace(old_destroy, new_destroy, 1)
+    elif new_destroy not in service:
+        fail("MiniCPM teardown must remain asynchronous on the Service main thread")
+    service_path.write_text(service, encoding="utf-8")
 
 def validate(project: Path) -> None:
     base = project / "app/src/main/java/com/localqbank/library"
