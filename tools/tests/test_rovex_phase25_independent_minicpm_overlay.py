@@ -8,8 +8,8 @@ DISCOVER = ROOT / ".github/ci/adaptive-discover.sh"
 class Phase25IndependentMiniCpmOverlayTest(unittest.TestCase):
     def test_overlay_payload_is_pinned_and_all_parts_are_present(self):
         source = OVERLAY.read_text(encoding="utf-8")
-        self.assertIn('EXPECTED_PATCH_SHA256 = "92ece855bd92c94c7a7567fec78514979fef1187e2c40296c8ec22c78aaa6a6d"', source)
-        for i in range(1, 6):
+        self.assertIn('EXPECTED_PATCH_SHA256 = "485f2bfd371952d945e2e0a5f31727b998419e179a8c3e98955739d28782d61f"', source)
+        for i in range(1, 5):
             self.assertTrue((OVERLAY.parent / f"rovex_phase25_independent_minicpm.patch.part{i}").is_file())
 
     def test_overlay_is_scheduled_after_phase1_phase2_and_test_copy(self):
