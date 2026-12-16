@@ -22,6 +22,22 @@ def fail(message: str) -> None:
     raise SystemExit("FATAL Phase25 MiniCPM isolation: " + message)
 
 def normalize(project: Path) -> None:
+    # Phase 25 is the next monotonic application release after v8.3.750.
+    # Keep the older Phase 22 source-version contract synchronized with it.
+    version_contract = project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
+    version_text = version_contract.read_text(encoding="utf-8")
+    old_code, new_code = "versionCode = 836", "versionCode = 837"
+    old_name, new_name = r'versionName = \\"8.3.750\\"', r'versionName = \\"8.3.751\\"'
+    if version_text.count(old_code) == 1 and version_text.count(new_code) == 0:
+        version_text = version_text.replace(old_code, new_code, 1)
+    elif version_text.count(new_code) != 1:
+        fail("Phase 22 version-code contract is stale or ambiguous for Phase 25")
+    if version_text.count(old_name) == 1 and version_text.count(new_name) == 0:
+        version_text = version_text.replace(old_name, new_name, 1)
+    elif version_text.count(new_name) != 1:
+        fail("Phase 22 version-name contract is stale or ambiguous for Phase 25")
+    version_contract.write_text(version_text, encoding="utf-8")
+
     # Normalize two narrow source-contract details after the hashed source patch.
     test_contract = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     test_text = test_contract.read_text(encoding="utf-8")
@@ -65,6 +81,9 @@ def validate(project: Path) -> None:
             fail("missing independent component: " + marker)
     if 'versionCode = 837' not in gradle or 'versionName = "8.3.751"' not in gradle:
         fail("application version is not 8.3.751 / 837")
+    version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
+    if "versionCode = 837" not in version_contract or r'versionName = \\"8.3.751\\"' not in version_contract:
+        fail("Phase 22 version contract does not match Phase 25 application version")
     if "minicpm5_1b" in registry or "MiniCpm" in registry:
         fail("MiniCPM remains owned by BenNeuralModelRegistry")
     if "MiniCpm" in generator or "minicpm5" in generator:
