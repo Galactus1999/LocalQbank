@@ -40,7 +40,9 @@ def contract(project: Path) -> bool:
         manifest.count(".MiniCpmActivity") == 1,
         "minicpm" not in registry.lower(),
         "MiniCPM" not in lab,
-        "fun isNeuralWorkerProcess()" in app and 'name.endsWith(":minicpm_process")' in app,
+        'fun isMiniCpmProcess(): Boolean = currentProcessName().endsWith(":minicpm_process")' in app,
+        "if (isMiniCpmProcess())" in app and "if (isBenInferenceProcess())" in app,
+        "MiniCPM is a fully separate private process" in app,
         "MiniCpmOrbitOverlay.attach(activity)" in app and "MiniCpmOrbitOverlay.detach(a)" in app,
         "EXPECTED_BYTES = 792_619_648L" in store and "ee1b70697ef583c46d26df5772055946d4ca2a9a80b059149bb51f4ab9646863" in store,
         "RovexAtomicFile.replace(partial, model)" in store and "recoverInterruptedImport" in store,
@@ -58,6 +60,72 @@ def contract(project: Path) -> bool:
     return all(checks)
 
 
+def apply_process_isolation_patch(project: Path) -> None:
+    base = project / "app/src/main/java/com/localqbank/library"
+    app_path = base / "ResilienceManager.kt"
+    app = app_path.read_text(encoding="utf-8")
+    old_methods = """    private fun isNeuralWorkerProcess(): Boolean {
+        val name = if (android.os.Build.VERSION.SDK_INT >= 28) {
+            android.app.Application.getProcessName()
+        } else {
+            runCatching { java.io.File("/proc/${android.os.Process.myPid()}/cmdline").readText().trim() }.getOrDefault("")
+        }
+        return name.endsWith(":inference_process") || name.endsWith(":minicpm_process")
+    }
+"""
+    new_methods = """    private fun currentProcessName(): String = if (android.os.Build.VERSION.SDK_INT >= 28) {
+        android.app.Application.getProcessName()
+    } else {
+        runCatching { java.io.File("/proc/${android.os.Process.myPid()}/cmdline").readText().trim() }.getOrDefault("")
+    }
+
+    private fun isBenInferenceProcess(): Boolean = currentProcessName().endsWith(":inference_process")
+    private fun isMiniCpmProcess(): Boolean = currentProcessName().endsWith(":minicpm_process")
+    private fun isNeuralWorkerProcess(): Boolean = isBenInferenceProcess() || isMiniCpmProcess()
+"""
+    old_startup = """        if (isNeuralWorkerProcess()) {
+            ProductionCrashReporter.initialize(this)
+            // Read-only LiteRT tool callbacks may query the shared QBank SQLite database. The
+            // process-scoped search/trace/error helpers require only an application Context;
+            // setting this holder does not initialize AppManagers or any UI/business engine.
+            RovexApplicationContextHolder.context = applicationContext
+            return
+        }
+"""
+    new_startup = """        if (isMiniCpmProcess()) {
+            // MiniCPM is a fully separate private process: no Ben IPC client, AppManagers,
+            // Rovex application-context bridge, QBank database or study-data service is created.
+            ProductionCrashReporter.initialize(this)
+            return
+        }
+        if (isBenInferenceProcess()) {
+            ProductionCrashReporter.initialize(this)
+            // Ben's bounded read-only LiteRT tools use this process-scoped application Context.
+            // This branch is never entered by the independent MiniCPM worker.
+            RovexApplicationContextHolder.context = applicationContext
+            return
+        }
+"""
+    if "private fun isMiniCpmProcess()" in app and "if (isMiniCpmProcess())" in app:
+        pass
+    else:
+        require(old_methods in app and old_startup in app, "MiniCPM/Ben process split anchors are not exact")
+        app = app.replace(old_methods, new_methods, 1).replace(old_startup, new_startup, 1)
+        app_path.write_text(app, encoding="utf-8")
+    test_path = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
+    test = test_path.read_text(encoding="utf-8")
+    old_test = '        assertTrue(app.contains("name.endsWith(\\":minicpm_process\\")"))'
+    new_test = '''        assertTrue(app.contains("currentProcessName().endsWith(\\":minicpm_process\\")"))
+        val miniProcessBranch = app.substringAfter("if (isMiniCpmProcess())").substringBefore("if (isBenInferenceProcess())")
+        assertFalse(miniProcessBranch.contains("RovexApplicationContextHolder"))
+        assertFalse(miniProcessBranch.contains("AppManagers"))'''
+    if old_test in test:
+        test = test.replace(old_test, new_test, 1)
+        test_path.write_text(test, encoding="utf-8")
+    require("currentProcessName().endsWith(\\":minicpm_process\\")" in test and "miniProcessBranch.contains(\\"AppManagers\\")" in test,
+            "MiniCPM process-isolation regression assertions are missing")
+
+
 def main() -> None:
     require(len(sys.argv) == 2, "usage: overlay.py <extracted-project-root>")
     project = Path(sys.argv[1]).resolve()
@@ -67,6 +135,14 @@ def main() -> None:
     if contract(project):
         print("PASS: Phase 25 already fully applied; verified no-op")
         return
+    base = project / "app/src/main/java/com/localqbank/library"
+    if all((base / name).is_file() for name in ("MiniCpmActivity.kt", "MiniCpmModelStore.kt", "MiniCpmRuntimePolicy.kt", "MiniCpmLiteRtEngine.kt", "MiniCpmOrbitOverlay.kt")):
+        app_state = (base / "ResilienceManager.kt").read_text(encoding="utf-8")
+        if "if (isNeuralWorkerProcess())" in app_state and "android:process=\\":minicpm_process\\"" in (project / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"):
+            apply_process_isolation_patch(project)
+            require(contract(project), "recovery of interrupted Phase 25 process split failed")
+            print("PASS: Phase 25 process-isolation completion recovered idempotently")
+            return
     base = project / "app/src/main/java/com/localqbank/library"
     # Fail closed on partial or conflicting prior attempts; don't patch over mixed ownership.
     partial_markers = [
@@ -90,6 +166,7 @@ def main() -> None:
         subprocess.run(["git", "apply", "--whitespace=nowarn", str(patch_path)], cwd=project, check=True)
     finally:
         patch_path.unlink(missing_ok=True)
+    apply_process_isolation_patch(project)
     require(contract(project), "post-application source contract failed")
     print("PASS: Phase 25 independent MiniCPM ownership, isolated runtime, Gemma-only Ben and single Orbit destination")
 
