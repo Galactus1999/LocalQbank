@@ -41,6 +41,7 @@ def main() -> None:
     check('import org.junit.Assert.assertEquals' in overlay_source, "generated MiniCPM regression test must receive its assertEquals JUnit import")
     check('elif count != 1:' in overlay_source, "duplicate IPC key declarations must fail closed")
     check("Native cancellation/close may take time" in overlay_source, "nonblocking Service teardown guard is missing")
+    check("withTimeout(300_000L)" in overlay_source and "MiniCPM failed: $failureReason" in overlay_source, "MiniCPM chat timeout and visible failure recovery are missing")
     base = project / "app/src/main/java/com/localqbank/library"
     read = lambda name: (base / name).read_text(encoding="utf-8")
     gradle = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
