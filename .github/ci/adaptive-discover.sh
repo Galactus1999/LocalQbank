@@ -166,7 +166,6 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     # Phase 25 removes MiniCPM from Ben and applies a separately owned process,
     # model store, resource governor, IPC, workspace, memory, tools and analytics.
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py"
-    phase25_before_manifest="$(overlay_manifest)"
     python3 "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py" "$project"
     phase25_applied_manifest="$(overlay_manifest)"
     python3 "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py" "$project"
