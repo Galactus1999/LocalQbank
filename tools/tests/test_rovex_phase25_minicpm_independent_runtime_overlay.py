@@ -51,7 +51,7 @@ def main() -> None:
     check('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle, "version not advanced")
     check("minicpm5_1b" not in registry and "MiniCpm" not in registry, "Ben registry still owns MiniCPM")
     check("MiniCpm" not in ben_generator and "minicpm5" not in ben_generator, "Ben generator still references MiniCPM")
-    check("minicpm5code" not in ben_lab.lower() and "import minicpm5-1b" not in ben_lab.lower() and "benneur almodelregistry.minicpm5" not in ben_lab.lower(), "Ben Model Lab still exposes MiniCPM model operations")
+    check("minicpm5code" not in ben_lab.lower() and "import minicpm5-1b" not in ben_lab.lower() and "benneuralmodelregistry.minicpm5" not in ben_lab.lower(), "Ben Model Lab still exposes MiniCPM model operations")
     check("MiniCPM is not part of Ben's inference service" in ben_service, "Ben IPC missing explicit MiniCPM rejection")
     check('android:process=":minicpm_process"' in manifest_text, "independent process missing")
     check(".MiniCpmForegroundService" in manifest_text and ".MiniCpmWorkspaceActivity" in manifest_text, "MiniCPM components missing from manifest")
