@@ -27,7 +27,7 @@ def normalize(project: Path) -> None:
     version_contract = project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     version_text = version_contract.read_text(encoding="utf-8")
     old_code, new_code = "versionCode = 836", "versionCode = 837"
-    old_name, new_name = r'versionName = \\"8.3.750\\"', r'versionName = \\"8.3.751\\"'
+    old_name, new_name = r'versionName = \"8.3.750\"', r'versionName = \"8.3.751\"'
     if version_text.count(old_code) == 1 and version_text.count(new_code) == 0:
         version_text = version_text.replace(old_code, new_code, 1)
     elif version_text.count(new_code) != 1:
@@ -82,7 +82,7 @@ def validate(project: Path) -> None:
     if 'versionCode = 837' not in gradle or 'versionName = "8.3.751"' not in gradle:
         fail("application version is not 8.3.751 / 837")
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
-    if "versionCode = 837" not in version_contract or r'versionName = \\"8.3.751\\"' not in version_contract:
+    if "versionCode = 837" not in version_contract or r'versionName = \"8.3.751\"' not in version_contract:
         fail("Phase 22 version contract does not match Phase 25 application version")
     if "minicpm5_1b" in registry or "MiniCpm" in registry:
         fail("MiniCPM remains owned by BenNeuralModelRegistry")
