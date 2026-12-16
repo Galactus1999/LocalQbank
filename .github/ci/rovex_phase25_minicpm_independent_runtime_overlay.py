@@ -38,6 +38,34 @@ def normalize(project: Path) -> None:
         fail("Phase 22 version-name contract is stale or ambiguous for Phase 25")
     version_contract.write_text(version_text, encoding="utf-8")
 
+    # Advance the independent QBank UI release contract with the application version.
+    qbank_contract = project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
+    qbank_text = qbank_contract.read_text(encoding="utf-8")
+    if qbank_text.count("versionCode = 836") == 1 and qbank_text.count("versionCode = 837") == 0:
+        qbank_text = qbank_text.replace("versionCode = 836", "versionCode = 837", 1)
+    elif qbank_text.count("versionCode = 837") != 1:
+        fail("QBank UI release-version assertion is stale or ambiguous")
+    if qbank_text.count("8.3.750") == 1 and qbank_text.count("8.3.751") == 0:
+        qbank_text = qbank_text.replace("8.3.750", "8.3.751", 1)
+    elif qbank_text.count("8.3.751") != 1:
+        fail("QBank UI release-name assertion is stale or ambiguous")
+    qbank_contract.write_text(qbank_text, encoding="utf-8")
+
+    # Ben no longer owns MiniCPM's 2,300 MB profile; assert the Gemma-only budgets.
+    ben_memory_test = project / "app/src/test/java/com/localqbank/library/BenSlmPeakMemoryAdmissionRegressionTest.kt"
+    ben_memory_text = ben_memory_test.read_text(encoding="utf-8")
+    if ben_memory_text.count("estimatedRuntimeMb = 2300") == 1 and ben_memory_text.count("estimatedRuntimeMb = 700") == 0:
+        ben_memory_text = ben_memory_text.replace("estimatedRuntimeMb = 2300", "estimatedRuntimeMb = 700", 1)
+    elif ben_memory_text.count("estimatedRuntimeMb = 700") != 1:
+        fail("Ben memory regression must assert the Gemma 270M runtime budget")
+    gemma_one_b = '        assertTrue(registry.contains("estimatedRuntimeMb = 1500"))'
+    minicpm_absent = '        assertFalse(registry.contains("minicpm5_1b"))'
+    if minicpm_absent not in ben_memory_text:
+        if ben_memory_text.count(gemma_one_b) != 1:
+            fail("Ben memory regression cannot pin Gemma-only model ownership")
+        ben_memory_text = ben_memory_text.replace(gemma_one_b, gemma_one_b + "\\n" + minicpm_absent, 1)
+    ben_memory_test.write_text(ben_memory_text, encoding="utf-8")
+
     # Normalize two narrow source-contract details after the hashed source patch.
     test_contract = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     test_text = test_contract.read_text(encoding="utf-8")
@@ -96,6 +124,12 @@ def validate(project: Path) -> None:
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
     if "versionCode = 837" not in version_contract or r'versionName = \"8.3.751\"' not in version_contract:
         fail("Phase 22 version contract does not match Phase 25 application version")
+    qbank_contract = (project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8")
+    if "versionCode = 837" not in qbank_contract or "8.3.751" not in qbank_contract:
+        fail("QBank UI version contract does not match Phase 25 application version")
+    ben_memory_test = (project / "app/src/test/java/com/localqbank/library/BenSlmPeakMemoryAdmissionRegressionTest.kt").read_text(encoding="utf-8")
+    if "estimatedRuntimeMb = 700" not in ben_memory_test or "estimatedRuntimeMb = 1500" not in ben_memory_test or 'assertFalse(registry.contains("minicpm5_1b"))' not in ben_memory_test:
+        fail("Ben peak-memory regression does not assert Gemma-only model budgets and ownership")
     if "minicpm5_1b" in registry or "MiniCpm" in registry:
         fail("MiniCPM remains owned by BenNeuralModelRegistry")
     if "MiniCpm" in generator or "minicpm5" in generator:
