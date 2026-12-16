@@ -52,6 +52,8 @@ def main() -> None:
     quiz_activity = read("QuizActivity.kt")
     controller = read("MiniCpmInferenceController.kt")
     mini_service = read("MiniCpmInferenceService.kt")
+    check(mini_service.count('const val KEY_ENABLED = "enabled"') == 1, "MiniCPM service must declare KEY_ENABLED exactly once")
+    check(mini_service.count('const val KEY_FOREGROUND = "foreground"') == 1, "MiniCPM service must declare KEY_FOREGROUND exactly once")
     mini_store = read("MiniCpmModelStore.kt")
     mini_policy = read("MiniCpmResourcePolicy.kt")
     mini_tools = read("MiniCpmToolRegistry.kt")
