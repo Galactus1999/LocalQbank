@@ -209,6 +209,66 @@ def harden_runtime(project: Path) -> None:
         service = service.replace(old_destroy, new_destroy, 1)
     elif new_destroy not in service:
         fail("MiniCPM teardown must remain asynchronous on the Service main thread")
+    instrumented = project / "app/src/androidTest/java/com/localqbank/library/MiniCpmProcessInstrumentedTest.kt"
+    instrumented.parent.mkdir(parents=True, exist_ok=True)
+    instrumented_source = '''package com.localqbank.library
+
+import android.content.Intent
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.flow.toList
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Boots the real isolated service/IPC path without requiring a 793 MB test model. */
+@RunWith(AndroidJUnit4::class)
+class MiniCpmProcessInstrumentedTest {
+    @Test fun workspaceStartsIndependentInferenceProcessAndReturnsControlledNoModelFailure() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val policy = MiniCpmResourcePolicy(context)
+        val oldEnabled = policy.enabled
+        val oldForeground = policy.workspaceForeground
+        val scenario = ActivityScenario.launch<MiniCpmWorkspaceActivity>(Intent(context, MiniCpmWorkspaceActivity::class.java))
+        val controller = MiniCpmInferenceController(context)
+        try {
+            scenario.onActivity {
+                policy.setEnabled(true)
+                policy.setWorkspaceForeground(true)
+            }
+            val events = runBlocking {
+                withTimeout(20_000L) { controller.generate("IPC startup smoke test").toList() }
+            }
+            val failure = events.filterIsInstance<MiniCpmInferenceController.Event.Failed>().firstOrNull()
+            assertNotNull("MiniCPM isolated process must return a controlled admission/model error", failure)
+            val reason = failure!!.reason.lowercase()
+            assertFalse("Controller failed before service binding: $reason", reason.contains("bind failed"))
+            assertFalse("Controller service binding was rejected: $reason", reason.contains("binding was rejected"))
+            assertFalse("MiniCPM service did not return a Messenger binder: $reason", reason.contains("no binder"))
+            assertTrue("Expected a resource admission or missing-model response, got: $reason",
+                reason.contains("model") || reason.contains("ram") || reason.contains("thermal") ||
+                    reason.contains("battery") || reason.contains("power") || reason.contains("foreground"))
+        } finally {
+            controller.close()
+            policy.setEnabled(oldEnabled)
+            policy.setWorkspaceForeground(oldForeground)
+            scenario.close()
+        }
+    }
+}
+'''
+    if instrumented.is_file():
+        existing = instrumented.read_text(encoding="utf-8")
+        if existing != instrumented_source:
+            fail("MiniCPM process instrumentation path already exists with unexpected contents")
+    else:
+        instrumented.write_text(instrumented_source, encoding="utf-8")
+
     runtime_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     runtime_test_text = runtime_test.read_text(encoding="utf-8")
     old_test_anchor = '        assertTrue(controller.contains("MiniCpmForegroundService"))'
