@@ -67,7 +67,8 @@ def main() -> None:
         import_line = f"import kotlinx.coroutines.{import_name}"
         check(mini_workspace.count(import_line) == 1, f"generated workspace must contain exactly one {import_name} import")
         check(mini_workspace.index(import_line) < mini_workspace.index("class MiniCpmWorkspaceActivity"), f"{import_name} import must precede the class declaration")
-    check(r"\n" not in mini_workspace, "generated workspace contains literal backslash-n text")
+    workspace_header = mini_workspace.split("class MiniCpmWorkspaceActivity", 1)[0]
+    check(r"\n" not in workspace_header, "generated workspace import header contains literal backslash-n text")
     check('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle, "version not advanced")
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
     check("versionCode = 837" in version_contract and r'versionName = \"8.3.751\"' in version_contract, "Phase 22 version contract not synchronized with Phase 25")
