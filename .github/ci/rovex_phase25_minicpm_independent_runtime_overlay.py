@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PATCH_SHA256 = "00458d8db0d0fd3e669051ca2bb6820f4934f56260905af76132093da283871a"
 PARTS = [
     "payloads/phase25_minicpm_part0.b64",
@@ -63,6 +63,9 @@ def validate(project: Path) -> None:
         fail("MiniCPM foreground lease or workspace is missing")
     if "import com.localqbank.library.BenInferenceProcessClient" in (base / "MiniCpmInferenceController.kt").read_text(encoding="utf-8"):
         fail("MiniCPM controller delegates to Ben IPC")
+    isolation_test = (project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt").read_text(encoding="utf-8")
+    if 'assertFalse(controller.contains("import com.localqbank.library.BenInferenceProcessClient"))' not in isolation_test:
+        fail("MiniCPM IPC isolation regression assertion is missing")
     if "BenNeuralModelManager" in (base / "MiniCpmModelStore.kt").read_text(encoding="utf-8"):
         fail("MiniCPM model store delegates to Ben model manager")
     if "QBankDb(" in (base / "MiniCpmToolRegistry.kt").read_text(encoding="utf-8"):
