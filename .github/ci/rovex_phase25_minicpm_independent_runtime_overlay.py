@@ -129,9 +129,11 @@ def harden_runtime(project: Path) -> None:
                     // SharedPreferences are not a cross-process transport. Send current admission state with every IPC request.
                     putBoolean(MiniCpmInferenceService.KEY_ENABLED, MiniCpmResourcePolicy(app).enabled)
                     putBoolean(MiniCpmInferenceService.KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground)'''
-    if controller_anchor in controller:
+    if controller_new in controller:
+        pass
+    elif controller_anchor in controller:
         controller = controller.replace(controller_anchor, controller_new, 1)
-    elif controller_new not in controller:
+    else:
         fail("MiniCPM controller must send current admission state over IPC")
     controller_path.write_text(controller, encoding="utf-8")
 
@@ -177,9 +179,11 @@ def harden_runtime(project: Path) -> None:
         policy.setWorkspaceForeground(message.data.getBoolean(KEY_FOREGROUND, false))
         cancelActive()
         val prompt = message.data.getString(KEY_PROMPT).orEmpty().take(MiniCpmPromptBuilder.MAX_PROMPT_CHARS)'''
-    if policy_anchor in service:
+    if policy_new in service:
+        pass
+    elif policy_anchor in service:
         service = service.replace(policy_anchor, policy_new, 1)
-    elif policy_new not in service:
+    else:
         fail("MiniCPM service must receive current enable/foreground state explicitly")
     old_cancel_active = '''    private fun cancelActive() {
         runCatching { activeConversation?.cancelProcess() }
@@ -304,9 +308,11 @@ class MiniCpmProcessInstrumentedTest {
         assertTrue(service.contains("if (activeRequestId == requestId)"))
         assertTrue(service.contains("scope.launch {") && service.contains("nativeMutex.withLock"))
         assertFalse(service.contains("runBlocking(nativeDispatcher)"))'''
-    if old_test_anchor in runtime_test_text:
+    if new_test_anchor in runtime_test_text:
+        pass
+    elif old_test_anchor in runtime_test_text:
         runtime_test_text = runtime_test_text.replace(old_test_anchor, new_test_anchor, 1)
-    elif new_test_anchor not in runtime_test_text:
+    else:
         fail("MiniCPM lifecycle regression assertions are missing or ambiguous")
     runtime_test.write_text(runtime_test_text, encoding="utf-8")
 
@@ -316,9 +322,11 @@ class MiniCpmProcessInstrumentedTest {
         const val KEY_ENABLED = "enabled"
         const val KEY_FOREGROUND = "foreground"
         const val KEY_VALUE = "value"'''
-    if service_keys in service:
+    if service_keys_new in service:
+        pass
+    elif service_keys in service:
         service = service.replace(service_keys, service_keys_new, 1)
-    elif service_keys_new not in service:
+    else:
         fail("MiniCPM service admission IPC keys are missing")
     service_path.write_text(service, encoding="utf-8")
 
