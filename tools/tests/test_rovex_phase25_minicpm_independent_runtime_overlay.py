@@ -50,7 +50,7 @@ def main() -> None:
     mini_analytics = read("MiniCpmAnalytics.kt")
     check('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle, "version not advanced")
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
-    check("versionCode = 837" in version_contract and r'versionName = \\"8.3.751\\"' in version_contract, "Phase 22 version contract not synchronized with Phase 25")
+    check("versionCode = 837" in version_contract and r'versionName = \"8.3.751\"' in version_contract, "Phase 22 version contract not synchronized with Phase 25")
     check("minicpm5_1b" not in registry and "MiniCpm" not in registry, "Ben registry still owns MiniCPM")
     check("MiniCpm" not in ben_generator and "minicpm5" not in ben_generator, "Ben generator still references MiniCPM")
     check("minicpm5code" not in ben_lab.lower() and "import minicpm5-1b" not in ben_lab.lower() and "benneuralmodelregistry.minicpm5" not in ben_lab.lower(), "Ben Model Lab still exposes MiniCPM model operations")
