@@ -34,6 +34,9 @@ def main() -> None:
     check("def harden_runtime(project: Path)" in overlay_source, "request-scoped cancellation and asynchronous teardown hardening is missing")
     check("cancelActive(message.data.getString(KEY_REQUEST_ID))" in overlay_source, "request-scoped cancel dispatch is missing")
     check("!continuation.isActive || closed" in overlay_source, "late bind callback guard is missing")
+    check("Runtime state crosses the process boundary" in overlay_source, "explicit cross-process admission state is missing")
+    check("KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground" in overlay_source, "controller does not send foreground state")
+    check("MiniCpmProcessInstrumentedTest.kt" in overlay_source, "real isolated-process IPC instrumentation test is missing")
     check("Native cancellation/close may take time" in overlay_source, "nonblocking Service teardown guard is missing")
     base = project / "app/src/main/java/com/localqbank/library"
     read = lambda name: (base / name).read_text(encoding="utf-8")
