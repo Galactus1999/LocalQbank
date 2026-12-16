@@ -137,6 +137,90 @@ def harden_runtime(project: Path) -> None:
         fail("MiniCPM controller must send current admission state over IPC")
     controller_path.write_text(controller, encoding="utf-8")
 
+    # A dead isolated process or lost Messenger reply must not leave the chat UI
+    # permanently disabled. Preserve the terminal failure instead of overwriting
+    # it with the generic policy snapshot after collection ends.
+    workspace_path = base / "MiniCpmWorkspaceActivity.kt"
+    workspace = workspace_path.read_text(encoding="utf-8")
+    timeout_imports = (
+        "import kotlinx.coroutines.CancellationException\\n"
+        "import kotlinx.coroutines.TimeoutCancellationException\\n"
+        "import kotlinx.coroutines.withTimeout\\n"
+    )
+    if "import kotlinx.coroutines.withTimeout" not in workspace:
+        launch_import = "import kotlinx.coroutines.launch\\n"
+        if workspace.count(launch_import) != 1:
+            fail("MiniCPM workspace coroutine import anchor is missing or ambiguous")
+        workspace = workspace.replace(launch_import, launch_import + timeout_imports, 1)
+    old_collect = '''        activeGeneration = lifecycleScope.launch {
+            val output = StringBuilder()
+            runtime.generate(boundedPrompt).collect { event ->
+                when (event) {
+                    is MiniCpmInferenceController.Event.Token -> { output.append(event.text); showStreaming(output.toString()) }
+                    is MiniCpmInferenceController.Event.Complete -> {
+                        val finalText = event.text.ifBlank { output.toString() }.trim()
+                        if (finalText.isNotBlank()) conversationStore.append("assistant", finalText)
+                        refreshTranscript()
+                        setStatus("MiniCPM response complete")
+                    }
+                    is MiniCpmInferenceController.Event.Failed -> setStatus(event.reason)
+                    MiniCpmInferenceController.Event.Cancelled -> setStatus("Generation cancelled")
+                }
+            }
+            sendButton.isEnabled = true
+            refreshStatus()
+        }'''
+    new_collect = '''        activeGeneration = lifecycleScope.launch {
+            val output = StringBuilder()
+            var failureReason: String? = null
+            try {
+                withTimeout(300_000L) {
+                    runtime.generate(boundedPrompt).collect { event ->
+                        when (event) {
+                            is MiniCpmInferenceController.Event.Token -> { output.append(event.text); showStreaming(output.toString()) }
+                            is MiniCpmInferenceController.Event.Complete -> {
+                                val finalText = event.text.ifBlank { output.toString() }.trim()
+                                if (finalText.isNotBlank()) {
+                                    conversationStore.append("assistant", finalText)
+                                    refreshTranscript()
+                                    setStatus("MiniCPM response complete")
+                                } else {
+                                    failureReason = "Model returned an empty response"
+                                    setStatus(failureReason!!)
+                                }
+                            }
+                            is MiniCpmInferenceController.Event.Failed -> {
+                                failureReason = event.reason
+                                setStatus("MiniCPM error: $failureReason")
+                            }
+                            MiniCpmInferenceController.Event.Cancelled -> {
+                                failureReason = "Generation cancelled"
+                                setStatus(failureReason!!)
+                            }
+                        }
+                    }
+                }
+            } catch (timeout: TimeoutCancellationException) {
+                failureReason = "No terminal response received within five minutes. Check model/runtime status and retry."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                failureReason = "${error.javaClass.simpleName}: ${error.message ?: "MiniCPM request failed"}"
+            } finally {
+                if (!isFinishing && !isDestroyed) {
+                    sendButton.isEnabled = true
+                    if (failureReason != null) setStatus("MiniCPM failed: $failureReason") else refreshStatus()
+                }
+            }
+        }'''
+    if old_collect in workspace:
+        workspace = workspace.replace(old_collect, new_collect, 1)
+    elif new_collect not in workspace:
+        fail("MiniCPM workspace response collector changed; cannot add safe timeout and terminal UI recovery")
+    if workspace.count("withTimeout(300_000L)") != 1:
+        fail("MiniCPM workspace must enforce exactly one bounded response timeout")
+    workspace_path.write_text(workspace, encoding="utf-8")
+
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
     if "private var activeRequestId: String? = null" not in service:
