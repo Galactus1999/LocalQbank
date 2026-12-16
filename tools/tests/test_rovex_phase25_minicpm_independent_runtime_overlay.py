@@ -58,6 +58,7 @@ def main() -> None:
     check('android:foregroundServiceType="specialUse"' in manifest_text, "MiniCPM FGS type missing")
     check(orbit.count('action("') == 1 and 'action("MINICPM WORKSPACE"' in orbit, "Orbit must have exactly one MiniCPM destination")
     check("ASK BEN" not in orbit and "STUDY INSIGHTS" not in orbit and "BenOrbitContextProvider" not in orbit, "duplicate Ben Orbit contract remains")
+    check("activity is MiniCpmWorkspaceActivity" in orbit, "Orbit recursively attaches inside its own workspace")
     check("import com.localqbank.library.BenInferenceProcessClient" not in controller, "MiniCPM IPC imports Ben client")
     check("BenNeuralModelManager" not in mini_store, "MiniCPM store delegates to Ben model manager")
     check('File(app.filesDir, "minicpm/models")' in mini_store, "MiniCPM model directory is not independent")
