@@ -42,6 +42,7 @@ def main() -> None:
     check('elif count != 1:' in overlay_source, "duplicate IPC key declarations must fail closed")
     check("Native cancellation/close may take time" in overlay_source, "nonblocking Service teardown guard is missing")
     check("withTimeout(300_000L)" in overlay_source and "MiniCPM failed: $failureReason" in overlay_source, "MiniCPM chat timeout and visible failure recovery are missing")
+    check(r'launch_import + "\\n" + timeout_imports' in overlay_source, "workspace import insertion must use a real Python newline escape")
     base = project / "app/src/main/java/com/localqbank/library"
     read = lambda name: (base / name).read_text(encoding="utf-8")
     gradle = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
@@ -61,6 +62,12 @@ def main() -> None:
     mini_tools = read("MiniCpmToolRegistry.kt")
     mini_memory = read("MiniCpmConversationStore.kt")
     mini_analytics = read("MiniCpmAnalytics.kt")
+    mini_workspace = read("MiniCpmWorkspaceActivity.kt")
+    for import_name in ("CancellationException", "TimeoutCancellationException", "withTimeout"):
+        import_line = f"import kotlinx.coroutines.{import_name}"
+        check(mini_workspace.count(import_line) == 1, f"generated workspace must contain exactly one {import_name} import")
+        check(mini_workspace.index(import_line) < mini_workspace.index("class MiniCpmWorkspaceActivity"), f"{import_name} import must precede the class declaration")
+    check(r"\n" not in mini_workspace, "generated workspace contains literal backslash-n text")
     check('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle, "version not advanced")
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
     check("versionCode = 837" in version_contract and r'versionName = \"8.3.751\"' in version_contract, "Phase 22 version contract not synchronized with Phase 25")
