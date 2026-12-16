@@ -165,6 +165,26 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
+
+    # Phase 25 is deliberately downstream of Phase 1/2: it separates MiniCPM
+    # ownership from Ben and replaces Orbit with one MiniCPM destination.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase25_independent_minicpm_overlay.py"
+    phase25_manifest() {
+      find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 |
+        sort -z | xargs -0 -r sha256sum
+    }
+    python3 "$ROOT/.github/ci/rovex_phase25_independent_minicpm_overlay.py" "$project"
+    phase25_after_manifest="$(phase25_manifest)"
+    phase25_after="$(printf '%s\n' "$phase25_after_manifest" | sha256sum | awk '{print $1}')"
+    python3 "$ROOT/.github/ci/rovex_phase25_independent_minicpm_overlay.py" "$project"
+    phase25_repeat_manifest="$(phase25_manifest)"
+    phase25_repeat="$(printf '%s\n' "$phase25_repeat_manifest" | sha256sum | awk '{print $1}')"
+    if [[ "$phase25_after" != "$phase25_repeat" ]]; then
+      echo "Phase 25 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase25_after_manifest") <(printf '%s\n' "$phase25_repeat_manifest") || true
+      fail "Phase 25 overlay changed source on second application"
+    fi
+    log "PASS: Phase 25 independent MiniCPM overlay ordering and idempotence"
   fi
 
   if [[ "$(basename "$candidate")" == "Rovex_v8.3.711_Phase1_SearchIndexReadinessCostFix_Source.zip" ]]; then
