@@ -327,7 +327,7 @@ class MiniCpmProcessInstrumentedTest {
             anchor = '        const val KEY_PROMPT = "prompt"'
             if service.count(anchor) != 1:
                 fail(f"MiniCPM service key insertion anchor is ambiguous for {key}")
-            service = service.replace(anchor, anchor + "\\n        " + declaration, 1)
+            service = service.replace(anchor, anchor + "\n        " + declaration, 1)
         elif count != 1:
             fail(f"MiniCPM service has duplicate {key} declarations before lifecycle overlay")
     service_path.write_text(service, encoding="utf-8")
