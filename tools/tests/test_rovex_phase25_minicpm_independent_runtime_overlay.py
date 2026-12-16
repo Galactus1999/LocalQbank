@@ -30,6 +30,11 @@ def main() -> None:
     except Exception as error:
         raise SystemExit("FAIL Phase25: patch payload decode failed: " + str(error))
     check(hashlib.sha256(patch).hexdigest() == EXPECTED_PATCH_SHA256, "patch SHA-256 mismatch")
+    overlay_source = (ROOT / ".github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py").read_text(encoding="utf-8")
+    check("def harden_runtime(project: Path)" in overlay_source, "request-scoped cancellation and asynchronous teardown hardening is missing")
+    check("cancelActive(message.data.getString(KEY_REQUEST_ID))" in overlay_source, "request-scoped cancel dispatch is missing")
+    check("!continuation.isActive || closed" in overlay_source, "late bind callback guard is missing")
+    check("Native cancellation/close may take time" in overlay_source, "nonblocking Service teardown guard is missing")
     base = project / "app/src/main/java/com/localqbank/library"
     read = lambda name: (base / name).read_text(encoding="utf-8")
     gradle = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
