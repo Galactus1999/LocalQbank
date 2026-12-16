@@ -316,18 +316,18 @@ class MiniCpmProcessInstrumentedTest {
         fail("MiniCPM lifecycle regression assertions are missing or ambiguous")
     runtime_test.write_text(runtime_test_text, encoding="utf-8")
 
-    service_keys = '''        const val KEY_PROMPT = "prompt"
-        const val KEY_VALUE = "value"'''
-    service_keys_new = '''        const val KEY_PROMPT = "prompt"
-        const val KEY_ENABLED = "enabled"
-        const val KEY_FOREGROUND = "foreground"
-        const val KEY_VALUE = "value"'''
-    if service_keys_new in service:
-        pass
-    elif service_keys in service:
-        service = service.replace(service_keys, service_keys_new, 1)
-    else:
-        fail("MiniCPM service admission IPC keys are missing")
+    # The base MiniCPM service may already declare these IPC keys. Check the
+    # generated Kotlin source itself, not this Python overlay, before inserting.
+    for key, value in (("KEY_ENABLED", "enabled"), ("KEY_FOREGROUND", "foreground")):
+        declaration = f'const val {key} = "{value}"'
+        count = service.count(declaration)
+        if count == 0:
+            anchor = '        const val KEY_PROMPT = "prompt"'
+            if service.count(anchor) != 1:
+                fail(f"MiniCPM service key insertion anchor is ambiguous for {key}")
+            service = service.replace(anchor, anchor + "\\n        " + declaration, 1)
+        elif count != 1:
+            fail(f"MiniCPM service has duplicate {key} declarations before lifecycle overlay")
     service_path.write_text(service, encoding="utf-8")
 
 def validate(project: Path) -> None:
