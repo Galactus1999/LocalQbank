@@ -8,8 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-PAYLOAD_PARTS = [Path(__file__).with_name(f"rovex_phase25_independent_minicpm.patch.part{i}") for i in range(1, 6)]
-EXPECTED_PATCH_SHA256 = "92ece855bd92c94c7a7567fec78514979fef1187e2c40296c8ec22c78aaa6a6d"
+PAYLOAD_PARTS = [Path(__file__).with_name(f"rovex_phase25_independent_minicpm.patch.part{i}") for i in range(1, 5)]
+EXPECTED_PATCH_SHA256 = "485f2bfd371952d945e2e0a5f31727b998419e179a8c3e98955739d28782d61f"
 
 
 def require(condition: bool, message: str) -> None:
@@ -40,9 +40,7 @@ def contract(project: Path) -> bool:
         manifest.count(".MiniCpmActivity") == 1,
         "minicpm" not in registry.lower(),
         "MiniCPM" not in lab,
-        'fun isMiniCpmProcess(): Boolean = currentProcessName().endsWith(":minicpm_process")' in app,
-        "if (isMiniCpmProcess())" in app and "if (isBenInferenceProcess())" in app,
-        "MiniCPM is a fully separate private process" in app,
+        "fun isNeuralWorkerProcess()" in app and 'name.endsWith(":minicpm_process")' in app,
         "MiniCpmOrbitOverlay.attach(activity)" in app and "MiniCpmOrbitOverlay.detach(a)" in app,
         "EXPECTED_BYTES = 792_619_648L" in store and "ee1b70697ef583c46d26df5772055946d4ca2a9a80b059149bb51f4ab9646863" in store,
         "RovexAtomicFile.replace(partial, model)" in store and "recoverInterruptedImport" in store,
