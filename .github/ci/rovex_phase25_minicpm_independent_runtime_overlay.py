@@ -316,18 +316,20 @@ class MiniCpmProcessInstrumentedTest {
         fail("MiniCPM lifecycle regression assertions are missing or ambiguous")
     runtime_test.write_text(runtime_test_text, encoding="utf-8")
 
-    service_keys = '''        const val KEY_PROMPT = "prompt"
-        const val KEY_VALUE = "value"'''
-    service_keys_new = '''        const val KEY_PROMPT = "prompt"
-        const val KEY_ENABLED = "enabled"
-        const val KEY_FOREGROUND = "foreground"
-        const val KEY_VALUE = "value"'''
-    if service_keys_new in service:
-        pass
-    elif service_keys in service:
-        service = service.replace(service_keys, service_keys_new, 1)
-    else:
-        fail("MiniCPM service admission IPC keys are missing")
+    # The hashed payload may already declare one or both IPC keys. Add only
+    # missing declarations; never infer absence from a multi-line anchor.
+    for declaration in (
+        '        const val KEY_ENABLED = "enabled"',
+        '        const val KEY_FOREGROUND = "foreground"',
+    ):
+        count = service.count(declaration)
+        if count > 1:
+            fail("MiniCPM service contains duplicate IPC declaration: " + declaration)
+        if count == 0:
+            anchor = '        const val KEY_PROMPT = "prompt"'
+            if service.count(anchor) != 1:
+                fail("MiniCPM service prompt IPC anchor is missing or ambiguous")
+            service = service.replace(anchor, anchor + "\\n" + declaration, 1)
     service_path.write_text(service, encoding="utf-8")
 
 def validate(project: Path) -> None:
