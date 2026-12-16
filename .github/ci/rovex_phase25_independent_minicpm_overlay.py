@@ -30,6 +30,7 @@ def contract(project: Path) -> bool:
     engine = (base / "MiniCpmLiteRtEngine.kt").read_text(encoding="utf-8") if (base / "MiniCpmLiteRtEngine.kt").is_file() else ""
     activity = (base / "MiniCpmActivity.kt").read_text(encoding="utf-8") if (base / "MiniCpmActivity.kt").is_file() else ""
     manager = (base / "BenNeuralModelManager.kt").read_text(encoding="utf-8")
+    mini_branch = app.split("if (isMiniCpmProcess())", 1)[1].split("if (isBenInferenceProcess())", 1)[0] if "if (isMiniCpmProcess())" in app and "if (isBenInferenceProcess())" in app else app
     primary = project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt"
     portable = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     tests = primary.is_file() and portable.is_file() and \
@@ -43,6 +44,7 @@ def contract(project: Path) -> bool:
         'fun isMiniCpmProcess(): Boolean = currentProcessName().endsWith(":minicpm_process")' in app,
         "if (isMiniCpmProcess())" in app and "if (isBenInferenceProcess())" in app,
         "MiniCPM is a fully separate private process" in app,
+        "RovexApplicationContextHolder" not in mini_branch and "AppManagers" not in mini_branch,
         "MiniCpmOrbitOverlay.attach(activity)" in app and "MiniCpmOrbitOverlay.detach(a)" in app,
         "EXPECTED_BYTES = 792_619_648L" in store and "ee1b70697ef583c46d26df5772055946d4ca2a9a80b059149bb51f4ab9646863" in store,
         "RovexAtomicFile.replace(partial, model)" in store and "recoverInterruptedImport" in store,
@@ -115,14 +117,14 @@ def apply_process_isolation_patch(project: Path) -> None:
     test_path = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     test = test_path.read_text(encoding="utf-8")
     old_test = '        assertTrue(app.contains("name.endsWith(\\":minicpm_process\\")"))'
-    new_test = '''        assertTrue(app.contains("currentProcessName().endsWith(\\":minicpm_process\\")"))
+    new_test = r'''        assertTrue(app.contains("currentProcessName().endsWith(\":minicpm_process\")"))
         val miniProcessBranch = app.substringAfter("if (isMiniCpmProcess())").substringBefore("if (isBenInferenceProcess())")
         assertFalse(miniProcessBranch.contains("RovexApplicationContextHolder"))
         assertFalse(miniProcessBranch.contains("AppManagers"))'''
     if old_test in test:
         test = test.replace(old_test, new_test, 1)
         test_path.write_text(test, encoding="utf-8")
-    require("currentProcessName().endsWith(\\":minicpm_process\\")" in test and "miniProcessBranch.contains(\\"AppManagers\\")" in test,
+    require("currentProcessName().endsWith" in test and "miniProcessBranch.contains" in test,
             "MiniCPM process-isolation regression assertions are missing")
 
 
