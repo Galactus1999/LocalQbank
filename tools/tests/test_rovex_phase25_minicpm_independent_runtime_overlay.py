@@ -38,6 +38,7 @@ def main() -> None:
     check("KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground" in overlay_source, "controller does not send foreground state")
     check("MiniCpmProcessInstrumentedTest.kt" in overlay_source, "real isolated-process IPC instrumentation test is missing")
     check('service.count(declaration)' in overlay_source, "IPC key insertion must inspect generated service source")
+    check('import org.junit.Assert.assertEquals' in overlay_source, "generated MiniCPM regression test must receive its assertEquals JUnit import")
     check('elif count != 1:' in overlay_source, "duplicate IPC key declarations must fail closed")
     check("Native cancellation/close may take time" in overlay_source, "nonblocking Service teardown guard is missing")
     base = project / "app/src/main/java/com/localqbank/library"
