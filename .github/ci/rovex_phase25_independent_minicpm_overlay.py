@@ -140,7 +140,8 @@ def main() -> None:
     base = project / "app/src/main/java/com/localqbank/library"
     if all((base / name).is_file() for name in ("MiniCpmActivity.kt", "MiniCpmModelStore.kt", "MiniCpmRuntimePolicy.kt", "MiniCpmLiteRtEngine.kt", "MiniCpmOrbitOverlay.kt")):
         app_state = (base / "ResilienceManager.kt").read_text(encoding="utf-8")
-        if "if (isNeuralWorkerProcess())" in app_state and "android:process=\\":minicpm_process\\"" in (project / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"):
+        manifest_state = (project / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        if "if (isNeuralWorkerProcess())" in app_state and ":minicpm_process" in manifest_state:
             apply_process_isolation_patch(project)
             require(contract(project), "recovery of interrupted Phase 25 process split failed")
             print("PASS: Phase 25 process-isolation completion recovered idempotently")
