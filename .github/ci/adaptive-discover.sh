@@ -162,6 +162,22 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py" "$project"
+
+    # Phase 25 removes MiniCPM from Ben and applies a separately owned process,
+    # model store, resource governor, IPC, workspace, memory, tools and analytics.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py"
+    phase25_before_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py" "$project"
+    phase25_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py" "$project"
+    phase25_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase25_applied_manifest" != "$phase25_repeat_manifest" ]]; then
+      echo "Phase 25 second-application changed-file manifest:"
+      diff -u <(printf '%s\\n' "$phase25_applied_manifest") <(printf '%s\\n' "$phase25_repeat_manifest") || true
+      fail "Phase 25 overlay changed source on second application"
+    fi
+    log "PASS: Phase 25 overlay applied once and is idempotent"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
