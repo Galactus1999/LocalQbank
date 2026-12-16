@@ -49,7 +49,7 @@ def validate(project: Path) -> None:
         fail("MiniCPM remains owned by BenNeuralModelRegistry")
     if "MiniCpm" in generator or "minicpm5" in generator:
         fail("MiniCPM remains coupled to BenLiteRtLmGenerator")
-    if "minicpm5code" in lab.lower() or "import minicpm5-1b" in lab.lower() or "benneur almodelregistry.minicpm5" in lab.lower():
+    if "minicpm5code" in lab.lower() or "import minicpm5-1b" in lab.lower() or "benneuralmodelregistry.minicpm5" in lab.lower():
         fail("MiniCPM remains exposed in Ben Model Lab")
     if "MiniCPM is not part of Ben's inference service" not in ben_service:
         fail("Ben IPC does not explicitly reject the legacy MiniCPM model ID")
