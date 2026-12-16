@@ -63,7 +63,7 @@ def normalize(project: Path) -> None:
     if minicpm_absent not in ben_memory_text:
         if ben_memory_text.count(gemma_one_b) != 1:
             fail("Ben memory regression cannot pin Gemma-only model ownership")
-        ben_memory_text = ben_memory_text.replace(gemma_one_b, gemma_one_b + "\\n" + minicpm_absent, 1)
+        ben_memory_text = ben_memory_text.replace(gemma_one_b, gemma_one_b + "\n" + minicpm_absent, 1)
     ben_memory_test.write_text(ben_memory_text, encoding="utf-8")
 
     # Normalize two narrow source-contract details after the hashed source patch.
