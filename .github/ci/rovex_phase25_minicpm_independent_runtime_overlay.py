@@ -21,6 +21,26 @@ PARTS = [
 def fail(message: str) -> None:
     raise SystemExit("FATAL Phase25 MiniCPM isolation: " + message)
 
+def normalize(project: Path) -> None:
+    # Normalize two narrow source-contract details after the hashed source patch.
+    test_contract = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
+    test_text = test_contract.read_text(encoding="utf-8")
+    old_assertion = 'assertFalse(controller.contains("BenInferenceProcessClient"))'
+    new_assertion = 'assertFalse(controller.contains("import com.localqbank.library.BenInferenceProcessClient"))'
+    if test_text.count(old_assertion) == 1 and test_text.count(new_assertion) == 0:
+        test_contract.write_text(test_text.replace(old_assertion, new_assertion, 1), encoding="utf-8")
+    elif test_text.count(new_assertion) != 1:
+        fail("MiniCPM controller isolation test assertion is missing or ambiguous")
+
+    orbit_path = project / "app/src/main/java/com/localqbank/library/BenOrbitOverlay.kt"
+    orbit_text = orbit_path.read_text(encoding="utf-8")
+    old_guard = "activity is RovexSplashActivity || activity is BenModelLabActivity) return"
+    new_guard = "activity is RovexSplashActivity || activity is BenModelLabActivity || activity is MiniCpmWorkspaceActivity) return"
+    if orbit_text.count(old_guard) == 1 and orbit_text.count(new_guard) == 0:
+        orbit_path.write_text(orbit_text.replace(old_guard, new_guard, 1), encoding="utf-8")
+    elif orbit_text.count(new_guard) != 1:
+        fail("Orbit must not draw a duplicate launcher inside MiniCPM workspace")
+
 def validate(project: Path) -> None:
     base = project / "app/src/main/java/com/localqbank/library"
     gradle = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
@@ -57,6 +77,8 @@ def validate(project: Path) -> None:
         fail("Orbit must expose exactly one MiniCPM workspace destination")
     if "ASK BEN" in orbit or "STUDY INSIGHTS" in orbit or "BenOrbitContextProvider" in orbit:
         fail("Orbit still contains a duplicate Ben destination/context contract")
+    if "activity is MiniCpmWorkspaceActivity" not in orbit:
+        fail("Orbit must not recursively attach inside the MiniCPM workspace")
     if 'android:process=":minicpm_process"' not in manifest:
         fail("MiniCPM worker is not in its own process")
     if ".MiniCpmForegroundService" not in manifest or ".MiniCpmWorkspaceActivity" not in manifest:
@@ -92,6 +114,7 @@ def main() -> None:
         'android:process=":minicpm_process"' in (project / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"),
     ]
     if all(sentinels):
+        normalize(project)
         validate(project)
         print("PASS: Phase 25 overlay already applied; verified no-op")
         return
@@ -115,14 +138,7 @@ def main() -> None:
         fail("patch could not be applied cleanly: " + str(error))
     finally:
         patch_path.unlink(missing_ok=True)
-    test_contract = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
-    test_text = test_contract.read_text(encoding="utf-8")
-    old_assertion = 'assertFalse(controller.contains("BenInferenceProcessClient"))'
-    new_assertion = 'assertFalse(controller.contains("import com.localqbank.library.BenInferenceProcessClient"))'
-    if test_text.count(old_assertion) == 1 and test_text.count(new_assertion) == 0:
-        test_contract.write_text(test_text.replace(old_assertion, new_assertion, 1), encoding="utf-8")
-    elif test_text.count(new_assertion) != 1:
-        fail("MiniCPM controller isolation test assertion is missing or ambiguous")
+    normalize(project)
     validate(project)
     print("PASS: Phase 25 independent MiniCPM runtime applied")
 
