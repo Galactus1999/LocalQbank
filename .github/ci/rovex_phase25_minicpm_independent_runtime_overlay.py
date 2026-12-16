@@ -302,6 +302,8 @@ class MiniCpmProcessInstrumentedTest {
         assertTrue(controller.contains("KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground"))
         assertTrue(service.contains("KEY_ENABLED, false"))
         assertTrue(service.contains("KEY_FOREGROUND, false"))
+        assertEquals(1, service.split("const val KEY_ENABLED").size - 1)
+        assertEquals(1, service.split("const val KEY_FOREGROUND").size - 1)
         assertTrue(controller.contains("!continuation.isActive || closed"))
         assertTrue(service.contains("activeRequestId"))
         assertTrue(service.contains("cancelActive(message.data.getString(KEY_REQUEST_ID))"))
