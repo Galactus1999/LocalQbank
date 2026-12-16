@@ -48,6 +48,17 @@ def normalize(project: Path) -> None:
     elif test_text.count(new_assertion) != 1:
         fail("MiniCPM controller isolation test assertion is missing or ambiguous")
 
+    # The Phase 25 patch removes QuizActivity's obsolete Orbit context provider.
+    # Preserve the Activity constructor invocation while removing that interface.
+    quiz_path = project / "app/src/main/java/com/localqbank/library/QuizActivity.kt"
+    quiz_text = quiz_path.read_text(encoding="utf-8")
+    old_activity = "class QuizActivity : AppCompatActivity {"
+    new_activity = "class QuizActivity : AppCompatActivity() {"
+    if quiz_text.count(old_activity) == 1 and quiz_text.count(new_activity) == 0:
+        quiz_path.write_text(quiz_text.replace(old_activity, new_activity, 1), encoding="utf-8")
+    elif quiz_text.count(new_activity) != 1 or old_activity in quiz_text:
+        fail("QuizActivity must retain exactly one AppCompatActivity() constructor declaration")
+
     orbit_path = project / "app/src/main/java/com/localqbank/library/BenOrbitOverlay.kt"
     orbit_text = orbit_path.read_text(encoding="utf-8")
     old_guard = "activity is RovexSplashActivity || activity is BenModelLabActivity) return"
@@ -65,6 +76,7 @@ def validate(project: Path) -> None:
     lab = (base / "BenModelLabActivity.kt").read_text(encoding="utf-8")
     ben_service = (base / "BenInferenceProcessService.kt").read_text(encoding="utf-8")
     orbit = (base / "BenOrbitOverlay.kt").read_text(encoding="utf-8")
+    quiz_activity = (base / "QuizActivity.kt").read_text(encoding="utf-8")
     manifest = (project / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
     required = [
         "class MiniCpmInferenceService",
@@ -88,6 +100,8 @@ def validate(project: Path) -> None:
         fail("MiniCPM remains owned by BenNeuralModelRegistry")
     if "MiniCpm" in generator or "minicpm5" in generator:
         fail("MiniCPM remains coupled to BenLiteRtLmGenerator")
+    if "class QuizActivity : AppCompatActivity() {" not in quiz_activity:
+        fail("QuizActivity lost its AppCompatActivity constructor invocation")
     if "minicpm5code" in lab.lower() or "import minicpm5-1b" in lab.lower() or "benneuralmodelregistry.minicpm5" in lab.lower():
         fail("MiniCPM remains exposed in Ben Model Lab")
     if "MiniCPM is not part of Ben's inference service" not in ben_service:
