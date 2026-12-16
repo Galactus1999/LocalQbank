@@ -152,6 +152,8 @@ jobs:
             tools/tests/test_rovex_phase24_minicpm_test_contract_overlay.py
           python3 tools/tests/test_rovex_phase24_minicpm_qbank_audit_overlay.py
           python3 tools/tests/test_rovex_phase24_minicpm_test_contract_overlay.py
+          python3 -m py_compile .github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py tools/tests/test_rovex_phase25_minicpm_independent_runtime_overlay.py
+          python3 tools/tests/test_rovex_phase25_minicpm_independent_runtime_overlay.py "$ADAPTIVE_PROJECT"
 
       - name: Test Firebase configuration validator
         shell: bash
