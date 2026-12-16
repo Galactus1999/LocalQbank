@@ -39,6 +39,7 @@ def main() -> None:
     check("MiniCpmProcessInstrumentedTest.kt" in overlay_source, "real isolated-process IPC instrumentation test is missing")
     check('service.count(declaration)' in overlay_source, "IPC key insertion must inspect generated service source")
     check('elif count != 1:' in overlay_source, "duplicate IPC key declarations must fail closed")
+    check('org.junit.Assert.assertEquals(1, service.split("const val KEY_ENABLED")' in overlay_source, "generated MiniCPM regression test must use a resolvable JUnit assertion")
     check("Native cancellation/close may take time" in overlay_source, "nonblocking Service teardown guard is missing")
     base = project / "app/src/main/java/com/localqbank/library"
     read = lambda name: (base / name).read_text(encoding="utf-8")
