@@ -95,7 +95,7 @@ def apply_process_isolation_patch(project: Path) -> None:
         }
 """
     new_startup = """        if (isMiniCpmProcess()) {
-            // MiniCPM is a fully separate private process: no Ben IPC client, AppManagers,
+            // MiniCPM is a fully separate private process: no Ben IPC client, main-process manager graph,
             // Rovex application-context bridge, QBank database or study-data service is created.
             ProductionCrashReporter.initialize(this)
             return
