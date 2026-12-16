@@ -26,7 +26,9 @@ class Phase25IndependentMiniCpmOverlayTest(unittest.TestCase):
         source = OVERLAY.read_text(encoding="utf-8")
         for marker in (
             'android:process=":minicpm_process"',
-            'name.endsWith(":minicpm_process")',
+            'fun isMiniCpmProcess(): Boolean = currentProcessName().endsWith(":minicpm_process")',
+            'MiniCPM is a fully separate private process',
+            'RovexApplicationContextHolder" not in mini_branch',
             'MiniCpmOrbitOverlay.attach(activity)',
             'MiniCpmActivity::class.java',
             'orbit.count("startActivity(") == 1',
