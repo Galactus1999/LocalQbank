@@ -329,7 +329,7 @@ class MiniCpmProcessInstrumentedTest {
             anchor = '        const val KEY_PROMPT = "prompt"'
             if service.count(anchor) != 1:
                 fail("MiniCPM service prompt IPC anchor is missing or ambiguous")
-            service = service.replace(anchor, anchor + "\\n" + declaration, 1)
+            service = service.replace(anchor, anchor + "\n" + declaration, 1)
     service_path.write_text(service, encoding="utf-8")
 
 def validate(project: Path) -> None:
