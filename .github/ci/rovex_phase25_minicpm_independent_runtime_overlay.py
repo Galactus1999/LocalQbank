@@ -299,10 +299,10 @@ class MiniCpmProcessInstrumentedTest {
     # JUnit import explicit in the generated source rather than relying on wildcard imports.
     assert_equals_import = "import org.junit.Assert.assertEquals"
     if assert_equals_import not in runtime_test_text:
-        package_line = "package com.localqbank.library\\n"
+        package_line = "package com.localqbank.library\n"
         if runtime_test_text.count(package_line) != 1:
             fail("MiniCPM runtime regression test package declaration is missing or ambiguous")
-        runtime_test_text = runtime_test_text.replace(package_line, package_line + "\\n" + assert_equals_import + "\\n", 1)
+        runtime_test_text = runtime_test_text.replace(package_line, package_line + "\n" + assert_equals_import + "\n", 1)
     elif runtime_test_text.count(assert_equals_import) != 1:
         fail("MiniCPM runtime regression test has duplicate assertEquals imports")
     old_test_anchor = '        assertTrue(controller.contains("MiniCpmForegroundService"))'
