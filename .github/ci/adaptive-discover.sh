@@ -175,13 +175,13 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     }
     python3 "$ROOT/.github/ci/rovex_phase25_independent_minicpm_overlay.py" "$project"
     phase25_after_manifest="$(phase25_manifest)"
-    phase25_after="$(printf '%s\\n' "$phase25_after_manifest" | sha256sum | awk '{print $1}')"
+    phase25_after="$(printf '%s\n' "$phase25_after_manifest" | sha256sum | awk '{print $1}')"
     python3 "$ROOT/.github/ci/rovex_phase25_independent_minicpm_overlay.py" "$project"
     phase25_repeat_manifest="$(phase25_manifest)"
-    phase25_repeat="$(printf '%s\\n' "$phase25_repeat_manifest" | sha256sum | awk '{print $1}')"
+    phase25_repeat="$(printf '%s\n' "$phase25_repeat_manifest" | sha256sum | awk '{print $1}')"
     if [[ "$phase25_after" != "$phase25_repeat" ]]; then
       echo "Phase 25 second-application changed-file manifest:"
-      diff -u <(printf '%s\\n' "$phase25_after_manifest") <(printf '%s\\n' "$phase25_repeat_manifest") || true
+      diff -u <(printf '%s\n' "$phase25_after_manifest") <(printf '%s\n' "$phase25_repeat_manifest") || true
       fail "Phase 25 overlay changed source on second application"
     fi
     log "PASS: Phase 25 independent MiniCPM overlay ordering and idempotence"
