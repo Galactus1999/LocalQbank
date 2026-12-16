@@ -434,6 +434,9 @@ def validate(project: Path) -> None:
     lab = (base / "BenModelLabActivity.kt").read_text(encoding="utf-8")
     ben_service = (base / "BenInferenceProcessService.kt").read_text(encoding="utf-8")
     orbit = (base / "BenOrbitOverlay.kt").read_text(encoding="utf-8")
+    workspace = (base / "MiniCpmWorkspaceActivity.kt").read_text(encoding="utf-8")
+    if workspace.count("withTimeout(300_000L)") != 1 or "MiniCPM failed: $failureReason" not in workspace:
+        fail("MiniCPM chat must have a bounded response timeout and visible terminal failure")
     quiz_activity = (base / "QuizActivity.kt").read_text(encoding="utf-8")
     manifest = (project / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
     required = [
