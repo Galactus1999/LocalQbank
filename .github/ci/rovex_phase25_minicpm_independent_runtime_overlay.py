@@ -143,15 +143,15 @@ def harden_runtime(project: Path) -> None:
     workspace_path = base / "MiniCpmWorkspaceActivity.kt"
     workspace = workspace_path.read_text(encoding="utf-8")
     timeout_imports = (
-        "import kotlinx.coroutines.CancellationException\\n"
-        "import kotlinx.coroutines.TimeoutCancellationException\\n"
-        "import kotlinx.coroutines.withTimeout\\n"
+        "import kotlinx.coroutines.CancellationException\n"
+        "import kotlinx.coroutines.TimeoutCancellationException\n"
+        "import kotlinx.coroutines.withTimeout\n"
     )
     if "import kotlinx.coroutines.withTimeout" not in workspace:
         launch_import = "import kotlinx.coroutines.launch"
         if workspace.count(launch_import) != 1:
             fail("MiniCPM workspace coroutine import anchor is missing or ambiguous")
-        workspace = workspace.replace(launch_import, launch_import + "\\n" + timeout_imports, 1)
+        workspace = workspace.replace(launch_import, launch_import + "\n" + timeout_imports, 1)
     old_collect = '''        activeGeneration = lifecycleScope.launch {
             val output = StringBuilder()
             runtime.generate(boundedPrompt).collect { event ->
