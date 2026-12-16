@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Phase 25: extract MiniCPM from Ben into an independently owned Android runtime."""
+from __future__ import annotations
+import base64
+import gzip
+import hashlib
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PATCH_SHA256 = "00458d8db0d0fd3e669051ca2bb6820f4934f56260905af76132093da283871a"
+PARTS = [
+    "payloads/phase25_minicpm_part0.b64",
+    "payloads/phase25_minicpm_part1.b64",
+    "payloads/phase25_minicpm_part2.b64",
+    *[f"payloads/phase25_minicpm_part3{x}.b64" for x in "abcdefgh"],
+]
+
+def fail(message: str) -> None:
+    raise SystemExit("FATAL Phase25 MiniCPM isolation: " + message)
+
+def validate(project: Path) -> None:
+    base = project / "app/src/main/java/com/localqbank/library"
+    gradle = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
+    registry = (base / "BenNeuralModelRegistry.kt").read_text(encoding="utf-8")
+    generator = (base / "BenLiteRtLmGenerator.kt").read_text(encoding="utf-8")
+    lab = (base / "BenModelLabActivity.kt").read_text(encoding="utf-8")
+    ben_service = (base / "BenInferenceProcessService.kt").read_text(encoding="utf-8")
+    orbit = (base / "BenOrbitOverlay.kt").read_text(encoding="utf-8")
+    manifest = (project / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+    required = [
+        "class MiniCpmInferenceService",
+        "class MiniCpmInferenceController",
+        "class MiniCpmWorkspaceActivity",
+        "class MiniCpmModelStore",
+        "class MiniCpmResourcePolicy",
+        "class MiniCpmConversationStore",
+        "class MiniCpmToolRegistry",
+        "class MiniCpmAnalytics",
+    ]
+    for marker in required:
+        if not any(marker in p.read_text(encoding="utf-8") for p in base.glob("MiniCpm*.kt")):
+            fail("missing independent component: " + marker)
+    if 'versionCode = 837' not in gradle or 'versionName = "8.3.751"' not in gradle:
+        fail("application version is not 8.3.751 / 837")
+    if "minicpm5_1b" in registry or "MiniCpm" in registry:
+        fail("MiniCPM remains owned by BenNeuralModelRegistry")
+    if "MiniCpm" in generator or "minicpm5" in generator:
+        fail("MiniCPM remains coupled to BenLiteRtLmGenerator")
+    if "minicpm5" in lab.lower() or "minicpm" in lab.lower():
+        fail("MiniCPM remains exposed in Ben Model Lab")
+    if "MiniCPM is not part of Ben's inference service" not in ben_service:
+        fail("Ben IPC does not explicitly reject the legacy MiniCPM model ID")
+    if orbit.count('action("') != 1 or 'action("MINICPM WORKSPACE"' not in orbit:
+        fail("Orbit must expose exactly one MiniCPM workspace destination")
+    if "ASK BEN" in orbit or "STUDY INSIGHTS" in orbit or "BenOrbitContextProvider" in orbit:
+        fail("Orbit still contains a duplicate Ben destination/context contract")
+    if 'android:process=":minicpm_process"' not in manifest:
+        fail("MiniCPM worker is not in its own process")
+    if ".MiniCpmForegroundService" not in manifest or ".MiniCpmWorkspaceActivity" not in manifest:
+        fail("MiniCPM foreground lease or workspace is missing")
+    if "BenInferenceProcessClient" in (base / "MiniCpmInferenceController.kt").read_text(encoding="utf-8"):
+        fail("MiniCPM controller delegates to Ben IPC")
+    if "BenNeuralModelManager" in (base / "MiniCpmModelStore.kt").read_text(encoding="utf-8"):
+        fail("MiniCPM model store delegates to Ben model manager")
+    if "QBankDb(" in (base / "MiniCpmToolRegistry.kt").read_text(encoding="utf-8"):
+        fail("MiniCPM added an unapproved QBankDb construction site")
+    print("PASS: Phase 25 Ben boundary, independent MiniCPM owners, manifest and Orbit contract")
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        fail("usage: rovex_phase25_minicpm_independent_runtime_overlay.py <project-root>")
+    project = Path(sys.argv[1]).resolve()
+    if not (project / "app/build.gradle.kts").is_file():
+        fail("Android project root not found")
+    base = project / "app/src/main/java/com/localqbank/library"
+    gradle = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
+    registry = (base / "BenNeuralModelRegistry.kt").read_text(encoding="utf-8")
+    service = base / "MiniCpmInferenceService.kt"
+    orbit = (base / "BenOrbitOverlay.kt").read_text(encoding="utf-8")
+    sentinels = [
+        'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle,
+        "minicpm5_1b" not in registry,
+        service.is_file() and "class MiniCpmInferenceService" in service.read_text(encoding="utf-8"),
+        (base / "MiniCpmWorkspaceActivity.kt").is_file(),
+        'action("MINICPM WORKSPACE"' in orbit,
+        'android:process=":minicpm_process"' in (project / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"),
+    ]
+    if all(sentinels):
+        validate(project)
+        print("PASS: Phase 25 overlay already applied; verified no-op")
+        return
+    if any(sentinels):
+        fail("partial Phase 25 application detected; refusing to reapply a non-transactional patch")
+    payload = "".join((ROOT / ".github/ci" / part).read_text(encoding="ascii").strip() for part in PARTS)
+    try:
+        patch = gzip.decompress(base64.b64decode(payload, validate=True))
+    except Exception as error:
+        fail("compressed patch payload is invalid: " + str(error))
+    actual = hashlib.sha256(patch).hexdigest()
+    if actual != PATCH_SHA256:
+        fail(f"patch SHA-256 mismatch: expected={PATCH_SHA256}, actual={actual}")
+    with tempfile.NamedTemporaryFile(prefix="rovex-phase25-", suffix=".patch", delete=False) as handle:
+        handle.write(patch)
+        patch_path = Path(handle.name)
+    try:
+        subprocess.run(["git", "apply", "--check", "--whitespace=nowarn", str(patch_path)], cwd=project, check=True)
+        subprocess.run(["git", "apply", "--whitespace=nowarn", str(patch_path)], cwd=project, check=True)
+    except subprocess.CalledProcessError as error:
+        fail("patch could not be applied cleanly: " + str(error))
+    finally:
+        patch_path.unlink(missing_ok=True)
+    validate(project)
+    print("PASS: Phase 25 independent MiniCPM runtime applied")
+
+if __name__ == "__main__":
+    main()
