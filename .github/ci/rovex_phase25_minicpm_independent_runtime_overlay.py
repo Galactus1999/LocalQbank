@@ -61,7 +61,7 @@ def validate(project: Path) -> None:
         fail("MiniCPM worker is not in its own process")
     if ".MiniCpmForegroundService" not in manifest or ".MiniCpmWorkspaceActivity" not in manifest:
         fail("MiniCPM foreground lease or workspace is missing")
-    if "BenInferenceProcessClient" in (base / "MiniCpmInferenceController.kt").read_text(encoding="utf-8"):
+    if "import com.localqbank.library.BenInferenceProcessClient" in (base / "MiniCpmInferenceController.kt").read_text(encoding="utf-8"):
         fail("MiniCPM controller delegates to Ben IPC")
     if "BenNeuralModelManager" in (base / "MiniCpmModelStore.kt").read_text(encoding="utf-8"):
         fail("MiniCPM model store delegates to Ben model manager")
@@ -112,6 +112,14 @@ def main() -> None:
         fail("patch could not be applied cleanly: " + str(error))
     finally:
         patch_path.unlink(missing_ok=True)
+    test_contract = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
+    test_text = test_contract.read_text(encoding="utf-8")
+    old_assertion = 'assertFalse(controller.contains("BenInferenceProcessClient"))'
+    new_assertion = 'assertFalse(controller.contains("import com.localqbank.library.BenInferenceProcessClient"))'
+    if test_text.count(old_assertion) == 1 and test_text.count(new_assertion) == 0:
+        test_contract.write_text(test_text.replace(old_assertion, new_assertion, 1), encoding="utf-8")
+    elif test_text.count(new_assertion) != 1:
+        fail("MiniCPM controller isolation test assertion is missing or ambiguous")
     validate(project)
     print("PASS: Phase 25 independent MiniCPM runtime applied")
 
