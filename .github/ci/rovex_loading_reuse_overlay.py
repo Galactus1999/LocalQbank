@@ -182,7 +182,7 @@ replace_once(
     '''        // SystemUi/AdaptiveLayoutManager is the sole insets owner for this screen.
         // Do not install a second listener: SystemUi.immersive posts its listener after setContentView.
 ''',
-    "avoid double-applying IME height to resized Frankenstein composer"
+    "centralize Frankenstein IME inset ownership in AdaptiveLayoutManager"
 )
 
 adaptive = BASE / "AdaptiveLayoutManager.kt"
@@ -224,8 +224,8 @@ replace_once(
     "tag the Frankenstein prompt editor for IME regression"
 )
 
-# The old Phase 6 contract required an IME inset read even though adjustResize already
-# accounts for that height. Assert the corrected single-inset policy instead.
+# Phase 6 originally asserted IME handling in RenActivity. Inset ownership now belongs to
+# AdaptiveLayoutManager, and SystemUi opts in only for RenActivity.
 ime_test = root / "app/src/test/java/com/localqbank/library/RovexFrankensteinImeAndQBankDensityRegressionTest.kt"
 replace_once(
     ime_test,
