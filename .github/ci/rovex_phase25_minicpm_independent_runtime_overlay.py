@@ -641,7 +641,7 @@ object MiniCpmPromptBuilder {
         and service.count("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS") == 1
         and "lastObservedTokenCount = runCatching { active.getTokenCount() }" in service
         and "turn_end token_count=" in service
-        and "Chosen prefill work group size exceeds available state entries" in service
+        and "MiniCpmContextBudget.isPrefillCapacityFailure(detail)" in service
         and "prefill_capacity_exhausted" in service
         and "MiniCpmContextBudget.userFacingFailure(detail)" in service
         and "MiniCPM session initialized." not in service
