@@ -34,6 +34,25 @@ def replace_test_method(source: str, method_signature: str, replacement: str, la
 
 
 def patch_workmanager(project: Path) -> None:
+    worker_path = project / BASE / "QBankDeletionRecoveryWorker.kt"
+    worker = worker_path.read_text(encoding="utf-8")
+    old_migration = """                if (migratingAdmission) {
+                    workManager.cancelUniqueWork(UNIQUE)
+                }"""
+    new_migration = """                val workPolicy = if (migratingAdmission) {
+                    ExistingWorkPolicy.REPLACE
+                } else {
+                    ExistingWorkPolicy.KEEP
+                }"""
+    worker = replace_once(worker, old_migration, new_migration, "atomic WorkManager admission migration")
+    worker = replace_once(
+        worker,
+        "UNIQUE, ExistingWorkPolicy.KEEP, request",
+        "UNIQUE, workPolicy, request",
+        "WorkManager unique-work migration policy",
+    )
+    worker_path.write_text(worker, encoding="utf-8")
+
     path = project / ANDROID_TESTS / "QBankDeletionRecoveryAdmissionTest.kt"
     source = path.read_text(encoding="utf-8")
     old_line = "        workManager.cancelUniqueWork(UNIQUE)\n"
