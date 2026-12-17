@@ -363,15 +363,16 @@ def main():
     phase24_tests = [
         ROOT / "tools" / "tests" / "test_rovex_phase24_minicpm_qbank_audit_overlay.py",
         ROOT / "tools" / "tests" / "test_rovex_phase24_minicpm_test_contract_overlay.py",
+        ROOT / "tools" / "tests" / "test_rovex_phase27_ben_grounding_overlay.py",
     ]
     for phase24_test in phase24_tests:
         if not phase24_test.is_file():
-            die(f"Missing Phase 24 regression test: {phase24_test.name}")
+            die(f"Missing Phase regression test: {phase24_test.name}")
         phase24_result = subprocess.run(
             [sys.executable, str(phase24_test)], cwd=ROOT, capture_output=True, text=True
         )
         if phase24_result.returncode != 0:
-            die(f"Phase 24 regression test failed ({phase24_test.name}): " + phase24_result.stdout + phase24_result.stderr)
+            die(f"Phase regression test failed ({phase24_test.name}): " + phase24_result.stdout + phase24_result.stderr)
         print(phase24_result.stdout.strip())
 
     src = choose_zip()
