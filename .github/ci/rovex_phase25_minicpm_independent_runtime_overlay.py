@@ -702,7 +702,7 @@ class MiniCpmContextBudgetTest {
     }
 
     @Test fun promptIsBoundedAndNeverDropsTheCurrentQuestionForHistory() {
-        val history = (1..12).map { MiniCpmConversationStore.Turn("user", "OLD-$it " + "x".repeat(200)) }
+        val history = (1..12).map { MiniCpmConversationStore.Turn("user", "OLD-$it " + "x".repeat(200), it.toLong()) }
         val prompt = MiniCpmPromptBuilder.build("CURRENT-BREAST-CANCER-QUESTION", history, "NEET PG")
         assertTrue(prompt.length <= MiniCpmContextBudget.MAX_PROMPT_CHARS)
         assertTrue(prompt.contains("CURRENT-BREAST-CANCER-QUESTION"))
