@@ -225,6 +225,11 @@ def harden_runtime(project: Path) -> None:
 
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
+    # The complete native-service hardening is a single transaction on first application.
+    # On a second overlay pass, leave the already-normalized service byte-identical;
+    # validate(project) below still verifies every required invariant.
+    if "lastObservedTokenCount" in service:
+        return
     if "private var activeRequestId: String? = null" not in service:
         anchor = "    @Volatile private var activeJob: Job? = null"
         if service.count(anchor) != 1:
