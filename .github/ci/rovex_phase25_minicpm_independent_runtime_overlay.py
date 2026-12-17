@@ -230,6 +230,13 @@ def harden_runtime(project: Path) -> None:
         if service.count(anchor) != 1:
             fail("MiniCPM active job owner changed; cannot add request-scoped cancellation safely")
         service = service.replace(anchor, anchor + "\n    @Volatile private var activeRequestId: String? = null", 1)
+    conversation_anchor = "    @Volatile private var activeConversation: Conversation? = null"
+    conversation_fields = conversation_anchor + '\n    private val activeConversationLock = Any()\n    private val cancellationExecutor = Executors.newSingleThreadExecutor { task -> Thread(task, "minicpm-native-cancel").apply { isDaemon = true } }'
+    if conversation_fields not in service:
+        if service.count(conversation_anchor) != 1:
+            fail("MiniCPM active conversation owner changed; cannot serialize native cancellation safely")
+        service = service.replace(conversation_anchor, conversation_fields, 1)
+    service = service.replace("import kotlinx.coroutines.runBlocking\n", "")
     old_handle = "CMD_CANCEL -> cancelActive()"
     new_handle = "CMD_CANCEL -> cancelActive(message.data.getString(KEY_REQUEST_ID))"
     if old_handle in service:
@@ -271,6 +278,28 @@ def harden_runtime(project: Path) -> None:
         service = service.replace(policy_anchor, policy_new, 1)
     else:
         fail("MiniCPM service must receive current enable/foreground state explicitly")
+    publish_old = '''                    activeConversation = active
+                    tools.beginTurn()'''
+    publish_new = '''                    synchronized(activeConversationLock) { activeConversation = active }
+                    tools.beginTurn()'''
+    if publish_old in service:
+        service = service.replace(publish_old, publish_new, 1)
+    elif publish_new not in service:
+        fail("MiniCPM active conversation publication changed; cannot guard native cancellation ownership")
+    close_old = '''                    } finally {
+                        activeConversation = null
+                        try { active.close() } catch (_: Exception) { }
+                    }'''
+    close_new = '''                    } finally {
+                        synchronized(activeConversationLock) {
+                            if (activeConversation === active) activeConversation = null
+                            try { active.close() } catch (_: Exception) { }
+                        }
+                    }'''
+    if close_old in service:
+        service = service.replace(close_old, close_new, 1)
+    elif close_new not in service:
+        fail("MiniCPM conversation close changed; cannot serialize with native cancellation")
     old_cancel_active = '''    private fun cancelActive() {
         runCatching { activeConversation?.cancelProcess() }
         activeJob?.cancel()
@@ -279,7 +308,18 @@ def harden_runtime(project: Path) -> None:
     new_cancel_active = '''    private fun cancelActive(requestId: String? = null) {
         // A late cancellation from an older Flow must never cancel a newer generation.
         if (requestId != null && activeRequestId != requestId) return
-        runCatching { activeConversation?.cancelProcess() }
+        // LiteRT-LM cancellation enters native code. Never run it on the Binder or main thread.
+        val target = activeConversation
+        if (target != null) {
+            runCatching {
+                cancellationExecutor.execute {
+                    synchronized(activeConversationLock) {
+                        // The generation may have completed and closed before this task runs.
+                        if (activeConversation === target) runCatching { target.cancelProcess() }
+                    }
+                }
+            }
+        }
         activeJob?.cancel()
         activeJob = null
         activeRequestId = null
@@ -302,8 +342,10 @@ def harden_runtime(project: Path) -> None:
             try {
                 nativeMutex.withLock {
                     withContext(nativeDispatcher) {
-                        activeConversation?.let { try { it.close() } catch (_: Exception) { } }
-                        activeConversation = null
+                        synchronized(activeConversationLock) {
+                            activeConversation?.let { try { it.close() } catch (_: Exception) { } }
+                            activeConversation = null
+                        }
                         closeEngine()
                     }
                 }
@@ -311,6 +353,7 @@ def harden_runtime(project: Path) -> None:
                 // Process teardown remains best-effort; the OS can reclaim this isolated process.
             } finally {
                 nativeDispatcher.close()
+                cancellationExecutor.shutdownNow()
                 scope.cancel()
             }
         }
