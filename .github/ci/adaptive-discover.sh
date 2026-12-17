@@ -254,6 +254,29 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     fi
     log "PASS: Phase 30 QBank/Flashcard loading reuse overlay applied once and is idempotent"
 
+    # Re-assert ViewCompat after every source transformation: later overlays can
+    # rewrite RenActivity's import header. The compile input is the acceptance boundary.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_763_ren_viewcompat_import_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_763_ren_viewcompat_import_overlay.py" "$project"
+    phase763_final_before="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+    python3 "$ROOT/.github/ci/rovex_763_ren_viewcompat_import_overlay.py" "$project"
+    phase763_final_after="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+    [[ "$phase763_final_before" == "$phase763_final_after" ]] || fail "Final RenActivity ViewCompat repair is not idempotent"
+    python3 - "$project" <<'PY'
+import sys
+from pathlib import Path
+files = list((Path(sys.argv[1]) / "app/src/main/java").glob("**/RenActivity.kt"))
+if len(files) != 1:
+    raise SystemExit(f"FAIL: expected one final RenActivity.kt, found {len(files)}")
+source = files[0].read_text(encoding="utf-8")
+symbol = "import androidx.core.view.ViewCompat"
+usage = "ViewCompat.requestApplyInsets(root)"
+if source.splitlines().count(symbol) != 1 or source.count(usage) != 1:
+    raise SystemExit("FAIL: final Gradle input does not contain exactly one ViewCompat import and call")
+print("PASS: final Gradle input contains exactly one ViewCompat import and requestApplyInsets call")
+PY
+    log "PASS: final compile-input ViewCompat contract"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
