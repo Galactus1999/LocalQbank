@@ -39,7 +39,7 @@ rootProject.name = "Rovex"
         assert first.count("exclusiveContent") == 1
         assert 'includeGroup("com.github.QWEA0")' in first
         assert first.index("exclusiveContent") < first.index("mavenCentral()", first.index("dependencyResolutionManagement"))
-        assert 'maven { url = uri("https://jitpack.io") }' not in first
+        assert not any(line.strip().startswith('maven { url = uri("https://jitpack.io") }') for line in first.splitlines())
         run()
         second = settings.read_text(encoding="utf-8")
         assert first == second, "Phase 28 overlay is not idempotent"
@@ -61,6 +61,8 @@ rootProject.name = "Rovex"
         annotated = settings.read_text(encoding="utf-8")
         assert annotated.count("exclusiveContent") == 1
         assert 'includeGroup("com.github.QWEA0")' in annotated
+        assert annotated.count("mavenCentral()") == 2
+        assert annotated.index("exclusiveContent") < annotated.index("mavenCentral()", annotated.index("dependencyResolutionManagement"))
         run()
         assert settings.read_text(encoding="utf-8") == annotated, "annotated Phase 28 overlay is not idempotent"
         print("PASS: Phase 28 mirror overlay fixture, repository fallback and idempotence")
