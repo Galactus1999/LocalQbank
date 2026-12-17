@@ -131,14 +131,11 @@ class MiniCpmAnalytics(context: Context) {
 '''else runCatching { File("/proc/${android.os.Process.myPid()}/cmdline").readText().trim() }.getOrDefault("")''',
 '''else runCatching { File("/proc/${android.os.Process.myPid()}/cmdline").readText().replace(0.toChar().toString(), "").trim() }.getOrDefault("")''',
         "legacy Android process-name NUL normalization")
+    # Phase 25 already owns the single ConversationConfig output cap. Do not
+    # inject a second named argument; Phase 29B removes the unsupported
+    # per-message override when migrating to the pinned 0.18.0 Flow API.
     patch(service,
-'''            samplerConfig = SamplerConfig(topK = selected.topK, topP = selected.topP, temperature = selected.temperature),
-''',
-'''            samplerConfig = SamplerConfig(topK = selected.topK, topP = selected.topP, temperature = selected.temperature),
-            maxOutputToken = selected.maxOutputTokens,
-''', "LiteRT-LM 0.18.0 conversation output-token budget")
-    patch(service,
-'''                        active.sendMessageStream(Contents.of(Content.Text(prompt)), maxOutputToken = selected.maxOutputTokens).collect { result ->
+'''                        active.sendMessageStream(Contents.of(Content.Text(prompt)), maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS).collect { result ->
                             result.contents.contents.filterIsInstance<Content.Text>().forEach { part ->
                                 output.append(part.text)
                                 reply(replyTo, REPLY_TOKEN, requestId, part.text)
@@ -153,6 +150,9 @@ class MiniCpmAnalytics(context: Context) {
                             }
                         }
 ''', "LiteRT-LM 0.18.0 async Flow streaming API")
+    service_text = service.read_text(encoding="utf-8")
+    if service_text.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 1 or "maxOutputToken = selected.maxOutputTokens" in service_text:
+        raise SystemExit("Phase 29B: expected exactly one Phase 25 ConversationConfig decode cap after removing the per-message override")
     patch(policy,
 '''    fun forceStop() { prefs.edit().putBoolean("enabled", false).putBoolean("workspace_foreground", false).putInt("consecutive_failures", 0).commit() }''',
 '''    val circuitResetGeneration: Long get() = prefs.getLong("circuit_reset_generation", 0L)
