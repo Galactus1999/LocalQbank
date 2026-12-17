@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Phase 29B: finish MiniCPM model admission, telemetry migration and UI recovery."""
+from __future__ import annotations
+import sys
+from pathlib import Path
+
+def patch(path: Path, old: str, new: str, label: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if new in text:
+        return
+    if text.count(old) != 1:
+        raise SystemExit(f"Phase 29B: expected one {label} anchor in {path}, found {text.count(old)}")
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: phase29b_overlay.py <generated-project-root>")
+    root = Path(sys.argv[1]).resolve()
+    base = root / "app/src/main/java/com/localqbank/library"
+    store = base / "MiniCpmModelStore.kt"
+    service = base / "MiniCpmInferenceService.kt"
+    workspace = base / "MiniCpmWorkspaceActivity.kt"
+    analytics = base / "MiniCpmAnalytics.kt"
+    instrumented = root / "app/src/androidTest/java/com/localqbank/library/MiniCpmRealModelInstrumentedTest.kt"
+    unit = root / "app/src/test/java/com/localqbank/library/MiniCpmPhase29RuntimeTest.kt"
+
+    patch(store,
+'''    fun verifyInstalled(): Installed? {
+''',
+'''    fun verifyInstalled(forceHash: Boolean = false): Installed? {
+''', "force-hash verifier signature")
+    patch(store,
+'''        if (verifiedFingerprint == key || (
+                integrityPrefs.getString(KEY_FINGERPRINT, null) == key &&
+                    integrityPrefs.getString(KEY_SHA256, null).equals(current.profile.expectedSha256, ignoreCase = true)
+            )) {
+            verifiedFingerprint = key
+            return current
+        }
+''',
+'''        if (verifiedFingerprint == key) return current
+        if (!forceHash && integrityPrefs.getString(KEY_FINGERPRINT, null) == key &&
+            integrityPrefs.getString(KEY_SHA256, null).equals(current.profile.expectedSha256, ignoreCase = true)) {
+            verifiedFingerprint = key
+            return current
+        }
+''', "process-local model hash cache")
+    patch(store,
+'''            val committed = verifyInstalled() ?: error("Migrated MiniCPM model failed post-commit SHA-256 validation")
+''',
+'''            val committed = verifyInstalled(forceHash = true) ?: error("Migrated MiniCPM model failed post-commit SHA-256 validation")
+''', "post-migration independent hash")
+    patch(service,
+'''            val installed = withContext(Dispatchers.IO) { modelStore.verifyInstalled() }
+''',
+'''            val installed = withContext(Dispatchers.IO) { modelStore.verifyInstalled(forceHash = true) }
+''', "isolated-process full model verification")
+    if instrumented.is_file:
+        text = instrumented.read_text(encoding="utf-8")
+        text2 = text.replace("store.verifyInstalled()", "store.verifyInstalled(forceHash = true)")
+        if text2 != text:
+            instrumented.write_text(text2, encoding="utf-8")
+
+    patch(analytics,
+'''/** Cross-process, privacy-minimal MiniCPM telemetry; counts/latency only, never prompts or answers. */
+class MiniCpmAnalytics(context: Context) {
+    private val directory = File(context.applicationContext.filesDir, "minicpm")
+''',
+'''/** Cross-process, privacy-minimal MiniCPM telemetry. Migrates legacy minicpm_analytics counts; never prompts or answers. */
+class MiniCpmAnalytics(context: Context) {
+    private val appContext = context.applicationContext
+    private val legacyPrefs = appContext.getSharedPreferences("minicpm_analytics", Context.MODE_PRIVATE)
+    private val directory = File(appContext.filesDir, "minicpm")
+''', "legacy analytics namespace and migration source")
+    if "legacyPrefs.getLong(KEY_REQUESTS" not in analytics.read_text(encoding="utf-8"):
+        patch(analytics,
+'''    private fun readUnlocked(): JSONObject = runCatching {
+        if (!base.isFile) JSONObject() else atomic.openRead().bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+    }.getOrElse { JSONObject() }
+''',
+'''    private fun readUnlocked(): JSONObject = runCatching {
+        if (base.isFile) {
+            atomic.openRead().bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+        } else {
+            // First successful write migrates the legacy counters into the cross-process AtomicFile.
+            JSONObject().apply {
+                put(KEY_REQUESTS, legacyPrefs.getLong("requests", 0L))
+                put(KEY_SUCCESSES, legacyPrefs.getLong("successes", 0L))
+                put(KEY_FAILURES, legacyPrefs.getLong("failures", 0L))
+                put(KEY_OUTPUT_CHARS, legacyPrefs.getLong("output_characters", 0L))
+                put(KEY_TOTAL_LATENCY, legacyPrefs.getLong("total_latency_ms", 0L))
+                put(KEY_LAST_LATENCY, legacyPrefs.getLong("last_latency_ms", 0L))
+            }
+        }
+    }.getOrElse { JSONObject() }
+''', "legacy analytics counter migration")
+
+    patch(workspace,
+'''            setStatus("Validating and importing MiniCPM model…")
+            activeGeneration?.cancelAndJoin()
+            controller?.close(); controller = null
+            val result = withContext(Dispatchers.IO) { runCatching { modelStore.importModel(uri) } }
+''',
+'''            setStatus("Validating and importing MiniCPM model…")
+            modelVerified = false
+            modelCheckComplete = false
+            sendButton.isEnabled = false
+            activeGeneration?.cancelAndJoin()
+            controller?.close(); controller = null
+            val result = withContext(Dispatchers.IO) { runCatching { modelStore.importModel(uri) } }
+            modelVerified = result.isSuccess || withContext(Dispatchers.IO) { runCatching { modelStore.verifyInstalled() }.getOrNull() != null }
+            modelCheckComplete = true
+            sendButton.isEnabled = true
+''', "import admission lock")
+    patch(workspace,
+'''                            is MiniCpmInferenceController.Event.Failed -> {
+                                failureReason = event.reason
+''',
+'''                            is MiniCpmInferenceController.Event.Failed -> {
+                                failureReason = event.reason
+                                if (event.reason.contains("SHA-256", ignoreCase = true)) modelVerified = false
+''', "workspace model integrity failure state")
+    patch(service,
+'''else runCatching { File("/proc/${android.os.Process.myPid()}/cmdline").readText().trim() }.getOrDefault("")''',
+'''else runCatching { File("/proc/${android.os.Process.myPid()}/cmdline").readText().replace(0.toChar().toString(), "").trim() }.getOrDefault("")''',
+        "legacy Android process-name NUL normalization")
+
+    if unit.is_file:
+        text = unit.read_text(encoding="utf-8")
+        if 'assertTrue(store.contains("if (verifiedFingerprint == key) return current"))' not in text:
+            marker = '''        assertTrue(store.contains("fun verifyInstalled(forceHash: Boolean = false)"))
+'''
+            if marker not in text:
+                text = text.replace('''        assertTrue(store.contains("MiniCpmModelIntegrity.verify(current.file, current.profile)"))
+''', '''        assertTrue(store.contains("MiniCpmModelIntegrity.verify(current.file, current.profile)"))
+        assertTrue(store.contains("fun verifyInstalled(forceHash: Boolean = false)"))
+        assertTrue(store.contains("if (verifiedFingerprint == key) return current"))
+''', 1)
+            else:
+                text = text.replace(marker, marker + '''        assertTrue(store.contains("if (verifiedFingerprint == key) return current"))
+''', 1)
+        lines = [line for line in text.splitlines() if 'assertTrue(workspace.contains("contains("SHA-256"' not in line]
+        text = "\n".join(lines) + "\n"
+        if 'assertTrue(workspace.contains("sendButton.isEnabled = false"))' not in text:
+            text = text.replace('''        assertTrue(workspace.contains("CANCEL GENERATION"))
+''', '''        assertTrue(workspace.contains("CANCEL GENERATION"))
+        assertTrue(workspace.contains("sendButton.isEnabled = false"))
+''', 1)
+        if 'assertTrue(workspace.contains("event.reason.contains"))' not in text:
+            text = text.replace('''        assertTrue(workspace.contains("CANCEL GENERATION"))
+''', '''        assertTrue(workspace.contains("CANCEL GENERATION"))
+        assertTrue(workspace.contains("event.reason.contains"))
+''', 1)
+        unit.write_text(text, encoding="utf-8")
+
+    print("PASS: Phase 29B MiniCPM integrity cache, analytics migration, import gate and recovery overlay")
+
+if __name__ == "__main__":
+    main()
