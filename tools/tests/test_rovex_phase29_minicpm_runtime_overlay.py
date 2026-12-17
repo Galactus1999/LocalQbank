@@ -26,9 +26,10 @@ def main() -> None:
         assert "MiniCpmModelIntegrity.verify(current.file, current.profile)" in store
         assert "fun verifyInstalled(forceHash: Boolean = false)" in store
         assert "if (verifiedFingerprint == key) return current" in store
-        assert "verifyInstalled(forceHash = true)" in service and "sendMessageStream(" in service
+        assert "verifyInstalled(forceHash = true)" in service and "sendMessageAsync(" in service
         assert "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS" in service and "maxOutputToken = selected.maxOutputTokens" not in service
-        assert "sendMessageAsync(" not in service
+        # The final generated source includes the subsequent Phase 29B 0.18.0 Flow migration.
+        assert "sendMessageStream(" not in service
         assert "nativeOwnerGeneration" in service and "killProcess(android.os.Process.myPid())" in service
         assert "CANCEL GENERATION" in workspace and "MODEL PRESENT • SHA-256 VERIFICATION FAILED" in workspace
         assert "sendButton.isEnabled = false" in workspace and "event.reason.contains" in workspace
