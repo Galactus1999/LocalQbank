@@ -220,6 +220,24 @@ class MiniCpmAnalytics(context: Context) {
 ''', '''        assertTrue(workspace.contains("CANCEL GENERATION"))
         assertTrue(workspace.contains("event.reason.contains"))
 ''', 1)
+
+        # Keep generated tests aligned with the pinned LiteRT-LM 0.18.0 API.
+        old_stream = 'assertTrue(service.contains("sendMessageStream("))'
+        new_stream = 'assertTrue(service.contains("sendMessageAsync("))\\n        assertFalse(service.contains("sendMessageStream("))'
+        if old_stream in text:
+            text = text.replace(old_stream, new_stream, 1)
+        if 'assertFalse(service.contains("sendMessageStream("))' not in text:
+            raise SystemExit("Phase 29B: runtime test is missing the LiteRT-LM 0.18.0 streaming contract")
+        # SharedPreferences is read-only legacy migration input, never the ongoing
+        # cross-process persistence owner; writes remain AtomicFile + OS file lock.
+        old_analytics = 'assertFalse(source.contains("getSharedPreferences"))'
+        new_analytics = '''assertTrue(source.contains("legacyPrefs.getLong(\\\"requests\\\""))
+        assertTrue(source.contains("atomic.startWrite()"))
+        assertFalse(source.contains("legacyPrefs.edit()"))'''
+        if old_analytics in text:
+            text = text.replace(old_analytics, new_analytics, 1)
+        if 'assertFalse(source.contains("legacyPrefs.edit()"))' not in text:
+            raise SystemExit("Phase 29B: analytics test is missing the legacy-read/AtomicFile-write contract")
         unit.write_text(text, encoding="utf-8")
 
     print("PASS: Phase 29B MiniCPM integrity cache, analytics migration, import gate and recovery overlay")
