@@ -88,6 +88,7 @@ jobs:
           python3 -m py_compile .github/ci/rovex_754_qbank_explorer_graph_overlay.py
           python3 -m py_compile .github/ci/rovex_756_compose_kotlin_alignment_overlay.py
           python3 -m py_compile tools/tests/test_rovex_756_compose_kotlin_alignment_overlay.py
+          python3 -m py_compile .github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py
           python3 -m py_compile .github/ci/rovex_753_semantic_color_ownership_overlay.py .github/ci/rovex_755_clinical_route_overlay.py
           python3 -m py_compile .github/ci/rovex_757_qbank_catalog_terminal_overlay.py tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py
           python3 -m py_compile tools/tests/test_rovex_753_semantic_color_ownership_overlay.py tools/tests/test_rovex_755_clinical_route_overlay.py
@@ -143,6 +144,28 @@ jobs:
           python3 tools/tests/test_rovex_757_qbank_catalog_terminal_overlay.py
           python3 -m py_compile .github/ci/rovex_760_qbank_exam_selector_overlay.py tools/tests/test_rovex_760_qbank_exam_selector_overlay.py
           python3 tools/tests/test_rovex_760_qbank_exam_selector_overlay.py
+          python3 -m py_compile \
+            .github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py \
+            .github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py \
+            .github/ci/rovex_phase24_minicpm_test_contract_overlay.py \
+            tools/tests/test_rovex_phase24_minicpm_qbank_audit_overlay.py \
+            tools/tests/test_rovex_phase24_minicpm_test_contract_overlay.py
+          python3 tools/tests/test_rovex_phase24_minicpm_qbank_audit_overlay.py
+          python3 tools/tests/test_rovex_phase24_minicpm_test_contract_overlay.py
+          python3 -m py_compile .github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py tools/tests/test_rovex_phase25_minicpm_independent_runtime_overlay.py
+          python3 tools/tests/test_rovex_phase25_minicpm_independent_runtime_overlay.py "$ADAPTIVE_PROJECT"
+          python3 -m py_compile .github/ci/rovex_phase26_custom_question_set_overlay.py tools/tests/test_rovex_phase26_custom_question_set_overlay.py
+          python3 tools/tests/test_rovex_phase26_custom_question_set_overlay.py "$ADAPTIVE_PROJECT"
+          python3 -m py_compile .github/ci/rovex_phase27_ben_grounding_overlay.py tools/tests/test_rovex_phase27_ben_grounding_overlay.py
+          python3 tools/tests/test_rovex_phase27_ben_grounding_overlay.py
+          python3 -m py_compile .github/ci/rovex_phase28_maven_mirror_overlay.py tools/tests/test_rovex_phase28_maven_mirror_overlay.py
+          python3 tools/tests/test_rovex_phase28_maven_mirror_overlay.py
+          python3 -m py_compile .github/ci/rovex_phase29_minicpm_runtime_overlay.py tools/tests/test_rovex_phase29_minicpm_runtime_overlay.py
+          python3 tools/tests/test_rovex_phase29_minicpm_runtime_overlay.py "$ADAPTIVE_PROJECT"
+          python3 -m py_compile .github/ci/rovex_phase29b_minicpm_final_overlay.py tools/tests/test_rovex_phase29b_minicpm_runtime_overlay.py
+          python3 tools/tests/test_rovex_phase29b_minicpm_runtime_overlay.py "$ADAPTIVE_PROJECT"
+          python3 -m py_compile tools/tests/test_rovex_litertlm_018_api_contract.py
+          python3 tools/tests/test_rovex_litertlm_018_api_contract.py "$ADAPTIVE_PROJECT"
 
       - name: Test Firebase configuration validator
         shell: bash
