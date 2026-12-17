@@ -3,7 +3,6 @@
 from __future__ import annotations
 import base64
 import gzip
-import difflib
 import hashlib
 import subprocess
 import sys
@@ -226,7 +225,6 @@ def harden_runtime(project: Path) -> None:
 
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
-    service_before_runtime = service
     # Do not return merely because native-service hardening is already present.
     # Context-budget normalization is a separate, required idempotent pass and must
     # still run for sources that already contain lastObservedTokenCount.
@@ -236,11 +234,26 @@ def harden_runtime(project: Path) -> None:
             fail("MiniCPM active job owner changed; cannot add request-scoped cancellation safely")
         service = service.replace(anchor, anchor + "\n    @Volatile private var activeRequestId: String? = null", 1)
     conversation_anchor = "    @Volatile private var activeConversation: Conversation? = null"
-    conversation_fields = conversation_anchor + '\n    private val activeConversationLock = Any()\n    private val nativeCancelQueued = AtomicBoolean(false)\n    private val cancellationExecutor = Executors.newSingleThreadExecutor { task -> Thread(task, "minicpm-native-cancel").apply { isDaemon = true } }'
-    if conversation_fields not in service:
-        if service.count(conversation_anchor) != 1:
-            fail("MiniCPM active conversation owner changed; cannot serialize native cancellation safely")
-        service = service.replace(conversation_anchor, conversation_fields, 1)
+    conversation_field_declarations = [
+        ("activeConversationLock", "    private val activeConversationLock = Any()"),
+        ("nativeCancelQueued", "    private val nativeCancelQueued = AtomicBoolean(false)"),
+        ("cancellationExecutor", '    private val cancellationExecutor = Executors.newSingleThreadExecutor { task -> Thread(task, "minicpm-native-cancel").apply { isDaemon = true } }'),
+    ]
+    if service.count(conversation_anchor) != 1:
+        fail("MiniCPM active conversation owner changed; cannot serialize native cancellation safely")
+    missing_conversation_fields = []
+    for field_name, field_declaration in conversation_field_declarations:
+        field_count = service.count(field_declaration)
+        if field_count == 0:
+            missing_conversation_fields.append(field_declaration)
+        elif field_count != 1:
+            fail(f"MiniCPM service has duplicate {field_name} declarations")
+    if missing_conversation_fields:
+        service = service.replace(
+            conversation_anchor,
+            conversation_anchor + "\n" + "\n".join(missing_conversation_fields),
+            1,
+        )
     service = service.replace("import kotlinx.coroutines.runBlocking\n", "")
     old_handle = "CMD_CANCEL -> cancelActive()"
     new_handle = "CMD_CANCEL -> cancelActive(message.data.getString(KEY_REQUEST_ID))"
@@ -574,16 +587,8 @@ class MiniCpmRealModelInstrumentedTest {
             service = service.replace(anchor, anchor + "\n        " + declaration, 1)
         elif count != 1:
             fail(f"MiniCPM service has duplicate {key} declarations before lifecycle overlay")
-    if service_before_runtime != service:
-        print("[phase25-debug] harden_runtime service diff:")
-        for diff_line in difflib.unified_diff(service_before_runtime.splitlines(), service.splitlines(), fromfile="service-before-runtime", tofile="service-after-runtime", lineterm=""):
-            print(diff_line)
     service_path.write_text(service, encoding="utf-8")
-    runtime_service_sha = hashlib.sha256(service_path.read_bytes()).hexdigest()
-    print("[phase25-debug] service after harden_runtime=" + runtime_service_sha)
     harden_context_budget(project)
-    context_service_sha = hashlib.sha256(service_path.read_bytes()).hexdigest()
-    print("[phase25-debug] service after harden_context_budget=" + context_service_sha)
 
 
 def harden_context_budget(project: Path) -> None:
@@ -642,26 +647,13 @@ object MiniCpmPromptBuilder {
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
     import re
-    hardened_checks = {
-        "output_budget": service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 1,
-        "output_budget_format": all(line.strip() == "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS," for line in service.splitlines() if "maxOutputToken =" in line),
-        "engine_budget": service.count("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS") == 1,
-        "token_count": "lastObservedTokenCount = runCatching { active.getTokenCount() }" in service,
-        "turn_end": "turn_end token_count=" in service,
-        "prefill_classifier": "MiniCpmContextBudget.isPrefillCapacityFailure(detail)" in service,
-        "prefill_log": "prefill_capacity_exhausted" in service,
-        "user_facing": "MiniCpmContextBudget.userFacingFailure(detail)" in service,
-        "initial_message_removed": "MiniCPM session initialized." not in service,
-    }
-    print("[phase25-debug] context-budget service markers: " + ", ".join(f"{key}={value}" for key, value in hardened_checks.items()))
-    if not hardened_checks["output_budget_format"]:
-        print("[phase25-debug] maxOutputToken source lines: " + repr([line for line in service.splitlines() if "maxOutputToken =" in line]))
-    # Validate a complete service migration and then leave its bytes untouched.
-    # This prevents repeated substring/regex normalization from changing Kotlin
-    # formatting on later overlay passes.
+    # Validate both the ConversationConfig default and the per-message override.
+    # The per-message call is inline, so only the standalone config line is checked
+    # by its own line shape.
     service_is_hardened = (
-        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 1
-        and all(line.strip() == "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS," for line in service.splitlines() if "maxOutputToken =" in line)
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 2
+        and [line.strip() for line in service.splitlines() if line.lstrip().startswith("maxOutputToken =")] == ["maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,"]
+        and "maxOutputToken = selected.maxOutputTokens" not in service
         and service.count("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS") == 1
         and "lastObservedTokenCount = runCatching { active.getTokenCount() }" in service
         and "turn_end token_count=" in service
@@ -671,9 +663,7 @@ object MiniCpmPromptBuilder {
         and "MiniCPM session initialized." not in service
     )
     if service_is_hardened:
-        print("[phase25-debug] context-budget service rewrite: skipped (fully hardened)")
         return
-    print("[phase25-debug] context-budget service rewrite: required")
 
     # Replace any existing values and inject exactly one bounded value into each config.
     # Remove every existing output-budget argument before injecting the single policy-owned value.
@@ -682,6 +672,16 @@ object MiniCpmPromptBuilder {
         line for line in service.splitlines()
         if not re.match(r"^[ \t]*maxOutputToken[ \t]*=", line)
     ) + "\n"
+    # The per-message sendMessageAsync override also supersedes ConversationConfig.
+    # Pin both layers to the same policy-owned decode budget.
+    old_message_budget = "maxOutputToken = selected.maxOutputTokens"
+    new_message_budget = "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS"
+    if old_message_budget in service:
+        if service.count(old_message_budget) != 1 or new_message_budget in service:
+            fail("MiniCPM per-message output budget is ambiguous")
+        service = service.replace(old_message_budget, new_message_budget, 1)
+    elif service.count(new_message_budget) != 1:
+        fail("MiniCPM per-message output budget is missing or duplicated")
     conversation_anchor = "ConversationConfig("
     if service.count(conversation_anchor) != 1:
         fail("MiniCPM ConversationConfig owner is missing or ambiguous")
