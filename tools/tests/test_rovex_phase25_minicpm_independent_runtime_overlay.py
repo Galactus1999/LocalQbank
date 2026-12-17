@@ -50,7 +50,7 @@ def main() -> None:
     check('line for line in service.splitlines()' in overlay_source and "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS" in overlay_source, "MiniCPM output budget rewrite must remove all previous named arguments before injecting one")
     check('if "lastObservedTokenCount" in service:' not in overlay_source, "existing native-service diagnostics must not bypass context-budget normalization")
     check("service_path.write_text(service, encoding=\"utf-8\")\n    harden_context_budget(project)" in overlay_source, "context-budget normalization must run after native-service hardening on every overlay pass")
-    check("if finally_new in service:\\n        pass\\n    elif finally_anchor in service:" in overlay_source, "MiniCPM token diagnostics must not be duplicated on overlay reapplication")
+    check("if finally_new in service:\n        pass\n    elif finally_anchor in service:" in overlay_source, "MiniCPM token diagnostics must not be duplicated on overlay reapplication")
     check("MiniCpmContextBudgetTest.kt" in overlay_source and "CURRENT-BREAST-CANCER-QUESTION" in overlay_source, "MiniCPM context budget regression tests are missing")
     check(r'launch_import + "\n" + timeout_imports' in overlay_source, "workspace import insertion must use a real Python newline escape")
     base = project / "app/src/main/java/com/localqbank/library"
