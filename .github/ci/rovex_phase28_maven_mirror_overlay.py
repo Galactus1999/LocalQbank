@@ -30,7 +30,8 @@ def main() -> None:
         text = text.replace(plugin_old, plugin_new, 1)
 
     dependency_old = "repositories { google(); mavenCentral()"
-    dependency_new = f"repositories {{ google(); {MIRROR}; mavenCentral()"
+    # Keep Central after the exclusive JitPack route in the dependency scope.
+    dependency_new = f"repositories {{ google(); {MIRROR};"
     if dependency_new not in text:
         count = text.count(dependency_old)
         if count != 1:
@@ -58,6 +59,7 @@ def main() -> None:
             f'{indent}    forRepository {{ maven {{ url = uri("https://jitpack.io") }} }}\n'
             f'{indent}    filter {{ includeGroup("com.github.QWEA0") }}\n'
             f"{indent}}}\n"
+            f"{indent}mavenCentral()\n"
         )
         text = jitpack_pattern.sub(lambda _match: replacement, text, count=1)
     if text.count("maven-central.storage-download.googleapis.com/maven2/") != 2:
