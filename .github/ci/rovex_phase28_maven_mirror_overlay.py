@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Phase 28: route Maven Central artifacts through Google's hosted mirror, retaining Central fallback."""
 from __future__ import annotations
+import re
 import sys
 from pathlib import Path
 
@@ -39,17 +40,26 @@ def main() -> None:
     # LiquidGlass is published by JitPack, not Maven Central. Route its exact
     # group exclusively to JitPack so a Central 429/404 cannot abort resolution
     # before Gradle reaches the correct repository.
-    jitpack_old = '''        maven { url = uri("https://jitpack.io") } // Rovex debug-only liquid-glass prototype, pinned v2.0.11
-'''
+    jitpack_pattern = re.compile(
+        r'(?m)^(?P<indent>[ \\t]*)maven \\{ url = uri\\("https://jitpack\\.io"\\) \\}(?:[ \\t]*//[^\\n]*)?[ \\t]*\\n'
+    )
     jitpack_new = '''        exclusiveContent {
             forRepository { maven { url = uri("https://jitpack.io") } }
             filter { includeGroup("com.github.QWEA0") }
         }
 '''
-    if jitpack_new not in text:
-        if text.count(jitpack_old) != 1:
-            fail("expected exactly one pinned LiquidGlass JitPack repository entry")
-        text = text.replace(jitpack_old, jitpack_new, 1)
+    if "exclusiveContent" not in text:
+        matches = list(jitpack_pattern.finditer(text))
+        if len(matches) != 1:
+            fail(f"expected exactly one JitPack repository entry (comment optional); found {len(matches)}")
+        indent = matches[0].group("indent")
+        replacement = (
+            f"{indent}exclusiveContent {{\\n"
+            f"{indent}    forRepository {{ maven {{ url = uri(\\"https://jitpack.io\\") }} }}\\n"
+            f"{indent}    filter {{ includeGroup(\\"com.github.QWEA0\\") }}\\n"
+            f"{indent}}}\\n"
+        )
+        text = jitpack_pattern.sub(lambda _match: replacement, text, count=1)
     if text.count("maven-central.storage-download.googleapis.com/maven2/") != 2:
         fail("expected exactly two Maven Central mirror entries")
     if text.count("mavenCentral()") < 2:
