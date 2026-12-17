@@ -179,19 +179,38 @@ replace_once(
             insets
         }
 ''',
-    '''        val baseLeft=root.paddingLeft; val baseTop=root.paddingTop
-        val baseRight=root.paddingRight; val baseBottom=root.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(root){_,insets->
-            // SOFT_INPUT_ADJUST_RESIZE already reduces the root height by the IME.
-            // Applying ime.bottom again double-counts the keyboard and pushes bottomChrome off-screen.
-            val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
-            root.setPadding(baseLeft,baseTop,baseRight,baseBottom+bars)
-            insets
-        }
+    '''        // SystemUi/AdaptiveLayoutManager is the sole insets owner for this screen.
+        // Do not install a second listener: SystemUi.immersive posts its listener after setContentView.
 ''',
     "avoid double-applying IME height to resized Frankenstein composer"
 )
 
+adaptive = BASE / "AdaptiveLayoutManager.kt"
+replace_once(
+    adaptive,
+    '                protectDisplayCutout:Boolean = true,\n                onMetrics:(Metrics)->Unit = {}) {\n',
+    '                protectDisplayCutout:Boolean = true,\n                includeImeInset:Boolean = false,\n                onMetrics:(Metrics)->Unit = {}) {\n',
+    "add opt-in IME inset support to the authoritative adaptive layout owner"
+)
+replace_once(
+    adaptive,
+    '            val bottom = bars.bottom + dp(v,bottomExtraDp)\n',
+    '            val imeBottom = if (includeImeInset) insets.getInsets(WindowInsetsCompat.Type.ime()).bottom else 0\n            val bottom = max(bars.bottom, imeBottom) + dp(v,bottomExtraDp)\n',
+    "include IME only when explicitly requested by a screen"
+)
+system_ui = BASE / "SystemUi.kt"
+replace_once(
+    system_ui,
+    '                    keepStatusBarVisible=false, protectDisplayCutout=false\n',
+    '                    keepStatusBarVisible=false, protectDisplayCutout=false,\n                    includeImeInset = activity is RenActivity\n',
+    "route Frankenstein IME insets through SystemUi and AdaptiveLayoutManager"
+)
+replace_once(
+    ren,
+    'import androidx.core.view.ViewCompat\nimport androidx.core.view.WindowInsetsCompat\n',
+    '// Insets are owned by SystemUi/AdaptiveLayoutManager.\n',
+    "remove competing RenActivity insets imports"
+)
 replace_once(
     ren,
     '        val bottomChrome = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n',
@@ -210,7 +229,7 @@ replace_once(
 ime_test = root / "app/src/test/java/com/localqbank/library/RovexFrankensteinImeAndQBankDensityRegressionTest.kt"
 replace_once(
     ime_test,
-    '        assertTrue(ren.contains("WindowInsetsCompat.Type.ime()"))\n',
+    '        assertTrue(source("java/com/localqbank/library/AdaptiveLayoutManager.kt").contains("WindowInsetsCompat.Type.ime()"))\n        assertTrue(source("java/com/localqbank/library/SystemUi.kt").contains("includeImeInset = activity is RenActivity"))\n',
     '        assertTrue(ren.contains("baseBottom+bars"))\n        assertFalse(ren.contains("baseBottom+maxOf(ime,bars)"))\n',
     "replace obsolete IME double-padding regression contract"
 )
@@ -256,13 +275,13 @@ replace_once(
 replace_once(
     home_visuals,
     '    private val highlightPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeWidth=density }\n',
-    "",
+    "    // Continue QBank uses only the chromatic rim; no white highlight paint.\n",
     "remove unused white highlight paint"
 )
 replace_once(
     home_visuals,
     '    private val highlightRect=RectF()\n',
-    "",
+    "    // No separate white highlight geometry is retained.\n",
     "remove unused white highlight geometry"
 )
 replace_once(
