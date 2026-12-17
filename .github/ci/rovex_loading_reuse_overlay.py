@@ -145,15 +145,13 @@ replace_once(
 replace_first(
     loading,
     '            if (now - cached.at < ttlMs) {\n',
-    '            if (now - cached.at < dashboardTtlMs) {
-',
+    '            if (now - cached.at < dashboardTtlMs) {\n',
     "extend bounded dashboard-row cache lifetime",
 )
 replace_once(
     loading,
     '        if (cachedAfterJoin != null && System.currentTimeMillis() - cachedAfterJoin.at < ttlMs) {\n',
-    '        if (cachedAfterJoin != null && System.currentTimeMillis() - cachedAfterJoin.at < dashboardTtlMs) {
-',
+    '        if (cachedAfterJoin != null && System.currentTimeMillis() - cachedAfterJoin.at < dashboardTtlMs) {\n',
     "extend coalesced dashboard-row cache lifetime"
 )
 
