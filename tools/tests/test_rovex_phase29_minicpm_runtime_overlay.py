@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PAYLOAD = ROOT / ".github/ci/payloads/phase29_minicpm_runtime_overlay.py.gz.b64"
 def main() -> None:
     source = gzip.decompress(base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip())).decode("utf-8")
+    wrapper = (ROOT / ".github/ci/rovex_phase29_minicpm_runtime_overlay.py").read_text(encoding="utf-8")
+    assert "old_async" in wrapper and "new_async" in wrapper and "old_stream" in wrapper and "new_stream" in wrapper
     compile(source, str(PAYLOAD), "exec")
     for marker in ("MiniCpmModelIntegrity", "isRovexIsolatedInferenceProcess", "sendMessageStream", "CANCEL GENERATION", "analytics.json", "nativeOwnerGeneration"):
         assert marker in source, f"Phase 29 payload missing: {marker}"
@@ -25,7 +27,9 @@ def main() -> None:
         assert "fun verifyInstalled(forceHash: Boolean = false)" in store
         assert "if (verifiedFingerprint == key) return current" in store
         assert "verifyInstalled(forceHash = true)" in service and "sendMessageAsync(" in service
-        assert "maxOutputToken = selected.maxOutputTokens" in service and "sendMessageStream" not in service
+        assert "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS" in service and "maxOutputToken = selected.maxOutputTokens" not in service
+        # The final generated source includes the subsequent Phase 29B 0.18.0 Flow migration.
+        assert "sendMessageStream(" not in service
         assert "nativeOwnerGeneration" in service and "killProcess(android.os.Process.myPid())" in service
         assert "CANCEL GENERATION" in workspace and "MODEL PRESENT • SHA-256 VERIFICATION FAILED" in workspace
         assert "sendButton.isEnabled = false" in workspace and "event.reason.contains" in workspace

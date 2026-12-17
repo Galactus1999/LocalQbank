@@ -234,11 +234,26 @@ def harden_runtime(project: Path) -> None:
             fail("MiniCPM active job owner changed; cannot add request-scoped cancellation safely")
         service = service.replace(anchor, anchor + "\n    @Volatile private var activeRequestId: String? = null", 1)
     conversation_anchor = "    @Volatile private var activeConversation: Conversation? = null"
-    conversation_fields = conversation_anchor + '\n    private val activeConversationLock = Any()\n    private val nativeCancelQueued = AtomicBoolean(false)\n    private val cancellationExecutor = Executors.newSingleThreadExecutor { task -> Thread(task, "minicpm-native-cancel").apply { isDaemon = true } }'
-    if conversation_fields not in service:
-        if service.count(conversation_anchor) != 1:
-            fail("MiniCPM active conversation owner changed; cannot serialize native cancellation safely")
-        service = service.replace(conversation_anchor, conversation_fields, 1)
+    conversation_field_declarations = [
+        ("activeConversationLock", "    private val activeConversationLock = Any()"),
+        ("nativeCancelQueued", "    private val nativeCancelQueued = AtomicBoolean(false)"),
+        ("cancellationExecutor", '    private val cancellationExecutor = Executors.newSingleThreadExecutor { task -> Thread(task, "minicpm-native-cancel").apply { isDaemon = true } }'),
+    ]
+    if service.count(conversation_anchor) != 1:
+        fail("MiniCPM active conversation owner changed; cannot serialize native cancellation safely")
+    missing_conversation_fields = []
+    for field_name, field_declaration in conversation_field_declarations:
+        field_count = service.count(field_declaration)
+        if field_count == 0:
+            missing_conversation_fields.append(field_declaration)
+        elif field_count != 1:
+            fail(f"MiniCPM service has duplicate {field_name} declarations")
+    if missing_conversation_fields:
+        service = service.replace(
+            conversation_anchor,
+            conversation_anchor + "\n" + "\n".join(missing_conversation_fields),
+            1,
+        )
     service = service.replace("import kotlinx.coroutines.runBlocking\n", "")
     old_handle = "CMD_CANCEL -> cancelActive()"
     new_handle = "CMD_CANCEL -> cancelActive(message.data.getString(KEY_REQUEST_ID))"
@@ -576,6 +591,42 @@ class MiniCpmRealModelInstrumentedTest {
     harden_context_budget(project)
 
 
+def normalize_context_regression_tests(project: Path) -> None:
+    """Keep inherited source contracts synchronized with the compact Phase 25 prompt policy."""
+    tests = project / "app/src/test/java/com/localqbank/library"
+    primary_path = tests / "BenMiniCpmPrimaryPathRegressionTest.kt"
+    primary = primary_path.read_text(encoding="utf-8")
+    prompt_assertions = (
+        ('assertTrue(prompt.contains("Exam track: NEET-PG"))',
+         'assertTrue(prompt.contains("Track: NEET-PG"))'),
+        ('assertTrue(prompt.contains("RECENT CONVERSATION"))',
+         'assertTrue(prompt.contains("Recent: U: Earlier cardiology question"))'),
+        ('assertTrue(prompt.contains("USER QUESTION"))',
+         'assertTrue(prompt.contains("Question: acute myocardial infarction management"))'),
+    )
+    for old, new in prompt_assertions:
+        if old in primary:
+            if primary.count(old) != 1 or new in primary:
+                fail("MiniCPM primary-path prompt contract is ambiguous: " + old)
+            primary = primary.replace(old, new, 1)
+        elif primary.count(new) != 1:
+            fail("MiniCPM primary-path prompt contract is missing or duplicated: " + new)
+    primary_path.write_text(primary, encoding="utf-8")
+
+    portable_path = tests / "BenPortableMiniCpmRuntimeRegressionTest.kt"
+    portable = portable_path.read_text(encoding="utf-8")
+    old_budget = '        assertTrue(prompt.contains("MAX_PROMPT_CHARS = 1_200"))'
+    new_budget = '''        assertTrue(prompt.contains("MAX_PROMPT_CHARS = MiniCpmContextBudget.MAX_PROMPT_CHARS"))
+        assertTrue(source("java/com/localqbank/library/MiniCpmContextBudget.kt").contains("MAX_PROMPT_CHARS = 384"))'''
+    if old_budget in portable:
+        if portable.count(old_budget) != 1 or new_budget in portable:
+            fail("MiniCPM prompt-budget source contract is ambiguous")
+        portable = portable.replace(old_budget, new_budget, 1)
+    elif portable.count(new_budget) != 1:
+        fail("MiniCPM prompt-budget source contract is missing or duplicated")
+    portable_path.write_text(portable, encoding="utf-8")
+
+
 def harden_context_budget(project: Path) -> None:
     """Bound MiniCPM prefill/decode use below bundle capacity and add regression proof."""
     base = project / "app/src/main/java/com/localqbank/library"
@@ -629,19 +680,24 @@ object MiniCpmPromptBuilder {
 """
     prompt_path.write_text(prompt, encoding="utf-8")
 
+    # This must run before the service's immutable no-op return: an already
+    # hardened runtime can still carry stale inherited test expectations.
+    normalize_context_regression_tests(project)
+
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
     import re
-    # Validate a complete service migration and then leave its bytes untouched.
-    # This prevents repeated substring/regex normalization from changing Kotlin
-    # formatting on later overlay passes.
+    # Validate both the ConversationConfig default and the per-message override.
+    # The per-message call is inline, so only the standalone config line is checked
+    # by its own line shape.
     service_is_hardened = (
-        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 1
-        and all(line.strip() == "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS," for line in service.splitlines() if "maxOutputToken =" in line)
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 2
+        and [line.strip() for line in service.splitlines() if line.lstrip().startswith("maxOutputToken =")] == ["maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,"]
+        and "maxOutputToken = selected.maxOutputTokens" not in service
         and service.count("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS") == 1
         and "lastObservedTokenCount = runCatching { active.getTokenCount() }" in service
         and "turn_end token_count=" in service
-        and "Chosen prefill work group size exceeds available state entries" in service
+        and "MiniCpmContextBudget.isPrefillCapacityFailure(detail)" in service
         and "prefill_capacity_exhausted" in service
         and "MiniCpmContextBudget.userFacingFailure(detail)" in service
         and "MiniCPM session initialized." not in service
@@ -656,6 +712,16 @@ object MiniCpmPromptBuilder {
         line for line in service.splitlines()
         if not re.match(r"^[ \t]*maxOutputToken[ \t]*=", line)
     ) + "\n"
+    # The per-message sendMessageAsync override also supersedes ConversationConfig.
+    # Pin both layers to the same policy-owned decode budget.
+    old_message_budget = "maxOutputToken = selected.maxOutputTokens"
+    new_message_budget = "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS"
+    if old_message_budget in service:
+        if service.count(old_message_budget) != 1 or new_message_budget in service:
+            fail("MiniCPM per-message output budget is ambiguous")
+        service = service.replace(old_message_budget, new_message_budget, 1)
+    elif service.count(new_message_budget) != 1:
+        fail("MiniCPM per-message output budget is missing or duplicated")
     conversation_anchor = "ConversationConfig("
     if service.count(conversation_anchor) != 1:
         fail("MiniCPM ConversationConfig owner is missing or ambiguous")
@@ -707,8 +773,12 @@ object MiniCpmPromptBuilder {
         service = service.replace(old_catch, new_catch, 1)
     else:
         fail("MiniCPM failure boundary changed; cannot add context-safe failure handling")
-    if service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 1 or re.search(r"^[ \t]*maxOutputToken[ \t]*=(?! MiniCpmContextBudget\.MAX_OUTPUT_TOKENS)", service, re.MULTILINE):
-        fail("MiniCPM ConversationConfig must contain exactly one policy-owned maxOutputToken")
+    if (
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 2
+        or [line.strip() for line in service.splitlines() if line.lstrip().startswith("maxOutputToken =")] != ["maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,"]
+        or "maxOutputToken = selected.maxOutputTokens" in service
+    ):
+        fail("MiniCPM ConversationConfig and per-message decode override must use the single policy-owned budget")
     service_path.write_text(service, encoding="utf-8")
 
     tool_path = base / "MiniCpmToolRegistry.kt"
