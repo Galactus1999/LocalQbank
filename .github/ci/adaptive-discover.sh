@@ -190,6 +190,19 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     fi
     log "PASS: Phase 26 custom question-set overlay applied once and is idempotent"
 
+    # Phase 27 makes neural medical drafts fail closed when no retrieved evidence exists.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase27_ben_grounding_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase27_ben_grounding_overlay.py" "$project"
+    phase27_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase27_ben_grounding_overlay.py" "$project"
+    phase27_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase27_applied_manifest" != "$phase27_repeat_manifest" ]]; then
+      echo "Phase 27 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase27_applied_manifest") <(printf '%s\n' "$phase27_repeat_manifest") || true
+      fail "Phase 27 Ben grounding overlay changed source on second application"
+    fi
+    log "PASS: Phase 27 Ben grounding overlay applied once and is idempotent"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
