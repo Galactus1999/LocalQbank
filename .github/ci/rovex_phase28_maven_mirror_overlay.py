@@ -36,10 +36,28 @@ def main() -> None:
             fail(f"dependencyResolutionManagement repository anchor must occur exactly once; found {count}")
         text = text.replace(dependency_old, dependency_new, 1)
 
+    # LiquidGlass is published by JitPack, not Maven Central. Route its exact
+    # group exclusively to JitPack so a Central 429/404 cannot abort resolution
+    # before Gradle reaches the correct repository.
+    jitpack_old = '''        maven { url = uri("https://jitpack.io") } // Rovex debug-only liquid-glass prototype, pinned v2.0.11
+'''
+    jitpack_new = '''        exclusiveContent {
+            forRepository { maven { url = uri("https://jitpack.io") } }
+            filter { includeGroup("com.github.QWEA0") }
+        }
+'''
+    if jitpack_new not in text:
+        if text.count(jitpack_old) != 1:
+            fail("expected exactly one pinned LiquidGlass JitPack repository entry")
+        text = text.replace(jitpack_old, jitpack_new, 1)
     if text.count("maven-central.storage-download.googleapis.com/maven2/") != 2:
         fail("expected exactly two Maven Central mirror entries")
     if text.count("mavenCentral()") < 2:
         fail("Maven Central fallback must remain in both repository scopes")
+    if text.count("exclusiveContent") != 1 or text.count('includeGroup("com.github.QWEA0")') != 1:
+        fail("LiquidGlass JitPack exclusive content routing is missing or duplicated")
+    if text.index("exclusiveContent") > text.index("mavenCentral()", text.index("dependencyResolutionManagement")):
+        fail("JitPack exclusive content routing must precede Maven Central fallback")
     settings.write_text(text, encoding="utf-8")
     print("PASS: Google-hosted Maven Central mirror precedes Central fallback in plugin and dependency repositories")
 
