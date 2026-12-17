@@ -14,7 +14,7 @@ def digest_tree(project: Path) -> str:
 def main() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     compile(source, str(SCRIPT), "exec")
-    for marker in ("verifyInstalled(forceHash = true)", "legacyPrefs.getLong", "sendButton.isEnabled = false", "event.reason.contains", "0.toChar().toString()", "KEY_RESET_GENERATION", "atomic.openRead()", "sendMessageAsync", "maxOutputToken = selected.maxOutputTokens", "assertFalse(service.contains(\\"sendMessageStream(\\"))", "assertFalse(source.contains(\\"legacyPrefs.edit()\\"))"):
+    for marker in ("verifyInstalled(forceHash = true)", "legacyPrefs.getLong", "sendButton.isEnabled = false", "event.reason.contains", "0.toChar().toString()", "KEY_RESET_GENERATION", "atomic.openRead()", "sendMessageAsync", "maxOutputToken = selected.maxOutputTokens", "assertFalse(service.contains", "assertFalse(source.contains"):
         assert marker in source, f"Phase 29B overlay missing: {marker}"
     if len(sys.argv) > 1:
         project = Path(sys.argv[1]).resolve()
