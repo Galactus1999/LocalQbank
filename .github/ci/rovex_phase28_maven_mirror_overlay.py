@@ -54,10 +54,10 @@ def main() -> None:
             fail(f"expected exactly one JitPack repository entry (comment optional); found {len(matches)}")
         indent = matches[0].group("indent")
         replacement = (
-            f"{indent}exclusiveContent {{\\n"
-            f"{indent}    forRepository {{ maven {{ url = uri(\\"https://jitpack.io\\") }} }}\\n"
-            f"{indent}    filter {{ includeGroup(\\"com.github.QWEA0\\") }}\\n"
-            f"{indent}}}\\n"
+            f"{indent}exclusiveContent {{\n"
+            f'{indent}    forRepository {{ maven {{ url = uri("https://jitpack.io") }} }}\n'
+            f'{indent}    filter {{ includeGroup("com.github.QWEA0") }}\n'
+            f"{indent}}}\n"
         )
         text = jitpack_pattern.sub(lambda _match: replacement, text, count=1)
     if text.count("maven-central.storage-download.googleapis.com/maven2/") != 2:
