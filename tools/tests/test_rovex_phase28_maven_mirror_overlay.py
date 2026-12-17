@@ -36,6 +36,10 @@ rootProject.name = "Rovex"
         assert first.count("maven-central.storage-download.googleapis.com/maven2/") == 2
         assert first.count("mavenCentral()") == 2
         assert "gradlePluginPortal()" in first and "jitpack.io" in first
+        assert first.count("exclusiveContent") == 1
+        assert 'includeGroup("com.github.QWEA0")' in first
+        assert first.index("exclusiveContent") < first.index("mavenCentral()", first.index("dependencyResolutionManagement"))
+        assert 'maven { url = uri("https://jitpack.io") } // Rovex debug-only liquid-glass prototype' not in first
         run()
         second = settings.read_text(encoding="utf-8")
         assert first == second, "Phase 28 overlay is not idempotent"
