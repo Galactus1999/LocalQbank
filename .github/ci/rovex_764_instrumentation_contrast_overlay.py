@@ -327,7 +327,7 @@ def patch_pixel_tests(project: Path, preserve_vivid_ordinary: bool) -> None:
     if regression.is_file():
         source = regression.read_text(encoding="utf-8")
         legacy_signature = "@Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested()"
-        if legacy_signature in source:
+        if legacy_signature in source and 'surfaces.contains("fun contrastSafeTint(candidate: Int)")' not in source:
             ordinary_contract = (
                 '        assertTrue(surfaces.contains("return LayerDrawable(arrayOf(base, chromatic))"))'
                 if preserve_vivid_ordinary else
