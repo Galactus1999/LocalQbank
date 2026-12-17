@@ -628,18 +628,20 @@ object MiniCpmPromptBuilder {
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
     import re
-    assignment_rules = [
-        (r"maxOutputToken\s*=\s*[\w.]+\.maxOutputTokens,", "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,", "maxOutputToken"),
-        (r"maxNumTokens\s*=\s*[\w.]+\.maxSequenceTokens,", "maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS,", "maxNumTokens"),
-    ]
-    for pattern, replacement, label in assignment_rules:
-        matches = list(re.finditer(pattern, service))
-        if len(matches) == 1:
-            service = re.sub(pattern, replacement, service, count=1)
-        elif len(matches) == 0 and replacement in service:
-            pass
-        else:
-            fail("MiniCPM " + label + " assignment is missing or ambiguous: matches=" + str(len(matches)))
+    # Replace any existing values and inject exactly one bounded value into each config.
+    service = re.sub(r"^\s*maxOutputToken\s*=.*?,\s*\n", "", service, count=1, flags=re.MULTILINE)
+    conversation_anchor = "ConversationConfig("
+    if service.count(conversation_anchor) != 1:
+        fail("MiniCPM ConversationConfig owner is missing or ambiguous")
+    thinking_anchor = "thinkingConfig = ThinkingConfig("
+    if service.count(thinking_anchor) != 1:
+        fail("MiniCPM ConversationConfig thinking anchor is missing or ambiguous")
+    service = service.replace(thinking_anchor, "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,\n                            " + thinking_anchor, 1)
+    service = re.sub(r"^\s*maxNumTokens\s*=.*?,\s*\n", "", service, count=1, flags=re.MULTILINE)
+    cache_anchor = "cacheDir = File(applicationContext.cacheDir, \"minicpm_litertlm_cpu\")"
+    if service.count(cache_anchor) != 1:
+        fail("MiniCPM EngineConfig cache directory anchor is missing or ambiguous")
+    service = service.replace(cache_anchor, "maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS,\n            " + cache_anchor, 1)
     initial_pattern = r'^\s*initialMessages\s*=\s*listOf\(LiteRtMessage\.user\("MiniCPM session initialized\."\),\s*LiteRtMessage\.model\("Ready\."\)\),\s*\n'
     service = re.sub(initial_pattern, "", service, count=1, flags=re.MULTILINE)
     token_field = "    @Volatile private var activeConversation: Conversation? = null"
