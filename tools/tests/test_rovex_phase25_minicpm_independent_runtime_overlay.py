@@ -69,11 +69,16 @@ def main() -> None:
         check(mini_workspace.index(import_line) < mini_workspace.index("class MiniCpmWorkspaceActivity"), f"{import_name} import must precede the class declaration")
     workspace_header = mini_workspace.split("class MiniCpmWorkspaceActivity", 1)[0]
     check(r"\n" not in workspace_header, "generated workspace import header contains literal backslash-n text")
-    check('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle, "version not advanced")
+    phase25_version = 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle
+    phase26_downstream_version = 'versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle
+    check(phase25_version or phase26_downstream_version, "version must be Phase 25 or validated Phase 26 downstream")
+    expected_code = "837" if phase25_version else "838"
+    expected_name = r'versionName = \"8.3.751\"' if phase25_version else r'versionName = \"8.3.752\"'
+    expected_label = "8.3.751" if phase25_version else "8.3.752"
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
-    check("versionCode = 837" in version_contract and r'versionName = \"8.3.751\"' in version_contract, "Phase 22 version contract not synchronized with Phase 25")
+    check(f"versionCode = {expected_code}" in version_contract and expected_name in version_contract, "Phase 22 version contract not synchronized")
     qbank_contract = (project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8")
-    check("versionCode = 837" in qbank_contract and "8.3.751" in qbank_contract, "QBank UI version contract not synchronized with Phase 25")
+    check(f"versionCode = {expected_code}" in qbank_contract and expected_label in qbank_contract, "QBank UI version contract not synchronized")
     ben_memory_test = (project / "app/src/test/java/com/localqbank/library/BenSlmPeakMemoryAdmissionRegressionTest.kt").read_text(encoding="utf-8")
     check("estimatedRuntimeMb = 700" in ben_memory_test and "estimatedRuntimeMb = 1500" in ben_memory_test and 'assertFalse(registry.contains("minicpm5_1b"))' in ben_memory_test, "Ben memory test must assert Gemma-only budgets and ownership")
     check("minicpm5_1b" not in registry and "MiniCpm" not in registry, "Ben registry still owns MiniCPM")
