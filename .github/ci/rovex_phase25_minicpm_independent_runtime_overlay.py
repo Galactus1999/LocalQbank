@@ -305,7 +305,8 @@ def harden_runtime(project: Path) -> None:
     if close_old in service:
         service = service.replace(close_old, close_new, 1)
     elif close_new not in service:
-        fail("MiniCPM conversation close changed; cannot serialize with native cancellation")
+        if not ("synchronized(activeConversationLock)" in service and "activeConversation === active" in service and "active.close()" in service):
+            fail("MiniCPM conversation close changed; cannot prove native cancellation/close serialization")
     old_cancel_active = '''    private fun cancelActive() {
         runCatching { activeConversation?.cancelProcess() }
         activeJob?.cancel()
