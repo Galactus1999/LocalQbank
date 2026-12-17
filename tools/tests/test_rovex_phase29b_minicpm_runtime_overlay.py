@@ -14,7 +14,7 @@ def digest_tree(project: Path) -> str:
 def main() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     compile(source, str(SCRIPT), "exec")
-    for marker in ("verifyInstalled(forceHash = true)", "legacyPrefs.getLong", "sendButton.isEnabled = false", "event.reason.contains", "0.toChar().toString()", "KEY_RESET_GENERATION", "atomic.openRead()"):
+    for marker in ("verifyInstalled(forceHash = true)", "legacyPrefs.getLong", "sendButton.isEnabled = false", "event.reason.contains", "0.toChar().toString()", "KEY_RESET_GENERATION", "atomic.openRead()", "sendMessageAsync", "maxOutputToken = selected.maxOutputTokens"):
         assert marker in source, f"Phase 29B overlay missing: {marker}"
     if len(sys.argv) > 1:
         project = Path(sys.argv[1]).resolve()
@@ -29,6 +29,7 @@ def main() -> None:
         assert "fun verifyInstalled(forceHash: Boolean = false)" in store
         assert "if (verifiedFingerprint == key) return current" in store
         assert "modelStore.verifyInstalled(forceHash = true)" in service
+        assert "sendMessageAsync" in service and "maxOutputToken = selected.maxOutputTokens" in service and "sendMessageStream" not in service
         assert "sendButton.isEnabled = false" in workspace and "event.reason.contains" in workspace
         assert "minicpm_analytics" in analytics and 'legacyPrefs.getLong("requests"' in analytics
         assert 'replace(0.toChar().toString(), "")' in service
