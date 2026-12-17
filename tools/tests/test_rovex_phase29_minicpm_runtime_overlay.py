@@ -18,6 +18,9 @@ def main() -> None:
         workspace = (base / "MiniCpmWorkspaceActivity.kt").read_text()
         analytics = (base / "MiniCpmAnalytics.kt").read_text()
         resilience = (base / "ResilienceManager.kt").read_text()
+        policy = (base / "MiniCpmResourcePolicy.kt").read_text()
+        controller = (base / "MiniCpmInferenceController.kt").read_text()
+        conversation = (base / "MiniCpmConversationStore.kt").read_text()
         assert "MiniCpmModelIntegrity.verify(current.file, current.profile)" in store
         assert "fun verifyInstalled(forceHash: Boolean = false)" in store
         assert "if (verifiedFingerprint == key) return current" in store
@@ -28,5 +31,8 @@ def main() -> None:
         assert "file.channel.lock()" in analytics and "minicpm_analytics" in analytics and "legacyPrefs.getLong" in analytics
         assert 'processName.endsWith(":minicpm_process")' in resilience
         assert 'replace(0.toChar().toString(), "")' in service
+        assert "KEY_RESET_GENERATION" in controller and "circuitResetGeneration" in policy
+        assert "lastResetGeneration" in service and "resetFailuresFromHost" in service
+        assert "atomic.openRead()" in conversation
     print("PASS: Phase 29 MiniCPM integrity, process isolation, cancellation and streaming contracts")
 if __name__ == "__main__": main()
