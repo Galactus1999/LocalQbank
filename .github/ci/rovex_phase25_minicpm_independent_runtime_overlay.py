@@ -632,6 +632,23 @@ object MiniCpmPromptBuilder {
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
     import re
+    # Validate a complete service migration and then leave its bytes untouched.
+    # This prevents repeated substring/regex normalization from changing Kotlin
+    # formatting on later overlay passes.
+    service_is_hardened = (
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 1
+        and all(line.strip() == "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS," for line in service.splitlines() if "maxOutputToken =" in line)
+        and service.count("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS") == 1
+        and "lastObservedTokenCount = runCatching { active.getTokenCount() }" in service
+        and "turn_end token_count=" in service
+        and "Chosen prefill work group size exceeds available state entries" in service
+        and "prefill_capacity_exhausted" in service
+        and "MiniCpmContextBudget.userFacingFailure(detail)" in service
+        and "MiniCPM session initialized." not in service
+    )
+    if service_is_hardened:
+        return
+
     # Replace any existing values and inject exactly one bounded value into each config.
     # Remove every existing output-budget argument before injecting the single policy-owned value.
     # This is deliberately not count=1: source and previous overlay revisions may both contain it.
