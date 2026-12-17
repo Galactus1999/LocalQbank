@@ -619,11 +619,11 @@ class RovexThemeAndImeContinuityRegressionTest {
 
     @Test fun themeRecreationRestoresCurrentQuestionInsteadOfStaleIntentCursor() {
         val quiz = source("QuizActivity.kt")
-        assertTrue(quiz.contains("val restoredSameTest = b?.getString(\\\\"rovex.quiz.testId\\\\") == requestedTestId"))
+        assertTrue(quiz.contains("val restoredSameTest = b?.getString(\\"rovex.quiz.testId\\") == requestedTestId"))
         assertTrue(quiz.contains("val restoredQuestionId = if (restoredSameTest)"))
-        assertTrue(quiz.contains("if (restoredSameTest) {\\n                    b?.getInt(\\\\"rovex.quiz.position\\\\", -1) ?: -1"))
-        assertTrue(quiz.contains("getBooleanExtra(\\\\"resumeLaunch\\\\", false) && !restoredSameTest"))
-        assertTrue(quiz.contains("outState.putLong(\\\\"rovex.quiz.questionId\\\\", quizViewModel.state.currentQuestion?.id ?: -1L)"))
+        assertTrue(quiz.contains("if (restoredSameTest) {\\n                    b?.getInt(\\"rovex.quiz.position\\", -1) ?: -1"))
+        assertTrue(quiz.contains("getBooleanExtra(\\"resumeLaunch\\", false) && !restoredSameTest"))
+        assertTrue(quiz.contains("outState.putLong(\\"rovex.quiz.questionId\\", quizViewModel.state.currentQuestion?.id ?: -1L)"))
         assertTrue(quiz.contains("preferResolutionPosition = exactQuestionId > 0L || resumeLaunch"))
     }
 }
