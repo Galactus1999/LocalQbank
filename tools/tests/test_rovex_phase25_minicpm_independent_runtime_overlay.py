@@ -83,7 +83,7 @@ def main() -> None:
     check("ENGINE_MAX_TOKENS = 768" in context_budget and "MAX_OUTPUT_TOKENS = 96" in context_budget, "MiniCPM engine/decode context budget is not conservative")
     check("active.getTokenCount()" in mini_service and "prefill_capacity_exhausted" in mini_service, "MiniCPM runtime does not record token count and classify native context exhaustion")
     check("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS" in mini_service and "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS" in mini_service, "MiniCPM service does not use bounded engine/decode limits")
-    check(mini_service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 2 and "maxOutputToken = selected.maxOutputTokens" not in mini_service, "MiniCPM ConversationConfig and per-message decode override must share the policy-owned output-token cap")
+    check(mini_service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 1 and "maxOutputToken = selected.maxOutputTokens" not in mini_service and "sendMessageAsync(" in mini_service and "sendMessageStream" not in mini_service, "final LiteRT-LM 0.18.0 service must retain one policy-owned ConversationConfig cap and use async Flow streaming")
     check("CURRENT-BREAST-CANCER-QUESTION" in context_test and "isPrefillCapacityFailure" in context_test, "MiniCPM context regression coverage is incomplete")
     check("limit: Int" not in mini_tools and "search.search(clean, 3," in mini_tools, "QBank search still exposes model-controlled integer limit")
     real_model_test = (project / "app/src/androidTest/java/com/localqbank/library/MiniCpmRealModelInstrumentedTest.kt").read_text(encoding="utf-8")
