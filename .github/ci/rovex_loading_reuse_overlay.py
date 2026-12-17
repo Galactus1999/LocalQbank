@@ -36,6 +36,15 @@ if 'versionCode = 838' in g and 'versionName = "8.3.752"' in g:
 elif not ('versionCode = 839' in g and 'versionName = "8.3.753"' in g):
     raise SystemExit("Refusing unexpected version baseline; expected v8.3.752/838")
 
+# Keep inherited source contracts synchronized with this release.
+for contract_name in (
+    "RovexPhase22HomeAndStudyToolsContractTest.kt",
+    "RovexQBankExplorerAndInteractiveGraphContractTest.kt",
+):
+    contract = root / "app/src/test/java/com/localqbank/library" / contract_name
+    replace_once(contract, 'versionCode = 838', 'versionCode = 839', f"{contract_name} version code")
+    replace_once(contract, 'versionName = \"8.3.752\"', 'versionName = \"8.3.753\"', f"{contract_name} version name")
+
 app_state = BASE / "AppState.kt"
 replace_once(
     app_state,
@@ -412,6 +421,9 @@ class LoadingReuseRegressionSourceTest {
 
 assert 'versionCode = 839' in gradle.read_text(encoding="utf-8")
 assert 'versionName = "8.3.753"' in gradle.read_text(encoding="utf-8")
+for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+    contract_text = (root / "app/src/test/java/com/localqbank/library" / contract_name).read_text(encoding="utf-8")
+    assert 'versionCode = 839' in contract_text and 'versionName = \"8.3.753\"' in contract_text
 assert 'registerForReasons(setOf("flashcard_changed", "backup_restored"), stateListener)' in flash_activity.read_text(encoding="utf-8")
 assert 'flashcardViewModel.refresh()}' not in flash_activity.read_text(encoding="utf-8").split('override fun onResume(){',1)[1].split('private fun build():View',1)[0]
 assert 'rebindIndex(cached.index, loaded)' in exam.read_text(encoding="utf-8")
