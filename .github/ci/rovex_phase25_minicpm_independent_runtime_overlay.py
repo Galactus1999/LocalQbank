@@ -502,8 +502,9 @@ class MiniCpmRealModelInstrumentedTest {
             assertTrue("MiniCPM emitted no streamed token", firstTokenMs >= 0L)
             val completed = events.filterIsInstance<MiniCpmInferenceController.Event.Complete>().lastOrNull()
             assertNotNull("MiniCPM stream did not produce a terminal completion", completed)
-            assertTrue("MiniCPM completed with empty output", requireNotNull(completed).text.isNotBlank())
-            Log.i("MiniCpmRealModelTest", "PASS sha256=$actualSha bytes=${model.bytes} first_token_ms=$firstTokenMs total_ms=$totalMs output_chars=${completed.text.length}")
+            val completedMessage = requireNotNull(completed)
+            assertTrue("MiniCPM completed with empty output", completedMessage.text.isNotBlank())
+            Log.i("MiniCpmRealModelTest", "PASS sha256=$actualSha bytes=${model.bytes} first_token_ms=$firstTokenMs total_ms=$totalMs output_chars=${completedMessage.text.length}")
         } finally {
             controller.close()
             policy.setEnabled(oldEnabled)
