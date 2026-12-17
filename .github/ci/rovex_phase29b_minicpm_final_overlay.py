@@ -223,7 +223,7 @@ class MiniCpmAnalytics(context: Context) {
 
         # Keep generated tests aligned with the pinned LiteRT-LM 0.18.0 API.
         old_stream = 'assertTrue(service.contains("sendMessageStream("))'
-        new_stream = 'assertTrue(service.contains("sendMessageAsync("))\\n        assertFalse(service.contains("sendMessageStream("))'
+        new_stream = 'assertTrue(service.contains("sendMessageAsync("))\n        assertFalse(service.contains("sendMessageStream("))'
         if old_stream in text:
             text = text.replace(old_stream, new_stream, 1)
         if 'assertFalse(service.contains("sendMessageStream("))' not in text:
