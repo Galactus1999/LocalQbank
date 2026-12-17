@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PAYLOAD = ROOT / ".github/ci/payloads/phase29_minicpm_runtime_overlay.py.gz.b64"
 def main() -> None:
     source = gzip.decompress(base64.b64decode(PAYLOAD.read_text(encoding="ascii").strip())).decode("utf-8")
+    wrapper = (ROOT / ".github/ci/rovex_phase29_minicpm_runtime_overlay.py").read_text(encoding="utf-8")
+    assert "old_async" in wrapper and "new_async" in wrapper and "old_stream" in wrapper and "new_stream" in wrapper
     compile(source, str(PAYLOAD), "exec")
     for marker in ("MiniCpmModelIntegrity", "isRovexIsolatedInferenceProcess", "sendMessageStream", "CANCEL GENERATION", "analytics.json", "nativeOwnerGeneration"):
         assert marker in source, f"Phase 29 payload missing: {marker}"
