@@ -112,7 +112,12 @@ def main() -> None:
     check("Backend.CPU()" in mini_service and "MiniCpmToolRegistry(applicationContext)" in mini_service, "MiniCPM native runtime/tool registry missing")
     check("BenToolRegistry" not in mini_tools and "QBankDb(" not in mini_tools, "MiniCPM tools violate ownership or QBank DB construction boundary")
     check("minicpm/conversation.json" in mini_memory and "AtomicFile" in mini_memory, "independent conversation persistence missing")
-    check("minicpm_analytics" in mini_analytics and "never prompts or answers" in mini_analytics, "privacy-minimal MiniCPM analytics missing")
+    check(\
+        "analytics.json" in mini_analytics and "analytics.lock" in mini_analytics and\
+        "AtomicFile" in mini_analytics and "file.channel.lock()" in mini_analytics and\
+        "legacyPrefs.getLong" in mini_analytics and "never prompts or answers" in mini_analytics,\
+        "cross-process AtomicFile analytics, legacy counter migration and prompt/answer privacy boundary missing"\
+    )
     check("BenOrbitContextProvider" not in read("QuizActivity.kt") and "BenOrbitContextProvider" not in read("ExamQBankDistributionActivity.kt"), "orphaned Ben Orbit context providers remain")
     print("PASS: Phase 25 payload integrity, Ben/Gemma isolation, MiniCPM ownership, Orbit and manifest contracts")
 
