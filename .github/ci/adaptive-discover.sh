@@ -216,6 +216,19 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     fi
     log "PASS: Phase 28 Maven mirror overlay applied once and is idempotent"
 
+    # Phase 29 hardens the independent MiniCPM runtime and its failure boundaries.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase29_minicpm_runtime_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase29_minicpm_runtime_overlay.py" "$project"
+    phase29_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase29_minicpm_runtime_overlay.py" "$project"
+    phase29_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase29_applied_manifest" != "$phase29_repeat_manifest" ]]; then
+      echo "Phase 29 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase29_applied_manifest") <(printf '%s\n' "$phase29_repeat_manifest") || true
+      fail "Phase 29 MiniCPM runtime overlay changed source on second application"
+    fi
+    log "PASS: Phase 29 MiniCPM runtime overlay applied once and is idempotent"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
