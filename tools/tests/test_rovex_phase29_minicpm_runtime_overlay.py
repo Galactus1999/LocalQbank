@@ -25,6 +25,7 @@ def main() -> None:
         analytics = (base / "MiniCpmAnalytics.kt").read_text()
         resilience = (base / "ResilienceManager.kt").read_text()
         assert "MiniCpmModelIntegrity.verify(current.file, current.profile)" in store
+        assert "if (verifiedFingerprint == key) return current" in store
         assert "verifyInstalled(forceHash = true)" in service and "sendMessageStream(" in service
         assert "nativeOwnerGeneration" in service and "killProcess(android.os.Process.myPid())" in service
         assert "CANCEL GENERATION" in workspace and "MODEL PRESENT • SHA-256 VERIFICATION FAILED" in workspace
@@ -41,5 +42,4 @@ def main() -> None:
         finally:
             overlay_path.unlink(missing_ok=True)
     print("PASS: Phase 29 MiniCPM integrity, process isolation, cancellation, telemetry and idempotence contracts")
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__": main()
