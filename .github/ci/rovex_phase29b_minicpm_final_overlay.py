@@ -25,6 +25,9 @@ def main() -> None:
     service = base / "MiniCpmInferenceService.kt"
     workspace = base / "MiniCpmWorkspaceActivity.kt"
     analytics = base / "MiniCpmAnalytics.kt"
+    policy = base / "MiniCpmResourcePolicy.kt"
+    controller = base / "MiniCpmInferenceController.kt"
+    conversation = base / "MiniCpmConversationStore.kt"
     instrumented = root / "app/src/androidTest/java/com/localqbank/library/MiniCpmRealModelInstrumentedTest.kt"
     unit = root / "app/src/test/java/com/localqbank/library/MiniCpmPhase29RuntimeTest.kt"
 
@@ -128,6 +131,46 @@ class MiniCpmAnalytics(context: Context) {
 '''else runCatching { File("/proc/${android.os.Process.myPid()}/cmdline").readText().trim() }.getOrDefault("")''',
 '''else runCatching { File("/proc/${android.os.Process.myPid()}/cmdline").readText().replace(0.toChar().toString(), "").trim() }.getOrDefault("")''',
         "legacy Android process-name NUL normalization")
+    patch(policy,
+'''    fun forceStop() { prefs.edit().putBoolean("enabled", false).putBoolean("workspace_foreground", false).putInt("consecutive_failures", 0).commit() }''',
+'''    val circuitResetGeneration: Long get() = prefs.getLong("circuit_reset_generation", 0L)
+    fun forceStop() { prefs.edit().putBoolean("enabled", false).putBoolean("workspace_foreground", false).putInt("consecutive_failures", 0).putLong("circuit_reset_generation", circuitResetGeneration + 1L).commit() }
+    fun resetFailuresFromHost() { prefs.edit().putInt("consecutive_failures", 0).apply() }''', "explicit circuit-reset generation")
+    patch(controller,
+'''                    putBoolean(MiniCpmInferenceService.KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground)
+''',
+'''                    putBoolean(MiniCpmInferenceService.KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground)
+                    putLong(MiniCpmInferenceService.KEY_RESET_GENERATION, MiniCpmResourcePolicy(app).circuitResetGeneration)
+''', "reset generation IPC argument")
+    patch(service,
+'''    private val nativeCancelQueued = AtomicBoolean(false)
+''',
+'''    private val nativeCancelQueued = AtomicBoolean(false)
+    @Volatile private var lastResetGeneration = 0L
+''', "service reset generation fence")
+    patch(service,
+'''        policy.setEnabled(message.data.getBoolean(KEY_ENABLED, false))
+        policy.setWorkspaceForeground(message.data.getBoolean(KEY_FOREGROUND, false))
+''',
+'''        val resetGeneration = message.data.getLong(KEY_RESET_GENERATION, 0L)
+        if (resetGeneration != lastResetGeneration) {
+            policy.resetFailuresFromHost()
+            lastResetGeneration = resetGeneration
+        }
+        policy.setEnabled(message.data.getBoolean(KEY_ENABLED, false))
+        policy.setWorkspaceForeground(message.data.getBoolean(KEY_FOREGROUND, false))
+''', "service-side explicit circuit reset")
+    patch(service,
+'''        const val KEY_FOREGROUND = "foreground"
+''',
+'''        const val KEY_FOREGROUND = "foreground"
+        const val KEY_RESET_GENERATION = "reset_generation"
+''', "reset generation IPC key")
+    patch(conversation,
+'''        if (!base.isFile) emptyList() else JSONArray(base.readText()).let { array ->
+''',
+'''        if (!base.isFile) emptyList() else atomic.openRead().bufferedReader(Charsets.UTF_8).use { JSONArray(it.readText()) }.let { array ->
+''', "AtomicFile crash-safe conversation restore")
 
     if unit.is_file:
         text = unit.read_text(encoding="utf-8")
