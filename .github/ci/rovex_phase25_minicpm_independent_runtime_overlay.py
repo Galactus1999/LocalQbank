@@ -638,6 +638,36 @@ object MiniCpmPromptBuilder {
             service = service.replace(old, new, 1)
         elif new not in service:
             fail("MiniCPM context hardening could not find expected service contract: " + old[:80])
+    token_field = "    @Volatile private var activeConversation: Conversation? = null"
+    if "lastObservedTokenCount" not in service:
+        if service.count(token_field) != 1:
+            fail("MiniCPM active conversation field changed; cannot add token diagnostics")
+        service = service.replace(token_field, token_field + "\n    @Volatile private var lastObservedTokenCount: Int = -1", 1)
+    finally_anchor = """                    } finally {
+                        synchronized(activeConversationLock) {
+                            if (activeConversation === active) {"""
+    finally_new = """                    } finally {
+                        lastObservedTokenCount = runCatching { active.getTokenCount() }.getOrDefault(-1)
+                        android.util.Log.i("MiniCpmRuntime", "turn_end token_count=" + lastObservedTokenCount + " engine_limit=" + MiniCpmContextBudget.ENGINE_MAX_TOKENS + " output_limit=" + MiniCpmContextBudget.MAX_OUTPUT_TOKENS)
+                        synchronized(activeConversationLock) {
+                            if (activeConversation === active) {"""
+    if finally_anchor in service:
+        service = service.replace(finally_anchor, finally_new, 1)
+    elif finally_new not in service:
+        fail("MiniCPM conversation teardown anchor changed; cannot record token diagnostics")
+    old_catch = '            reply(replyTo, REPLY_FAILED, requestId, "' + chr(36) + '{error.javaClass.simpleName}: ' + chr(36) + '{error.message ?: "MiniCPM inference failed"}")'
+    new_catch = """            val detail = error.message.orEmpty()
+            if (MiniCpmContextBudget.isPrefillCapacityFailure(detail)) {
+                android.util.Log.w("MiniCpmRuntime", "prefill_capacity_exhausted token_count=" + lastObservedTokenCount + " engine_limit=" + MiniCpmContextBudget.ENGINE_MAX_TOKENS + " output_limit=" + MiniCpmContextBudget.MAX_OUTPUT_TOKENS, error)
+                reply(replyTo, REPLY_FAILED, requestId, MiniCpmContextBudget.userFacingFailure(detail))
+            } else {
+                android.util.Log.w("MiniCpmRuntime", "inference_failed type=" + error.javaClass.simpleName + " token_count=" + lastObservedTokenCount, error)
+                reply(replyTo, REPLY_FAILED, requestId, error.javaClass.simpleName + ": " + (error.message ?: "MiniCPM inference failed"))
+            }"""
+    if old_catch in service:
+        service = service.replace(old_catch, new_catch, 1)
+    elif new_catch not in service:
+        fail("MiniCPM failure boundary changed; cannot add context-safe failure handling")
     service_path.write_text(service, encoding="utf-8")
 
     tool_path = base / "MiniCpmToolRegistry.kt"
