@@ -14,7 +14,7 @@ def digest_tree(project: Path) -> str:
 def main() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     compile(source, str(SCRIPT), "exec")
-    for marker in ("verifyInstalled(forceHash = true)", "legacyPrefs.getLong", "sendButton.isEnabled = false", "event.reason.contains", "0.toChar().toString()"):
+    for marker in ("verifyInstalled(forceHash = true)", "legacyPrefs.getLong", "sendButton.isEnabled = false", "event.reason.contains", "0.toChar().toString()", "KEY_RESET_GENERATION", "atomic.openRead()"):
         assert marker in source, f"Phase 29B overlay missing: {marker}"
     if len(sys.argv) > 1:
         project = Path(sys.argv[1]).resolve()
@@ -23,12 +23,18 @@ def main() -> None:
         service = (base / "MiniCpmInferenceService.kt").read_text()
         workspace = (base / "MiniCpmWorkspaceActivity.kt").read_text()
         analytics = (base / "MiniCpmAnalytics.kt").read_text()
+        policy = (base / "MiniCpmResourcePolicy.kt").read_text()
+        controller = (base / "MiniCpmInferenceController.kt").read_text()
+        conversation = (base / "MiniCpmConversationStore.kt").read_text()
         assert "fun verifyInstalled(forceHash: Boolean = false)" in store
         assert "if (verifiedFingerprint == key) return current" in store
         assert "modelStore.verifyInstalled(forceHash = true)" in service
         assert "sendButton.isEnabled = false" in workspace and "event.reason.contains" in workspace
         assert "minicpm_analytics" in analytics and 'legacyPrefs.getLong("requests"' in analytics
         assert 'replace(0.toChar().toString(), "")' in service
+        assert "lastResetGeneration" in service and "resetFailuresFromHost" in service
+        assert "KEY_RESET_GENERATION" in controller and "circuitResetGeneration" in policy
+        assert "atomic.openRead()" in conversation
         before = digest_tree(project)
         for _ in range(2):
             result = subprocess.run([sys.executable, str(SCRIPT), str(project)], capture_output=True, text=True)
