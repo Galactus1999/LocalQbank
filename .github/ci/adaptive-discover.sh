@@ -277,6 +277,21 @@ print("PASS: final Gradle input contains exactly one ViewCompat import and reque
 PY
     log "PASS: final compile-input ViewCompat contract"
 
+    # Phase 764 repairs three independent emulator instrumentation defects:
+    # WorkManager test cleanup races, asynchronous IME visibility synchronization,
+    # and WCAG contrast loss in vivid Pixel gradient stops.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_764_instrumentation_contrast_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_764_instrumentation_contrast_overlay.py" "$project"
+    phase764_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_764_instrumentation_contrast_overlay.py" "$project"
+    phase764_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase764_applied_manifest" != "$phase764_repeat_manifest" ]]; then
+      echo "Phase 764 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase764_applied_manifest") <(printf '%s\n' "$phase764_repeat_manifest") || true
+      fail "Phase 764 instrumentation/contrast overlay is not idempotent"
+    fi
+    log "PASS: Phase 764 instrumentation repairs and second-application idempotence"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
