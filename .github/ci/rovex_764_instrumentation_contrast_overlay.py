@@ -225,7 +225,7 @@ def patch_pixel_surface(project: Path) -> bool:
 
 '''
     if not has_intensity_helper:
-        helper = "    fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f\\n\\n"
+        helper = "    fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f\n\n"
         source = source[:start] + helper + source[start:]
         start += len(helper)
         end += len(helper)
