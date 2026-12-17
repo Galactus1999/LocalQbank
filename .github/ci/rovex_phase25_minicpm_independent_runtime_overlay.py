@@ -573,7 +573,11 @@ class MiniCpmRealModelInstrumentedTest {
         elif count != 1:
             fail(f"MiniCPM service has duplicate {key} declarations before lifecycle overlay")
     service_path.write_text(service, encoding="utf-8")
+    runtime_service_sha = hashlib.sha256(service_path.read_bytes()).hexdigest()
+    print("[phase25-debug] service after harden_runtime=" + runtime_service_sha)
     harden_context_budget(project)
+    context_service_sha = hashlib.sha256(service_path.read_bytes()).hexdigest()
+    print("[phase25-debug] service after harden_context_budget=" + context_service_sha)
 
 
 def harden_context_budget(project: Path) -> None:
@@ -632,6 +636,18 @@ object MiniCpmPromptBuilder {
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
     import re
+    hardened_checks = {
+        "output_budget": service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 1,
+        "output_budget_format": all(line.strip() == "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS," for line in service.splitlines() if "maxOutputToken =" in line),
+        "engine_budget": service.count("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS") == 1,
+        "token_count": "lastObservedTokenCount = runCatching { active.getTokenCount() }" in service,
+        "turn_end": "turn_end token_count=" in service,
+        "prefill_classifier": "MiniCpmContextBudget.isPrefillCapacityFailure(detail)" in service,
+        "prefill_log": "prefill_capacity_exhausted" in service,
+        "user_facing": "MiniCpmContextBudget.userFacingFailure(detail)" in service,
+        "initial_message_removed": "MiniCPM session initialized." not in service,
+    }
+    print("[phase25-debug] context-budget service markers: " + ", ".join(f"{key}={value}" for key, value in hardened_checks.items()))
     # Validate a complete service migration and then leave its bytes untouched.
     # This prevents repeated substring/regex normalization from changing Kotlin
     # formatting on later overlay passes.
@@ -647,7 +663,9 @@ object MiniCpmPromptBuilder {
         and "MiniCPM session initialized." not in service
     )
     if service_is_hardened:
+        print("[phase25-debug] context-budget service rewrite: skipped (fully hardened)")
         return
+    print("[phase25-debug] context-budget service rewrite: required")
 
     # Replace any existing values and inject exactly one bounded value into each config.
     # Remove every existing output-budget argument before injecting the single policy-owned value.
