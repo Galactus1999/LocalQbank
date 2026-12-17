@@ -123,7 +123,7 @@ def patch(root: Path) -> None:
         print("PASS: v8.3.755 clinical route overlay already applied; downstream version preserved")
         return
     if not ('versionCode = 829' in gradle_text and 'versionName = "8.3.743"' in gradle_text):
-        raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829 or validated downstream v8.3.744–v8.3.751")
+        raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829 or validated downstream v8.3.744–v8.3.752")
 
     models = root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyModels.kt"
     replace_once(models, '''    val aliases: List<String>
