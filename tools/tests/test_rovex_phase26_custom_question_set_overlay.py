@@ -41,7 +41,7 @@ def main():
     check("rejectsWrongOptionCountAndMultipleCorrectAnswers" in (p/"app/src/test/java/com/localqbank/library/MiniCpmCustomQuestionSetParserTest.kt").read_text(encoding="utf-8"),"parser negative tests missing")
     check("emitsTokensThenExactlyOneTerminalEventAndDropsLateCallbacks" in (p/"app/src/test/java/com/localqbank/library/MiniCpmPendingRequestTest.kt").read_text(encoding="utf-8"),"exactly-once pending-request lifecycle tests missing")
     check("NonCancellable + Dispatchers.IO" in ui and "invalidatePreview" in ui,"save commit and stale-preview lifecycle protections missing")
-    for name,expected in [("phase26_custom_question_set.patch.b64",SHA),("phase26_runtime_fix.patch.b64",RUNTIME_SHA)]:
+    for name,expected in [("phase26_custom_question_set.patch.b64",SHA),("phase26_runtime_fix.patch.b64",RUNTIME_SHA),("phase26_pending_request_test_type_fix.patch.b64","f51f4d7040227187bd7c7d0f8d6775212c6229fd80b86d2b4d465c496d881cdb")]:
         encoded=(ROOT/".github/ci/payloads"/name).read_text(encoding="ascii").strip()
         patch=gzip.decompress(base64.b64decode(encoded,validate=True))
         check(hashlib.sha256(patch).hexdigest()==expected,"patch hash mismatch: "+name)
