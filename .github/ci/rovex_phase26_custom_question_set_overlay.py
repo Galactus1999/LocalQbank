@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PATCHES = [
     (".github/ci/payloads/phase26_custom_question_set.patch.b64", "38c4c87a499a0bdeb1f9feb34129ddcdb5a517dcd009046fd2d0c9dec1d59c4d"),
     (".github/ci/payloads/phase26_runtime_fix.patch.b64", "15011d47202f548cb8dc78dfcc80465b619280f23a10cd26c9bfc06ca76fc2f4"),
-    (".github/ci/payloads/phase26_pending_request_test_type_fix.patch.b64", "d168e09f4acfe9baad5690511d6de5b0fb66ff492a367157414458ca7ca2845f"),
+    (".github/ci/payloads/phase26_pending_request_test_type_fix.patch.b64", "f65b5507c24b7bad12730073cda85686bc64abbade7f7a4552bd2ed660cefd95"),
 ]
 def fail(message):
     raise SystemExit("FATAL Phase26 custom question sets: " + message)
