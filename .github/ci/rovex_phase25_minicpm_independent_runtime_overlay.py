@@ -231,7 +231,7 @@ def harden_runtime(project: Path) -> None:
             fail("MiniCPM active job owner changed; cannot add request-scoped cancellation safely")
         service = service.replace(anchor, anchor + "\n    @Volatile private var activeRequestId: String? = null", 1)
     conversation_anchor = "    @Volatile private var activeConversation: Conversation? = null"
-    conversation_fields = conversation_anchor + '\n    private val activeConversationLock = Any()\n    private val cancellationExecutor = Executors.newSingleThreadExecutor { task -> Thread(task, "minicpm-native-cancel").apply { isDaemon = true } }'
+    conversation_fields = conversation_anchor + '\n    private val activeConversationLock = Any()\n    private val nativeCancelQueued = AtomicBoolean(false)\n    private val cancellationExecutor = Executors.newSingleThreadExecutor { task -> Thread(task, "minicpm-native-cancel").apply { isDaemon = true } }'
     if conversation_fields not in service:
         if service.count(conversation_anchor) != 1:
             fail("MiniCPM active conversation owner changed; cannot serialize native cancellation safely")
@@ -280,7 +280,10 @@ def harden_runtime(project: Path) -> None:
         fail("MiniCPM service must receive current enable/foreground state explicitly")
     publish_old = '''                    activeConversation = active
                     tools.beginTurn()'''
-    publish_new = '''                    synchronized(activeConversationLock) { activeConversation = active }
+    publish_new = '''                    synchronized(activeConversationLock) {
+                        nativeCancelQueued.set(false)
+                        activeConversation = active
+                    }
                     tools.beginTurn()'''
     if publish_old in service:
         service = service.replace(publish_old, publish_new, 1)
@@ -292,7 +295,10 @@ def harden_runtime(project: Path) -> None:
                     }'''
     close_new = '''                    } finally {
                         synchronized(activeConversationLock) {
-                            if (activeConversation === active) activeConversation = null
+                            if (activeConversation === active) {
+                                activeConversation = null
+                                nativeCancelQueued.set(false)
+                            }
                             try { active.close() } catch (_: Exception) { }
                         }
                     }'''
@@ -310,15 +316,16 @@ def harden_runtime(project: Path) -> None:
         if (requestId != null && activeRequestId != requestId) return
         // LiteRT-LM cancellation enters native code. Never run it on the Binder or main thread.
         val target = activeConversation
-        if (target != null) {
-            runCatching {
+        if (target != null && nativeCancelQueued.compareAndSet(false, true)) {
+            val queued = runCatching {
                 cancellationExecutor.execute {
                     synchronized(activeConversationLock) {
                         // The generation may have completed and closed before this task runs.
                         if (activeConversation === target) runCatching { target.cancelProcess() }
                     }
                 }
-            }
+            }.isSuccess
+            if (!queued) nativeCancelQueued.set(false)
         }
         activeJob?.cancel()
         activeJob = null
