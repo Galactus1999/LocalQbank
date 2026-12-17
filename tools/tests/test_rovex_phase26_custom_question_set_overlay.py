@@ -19,7 +19,7 @@ def main():
     gradle=(p/"app/build.gradle.kts").read_text(encoding="utf-8")
     check("runtime.generate(prompt)" in ui and "MiniCpmInferenceController" in ui,"must use independent MiniCPM controller")
     check("pendingRequests" in controller and "failPendingRequests" in controller,"Binder death must terminate outstanding request flows")
-    check("onBindingDied" in controller and "onNullBinding" in controller and "connectionGeneration" in controller,"stale/null binding recovery and generation fencing are required")
+    check("onBindingDied" in controller and "onNullBinding" in controller and "connectionGeneration" in controller and "withTimeout(15_000L)" in controller,"stale/null binding recovery, generation fencing and bounded bind timeout are required")
     check("MiniCPM inference process disconnected" in controller and "MiniCpmPendingRequest" in controller,"process-death failures must be explicit and exactly-once")
     check("for (index in 0 until count)" in ui and "buildQuestionPrompt" in ui,"generate one question per bounded 256-token inference")
     check("withTimeout(180_000L)" in ui and "No partial set was saved" in ui,"timeout and no-partial-save behavior missing")
@@ -41,7 +41,7 @@ def main():
     check("rejectsWrongOptionCountAndMultipleCorrectAnswers" in (p/"app/src/test/java/com/localqbank/library/MiniCpmCustomQuestionSetParserTest.kt").read_text(encoding="utf-8"),"parser negative tests missing")
     check("emitsTokensThenExactlyOneTerminalEventAndDropsLateCallbacks" in (p/"app/src/test/java/com/localqbank/library/MiniCpmPendingRequestTest.kt").read_text(encoding="utf-8"),"exactly-once pending-request lifecycle tests missing")
     check("NonCancellable + Dispatchers.IO" in ui and "invalidatePreview" in ui,"save commit and stale-preview lifecycle protections missing")
-    for name,expected in [("phase26_custom_question_set.patch.b64",SHA),("phase26_runtime_fix.patch.b64",RUNTIME_SHA),("phase26_pending_request_test_type_fix.patch.b64","d168e09f4acfe9baad5690511d6de5b0fb66ff492a367157414458ca7ca2845f")]:
+    for name,expected in [("phase26_custom_question_set.patch.b64",SHA),("phase26_runtime_fix.patch.b64",RUNTIME_SHA),("phase26_pending_request_test_type_fix.patch.b64","f65b5507c24b7bad12730073cda85686bc64abbade7f7a4552bd2ed660cefd95")]:
         encoded=(ROOT/".github/ci/payloads"/name).read_text(encoding="ascii").strip()
         patch=gzip.decompress(base64.b64decode(encoded,validate=True))
         check(hashlib.sha256(patch).hexdigest()==expected,"patch hash mismatch: "+name)
