@@ -39,10 +39,30 @@ rootProject.name = "Rovex"
         assert first.count("exclusiveContent") == 1
         assert 'includeGroup("com.github.QWEA0")' in first
         assert first.index("exclusiveContent") < first.index("mavenCentral()", first.index("dependencyResolutionManagement"))
-        assert 'maven { url = uri("https://jitpack.io") } // Rovex debug-only liquid-glass prototype' not in first
+        assert 'maven { url = uri("https://jitpack.io") }' not in first
         run()
         second = settings.read_text(encoding="utf-8")
         assert first == second, "Phase 28 overlay is not idempotent"
+
+        # Exercise the production source's annotated JitPack entry as well as
+        # the compact fixture above; comments must not change repository routing.
+        settings.write_text('''pluginManagement {
+    repositories { google(); gradlePluginPortal(); mavenCentral() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral()
+        maven { url = uri("https://jitpack.io") } // pinned LiquidGlass dependency
+    }
+}
+rootProject.name = "Rovex"
+''', encoding="utf-8")
+        run()
+        annotated = settings.read_text(encoding="utf-8")
+        assert annotated.count("exclusiveContent") == 1
+        assert 'includeGroup("com.github.QWEA0")' in annotated
+        run()
+        assert settings.read_text(encoding="utf-8") == annotated, "annotated Phase 28 overlay is not idempotent"
         print("PASS: Phase 28 mirror overlay fixture, repository fallback and idempotence")
 
 
