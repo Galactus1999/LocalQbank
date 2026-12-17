@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""v8.3.753: eliminate redundant QBank/Flashcard lifecycle reloads and reuse the taxonomy index."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1]).resolve()
+BASE = root / "app/src/main/java/com/localqbank/library"
+
+def replace_once(path: Path, old: str, new: str, label: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if new in text:
+        return
+    count = text.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected exactly one old anchor, found {count}")
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+def replace_region(path: Path, start: str, end: str, new: str, label: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if new in text:
+        return
+    if text.count(start) != 1 or text.count(end) != 1:
+        raise SystemExit(f"{label}: method boundary mismatch")
+    a = text.index(start)
+    b = text.index(end, a)
+    if b <= a:
+        raise SystemExit(f"{label}: invalid method boundaries")
+    path.write_text(text[:a] + new + text[b:], encoding="utf-8")
+
+gradle = root / "app/build.gradle.kts"
+g = gradle.read_text(encoding="utf-8")
+if 'versionCode = 838' in g and 'versionName = "8.3.752"' in g:
+    g = g.replace('versionCode = 838', 'versionCode = 839', 1)
+    g = g.replace('versionName = "8.3.752"', 'versionName = "8.3.753"', 1)
+    gradle.write_text(g, encoding="utf-8")
+elif not ('versionCode = 839' in g and 'versionName = "8.3.753"' in g):
+    raise SystemExit("Refusing unexpected version baseline; expected v8.3.752/838")
+
+app_state = BASE / "AppState.kt"
+replace_once(
+    app_state,
+    '    private val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()\n',
+    '''    private val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+    private data class ReasonListener(val reasons: Set<String>, val callback: () -> Unit)
+    private val reasonListeners = java.util.concurrent.CopyOnWriteArrayList<ReasonListener>()
+''',
+    "AppState reason-listener storage"
+)
+replace_once(
+    app_state,
+    '    fun unregister(listener: () -> Unit) { listeners.remove(listener) }\n',
+    '''    fun unregister(listener: () -> Unit) { listeners.remove(listener) }
+    fun registerForReasons(reasons: Set<String>, listener: () -> Unit) {
+        require(reasons.isNotEmpty()) { "At least one AppState reason is required" }
+        reasonListeners.removeAll { it.callback === listener }
+        reasonListeners.add(ReasonListener(reasons.toSet(), listener))
+    }
+    fun unregisterForReasons(listener: () -> Unit) {
+        reasonListeners.removeAll { it.callback === listener }
+    }
+''',
+    "AppState reason-filtered subscription API"
+)
+replace_once(
+    app_state,
+    '        val qbankMutation = reason in setOf("import_completed", "qbank_delete_requested", "qbank_delete_started", "qbank_deleted", "qbank_metadata_changed", "qbank_content_changed")\n',
+    '        val qbankMutation = reason in setOf("import_completed", "qbank_delete_requested", "qbank_delete_started", "qbank_deleted", "qbank_metadata_changed", "qbank_content_changed", "qbank_legacy_tombstones_recovered", "backup_restored")\n',
+    "include recovery and backup restore in structural invalidation"
+)
+replace_once(
+    app_state,
+    '        if (qbankMutation && AppManagers.isReady()) AppManagers.qbankLoading.invalidate()\n',
+    '''        if (qbankMutation && AppManagers.isReady()) AppManagers.qbankLoading.invalidate()
+        if (progressMutation && AppManagers.isReady()) AppManagers.qbankLoading.invalidateDashboardRows()
+''',
+    "QBank dashboard progress invalidation"
+)
+replace_once(
+    app_state,
+    '        listeners.forEach { listener -> runCatching { listener() } }\n',
+    '''        listeners.forEach { listener -> runCatching { listener() } }
+        reasonListeners.forEach { entry ->
+            if (reason in entry.reasons) runCatching { entry.callback() }
+        }
+''',
+    "dispatch filtered AppState listeners"
+)
+
+loading = BASE / "QBankLoadingEngine.kt"
+replace_once(
+    loading,
+    '    private val cacheEpoch = AtomicLong(0L)\n    private val ttlMs = 30_000L\n',
+    '''    private val cacheEpoch = AtomicLong(0L)
+    private val sourceCatalogGeneration = AtomicLong(0L)
+    private val ttlMs = 30_000L
+
+    /** Changes only when imported source/test structure or metadata is mutated. */
+    fun sourceCatalogGeneration(): Long = sourceCatalogGeneration.get()
+
+    /** Refresh progress-bearing dashboard rows without discarding reusable source/test metadata. */
+    fun invalidateDashboardRows() = synchronized(cacheLock) {
+        cacheEpoch.incrementAndGet()
+        dashboardCache = null
+    }
+''',
+    "QBank catalogue generation and progress-only invalidation"
+)
+replace_once(
+    loading,
+    '    fun invalidate(sourceId: Long? = null) = synchronized(cacheLock) {\n        cacheEpoch.incrementAndGet()\n',
+    '    fun invalidate(sourceId: Long? = null) = synchronized(cacheLock) {\n        sourceCatalogGeneration.incrementAndGet()\n        cacheEpoch.incrementAndGet()\n',
+    "QBank structural generation increment"
+)
+
+main_library = BASE / "MainQBankLibraryActivity.kt"
+replace_once(
+    main_library,
+    '    private var libraryOrderCache: List<Long>? = null\n',
+    '''    private var libraryOrderCache: List<Long>? = null
+    private var loadedSourceCatalogGeneration = Long.MIN_VALUE
+    private var loadedAtElapsedRealtime = 0L
+''',
+    "imported-library snapshot identity"
+)
+replace_once(
+    main_library,
+    '        if (::list.isInitialized && hasResumedOnce && !sourceLoadInFlight) load(forceRefresh = false)\n',
+    '''        if (::list.isInitialized && hasResumedOnce && !sourceLoadInFlight) {
+            val generation = AppManagers.qbankLoading.sourceCatalogGeneration()
+            val expired = loadedAtElapsedRealtime == 0L ||
+                android.os.SystemClock.elapsedRealtime() - loadedAtElapsedRealtime >= 120_000L
+            if (generation != loadedSourceCatalogGeneration || expired) load(forceRefresh = false)
+        }
+''',
+    "avoid unchanged imported-library reload on resume"
+)
+replace_once(
+    main_library,
+    '            onLoaded = { ordered ->\n                runOnUiThread {\n',
+    '            onLoaded = { ordered ->\n                val catalogGenerationAtLoad = AppManagers.qbankLoading.sourceCatalogGeneration()\n                runOnUiThread {\n',
+    "capture catalogue generation before main-thread handoff"
+)
+replace_once(
+    main_library,
+    '                    libraryOrderCache = ordered.map { it.id }\n                    renderSources(ordered)\n',
+    '''                    libraryOrderCache = ordered.map { it.id }
+                    loadedSourceCatalogGeneration = catalogGenerationAtLoad
+                    loadedAtElapsedRealtime = android.os.SystemClock.elapsedRealtime()
+                    renderSources(ordered)
+''',
+    "record imported-library snapshot generation"
+)
+
+exam = BASE / "ExamQBankDistributionActivity.kt"
+replace_once(
+    exam,
+    '''    private data class BuiltIndex(
+        val buckets: List<Bucket>,
+        val rowsByTopic: Map<Pair<String, String>, List<DashboardTestRow>>,
+        val rowsBySubtopic: Map<Triple<String, String, String>, List<DashboardTestRow>>,
+        val importedPathFacets: Map<String, List<Pair<String, List<DashboardTestRow>>>>
+    )
+''',
+    '''    private data class BuiltIndex(
+        val buckets: List<Bucket>,
+        val rowsByTopic: Map<Pair<String, String>, List<DashboardTestRow>>,
+        val rowsBySubtopic: Map<Triple<String, String, String>, List<DashboardTestRow>>,
+        val importedPathFacets: Map<String, List<Pair<String, List<DashboardTestRow>>>>
+    )
+    private data class MetadataKey(val testId: String, val name: String, val path: String, val source: String)
+    private data class CachedDistributionIndex(
+        val track: QBankExamTrack,
+        val metadata: List<MetadataKey>,
+        val index: BuiltIndex,
+        val createdAt: Long
+    )
+    companion object {
+        private val distributionIndexLock = Any()
+        // Exactly one bounded process cache; no question HTML or question rows are retained.
+        private var cachedDistributionIndex: CachedDistributionIndex? = null
+        private const val DISTRIBUTION_INDEX_TTL_MS = 300_000L
+    }
+''',
+    "bounded exam distribution index cache"
+)
+replace_once(
+    exam,
+    '    private fun loadRows() {\n',
+    '''    private fun metadataKey(sourceRows: List<DashboardTestRow>): List<MetadataKey> =
+        sourceRows.map { MetadataKey(it.testId, it.name, it.path, it.source) }
+
+    private fun rebindIndex(index: BuiltIndex, latestRows: List<DashboardTestRow>): BuiltIndex {
+        val currentById = latestRows.associateBy { it.testId }
+        fun current(rows: List<DashboardTestRow>): List<DashboardTestRow> =
+            rows.mapNotNull { currentById[it.testId] }
+        return BuiltIndex(
+            buckets = index.buckets.map { bucket -> bucket.copy(rows = current(bucket.rows)) },
+            rowsByTopic = index.rowsByTopic.mapValues { current(it.value) },
+            rowsBySubtopic = index.rowsBySubtopic.mapValues { current(it.value) },
+            importedPathFacets = index.importedPathFacets.mapValues { (_, facets) ->
+                facets.map { (label, facetRows) -> label to current(facetRows) }
+            }
+        )
+    }
+
+    private fun loadRows() {
+''',
+    "metadata key and index rebinding helpers"
+)
+old_method = '''    private fun loadRows() {
+        val generation = ++loadGeneration
+        val activeTrack = track ?: QBankExamTrack.NEET_PG
+        isLoading = true
+        status.text = "Loading your exam workspace…"
+        AppManagers.qbankLoading.loadDashboardRows { loaded ->
+            // ROVEX_754_MAIN_THREAD_QBANK_CALLBACK: QBankLoadingEngine invokes this on its worker executor.
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                rows = loaded
+                resetIndex()
+                worker.execute {
+                    val indexResult = try {
+                        buildIndex(activeTrack, loaded)
+                    } catch (error: Exception) {
+                        Log.e("ExamQBankDistribution", "Unable to prepare exam distribution index", error)
+                        null
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                        isLoading = false
+                        val index = indexResult
+                        if (index == null) {
+                            status.text = "QBank index could not be prepared. Your imported QBanks remain unchanged."
+                            adapter.submitList(listOf(DistributionItem("index-error", "Unable to build this view", "Reopen QBank to try again, or use Imported QBanks to access your tests.", 2)))
+                            return@runOnUiThread
+                        }
+                        buckets = index.buckets
+                        rowsByTopic = index.rowsByTopic
+                        rowsBySubtopic = index.rowsBySubtopic
+                        importedPathFacets = index.importedPathFacets
+                        indexedTrack = track; indexedRows = rows
+                        render()
+                    }
+                }
+            }
+        }
+    }
+'''
+new_method = '''    private fun loadRows() {
+        val generation = ++loadGeneration
+        val activeTrack = track ?: QBankExamTrack.NEET_PG
+        isLoading = true
+        status.text = "Loading your exam workspace…"
+        AppManagers.qbankLoading.loadDashboardRows { loaded ->
+            // ROVEX_754_MAIN_THREAD_QBANK_CALLBACK: QBankLoadingEngine invokes this on its worker executor.
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                rows = loaded
+                resetIndex()
+                worker.execute {
+                    val indexResult = try {
+                        // Metadata-key construction and all O(N) rebinding stay off the UI thread.
+                        val key = metadataKey(loaded)
+                        val cached = synchronized(distributionIndexLock) {
+                            cachedDistributionIndex?.takeIf {
+                                it.track == activeTrack && it.metadata == key &&
+                                    System.currentTimeMillis() - it.createdAt < DISTRIBUTION_INDEX_TTL_MS
+                            }
+                        }
+                        if (cached != null) {
+                            rebindIndex(cached.index, loaded).also { rebound ->
+                                synchronized(distributionIndexLock) {
+                                    if (cachedDistributionIndex === cached) {
+                                        cachedDistributionIndex = cached.copy(index = rebound, createdAt = System.currentTimeMillis())
+                                    }
+                                }
+                            }
+                        } else buildIndex(activeTrack, loaded).also { built ->
+                            synchronized(distributionIndexLock) {
+                                cachedDistributionIndex = CachedDistributionIndex(activeTrack, key, built, System.currentTimeMillis())
+                            }
+                        }
+                    } catch (error: Exception) {
+                        Log.e("ExamQBankDistribution", "Unable to prepare exam distribution index", error)
+                        null
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                        isLoading = false
+                        val index = indexResult
+                        if (index == null) {
+                            status.text = "QBank index could not be prepared. Your imported QBanks remain unchanged."
+                            adapter.submitList(listOf(DistributionItem("index-error", "Unable to build this view", "Reopen QBank to try again, or use Imported QBanks to access your tests.", 2)))
+                            return@runOnUiThread
+                        }
+                        buckets = index.buckets
+                        rowsByTopic = index.rowsByTopic
+                        rowsBySubtopic = index.rowsBySubtopic
+                        importedPathFacets = index.importedPathFacets
+                        indexedTrack = track; indexedRows = rows
+                        render()
+                    }
+                }
+            }
+        }
+    }
+'''
+replace_region(exam, old_method, '    private fun resetIndex()', new_method, "exam QBank index cache integration")
+
+backup = BASE / "BackupManager.kt"
+backup_text = backup.read_text(encoding="utf-8")
+if 'AppState.changed("backup_restored")' not in backup_text:
+    if backup_text.count("AppState.changed()") != 2:
+        raise SystemExit("Backup restore notification anchors changed; expected exactly two")
+    backup.write_text(backup_text.replace("AppState.changed()", 'AppState.changed("backup_restored")'), encoding="utf-8")
+
+flash_activity = BASE / "FlashcardActivity.kt"
+replace_once(
+    flash_activity,
+    '    private var pendingDeckScrollY=0\n    private val stateListener:()->Unit={if(!isFinishing && !isDestroyed) flashcardViewModel.refresh()}\n',
+    '''    private var pendingDeckScrollY=0
+    private val pendingFlashcardRefresh = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val stateListener:()->Unit={
+        if(!isFinishing && !isDestroyed) {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) flashcardViewModel.refresh()
+            else pendingFlashcardRefresh.set(true)
+        }
+    }
+''',
+    "defer Flashcard refresh while screen is stopped"
+)
+replace_once(
+    flash_activity,
+    '            AppState.register(stateListener)\n',
+    '            AppState.registerForReasons(setOf("flashcard_changed", "backup_restored"), stateListener)\n',
+    "subscribe Flashcards only to flashcard mutations"
+)
+old_resume = '''    override fun onResume(){super.onResume();val theme=ThemeManager.get(this);if(appliedThemeKey!=null&&appliedThemeKey!=theme&&!isFinishing&&!isDestroyed){pendingDeckScrollY=if(::deckScrollView.isInitialized)deckScrollView.scrollY else pendingDeckScrollY;appliedThemeKey=theme;deckFilterButtons.clear();val root=build();setContentView(root);AliveMotion.installTree(root);RovexBottomNavigation.install(this,RovexBottomNavigation.Destination.FLASHCARDS.index,null);TransitionCoordinator.install(this);render(latestState);deckScrollView.post{deckScrollView.scrollTo(0,pendingDeckScrollY)}};flashcardViewModel.refresh()}\n'''
+new_resume = '''    override fun onResume(){
+        super.onResume()
+        val theme=ThemeManager.get(this)
+        if(appliedThemeKey!=null&&appliedThemeKey!=theme&&!isFinishing&&!isDestroyed){
+            pendingDeckScrollY=if(::deckScrollView.isInitialized)deckScrollView.scrollY else pendingDeckScrollY
+            appliedThemeKey=theme;deckFilterButtons.clear()
+            val root=build();setContentView(root);AliveMotion.installTree(root)
+            RovexBottomNavigation.install(this,RovexBottomNavigation.Destination.FLASHCARDS.index,null)
+            TransitionCoordinator.install(this);render(latestState)
+            deckScrollView.post{deckScrollView.scrollTo(0,pendingDeckScrollY)}
+        }
+        if (pendingFlashcardRefresh.compareAndSet(true, false)) flashcardViewModel.refresh()
+    }
+'''
+replace_once(flash_activity, old_resume, new_resume, "remove unconditional Flashcard onResume snapshot")
+replace_once(
+    flash_activity,
+    '    override fun onDestroy(){AppState.unregister(stateListener);super.onDestroy()}\n',
+    '    override fun onDestroy(){AppState.unregisterForReasons(stateListener);super.onDestroy()}\n',
+    "unregister reason-filtered Flashcard listener"
+)
+
+test_path = root / "app/src/test/java/com/localqbank/library/LoadingReuseRegressionSourceTest.kt"
+test_path.parent.mkdir(parents=True, exist_ok=True)
+test_path.write_text('''package com.localqbank.library
+
+import java.io.File
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LoadingReuseRegressionSourceTest {
+    private fun source(name: String): String =
+        File("src/main/java/com/localqbank/library/$name").readText()
+
+    @Test fun flashcardsDoNotRescanOnEveryResumeOrUnrelatedAppStateEvent() {
+        val activity = source("FlashcardActivity.kt")
+        val appState = source("AppState.kt")
+        assertTrue(activity.contains("registerForReasons"))
+        assertTrue(activity.contains("flashcard_changed"))
+        assertTrue(activity.contains("backup_restored"))
+        assertFalse(activity.contains("AppState.register(stateListener)"))
+        val resume = activity.substringAfter("override fun onResume(){").substringBefore("private fun build():View")
+        val gatedRefresh = "if (pendingFlashcardRefresh.compareAndSet(true, false)) flashcardViewModel.refresh()"
+        assertTrue(resume.contains(gatedRefresh))
+        assertFalse(resume.replace(gatedRefresh, "").contains("flashcardViewModel.refresh()"))
+        assertTrue(appState.contains("if (reason in entry.reasons)"))
+    }
+
+    @Test fun importedQBankLibraryRetainsUnchangedCatalogAcrossResume() {
+        val activity = source("MainQBankLibraryActivity.kt")
+        assertTrue(activity.contains("sourceCatalogGeneration()"))
+        assertTrue(activity.contains("generation != loadedSourceCatalogGeneration || expired"))
+    }
+
+    @Test fun examDistributionReusesTaxonomyIndexButRebindsFreshProgressRows() {
+        val activity = source("ExamQBankDistributionActivity.kt")
+        assertTrue(activity.contains("cachedDistributionIndex"))
+        assertTrue(activity.contains("it.metadata == key"))
+        assertTrue(activity.contains("rebindIndex(cached.index, loaded)"))
+        assertTrue(activity.contains("currentById[it.testId]"))
+    }
+
+    @Test fun progressChangesInvalidateDashboardRowsWithoutDiscardingSourceCatalog() {
+        val appState = source("AppState.kt")
+        val engine = source("QBankLoadingEngine.kt")
+        assertTrue(appState.contains("invalidateDashboardRows()"))
+        assertTrue(appState.contains("backup_restored"))
+        assertTrue(engine.contains("fun invalidateDashboardRows()"))
+        assertTrue(engine.contains("sourceCatalogGeneration.incrementAndGet()"))
+    }
+}
+''', encoding="utf-8")
+
+assert 'versionCode = 839' in gradle.read_text(encoding="utf-8")
+assert 'versionName = "8.3.753"' in gradle.read_text(encoding="utf-8")
+assert 'registerForReasons(setOf("flashcard_changed", "backup_restored"), stateListener)' in flash_activity.read_text(encoding="utf-8")
+assert 'flashcardViewModel.refresh()}' not in flash_activity.read_text(encoding="utf-8").split('override fun onResume(){',1)[1].split('private fun build():View',1)[0]
+assert 'rebindIndex(cached.index, loaded)' in exam.read_text(encoding="utf-8")
+print("PASS: v8.3.753 QBank/Flashcard lifecycle loading reuse overlay applied.")
