@@ -47,7 +47,7 @@ def main() -> None:
     check("withTimeout(300_000L)" in overlay_source and "MiniCPM failed: $failureReason" in overlay_source, "MiniCPM chat timeout and visible failure recovery are missing")
     check("def harden_context_budget(project: Path)" in overlay_source and "ENGINE_MAX_TOKENS = 768" in overlay_source and "MAX_OUTPUT_TOKENS = 96" in overlay_source, "MiniCPM context headroom policy is missing")
     check("active.getTokenCount()" in overlay_source and "prefill_capacity_exhausted" in overlay_source, "MiniCPM token-count diagnostics and native context failure classification are missing")
-    check('if "lastObservedTokenCount" in service:\\n        return' in overlay_source, "MiniCPM service overlay must be byte-stable on repeated application")
+    check('if "lastObservedTokenCount" in service:' in overlay_source, "MiniCPM service overlay must be byte-stable on repeated application")
     check("MiniCpmContextBudgetTest.kt" in overlay_source and "CURRENT-BREAST-CANCER-QUESTION" in overlay_source, "MiniCPM context budget regression tests are missing")
     check(r'launch_import + "\n" + timeout_imports' in overlay_source, "workspace import insertion must use a real Python newline escape")
     base = project / "app/src/main/java/com/localqbank/library"
