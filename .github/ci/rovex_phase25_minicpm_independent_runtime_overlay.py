@@ -635,7 +635,12 @@ object MiniCpmPromptBuilder {
     service = service_path.read_text(encoding="utf-8")
     import re
     # Replace any existing values and inject exactly one bounded value into each config.
-    service = re.sub(r"^[ \t]*maxOutputToken[ \t]*=.*?,[ \t]*\n", "", service, count=1, flags=re.MULTILINE)
+    # Remove every existing output-budget argument before injecting the single policy-owned value.
+    # This is deliberately not count=1: source and previous overlay revisions may both contain it.
+    service = "\n".join(
+        line for line in service.splitlines()
+        if not re.match(r"^[ \t]*maxOutputToken[ \t]*=", line)
+    ) + "\n"
     conversation_anchor = "ConversationConfig("
     if service.count(conversation_anchor) != 1:
         fail("MiniCPM ConversationConfig owner is missing or ambiguous")
@@ -680,6 +685,8 @@ object MiniCpmPromptBuilder {
         service = service.replace(old_catch, new_catch, 1)
     elif new_catch not in service:
         fail("MiniCPM failure boundary changed; cannot add context-safe failure handling")
+    if service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 1 or re.search(r"^[ \t]*maxOutputToken[ \t]*=(?! MiniCpmContextBudget\.MAX_OUTPUT_TOKENS)", service, re.MULTILINE):
+        fail("MiniCPM ConversationConfig must contain exactly one policy-owned maxOutputToken")
     service_path.write_text(service, encoding="utf-8")
 
     tool_path = base / "MiniCpmToolRegistry.kt"
