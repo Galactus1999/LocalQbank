@@ -3,6 +3,7 @@
 from __future__ import annotations
 import base64
 import gzip
+import difflib
 import hashlib
 import subprocess
 import sys
@@ -225,6 +226,7 @@ def harden_runtime(project: Path) -> None:
 
     service_path = base / "MiniCpmInferenceService.kt"
     service = service_path.read_text(encoding="utf-8")
+    service_before_runtime = service
     # Do not return merely because native-service hardening is already present.
     # Context-budget normalization is a separate, required idempotent pass and must
     # still run for sources that already contain lastObservedTokenCount.
@@ -572,6 +574,10 @@ class MiniCpmRealModelInstrumentedTest {
             service = service.replace(anchor, anchor + "\n        " + declaration, 1)
         elif count != 1:
             fail(f"MiniCPM service has duplicate {key} declarations before lifecycle overlay")
+    if service_before_runtime != service:
+        print("[phase25-debug] harden_runtime service diff:")
+        for diff_line in difflib.unified_diff(service_before_runtime.splitlines(), service.splitlines(), fromfile="service-before-runtime", tofile="service-after-runtime", lineterm=""):
+            print(diff_line)
     service_path.write_text(service, encoding="utf-8")
     runtime_service_sha = hashlib.sha256(service_path.read_bytes()).hexdigest()
     print("[phase25-debug] service after harden_runtime=" + runtime_service_sha)
@@ -648,6 +654,8 @@ object MiniCpmPromptBuilder {
         "initial_message_removed": "MiniCPM session initialized." not in service,
     }
     print("[phase25-debug] context-budget service markers: " + ", ".join(f"{key}={value}" for key, value in hardened_checks.items()))
+    if not hardened_checks["output_budget_format"]:
+        print("[phase25-debug] maxOutputToken source lines: " + repr([line for line in service.splitlines() if "maxOutputToken =" in line]))
     # Validate a complete service migration and then leave its bytes untouched.
     # This prevents repeated substring/regex normalization from changing Kotlin
     # formatting on later overlay passes.
