@@ -34,10 +34,10 @@ def main() -> None:
 '''    fun verifyInstalled(forceHash: Boolean = false): Installed? {
 ''', "force-hash verifier signature")
     patch(store,
-'''        if (verifiedFingerprint == key || (
+'''        if (!forceHash && (verifiedFingerprint == key || (
                 integrityPrefs.getString(KEY_FINGERPRINT, null) == key &&
                     integrityPrefs.getString(KEY_SHA256, null).equals(current.profile.expectedSha256, ignoreCase = true)
-            )) {
+            ))) {
             verifiedFingerprint = key
             return current
         }
