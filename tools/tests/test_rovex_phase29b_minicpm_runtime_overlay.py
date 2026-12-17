@@ -14,7 +14,7 @@ def digest_tree(project: Path) -> str:
 def main() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     compile(source, str(SCRIPT), "exec")
-    for marker in ("verifyInstalled(forceHash = true)", "legacyPrefs.getLong", "sendButton.isEnabled = false", "event.reason.contains", "0.toChar().toString()", "KEY_RESET_GENERATION", "atomic.openRead()", "sendMessageAsync", "maxOutputToken = selected.maxOutputTokens"):
+    for marker in ("verifyInstalled(forceHash = true)", "legacyPrefs.getLong", "sendButton.isEnabled = false", "event.reason.contains", "0.toChar().toString()", "KEY_RESET_GENERATION", "atomic.openRead()", "sendMessageAsync", "maxOutputToken = selected.maxOutputTokens", "assertFalse(service.contains(\\"sendMessageStream(\\"))", "assertFalse(source.contains(\\"legacyPrefs.edit()\\"))"):
         assert marker in source, f"Phase 29B overlay missing: {marker}"
     if len(sys.argv) > 1:
         project = Path(sys.argv[1]).resolve()
@@ -26,6 +26,7 @@ def main() -> None:
         policy = (base / "MiniCpmResourcePolicy.kt").read_text()
         controller = (base / "MiniCpmInferenceController.kt").read_text()
         conversation = (base / "MiniCpmConversationStore.kt").read_text()
+        unit = (project / "app/src/test/java/com/localqbank/library/MiniCpmPhase29RuntimeTest.kt").read_text()
         assert "fun verifyInstalled(forceHash: Boolean = false)" in store
         assert "if (verifiedFingerprint == key) return current" in store
         assert "modelStore.verifyInstalled(forceHash = true)" in service
@@ -36,6 +37,11 @@ def main() -> None:
         assert "lastResetGeneration" in service and "resetFailuresFromHost" in service
         assert "KEY_RESET_GENERATION" in controller and "circuitResetGeneration" in policy
         assert "atomic.openRead()" in conversation
+        assert 'assertTrue(service.contains("sendMessageAsync("))' in unit
+        assert 'assertFalse(service.contains("sendMessageStream("))' in unit
+        assert 'assertTrue(source.contains("legacyPrefs.getLong(\\"requests\\""))' in unit
+        assert 'assertTrue(source.contains("atomic.startWrite()"))' in unit
+        assert 'assertFalse(source.contains("legacyPrefs.edit()"))' in unit
         before = digest_tree(project)
         for _ in range(2):
             result = subprocess.run([sys.executable, str(SCRIPT), str(project)], capture_output=True, text=True)
