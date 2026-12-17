@@ -630,7 +630,7 @@ object MiniCpmPromptBuilder {
     service = service_path.read_text(encoding="utf-8")
     import re
     # Replace any existing values and inject exactly one bounded value into each config.
-    service = re.sub(r"^\s*maxOutputToken\s*=.*?,\s*\n", "", service, count=1, flags=re.MULTILINE)
+    service = re.sub(r"^[ \t]*maxOutputToken[ \t]*=.*?,[ \t]*\n", "", service, count=1, flags=re.MULTILINE)
     conversation_anchor = "ConversationConfig("
     if service.count(conversation_anchor) != 1:
         fail("MiniCPM ConversationConfig owner is missing or ambiguous")
@@ -638,7 +638,7 @@ object MiniCpmPromptBuilder {
     if service.count(thinking_anchor) != 1:
         fail("MiniCPM ConversationConfig thinking anchor is missing or ambiguous")
     service = service.replace(thinking_anchor, "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,\n                            " + thinking_anchor, 1)
-    service = re.sub(r"^\s*maxNumTokens\s*=.*?,\s*\n", "", service, count=1, flags=re.MULTILINE)
+    service = re.sub(r"^[ \t]*maxNumTokens[ \t]*=.*?,[ \t]*\n", "", service, count=1, flags=re.MULTILINE)
     cache_anchor = "cacheDir = File(applicationContext.cacheDir, \"minicpm_litertlm_cpu\")"
     if service.count(cache_anchor) != 1:
         fail("MiniCPM EngineConfig cache directory anchor is missing or ambiguous")
