@@ -203,6 +203,19 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     fi
     log "PASS: Phase 27 Ben grounding overlay applied once and is idempotent"
 
+    # Phase 28 avoids Maven Central 429 throttling while preserving Central as a fallback.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase28_maven_mirror_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase28_maven_mirror_overlay.py" "$project"
+    phase28_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase28_maven_mirror_overlay.py" "$project"
+    phase28_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase28_applied_manifest" != "$phase28_repeat_manifest" ]]; then
+      echo "Phase 28 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase28_applied_manifest") <(printf '%s\n' "$phase28_repeat_manifest") || true
+      fail "Phase 28 Maven mirror overlay changed source on second application"
+    fi
+    log "PASS: Phase 28 Maven mirror overlay applied once and is idempotent"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
