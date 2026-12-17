@@ -32,11 +32,15 @@ def main() -> None:
     dependency_old = "repositories { google(); mavenCentral()"
     # Keep Central after the exclusive JitPack route in the dependency scope.
     dependency_new = f"repositories {{ google(); {MIRROR};"
-    if dependency_new not in text:
-        count = text.count(dependency_old)
+    dependency_start = text.find("dependencyResolutionManagement")
+    if dependency_start < 0:
+        fail("dependencyResolutionManagement block is missing")
+    dependency_text = text[dependency_start:]
+    if "maven-central.storage-download.googleapis.com/maven2/" not in dependency_text:
+        count = dependency_text.count(dependency_old)
         if count != 1:
             fail(f"dependencyResolutionManagement repository anchor must occur exactly once; found {count}")
-        text = text.replace(dependency_old, dependency_new, 1)
+        text = text[:dependency_start] + dependency_text.replace(dependency_old, dependency_new, 1)
 
     # LiquidGlass is published by JitPack, not Maven Central. Route its exact
     # group exclusively to JitPack so a Central 429/404 cannot abort resolution
