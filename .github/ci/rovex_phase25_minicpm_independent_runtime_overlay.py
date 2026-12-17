@@ -581,7 +581,7 @@ def harden_context_budget(project: Path) -> None:
 /** Conservative limits for the 1,024-token MiniCPM5 bundle; reserve room for native prefill and tool-response turns. */
 internal object MiniCpmContextBudget {
     const val ENGINE_MAX_TOKENS = 768
-    const val MAX_OUTPUT_TOKENS = 64
+    const val MAX_OUTPUT_TOKENS = 96
     const val MAX_PROMPT_CHARS = 384
     const val MAX_HISTORY_TURNS = 2
     const val MAX_HISTORY_TURN_CHARS = 64
@@ -696,7 +696,7 @@ import org.junit.Test
 class MiniCpmContextBudgetTest {
     @Test fun engineAndDecodeBudgetsLeaveHeadroomBelowBundleMaximum() {
         assertEquals(768, MiniCpmContextBudget.ENGINE_MAX_TOKENS)
-        assertEquals(64, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)
+        assertEquals(96, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)
         assertTrue(MiniCpmContextBudget.ENGINE_MAX_TOKENS < MiniCpmModels.primary.maxSequenceTokens)
         assertTrue(MiniCpmContextBudget.MAX_OUTPUT_TOKENS < MiniCpmContextBudget.ENGINE_MAX_TOKENS)
     }
@@ -724,7 +724,7 @@ class MiniCpmContextBudgetTest {
     portable_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     source_test = portable_test.read_text(encoding="utf-8")
     marker = '        assertTrue(profile.contains("maxSequenceTokens: Int = 1_024"))'
-    additions = marker + '\n        val contextBudget = source("java/com/localqbank/library/MiniCpmContextBudget.kt")\n        assertTrue(contextBudget.contains("ENGINE_MAX_TOKENS = 768"))\n        assertTrue(contextBudget.contains("MAX_OUTPUT_TOKENS = 64"))'
+    additions = marker + '\n        val contextBudget = source("java/com/localqbank/library/MiniCpmContextBudget.kt")\n        assertTrue(contextBudget.contains("ENGINE_MAX_TOKENS = 768"))\n        assertTrue(contextBudget.contains("MAX_OUTPUT_TOKENS = 96"))'
     if additions not in source_test:
         if source_test.count(marker) != 1:
             fail("MiniCPM context source regression insertion point is missing or ambiguous")
