@@ -167,6 +167,70 @@ replace_once(
 """,
     "remove Continue QBank white hairline"
 )
+ren = BASE / "RenActivity.kt"
+replace_once(
+    ren,
+    '''        val baseLeft=root.paddingLeft; val baseTop=root.paddingTop
+        val baseRight=root.paddingRight; val baseBottom=root.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root){_,insets->
+            val ime=insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            root.setPadding(baseLeft,baseTop,baseRight,baseBottom+maxOf(ime,bars))
+            insets
+        }
+''',
+    '''        val baseLeft=root.paddingLeft; val baseTop=root.paddingTop
+        val baseRight=root.paddingRight; val baseBottom=root.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root){_,insets->
+            // SOFT_INPUT_ADJUST_RESIZE already reduces the root height by the IME.
+            // Applying ime.bottom again double-counts the keyboard and pushes bottomChrome off-screen.
+            val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            root.setPadding(baseLeft,baseTop,baseRight,baseBottom+bars)
+            insets
+        }
+''',
+    "avoid double-applying IME height to resized Frankenstein composer"
+)
+
+quiz = BASE / "QuizActivity.kt"
+replace_once(
+    quiz,
+    '''                val requestedTitle = extraText("title") ?: "QBank"
+                val requestedTestId = extraText("testId") ?: ""
+                val sessionIdsRaw = extraText("sessionIds")
+                val requestedCollectionMode = intent.getBooleanExtra("collectionMode", false) || !sessionIdsRaw.isNullOrBlank()
+                val exactQuestionId = extraLong("questionId").let { if (it > 0L) it else -1L }
+                val requestedPosition = extraInt("position", -1).let { requested ->
+                    if (requested >= 0) requested else b?.getInt("rovex.quiz.position", -1) ?: -1
+                }
+''',
+    '''                val requestedTitle = extraText("title") ?: "QBank"
+                val requestedTestId = extraText("testId") ?: ""
+                val sessionIdsRaw = extraText("sessionIds")
+                val requestedCollectionMode = intent.getBooleanExtra("collectionMode", false) || !sessionIdsRaw.isNullOrBlank()
+                // A theme recreation must restore the live cursor, not the original launch extras.
+                val restoredSameTest = b?.getString("rovex.quiz.testId") == requestedTestId
+                val restoredQuestionId = if (restoredSameTest) b?.getLong("rovex.quiz.questionId", -1L) ?: -1L else -1L
+                val exactQuestionId = (restoredQuestionId.takeIf { it > 0L } ?: extraLong("questionId"))
+                    .let { if (it > 0L) it else -1L }
+                val requestedPosition = if (restoredSameTest) {
+                    b?.getInt("rovex.quiz.position", -1) ?: -1
+                } else extraInt("position", -1)
+''',
+    "restore saved same-test cursor before stale Intent extras"
+)
+replace_once(
+    quiz,
+    '                val resumeLaunch = intent.getBooleanExtra("resumeLaunch", false)\n',
+    '                val resumeLaunch = intent.getBooleanExtra("resumeLaunch", false) && !restoredSameTest\n',
+    "do not reapply stale resumeLaunch on same-test recreation"
+)
+replace_once(
+    quiz,
+    '            outState.putString("rovex.quiz.stableKey", quizViewModel.state.currentQuestion?.stableKey)\n            outState.putInt("rovex.quiz.questionCount", quizViewModel.state.questionCount)\n',
+    '            outState.putString("rovex.quiz.stableKey", quizViewModel.state.currentQuestion?.stableKey)\n            outState.putLong("rovex.quiz.questionId", quizViewModel.state.currentQuestion?.id ?: -1L)\n            outState.putInt("rovex.quiz.questionCount", quizViewModel.state.questionCount)\n',
+    "persist exact visible question identity"
+)
 main_library = BASE / "MainQBankLibraryActivity.kt"
 replace_once(
     main_library,
@@ -532,6 +596,38 @@ class LoadingReuseRegressionSourceTest {
 }
 ''', encoding="utf-8")
 
+theme_test = root / "app/src/test/java/com/localqbank/library/RovexThemeAndImeContinuityRegressionTest.kt"
+theme_test.write_text('''package com.localqbank.library
+
+import java.io.File
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RovexThemeAndImeContinuityRegressionTest {
+    private fun source(name: String): String =
+        File("src/main/java/com/localqbank/library/$name").readText()
+
+    @Test fun frankensteinComposerUsesResizeWithoutDoubleApplyingImeHeight() {
+        val ren = source("RenActivity.kt")
+        assertTrue(ren.contains("SOFT_INPUT_ADJUST_RESIZE"))
+        assertTrue(ren.contains("WindowInsetsCompat.Type.systemBars()"))
+        assertTrue(ren.contains("baseBottom+bars"))
+        assertFalse(ren.contains("baseBottom+maxOf(ime,bars)"))
+        assertTrue(ren.contains("root.addView(bottomChrome, LinearLayout.LayoutParams(-1,-2))"))
+    }
+
+    @Test fun themeRecreationRestoresCurrentQuestionInsteadOfStaleIntentCursor() {
+        val quiz = source("QuizActivity.kt")
+        assertTrue(quiz.contains("val restoredSameTest = b?.getString(\\\\"rovex.quiz.testId\\\\") == requestedTestId"))
+        assertTrue(quiz.contains("val restoredQuestionId = if (restoredSameTest)"))
+        assertTrue(quiz.contains("if (restoredSameTest) {\\n                    b?.getInt(\\\\"rovex.quiz.position\\\\", -1) ?: -1"))
+        assertTrue(quiz.contains("getBooleanExtra(\\\\"resumeLaunch\\\\", false) && !restoredSameTest"))
+        assertTrue(quiz.contains("outState.putLong(\\\\"rovex.quiz.questionId\\\\", quizViewModel.state.currentQuestion?.id ?: -1L)"))
+        assertTrue(quiz.contains("preferResolutionPosition = exactQuestionId > 0L || resumeLaunch"))
+    }
+}
+''', encoding="utf-8")
 assert 'versionCode = 839' in gradle.read_text(encoding="utf-8")
 assert 'versionName = "8.3.753"' in gradle.read_text(encoding="utf-8")
 for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
