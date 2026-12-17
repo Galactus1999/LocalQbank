@@ -9,7 +9,11 @@ def patch(path: Path, old: str, new: str, label: str) -> None:
     if new in text:
         return
     if text.count(old) != 1:
-        raise SystemExit(f"Phase 29B: expected one {label} anchor in {path}, found {text.count(old)}")
+        detail = ""
+        if label == "process-local model hash cache":
+            start = text.find("fun verifyInstalled")
+            detail = "\\nVerifier source:\\n" + (text[start:start + 1800] if start >= 0 else "method not found")
+        raise SystemExit(f"Phase 29B: expected one {label} anchor in {path}, found {text.count(old)}" + detail)
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 def main() -> None:
