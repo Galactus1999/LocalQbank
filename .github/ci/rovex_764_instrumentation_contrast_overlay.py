@@ -238,7 +238,13 @@ def patch_pixel_surface(project: Path) -> bool:
                 contrastSafeTint(proposedTertiary),
                 roles.surface
             )
-        ).apply { cornerRadius = radius }
+        ).apply {
+            cornerRadius = radius
+            setStroke(
+                (density * if (prominent) 1.45f else 1.15f).toInt().coerceAtLeast(1),
+                mix(roles.primary, roles.tertiary, .42f)
+            )
+        }
 
 '''+ordinary_return+'''    }
 
@@ -253,7 +259,7 @@ def patch_pixel_surface(project: Path) -> bool:
     return preserve_vivid_ordinary
 
 
-def patch_pixel_tests(project: Path) -> None:
+def patch_pixel_tests(project: Path, preserve_vivid_ordinary: bool) -> None:
     instrumented = project / ANDROID_TESTS / "RovexPixelDynamicThemeTypographyInstrumentedTest.kt"
     source = instrumented.read_text(encoding="utf-8")
     replacement = '''    @Test fun prominentPixelSurfaceMaintainsOnSurfaceContrastInLightAndDarkModes() {
@@ -320,6 +326,28 @@ def patch_pixel_tests(project: Path) -> None:
     regression = project / UNIT_TESTS / "RovexPixelDynamicThemeTypographyRegressionSourceTest.kt"
     if regression.is_file():
         source = regression.read_text(encoding="utf-8")
+        legacy_signature = "@Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested()"
+        if legacy_signature in source:
+            ordinary_contract = (
+                '        assertTrue(surfaces.contains("return LayerDrawable(arrayOf(base, chromatic))"))'
+                if preserve_vivid_ordinary else
+                '        assertTrue(surfaces.contains("if (!prominent) return base"))'
+            )
+            method = '''    @Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested() {
+        val surfaces = source("RovexVisualSurfaceStyle.kt")
+        assertTrue(surfaces.contains("fun pixelSurface(context: Context, radiusDp: Float, prominent: Boolean)"))
+        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelSurface(context, radiusDp, prominent)"))
+        assertTrue(!surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent)"))
+        assertTrue(surfaces.contains("fun pixelVividPanelIntensity(prominent: Boolean)"))
+        assertTrue(surfaces.contains("fun contrastSafeTint(candidate: Int)"))
+        assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.5"))
+        assertTrue(surfaces.contains("contrastSafeTint(proposedPrimary)"))
+        assertTrue(surfaces.contains("contrastSafeTint(proposedSecondary)"))
+        assertTrue(surfaces.contains("contrastSafeTint(proposedTertiary)"))
+        assertTrue(surfaces.contains("return LayerDrawable(arrayOf(base, chromatic))"))
+        assertTrue(surfaces.contains("'''+ordinary_contract+'''"))
+    }'''
+            source = replace_test_method(source, legacy_signature, method, "legacy Pixel surface source contract")
         signature = "@Test fun allPixelSurfacesUseBoldChromaticMaterial()"
         if signature in source:
             method = '''    @Test fun allPixelSurfacesKeepChromaticStopsWithinTheTextContrastBudget() {
@@ -356,8 +384,8 @@ def patch_pixel_tests(project: Path) -> None:
 def patch(project: Path) -> None:
     patch_workmanager(project)
     patch_ime_test(project)
-    patch_pixel_surface(project)
-    patch_pixel_tests(project)
+    preserve_vivid_ordinary = patch_pixel_surface(project)
+    patch_pixel_tests(project, preserve_vivid_ordinary)
     print("PASS: Phase 764 WorkManager race, IME synchronization and contrast-safe Pixel surfaces applied")
 
 
