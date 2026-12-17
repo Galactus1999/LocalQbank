@@ -733,8 +733,12 @@ object MiniCpmPromptBuilder {
         service = service.replace(old_catch, new_catch, 1)
     else:
         fail("MiniCPM failure boundary changed; cannot add context-safe failure handling")
-    if service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 1 or re.search(r"^[ \t]*maxOutputToken[ \t]*=(?! MiniCpmContextBudget\.MAX_OUTPUT_TOKENS)", service, re.MULTILINE):
-        fail("MiniCPM ConversationConfig must contain exactly one policy-owned maxOutputToken")
+    if (
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 2
+        or [line.strip() for line in service.splitlines() if line.lstrip().startswith("maxOutputToken =")] != ["maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,"]
+        or "maxOutputToken = selected.maxOutputTokens" in service
+    ):
+        fail("MiniCPM ConversationConfig and per-message decode override must use the single policy-owned budget")
     service_path.write_text(service, encoding="utf-8")
 
     tool_path = base / "MiniCpmToolRegistry.kt"
