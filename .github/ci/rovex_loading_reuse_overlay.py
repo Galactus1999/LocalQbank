@@ -229,8 +229,8 @@ replace_once(
 ime_test = root / "app/src/test/java/com/localqbank/library/RovexFrankensteinImeAndQBankDensityRegressionTest.kt"
 replace_once(
     ime_test,
+    '        assertTrue(ren.contains("WindowInsetsCompat.Type.ime()"))\n',
     '        assertTrue(source("java/com/localqbank/library/AdaptiveLayoutManager.kt").contains("WindowInsetsCompat.Type.ime()"))\n        assertTrue(source("java/com/localqbank/library/SystemUi.kt").contains("includeImeInset = activity is RenActivity"))\n',
-    '        assertTrue(ren.contains("baseBottom+bars"))\n        assertFalse(ren.contains("baseBottom+maxOf(ime,bars)"))\n',
     "replace obsolete IME double-padding regression contract"
 )
 quiz = BASE / "QuizActivity.kt"
@@ -728,13 +728,16 @@ class RovexThemeAndImeContinuityRegressionTest {
     private fun source(name: String): String =
         File("src/main/java/com/localqbank/library/$name").readText()
 
-    @Test fun frankensteinComposerUsesResizeWithoutDoubleApplyingImeHeight() {
+    @Test fun frankensteinComposerUsesTheCentralImeInsetOwner() {
         val ren = source("RenActivity.kt")
+        val systemUi = source("SystemUi.kt")
+        val adaptive = source("AdaptiveLayoutManager.kt")
         assertTrue(ren.contains("SOFT_INPUT_ADJUST_RESIZE"))
-        assertTrue(ren.contains("WindowInsetsCompat.Type.systemBars()"))
-        assertTrue(ren.contains("baseBottom+bars"))
-        assertFalse(ren.contains("baseBottom+maxOf(ime,bars)"))
-        assertTrue(ren.contains("root.addView(bottomChrome, LinearLayout.LayoutParams(-1,-2))"))
+        assertFalse(ren.contains("ViewCompat.setOnApplyWindowInsetsListener(root)"))
+        assertTrue(systemUi.contains("includeImeInset = activity is RenActivity"))
+        assertTrue(adaptive.contains("includeImeInset:Boolean = false"))
+        assertTrue(adaptive.contains("WindowInsetsCompat.Type.ime()"))
+        assertTrue(adaptive.contains("max(bars.bottom, imeBottom)"))
     }
 
     @Test fun themeRecreationRestoresCurrentQuestionInsteadOfStaleIntentCursor() {
