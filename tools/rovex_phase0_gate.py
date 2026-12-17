@@ -364,6 +364,7 @@ def main():
         ROOT / "tools" / "tests" / "test_rovex_phase24_minicpm_qbank_audit_overlay.py",
         ROOT / "tools" / "tests" / "test_rovex_phase24_minicpm_test_contract_overlay.py",
         ROOT / "tools" / "tests" / "test_rovex_phase27_ben_grounding_overlay.py",
+        ROOT / "tools" / "tests" / "test_rovex_phase28_maven_mirror_overlay.py",
     ]
     for phase24_test in phase24_tests:
         if not phase24_test.is_file():
