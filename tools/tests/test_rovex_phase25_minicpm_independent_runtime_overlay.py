@@ -53,6 +53,7 @@ def main() -> None:
     check("if service_is_hardened:\n        return" in overlay_source and "maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS" in overlay_source, "fully normalized MiniCPM service must be an immutable no-op on later passes")
     check("conversation_field_declarations" in overlay_source and "field_count != 1" in overlay_source, "MiniCPM lifecycle fields must be inserted independently and duplicate declarations must fail closed")
     check('service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 2' in overlay_source and "maxOutputToken = selected.maxOutputTokens" in overlay_source, "MiniCPM context policy must normalize both ConversationConfig and the inline per-message decode override")
+    check('service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 2' in overlay_source, "MiniCPM final validation must require both bounded decode-budget sites")
     check('"MiniCpmContextBudget.isPrefillCapacityFailure(detail)" in service' in overlay_source, "service no-op predicate must recognize the helper-based prefill classifier")
     check('and "Chosen prefill work group size exceeds available state entries" in service' not in overlay_source, "service no-op predicate must not search for a helper-owned error literal inside the service")
     check("MiniCpmContextBudgetTest.kt" in overlay_source and "CURRENT-BREAST-CANCER-QUESTION" in overlay_source, "MiniCPM context budget regression tests are missing")
