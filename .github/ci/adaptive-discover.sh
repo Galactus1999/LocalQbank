@@ -241,6 +241,19 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     fi
     log "PASS: Phase 29B MiniCPM finalization overlay applied once and is idempotent"
 
+    # Phase 30 removes redundant QBank/Flashcard lifecycle reloads and reuses the exam taxonomy index.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_loading_reuse_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_loading_reuse_overlay.py" "$project"
+    phase30_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_loading_reuse_overlay.py" "$project"
+    phase30_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase30_applied_manifest" != "$phase30_repeat_manifest" ]]; then
+      echo "Phase 30 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase30_applied_manifest") <(printf '%s\n' "$phase30_repeat_manifest") || true
+      fail "Phase 30 loading reuse overlay changed source on second application"
+    fi
+    log "PASS: Phase 30 QBank/Flashcard loading reuse overlay applied once and is idempotent"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
