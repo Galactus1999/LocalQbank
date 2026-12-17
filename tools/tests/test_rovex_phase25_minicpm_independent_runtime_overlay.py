@@ -42,6 +42,7 @@ def main() -> None:
     check('elif count != 1:' in overlay_source, "duplicate IPC key declarations must fail closed")
     check("Native cancellation/close may take time" in overlay_source, "nonblocking Service teardown guard is missing")
     check("cancellationExecutor.execute" in overlay_source and "activeConversationLock" in overlay_source, "native cancellation must be asynchronous and serialized with conversation close")
+    check("nativeCancelQueued.compareAndSet(false, true)" in overlay_source, "repeated thermal/UI/stop callbacks must queue native cancellation exactly once")
     check("withTimeout(300_000L)" in overlay_source and "MiniCPM failed: $failureReason" in overlay_source, "MiniCPM chat timeout and visible failure recovery are missing")
     check(r'launch_import + "\n" + timeout_imports' in overlay_source, "workspace import insertion must use a real Python newline escape")
     base = project / "app/src/main/java/com/localqbank/library"
@@ -66,6 +67,7 @@ def main() -> None:
     mini_workspace = read("MiniCpmWorkspaceActivity.kt")
     check("cancellationExecutor.execute" in mini_service and "target.cancelProcess()" in mini_service, "native cancellation must not run inline on Binder or main callbacks")
     check("synchronized(activeConversationLock)" in mini_service and "activeConversation === target" in mini_service, "cancellation must not race native conversation close")
+    check("nativeCancelQueued.compareAndSet(false, true)" in mini_service and "nativeCancelQueued.set(false)" in mini_service, "native cancellation must be single-flight and reset only at conversation lifecycle boundaries")
     check("import kotlinx.coroutines.runBlocking" not in mini_service, "blocking runBlocking teardown must not return")
     for import_name in ("CancellationException", "TimeoutCancellationException", "withTimeout"):
         import_line = f"import kotlinx.coroutines.{import_name}"
