@@ -23,6 +23,15 @@ def replace_first(path: Path, old: str, new: str, label: str) -> None:
         raise SystemExit(f"{label}: old anchor missing")
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+def replace_all(path: Path, old: str, new: str, expected: int, label: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    count = text.count(old)
+    if count == 0 and text.count(new) >= expected:
+        return
+    if count != expected:
+        raise SystemExit(f"{label}: expected {expected} old anchors, found {count}")
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
 def replace_region(path: Path, start: str, end: str, new: str, label: str) -> None:
     text = path.read_text(encoding="utf-8")
     if new in text:
@@ -88,6 +97,7 @@ replace_once(
     app_state,
     '        if (qbankMutation && AppManagers.isReady()) AppManagers.qbankLoading.invalidate()\n',
     '''        if (qbankMutation && AppManagers.isReady()) AppManagers.qbankLoading.invalidate()
+        if (reason == "flashcard_changed" || reason == "backup_restored") FlashcardViewModel.invalidateDashboardCache()
         if (progressMutation && AppManagers.isReady()) AppManagers.qbankLoading.invalidateDashboardRows()
 ''',
     "QBank dashboard progress invalidation"
@@ -350,6 +360,67 @@ if 'AppState.changed("backup_restored")' not in backup_text:
     if backup_text.count("AppState.changed()") != 2:
         raise SystemExit("Backup restore notification anchors changed; expected exactly two")
     backup.write_text(backup_text.replace("AppState.changed()", 'AppState.changed("backup_restored")'), encoding="utf-8")
+
+vm = BASE / "FlashcardViewModel.kt"
+replace_once(
+    vm,
+    '    private var refreshJob: Job? = null\n',
+    '''    private var refreshJob: Job? = null
+
+    private data class CachedDashboard(val state: FlashcardUiState, val storedAtNanos: Long)
+    companion object {
+        private val dashboardCacheLock = Any()
+        @Volatile private var dashboardCache: CachedDashboard? = null
+        private const val DASHBOARD_CACHE_TTL_NANOS = 120_000_000_000L
+
+        fun invalidateDashboardCache() = synchronized(dashboardCacheLock) { dashboardCache = null }
+    }
+
+    private fun cachedDashboardState(): FlashcardUiState? = synchronized(dashboardCacheLock) {
+        val cached = dashboardCache ?: return@synchronized null
+        if (System.nanoTime() - cached.storedAtNanos < DASHBOARD_CACHE_TTL_NANOS) cached.state
+        else { dashboardCache = null; null }
+    }
+
+    private fun publishState(state: FlashcardUiState) {
+        synchronized(dashboardCacheLock) { dashboardCache = CachedDashboard(state, System.nanoTime()) }
+        _uiState.value = state
+    }
+''',
+    "process-wide bounded Flashcard dashboard snapshot cache"
+)
+replace_once(
+    vm,
+    '    private fun setLoading() {\n        _uiState.update { it.copy(loading = true, error = null) }\n    }\n',
+    '''    private fun setLoading() {
+        invalidateDashboardCache()
+        _uiState.update { it.copy(loading = true, error = null) }
+    }
+''',
+    "invalidate Flashcard snapshot before mutations or stale reads"
+)
+replace_once(
+    vm,
+    '    fun refresh() {\n        val request = refreshGeneration.incrementAndGet()\n',
+    '''    fun refresh() {
+        val cached = cachedDashboardState()
+        if (cached != null) {
+            refreshGeneration.incrementAndGet()
+            refreshJob?.cancel()
+            _uiState.value = cached
+            return
+        }
+        val request = refreshGeneration.incrementAndGet()
+''',
+    "serve fresh process snapshot without SQLite scan"
+)
+replace_once(
+    vm,
+    '                    _uiState.value = state\n',
+    '                    publishState(state)\n',
+    "publish refreshed snapshot into process cache"
+)
+replace_all(vm, '                _uiState.value = state\n', '                publishState(state)\n', 6, "publish successful Flashcard mutations into process cache")
 
 flash_activity = BASE / "FlashcardActivity.kt"
 replace_once(
