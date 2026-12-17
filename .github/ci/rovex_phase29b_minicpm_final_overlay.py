@@ -131,6 +131,28 @@ class MiniCpmAnalytics(context: Context) {
 '''else runCatching { File("/proc/${android.os.Process.myPid()}/cmdline").readText().trim() }.getOrDefault("")''',
 '''else runCatching { File("/proc/${android.os.Process.myPid()}/cmdline").readText().replace(0.toChar().toString(), "").trim() }.getOrDefault("")''',
         "legacy Android process-name NUL normalization")
+    patch(service,
+'''            samplerConfig = SamplerConfig(topK = selected.topK, topP = selected.topP, temperature = selected.temperature),
+''',
+'''            samplerConfig = SamplerConfig(topK = selected.topK, topP = selected.topP, temperature = selected.temperature),
+            maxOutputToken = selected.maxOutputTokens,
+''', "LiteRT-LM 0.18.0 conversation output-token budget")
+    patch(service,
+'''                        active.sendMessageStream(Contents.of(Content.Text(prompt)), maxOutputToken = selected.maxOutputTokens).collect { result ->
+                            result.contents.contents.filterIsInstance<Content.Text>().forEach { part ->
+                                output.append(part.text)
+                                reply(replyTo, REPLY_TOKEN, requestId, part.text)
+                            }
+                        }
+''',
+'''                        active.sendMessageAsync(Contents.of(Content.Text(prompt))).collect { result ->
+                            val chunk = result.toString()
+                            if (chunk.isNotEmpty()) {
+                                output.append(chunk)
+                                reply(replyTo, REPLY_TOKEN, requestId, chunk)
+                            }
+                        }
+''', "LiteRT-LM 0.18.0 async Flow streaming API")
     patch(policy,
 '''    fun forceStop() { prefs.edit().putBoolean("enabled", false).putBoolean("workspace_foreground", false).putInt("consecutive_failures", 0).commit() }''',
 '''    val circuitResetGeneration: Long get() = prefs.getLong("circuit_reset_generation", 0L)
