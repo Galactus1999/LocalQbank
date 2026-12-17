@@ -155,6 +155,18 @@ replace_once(
     "extend coalesced dashboard-row cache lifetime"
 )
 
+# Remove the white specular hairline painted directly by the Home Continue QBank drawable.
+home_visuals = BASE / "RovexClinicalDayHomeVisuals.kt"
+replace_once(
+    home_visuals,
+    """        highlightPaint.color=Color.argb(92,255,255,255)
+        highlightRect.set(rect.left+density,rect.top+density,rect.right-density,rect.top+rect.height()*.24f)
+        canvas.drawRoundRect(highlightRect,radius*.72f,radius*.72f,highlightPaint)
+""",
+    """        // No white specular hairline on the Continue QBank CTA; retain its chromatic glass fill and rim.
+""",
+    "remove Continue QBank white hairline"
+)
 main_library = BASE / "MainQBankLibraryActivity.kt"
 replace_once(
     main_library,
@@ -503,6 +515,12 @@ class LoadingReuseRegressionSourceTest {
         assertTrue(activity.contains("currentById[it.testId]"))
     }
 
+    @Test fun continueQBankGlassDoesNotPaintTheWhiteSpecularHairline() {
+        val visuals = source("RovexClinicalDayHomeVisuals.kt")
+        assertFalse(visuals.contains("canvas.drawRoundRect(highlightRect,radius*.72f,radius*.72f,highlightPaint)"))
+        assertTrue(visuals.contains("class RovexFlowingGlassDrawable"))
+        assertTrue(visuals.contains("canvas.drawRoundRect(rect,radius,radius,rimPaint)"))
+    }
     @Test fun progressChangesInvalidateDashboardRowsWithoutDiscardingSourceCatalog() {
         val appState = source("AppState.kt")
         val engine = source("QBankLoadingEngine.kt")
