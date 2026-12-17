@@ -666,9 +666,11 @@ object MiniCpmPromptBuilder {
                         android.util.Log.i("MiniCpmRuntime", "turn_end token_count=" + lastObservedTokenCount + " engine_limit=" + MiniCpmContextBudget.ENGINE_MAX_TOKENS + " output_limit=" + MiniCpmContextBudget.MAX_OUTPUT_TOKENS)
                         synchronized(activeConversationLock) {
                             if (activeConversation === active) {"""
-    if finally_anchor in service:
+    if finally_new in service:
+        pass
+    elif finally_anchor in service:
         service = service.replace(finally_anchor, finally_new, 1)
-    elif finally_new not in service:
+    else:
         fail("MiniCPM conversation teardown anchor changed; cannot record token diagnostics")
     old_catch = '            reply(replyTo, REPLY_FAILED, requestId, "' + chr(36) + '{error.javaClass.simpleName}: ' + chr(36) + '{error.message ?: "MiniCPM inference failed"}")'
     new_catch = """            val detail = error.message.orEmpty()
