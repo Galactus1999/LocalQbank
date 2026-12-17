@@ -158,6 +158,8 @@ jobs:
           python3 tools/tests/test_rovex_phase26_custom_question_set_overlay.py "$ADAPTIVE_PROJECT"
           python3 -m py_compile .github/ci/rovex_phase27_ben_grounding_overlay.py tools/tests/test_rovex_phase27_ben_grounding_overlay.py
           python3 tools/tests/test_rovex_phase27_ben_grounding_overlay.py
+          python3 -m py_compile .github/ci/rovex_phase28_maven_mirror_overlay.py tools/tests/test_rovex_phase28_maven_mirror_overlay.py
+          python3 tools/tests/test_rovex_phase28_maven_mirror_overlay.py
 
       - name: Test Firebase configuration validator
         shell: bash
