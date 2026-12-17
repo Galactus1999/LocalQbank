@@ -37,6 +37,10 @@ class BenAnswerVerifier {
         put(project, "app/src/main/java/com/localqbank/library/BenCognitiveArchitecture.kt", '''package com.localqbank.library
 class BenCognitiveArchitecture {
     fun answer(clean:String, candidate:String, plan:Plan, evidence:List<BenAnswerVerifier.EvidenceItem>, modelUsed:Boolean):String {
+        if (!control.cognitiveCoreEnabled) {
+            val fallback = baseAnswer?.takeIf { it.isNotBlank() } ?: deterministic.answer(clean, currentQuestion).body
+            return Result(BenResponsePolicy.normalize(fallback).orEmpty(), Plan(clean, null, emptyList(), emptySet(), listOf("legacy_local_fallback"), 35), true, 35, false)
+        }
         val verification = if (control.verifierEnabled || (modelUsed && evidence.isNotEmpty())) {
             verifier.verify(clean, candidate, plan, evidence)
         } else {
@@ -71,6 +75,7 @@ class BenMiniCpmPrimaryPathRegressionTest {
         assert "if (requireEvidence) Verification(false, 0, emptyList(), false)" in verifier
         assert "control.verifierEnabled || modelUsed" in architecture
         assert "requireEvidence = modelUsed" in architecture
+        assert "if (modelUsed) deterministic.answer(clean, currentQuestion).body" in architecture
         assert "neural_answer_without_retrieved_evidence_fails_closed" in tests
         before = {str(p.relative_to(project)): p.read_bytes() for p in project.rglob("*") if p.is_file()}
         run()
