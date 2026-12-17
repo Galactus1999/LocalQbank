@@ -9,9 +9,9 @@ UNIT_TESTS = Path("app/src/test/java/com/localqbank/library")
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
-    count = source.count(old)
-    if count == 0 and new in source:
+    if new in source:
         return source
+    count = source.count(old)
     if count != 1:
         raise SystemExit(f"FATAL {label}: expected one anchor, found {count}")
     return source.replace(old, new, 1)
@@ -146,7 +146,8 @@ def patch_pixel_surface(project: Path) -> bool:
     if start < 0 or end < 0:
         raise SystemExit("FATAL Pixel surface function boundaries changed")
     old_function = source[start:end]
-    preserve_vivid_ordinary = "ROVEX_PIXEL_VIVID_SURFACES_V762" in old_function
+    preserve_vivid_ordinary = "ROVEX_PIXEL_VIVID_SURFACES_V762" in source
+    has_intensity_helper = "fun pixelVividPanelIntensity(prominent: Boolean)" in source
     ordinary_return = (
         "        return LayerDrawable(arrayOf(base, chromatic))\n"
         if preserve_vivid_ordinary else
@@ -154,8 +155,6 @@ def patch_pixel_surface(project: Path) -> bool:
     )
     new_function = '''    /** Chromatic Pixel surfaces with a per-stop WCAG contrast budget. */
     /** ROVEX_PIXEL_CONTRAST_SAFE_V764: every rendered gradient stop remains readable. */
-    fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f
-
     fun pixelSurface(context: Context, radiusDp: Float, prominent: Boolean): Drawable {
         val roles = ThemeManager.colorRoles(context)
         val density = context.resources.displayMetrics.density
@@ -225,6 +224,11 @@ def patch_pixel_surface(project: Path) -> bool:
 '''+ordinary_return+'''    }
 
 '''
+    if not has_intensity_helper:
+        helper = "    fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f\\n\\n"
+        source = source[:start] + helper + source[start:]
+        start += len(helper)
+        end += len(helper)
     source = source[:start] + new_function + source[end:]
     path.write_text(source, encoding="utf-8")
     return preserve_vivid_ordinary
