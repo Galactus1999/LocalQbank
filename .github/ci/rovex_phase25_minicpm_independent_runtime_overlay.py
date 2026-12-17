@@ -429,6 +429,97 @@ class MiniCpmProcessInstrumentedTest {
     else:
         instrumented.write_text(instrumented_source, encoding="utf-8")
 
+    # Model-backed acceptance is device-only: emulator CI has no 793 MB private model.
+    # On a device with the imported model, this exercises SHA, native load, streaming and completion.
+    model_instrumented = project / "app/src/androidTest/java/com/localqbank/library/MiniCpmRealModelInstrumentedTest.kt"
+    model_instrumented_source = '''package com.localqbank.library
+
+import android.content.Intent
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.security.MessageDigest
+
+/** Runs real LiteRT-LM inference only when the verified private model is installed on the test device. */
+@RunWith(AndroidJUnit4::class)
+class MiniCpmRealModelInstrumentedTest {
+    @Test fun installedModelLoadsStreamsAndCompletes() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val installed = MiniCpmModelStore(context).installed()
+        assumeTrue("MiniCPM model is not installed in this app workspace; device-only inference test skipped", installed != null)
+        val model = requireNotNull(installed)
+        val digest = MessageDigest.getInstance("SHA-256")
+        model.file.inputStream().buffered(128 * 1024).use { input ->
+            val buffer = ByteArray(128 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
+        assertEquals("Installed MiniCPM model SHA-256 mismatch", model.profile.expectedSha256, actualSha)
+
+        val policy = MiniCpmResourcePolicy(context)
+        val oldEnabled = policy.enabled
+        val oldForeground = policy.workspaceForeground
+        val scenario = ActivityScenario.launch<MiniCpmWorkspaceActivity>(Intent(context, MiniCpmWorkspaceActivity::class.java))
+        val controller = MiniCpmInferenceController(context)
+        try {
+            scenario.onActivity {
+                policy.setEnabled(true)
+                policy.setWorkspaceForeground(true)
+            }
+            val admission = policy.blockReason(foreground = true)
+            assertTrue("MiniCPM model is installed but runtime admission denied: $admission", admission == null)
+            val started = SystemClock.elapsedRealtime()
+            var firstTokenMs = -1L
+            val events = ArrayList<MiniCpmInferenceController.Event>()
+            runBlocking {
+                withTimeout(300_000L) {
+                    controller.generate("Reply with exactly the single word READY.").collect { event ->
+                        if (event is MiniCpmInferenceController.Event.Token && firstTokenMs < 0L) {
+                            firstTokenMs = SystemClock.elapsedRealtime() - started
+                        }
+                        events += event
+                    }
+                }
+            }
+            val totalMs = SystemClock.elapsedRealtime() - started
+            val failure = events.filterIsInstance<MiniCpmInferenceController.Event.Failed>().firstOrNull()
+            assertTrue("Native MiniCPM inference failed: ${failure?.reason}", failure == null)
+            assertTrue("MiniCPM emitted no streamed token", firstTokenMs >= 0L)
+            val completed = events.filterIsInstance<MiniCpmInferenceController.Event.Complete>().lastOrNull()
+            assertNotNull("MiniCPM stream did not produce a terminal completion", completed)
+            assertTrue("MiniCPM completed with empty output", requireNotNull(completed).text.isNotBlank())
+            Log.i("MiniCpmRealModelTest", "PASS sha256=$actualSha bytes=${model.bytes} first_token_ms=$firstTokenMs total_ms=$totalMs output_chars=${completed.text.length}")
+        } finally {
+            controller.close()
+            policy.setEnabled(oldEnabled)
+            scenario.close()
+            policy.setWorkspaceForeground(oldForeground)
+        }
+    }
+}
+'''
+    if model_instrumented.is_file():
+        existing_model_test = model_instrumented.read_text(encoding="utf-8")
+        if existing_model_test != model_instrumented_source:
+            fail("MiniCPM real-model instrumentation path already exists with unexpected contents")
+    else:
+        model_instrumented.write_text(model_instrumented_source, encoding="utf-8")
+
     runtime_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     runtime_test_text = runtime_test.read_text(encoding="utf-8")
     # The payload regression uses assertEquals for IPC-key cardinality; keep its
