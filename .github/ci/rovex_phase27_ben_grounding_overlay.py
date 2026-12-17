@@ -54,6 +54,21 @@ def main() -> None:
     architecture = architecture_path.read_text(encoding="utf-8")
     architecture = replace_once(
         architecture,
+        """        if (!control.cognitiveCoreEnabled) {
+            val fallback = baseAnswer?.takeIf { it.isNotBlank() } ?: deterministic.answer(clean, currentQuestion).body
+            return Result(BenResponsePolicy.normalize(fallback).orEmpty(), Plan(clean, null, emptyList(), emptySet(), listOf("legacy_local_fallback"), 35), true, 35, false)
+        }""",
+        """        if (!control.cognitiveCoreEnabled) {
+            // Disabling Ben's cognitive core disables neural composition too; never expose an
+            // unverified neural draft through this early-return compatibility path.
+            val fallback = if (modelUsed) deterministic.answer(clean, currentQuestion).body
+                else baseAnswer?.takeIf { it.isNotBlank() } ?: deterministic.answer(clean, currentQuestion).body
+            return Result(BenResponsePolicy.normalize(fallback).orEmpty(), Plan(clean, null, emptyList(), emptySet(), listOf("legacy_local_fallback"), 35), true, 35, false)
+        }""",
+        "BenCognitiveArchitecture disabled-core neural bypass",
+    )
+    architecture = replace_once(
+        architecture,
         """        val verification = if (control.verifierEnabled || (modelUsed && evidence.isNotEmpty())) {
             verifier.verify(clean, candidate, plan, evidence)
         } else {""",
@@ -104,6 +119,7 @@ def main() -> None:
         val verifier = source("BenAnswerVerifier.kt")
         assertTrue(architecture.contains("control.verifierEnabled || modelUsed"))
         assertTrue(architecture.contains("requireEvidence = modelUsed"))
+        assertTrue(architecture.contains("if (modelUsed) deterministic.answer(clean, currentQuestion).body"))
         assertTrue(verifier.contains("if (requireEvidence) Verification(false, 0, emptyList(), false)"))
     }
 
