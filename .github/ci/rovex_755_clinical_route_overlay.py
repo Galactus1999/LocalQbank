@@ -88,8 +88,11 @@ def validate(root: Path) -> None:
     elif 'versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle:
         # Phase 26 adds a custom-set workflow without changing this overlay's taxonomy contract.
         expected_code, expected_name = "838", r'versionName = \"8.3.752\"'
+    elif 'versionCode = 839' in gradle and 'versionName = "8.3.753"' in gradle:
+        # Phase 30 changes screen snapshot reuse; the clinical taxonomy contract is unchanged.
+        expected_code, expected_name = "839", r'versionName = \"8.3.753\"'
     else:
-        raise SystemExit("FATAL clinical route overlay accepts only validated downstream v8.3.744 through v8.3.752")
+        raise SystemExit("FATAL clinical route overlay accepts only validated downstream v8.3.744 through v8.3.753")
     version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
@@ -118,7 +121,7 @@ def validate(root: Path) -> None:
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     gradle_text = gradle.read_text(encoding="utf-8")
-    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text) or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text) or ('versionCode = 834' in gradle_text and 'versionName = "8.3.748"' in gradle_text) or ('versionCode = 835' in gradle_text and 'versionName = "8.3.749"' in gradle_text) or ('versionCode = 836' in gradle_text and 'versionName = "8.3.750"' in gradle_text) or ('versionCode = 837' in gradle_text and 'versionName = "8.3.751"' in gradle_text) or ('versionCode = 838' in gradle_text and 'versionName = "8.3.752"' in gradle_text):
+    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text) or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text) or ('versionCode = 834' in gradle_text and 'versionName = "8.3.748"' in gradle_text) or ('versionCode = 835' in gradle_text and 'versionName = "8.3.749"' in gradle_text) or ('versionCode = 836' in gradle_text and 'versionName = "8.3.750"' in gradle_text) or ('versionCode = 837' in gradle_text and 'versionName = "8.3.751"' in gradle_text) or ('versionCode = 838' in gradle_text and 'versionName = "8.3.752"' in gradle_text) or ('versionCode = 839' in gradle_text and 'versionName = "8.3.753"' in gradle_text):
         validate(root)
         print("PASS: v8.3.755 clinical route overlay already applied; downstream version preserved")
         return
