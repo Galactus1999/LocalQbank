@@ -15,6 +15,14 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
         raise SystemExit(f"{label}: expected exactly one old anchor, found {count}")
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+def replace_first(path: Path, old: str, new: str, label: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if new in text:
+        return
+    if old not in text:
+        raise SystemExit(f"{label}: old anchor missing")
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
 def replace_region(path: Path, start: str, end: str, new: str, label: str) -> None:
     text = path.read_text(encoding="utf-8")
     if new in text:
@@ -102,6 +110,9 @@ replace_once(
     '''    private val cacheEpoch = AtomicLong(0L)
     private val sourceCatalogGeneration = AtomicLong(0L)
     private val ttlMs = 30_000L
+    // Dashboard rows are metadata/progress aggregates only; use a longer bounded cache
+    // and invalidate it explicitly on progress or structural mutations.
+    private val dashboardTtlMs = 120_000L
 
     /** Changes only when imported source/test structure or metadata is mutated. */
     fun sourceCatalogGeneration(): Long = sourceCatalogGeneration.get()
@@ -119,6 +130,23 @@ replace_once(
     '    fun invalidate(sourceId: Long? = null) = synchronized(cacheLock) {\n        cacheEpoch.incrementAndGet()\n',
     '    fun invalidate(sourceId: Long? = null) = synchronized(cacheLock) {\n        sourceCatalogGeneration.incrementAndGet()\n        cacheEpoch.incrementAndGet()\n',
     "QBank structural generation increment"
+)
+
+replace_first(
+    loading,
+    '            if (now - cached.at < ttlMs) {
+',
+    '            if (now - cached.at < dashboardTtlMs) {
+',
+    "extend bounded dashboard-row cache lifetime",
+)
+replace_once(
+    loading,
+    '        if (cachedAfterJoin != null && System.currentTimeMillis() - cachedAfterJoin.at < ttlMs) {
+',
+    '        if (cachedAfterJoin != null && System.currentTimeMillis() - cachedAfterJoin.at < dashboardTtlMs) {
+',
+    "extend coalesced dashboard-row cache lifetime"
 )
 
 main_library = BASE / "MainQBankLibraryActivity.kt"
