@@ -681,9 +681,14 @@ object MiniCpmPromptBuilder {
                 android.util.Log.w("MiniCpmRuntime", "inference_failed type=" + error.javaClass.simpleName + " token_count=" + lastObservedTokenCount, error)
                 reply(replyTo, REPLY_FAILED, requestId, error.javaClass.simpleName + ": " + (error.message ?: "MiniCPM inference failed"))
             }"""
-    if old_catch in service:
+    # The original reply expression is also present inside the new handler's
+    # generic-error branch. Check the completed replacement first; otherwise a
+    # second overlay pass nests another handler into its own else branch.
+    if new_catch in service:
+        pass
+    elif old_catch in service:
         service = service.replace(old_catch, new_catch, 1)
-    elif new_catch not in service:
+    else:
         fail("MiniCPM failure boundary changed; cannot add context-safe failure handling")
     if service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 1 or re.search(r"^[ \t]*maxOutputToken[ \t]*=(?! MiniCpmContextBudget\.MAX_OUTPUT_TOKENS)", service, re.MULTILINE):
         fail("MiniCPM ConversationConfig must contain exactly one policy-owned maxOutputToken")
