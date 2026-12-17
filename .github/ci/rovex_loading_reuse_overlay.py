@@ -192,6 +192,28 @@ replace_once(
     "avoid double-applying IME height to resized Frankenstein composer"
 )
 
+replace_once(
+    ren,
+    '        val bottomChrome = LinearLayout(this).apply {\n            orientation = LinearLayout.VERTICAL\n',
+    '        val bottomChrome = LinearLayout(this).apply {\n            tag = "frankenstein_bottom_chrome"\n            orientation = LinearLayout.VERTICAL\n',
+    "tag the IME-aware Frankenstein composer for visibility regression"
+)
+replace_once(
+    ren,
+    '        val input=EditText(this).apply {\n            hint="Ask Dr. Frankenstein…"; textSize=15f\n',
+    '        val input=EditText(this).apply {\n            tag = "frankenstein_prompt_editor"\n            hint="Ask Dr. Frankenstein…"; textSize=15f\n',
+    "tag the Frankenstein prompt editor for IME regression"
+)
+
+# The old Phase 6 contract required an IME inset read even though adjustResize already
+# accounts for that height. Assert the corrected single-inset policy instead.
+ime_test = root / "app/src/test/java/com/localqbank/library/RovexFrankensteinImeAndQBankDensityRegressionTest.kt"
+replace_once(
+    ime_test,
+    '        assertTrue(ren.contains("WindowInsetsCompat.Type.ime()"))\n',
+    '        assertTrue(ren.contains("baseBottom+bars"))\n        assertFalse(ren.contains("baseBottom+maxOf(ime,bars)"))\n',
+    "replace obsolete IME double-padding regression contract"
+)
 quiz = BASE / "QuizActivity.kt"
 replace_once(
     quiz,
@@ -230,6 +252,30 @@ replace_once(
     '            outState.putString("rovex.quiz.stableKey", quizViewModel.state.currentQuestion?.stableKey)\n            outState.putInt("rovex.quiz.questionCount", quizViewModel.state.questionCount)\n',
     '            outState.putString("rovex.quiz.stableKey", quizViewModel.state.currentQuestion?.stableKey)\n            outState.putLong("rovex.quiz.questionId", quizViewModel.state.currentQuestion?.id ?: -1L)\n            outState.putInt("rovex.quiz.questionCount", quizViewModel.state.questionCount)\n',
     "persist exact visible question identity"
+)
+replace_once(
+    home_visuals,
+    '    private val highlightPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeWidth=density }\n',
+    "",
+    "remove unused white highlight paint"
+)
+replace_once(
+    home_visuals,
+    '    private val highlightRect=RectF()\n',
+    "",
+    "remove unused white highlight geometry"
+)
+replace_once(
+    home_visuals,
+    '        sweepPaint.alpha=alpha; rimPaint.alpha=alpha; highlightPaint.alpha=alpha; base.setAlpha(alpha)\n',
+    '        sweepPaint.alpha=alpha; rimPaint.alpha=alpha; base.setAlpha(alpha)\n',
+    "remove unused highlight alpha"
+)
+replace_once(
+    home_visuals,
+    '        sweepPaint.colorFilter=filter; rimPaint.colorFilter=filter; highlightPaint.colorFilter=filter; base.setColorFilter(filter)\n',
+    '        sweepPaint.colorFilter=filter; rimPaint.colorFilter=filter; base.setColorFilter(filter)\n',
+    "remove unused highlight color filter"
 )
 main_library = BASE / "MainQBankLibraryActivity.kt"
 replace_once(
@@ -597,6 +643,61 @@ class LoadingReuseRegressionSourceTest {
 ''', encoding="utf-8")
 
 theme_test = root / "app/src/test/java/com/localqbank/library/RovexThemeAndImeContinuityRegressionTest.kt"
+ime_android_test = root / "app/src/androidTest/java/com/localqbank/library/RovexFrankensteinImeVisibilityInstrumentedTest.kt"
+ime_android_test.parent.mkdir(parents=True, exist_ok=True)
+ime_android_test.write_text('''package com.localqbank.library
+
+import android.graphics.Rect
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RovexFrankensteinImeVisibilityInstrumentedTest {
+    @Test fun composerAndEditorRemainAboveTheKeyboardWhenTyping() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        ActivityScenario.launch<RenActivity>(android.content.Intent(context, RenActivity::class.java)).use { scenario ->
+            scenario.onActivity { activity ->
+                val decor = activity.window.decorView as ViewGroup
+                val editor = decor.findViewWithTag<EditText>("frankenstein_prompt_editor")
+                    ?: error("Frankenstein prompt editor missing")
+                editor.requestFocus()
+                editor.setShowSoftInputOnFocus(true)
+                val imm = activity.getSystemService(InputMethodManager::class.java)
+                imm.showSoftInput(editor, InputMethodManager.SHOW_FORCED)
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                val decor = activity.window.decorView as ViewGroup
+                val composer = decor.findViewWithTag<View>("frankenstein_bottom_chrome")
+                    ?: error("Frankenstein interactive composer panel missing")
+                val editor = decor.findViewWithTag<EditText>("frankenstein_prompt_editor")
+                    ?: error("Frankenstein prompt editor missing")
+                check(composer.isShown && composer.height > 0) { "Composer panel is hidden after IME opens" }
+                check(editor.isShown && editor.hasFocus()) { "Prompt editor lost visibility or focus" }
+                val insets = ViewCompat.getRootWindowInsets(decor)
+                check(insets?.isVisible(WindowInsetsCompat.Type.ime()) == true) { "IME did not become visible" }
+                val visible = Rect()
+                check(editor.getGlobalVisibleRect(visible)) { "Prompt editor has no visible screen area" }
+                val windowFrame = Rect()
+                decor.getWindowVisibleDisplayFrame(windowFrame)
+                check(visible.bottom <= windowFrame.bottom) {
+                    "Prompt editor is obscured by the keyboard: editorBottom=${visible.bottom}, visibleBottom=${windowFrame.bottom}"
+                }
+            }
+        }
+    }
+}
+''', encoding="utf-8")
 theme_test.write_text('''package com.localqbank.library
 
 import java.io.File
