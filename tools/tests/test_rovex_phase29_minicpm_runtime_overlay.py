@@ -29,7 +29,7 @@ def main() -> None:
         assert "verifyInstalled(forceHash = true)" in service and "sendMessageStream(" in service
         assert "nativeOwnerGeneration" in service and "killProcess(android.os.Process.myPid())" in service
         assert "CANCEL GENERATION" in workspace and "MODEL PRESENT • SHA-256 VERIFICATION FAILED" in workspace
-        assert "sendButton.isEnabled = false" in workspace and "contains(\\\"SHA-256\\\", ignoreCase = true)" in workspace
+        assert "sendButton.isEnabled = false" in workspace and "contains(\"SHA-256\", ignoreCase = true)" in workspace
         assert "file.channel.lock()" in analytics and "minicpm_analytics" in analytics and "legacyPrefs.getLong" in analytics
         assert 'processName.endsWith(":minicpm_process")' in resilience
         before = digest_tree(project)
