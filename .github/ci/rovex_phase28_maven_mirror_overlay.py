@@ -41,7 +41,7 @@ def main() -> None:
     # group exclusively to JitPack so a Central 429/404 cannot abort resolution
     # before Gradle reaches the correct repository.
     jitpack_pattern = re.compile(
-        r'(?m)^(?P<indent>[ \\t]*)maven \\{ url = uri\\("https://jitpack\\.io"\\) \\}(?:[ \\t]*//[^\\n]*)?[ \\t]*\\n'
+        r'(?m)^(?P<indent>[ \t]*)maven \{ url = uri\("https://jitpack\.io"\) \}(?:[ \t]*//[^\n]*)?[ \t]*\n'
     )
     jitpack_new = '''        exclusiveContent {
             forRepository { maven { url = uri("https://jitpack.io") } }
