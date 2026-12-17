@@ -452,14 +452,19 @@ def validate(project: Path) -> None:
     for marker in required:
         if not any(marker in p.read_text(encoding="utf-8") for p in base.glob("MiniCpm*.kt")):
             fail("missing independent component: " + marker)
-    if 'versionCode = 837' not in gradle or 'versionName = "8.3.751"' not in gradle:
-        fail("application version is not 8.3.751 / 837")
+    if 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle:
+        expected_code, expected_name, expected_label = "837", r'versionName = \"8.3.751\"', "8.3.751"
+    elif 'versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle:
+        # Phase 26 is a validated downstream feature over the Phase 25 runtime.
+        expected_code, expected_name, expected_label = "838", r'versionName = \"8.3.752\"', "8.3.752"
+    else:
+        fail("application version is neither Phase 25 (8.3.751/837) nor validated Phase 26 (8.3.752/838)")
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
-    if "versionCode = 837" not in version_contract or r'versionName = \"8.3.751\"' not in version_contract:
-        fail("Phase 22 version contract does not match Phase 25 application version")
+    if f"versionCode = {expected_code}" not in version_contract or expected_name not in version_contract:
+        fail("Phase 22 version contract does not match the selected downstream application version")
     qbank_contract = (project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8")
-    if "versionCode = 837" not in qbank_contract or "8.3.751" not in qbank_contract:
-        fail("QBank UI version contract does not match Phase 25 application version")
+    if f"versionCode = {expected_code}" not in qbank_contract or expected_label not in qbank_contract:
+        fail("QBank UI version contract does not match the selected downstream application version")
     ben_memory_test = (project / "app/src/test/java/com/localqbank/library/BenSlmPeakMemoryAdmissionRegressionTest.kt").read_text(encoding="utf-8")
     if "estimatedRuntimeMb = 700" not in ben_memory_test or "estimatedRuntimeMb = 1500" not in ben_memory_test or 'assertFalse(registry.contains("minicpm5_1b"))' not in ben_memory_test:
         fail("Ben peak-memory regression does not assert Gemma-only model budgets and ownership")
@@ -506,7 +511,7 @@ def main() -> None:
     service = base / "MiniCpmInferenceService.kt"
     orbit = (base / "BenOrbitOverlay.kt").read_text(encoding="utf-8")
     sentinels = [
-        'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle,
+        (('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle) or ('versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle)),
         "minicpm5_1b" not in registry,
         service.is_file() and "class MiniCpmInferenceService" in service.read_text(encoding="utf-8"),
         (base / "MiniCpmWorkspaceActivity.kt").is_file(),
