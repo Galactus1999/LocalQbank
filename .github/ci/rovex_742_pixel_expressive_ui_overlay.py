@@ -31,7 +31,7 @@ def patch(root):
    'installMovableToggle(bookmark,"bookmark",0.025f' in f and
    'installMovableToggle(mark,"mark",0.025f' in f and
    'toggle_'+K+'_x_v2' in f and 'button("SKIP"' not in f and
-   "LinearLayout.LayoutParams(-1,dp(50))" in f and test.is_file()
+   "LinearLayout.LayoutParams(-1,dp(56))" in f and test.is_file()
   )
   if complete:
    print("PASS: v8.3.736 overlay already applied");return
