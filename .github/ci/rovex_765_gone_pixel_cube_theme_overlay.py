@@ -105,9 +105,18 @@ def patch(root):
     accent_fn = """    /** G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette. */
     fun dashboardAccent(context: Context, variant: Int): Int {
         if (ThemeManager.get(context) == ThemeManager.PIXEL) {
-            val pixelAccents = intArrayOf(Color.rgb(255,23,23),Color.rgb(255,233,0),Color.rgb(255,104,0),
-                Color.rgb(0,191,255))
-            return pixelAccents[((variant % pixelAccents.size) + pixelAccents.size) % pixelAccents.size]
+            val pixelAccentPalette = intArrayOf(
+                Color.rgb(52, 112, 255),   // electric blue
+                Color.rgb(0, 202, 190),    // vivid turquoise
+                Color.rgb(255, 58, 132),   // hot pink
+                Color.rgb(157, 76, 255),   // ultraviolet
+                Color.rgb(255, 139, 30),   // tangerine
+                Color.rgb(176, 224, 52),   // acid lime
+                Color.rgb(0, 183, 255),    // laser cyan
+                Color.rgb(255, 74, 213)    // neon magenta
+            )
+            val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
+            return pixelAccentPalette[index]
         }
         val accents = intArrayOf(
             Color.rgb(72, 132, 255), Color.rgb(20, 178, 164), Color.rgb(255, 112, 132),
@@ -118,6 +127,49 @@ def patch(root):
 
 """
     surf_source = surf.read_text(encoding="utf-8")
+    # Keep ordinary Pixel surfaces neutral; only explicitly prominent panels receive vivid material.
+    surface_marker = "ROVEX_PIXEL_ORDINARY_SURFACES_NEUTRAL_V765"
+    if surface_marker not in surf_source:
+        function_start = surf_source.index("    fun pixelSurface(")
+        function_end = surf_source.index("    fun glass(", function_start)
+        function = surf_source[function_start:function_end]
+        expected_base = """        val base = GradientDrawable().apply {
+            setColor(roles.surface)
+            cornerRadius = radius
+            setStroke(
+                (density * if (prominent) 1.45f else 1.15f).toInt().coerceAtLeast(1),
+                mix(roles.primary, roles.tertiary, .42f)
+            )
+        }
+"""
+        neutral_base = """        val base = GradientDrawable().apply {
+            setColor(roles.surface)
+            cornerRadius = radius
+            setStroke(
+                (density * if (prominent) 1.45f else 1.15f).toInt().coerceAtLeast(1),
+                if (prominent) mix(roles.primary, roles.tertiary, .42f) else roles.outline
+            )
+        }
+        // Ordinary surfaces use the neutral base only. Avoid allocating unused gradient layers.
+        if (!prominent) return base
+"""
+        if function.count(expected_base) == 1:
+            function = function.replace(expected_base, neutral_base, 1)
+        elif "if (!prominent) return base" not in function:
+            raise SystemExit("FATAL Pixel surface neutral-base anchor is missing or ambiguous")
+        function = function.replace(
+            "        val amount = pixelVividPanelIntensity(prominent)\\n",
+            "        val amount = pixelVividPanelIntensity(prominent)\\n",
+            1
+        )
+        surf_source = surf_source[:function_start] + function + surf_source[function_end:]
+        surf_source = surf_source.replace(
+            "    /** ROVEX_PIXEL_CONTRAST_SAFE_V764: every rendered gradient stop remains readable. */",
+            "    /** ROVEX_PIXEL_CONTRAST_SAFE_V764: every rendered gradient stop remains readable. */\\n    /** ROVEX_PIXEL_ORDINARY_SURFACES_NEUTRAL_V765 */",
+            1
+        )
+    elif surf_source.count(surface_marker) != 1 or "if (!prominent) return base" not in surf_source:
+        raise SystemExit("FATAL duplicate or incomplete ordinary Pixel surface contract")
     if "G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette." not in surf_source:
         if surf_source.count(accent_start) != 1 or surf_source.count(accent_end) != 1:
             raise SystemExit("FATAL Pixel dashboard accent function boundaries are ambiguous")
