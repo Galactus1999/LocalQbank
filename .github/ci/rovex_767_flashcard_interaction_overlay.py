@@ -227,6 +227,91 @@ private class FlashcardGestureWebView(
         "suspend action result semantics",
     )
 
+    old_rating = '''    private var ratingInFlight=false
+    private fun rateAndNext(rating:Int){
+     if(ratingInFlight)return;val c=currentCard()?:return;ratingInFlight=true
+     cardIo.execute{try{val worker=acquireWorkerDb()?:return@execute;val persisted=worker.review(c.id,rating)
+      runOnUiThread{if(isFinishing||isDestroyed)return@runOnUiThread
+       if(!persisted){position++;currentCardCache=null;showingBack=false;ratingInFlight=false;refreshCardData();return@runOnUiThread}
+       lastRatedCardId=c.id;studied++;elapsedSeconds=(System.currentTimeMillis()-startedAt)/1000L;position++
+       if(position<count)shuffleRemainingCards(position)
+       savePosition();StudyEventSpine.publishAsync(StudyEventSpine.Event("flashcard_reviewed",source="flashcards",metadata=mapOf("rating" to rating.toString(),"deckId" to deckId.toString())))
+       showingBack=false;ratingInFlight=false
+       if((sessionLimit>0&&studied>=sessionLimit)||position>=count){completeSession();return@runOnUiThread}
+       refreshCardData()
+      }
+     }catch(t:Exception){runOnUiThread{if(!isFinishing&&!isDestroyed){ratingInFlight=false;ProductionCrashReporter.recordNonFatal(t,"FLASHCARD_RATING_SAVE");RovexUndoSnackbar.show(window.decorView,"Could not save rating. Please try again.","RETRY"){rateAndNext(rating)}}}}
+     }
+    }
+
+'''
+    new_rating = '''    private var ratingInFlight = false
+
+    private fun setRatingControlsEnabled(enabled: Boolean) {
+        if (!::ratingRow.isInitialized) return
+        for (i in 0 until ratingRow.childCount) ratingRow.getChildAt(i).isEnabled = enabled
+        (ratingRow.getChildAt(1) as? ViewGroup)?.let { group ->
+            for (i in 0 until group.childCount) group.getChildAt(i).isEnabled = enabled
+        }
+    }
+
+    private fun rateAndNext(rating: Int) {
+        if (ratingInFlight) return
+        val card = currentCard() ?: return
+        ratingInFlight = true
+        setRatingControlsEnabled(false)
+        cardIo.execute {
+            var failure: Exception? = null
+            val persisted = try {
+                val worker = acquireWorkerDb()
+                    ?: throw IllegalStateException("Flashcard database is temporarily unavailable")
+                worker.review(card.id, rating).also { saved ->
+                    if (!saved) failure = IllegalStateException("Flashcard review row was not updated")
+                }
+            } catch (error: Exception) {
+                failure = error
+                false
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                ratingInFlight = false
+                if (!persisted) {
+                    setRatingControlsEnabled(true)
+                    failure?.let { ProductionCrashReporter.recordNonFatal(it, "FLASHCARD_RATING_SAVE") }
+                    RovexUndoSnackbar.show(
+                        window.decorView,
+                        "Could not save this rating. The current card has been kept.",
+                        "RETRY"
+                    ) { rateAndNext(rating) }
+                    return@runOnUiThread
+                }
+
+                lastRatedCardId = card.id
+                studied++
+                elapsedSeconds = (System.currentTimeMillis() - startedAt) / 1000L
+                position++
+                if (position < count) shuffleRemainingCards(position)
+                savePosition()
+                StudyEventSpine.publishAsync(
+                    StudyEventSpine.Event(
+                        "flashcard_reviewed",
+                        source = "flashcards",
+                        metadata = mapOf("rating" to rating.toString(), "deckId" to deckId.toString())
+                    )
+                )
+                showingBack = false
+                if ((sessionLimit > 0 && studied >= sessionLimit) || position >= count) {
+                    completeSession()
+                    return@runOnUiThread
+                }
+                refreshCardData()
+            }
+        }
+    }
+
+'''
+    replace_once(activity, old_rating, new_rating, "persisted-rating-only advancement and recovery")
+
     test_path = root / "app/src/test/java/com/localqbank/library/FlashcardStudyInteractionRegressionTest.kt"
     test_path.parent.mkdir(parents=True, exist_ok=True)
     test_text = '''package com.localqbank.library
@@ -261,6 +346,19 @@ class FlashcardStudyInteractionRegressionTest {
         assertFalse(activity.contains("downX=e.rawX;downY=e.rawY;false"))
     }
 
+    @Test fun failedRatingPersistenceKeepsTheCurrentCardAndRestoresRetryControls() {
+        val activity = source()
+        val rating = activity.substringAfter("private fun rateAndNext(rating: Int)")
+            .substringBefore("private fun nextCard()")
+        val failureBranch = rating.substringAfter("if (!persisted)").substringBefore("lastRatedCardId = card.id")
+        assertTrue(rating.contains("acquireWorkerDb()"))
+        assertTrue(rating.contains("setRatingControlsEnabled(false)"))
+        assertTrue(failureBranch.contains("setRatingControlsEnabled(true)"))
+        assertTrue(failureBranch.contains("current card has been kept"))
+        assertFalse(failureBranch.contains("position++"))
+        assertTrue(rating.contains("RETRY"))
+    }
+
     @Test fun horizontalSwipePolicyAcceptsBothDirectionsButRejectsVerticalAndShortMovements() {
         assertTrue(FlashcardSwipePolicy.isHorizontalSwipe(80f, 20f, 72f))
         assertTrue(FlashcardSwipePolicy.isHorizontalSwipe(-80f, 20f, 72f))
@@ -283,6 +381,8 @@ class FlashcardStudyInteractionRegressionTest {
         raise SystemExit("Phase 767 failed to install gesture-aware WebView")
     if "downX=e.rawX;downY=e.rawY;false" in updated:
         raise SystemExit("Phase 767 legacy WebView swipe listener remains")
+    if "if (!persisted)" not in updated or "setRatingControlsEnabled(true)" not in updated:
+        raise SystemExit("Phase 767 failed to preserve and unlock the card after a failed SRS save")
     for marker in (
         "dbx.toggleBookmarked(card.id); true",
         "dbx.toggleMarked(card.id); true",
