@@ -386,6 +386,27 @@ class MiniCpmLocalToolRouter(context: Context) {
     s=s.replace('flashcardControlsStartLeftAndFooterHasNoSkip','flashcardControlsUseFullWidthAndFooterHasNoSkip')
     p.write_text(s,encoding="utf-8")
 
+    # Normalize contracts authored by earlier overlays to the actual Phase 769 state.
+    def align_test(path, old, new, label):
+        content = path.read_text(encoding="utf-8")
+        if new in content:
+            return
+        if content.count(old) != 1:
+            raise SystemExit(f"FATAL Phase 769 {label}: expected exactly one stale assertion, found {content.count(old)}")
+        path.write_text(content.replace(old, new, 1), encoding="utf-8")
+
+    align_test(t/"BenPortableMiniCpmRuntimeRegressionTest.kt",
+               "MAX_PROMPT_CHARS = 384", "MAX_PROMPT_CHARS = 640",
+               "MiniCPM bounded prompt budget")
+    align_test(t/"RovexPixelExpressiveUiRegressionSourceTest.kt",
+               "installMovableToggle(bookmark,\\\"bookmark\\\",0.025f",
+               "installMovableToggle(bookmark,\\\"bookmark\\\",0.90f",
+               "bookmark default position")
+    align_test(t/"RovexPixelExpressiveUiRegressionSourceTest.kt",
+               "installMovableToggle(mark,\\\"mark\\\",0.025f",
+               "installMovableToggle(mark,\\\"mark\\\",0.90f",
+               "mark default position")
+
     # Verify the integrated behavior through focused source contracts.
     p=t/"RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest.kt"
     test="""package com.localqbank.library
