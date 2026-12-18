@@ -492,6 +492,16 @@ class QuizSwipeNavigationController(
     )
     replace_once(
         flash,
+        '''    private fun rateAndNext(rating: Int) {
+        if (ratingInFlight) return
+''',
+        '''    private fun rateAndNext(rating: Int) {
+        if (ratingInFlight || cardActionInFlight) return
+''',
+        "prevent rating while another card DB action is active",
+    )
+    replace_once(
+        flash,
         '''    private fun runCardDb(block: (FlashcardDb) -> Boolean, onDone: (() -> Unit)? = null) {
         cardIo.execute {
 ''',
@@ -598,7 +608,7 @@ class HorizontalGestureAndFlashcardLoadingRegressionTest {
     @Test fun flashcardCursorChangesDoNotLeaveThePreviousCardActionable() {
         val flash = main("FlashcardStudyActivity.kt")
         val refresh = flash.substringAfter("private fun refreshCardData()").substringBefore("private fun runCardDb(")
-        assertTrue(refresh.contains("if (loadedPosition != rp)"))
+        assertTrue(refresh.contains("loadedPosition != rp || currentCardCache == null"))
         assertTrue(refresh.contains("currentCardCache = null"))
         assertTrue(refresh.contains("showCardLoadState(false)"))
         assertTrue(refresh.contains("showCardLoadState(true)"))
