@@ -184,6 +184,34 @@ def patch(root):
     once(surf,"fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f",
          "fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .42f else .24f","contrast-safe vivid panel intensity")
 
+    # Phase 762's eight-colour dashboard wheel is intentional; Phase 765 must not regress it.
+    intensity_test = root/T/"RovexPixelColorIntensityRegressionTest.kt"
+    if intensity_test.is_file():
+        test_source = intensity_test.read_text(encoding="utf-8")
+        wheel_signature = "@Test fun PixelDashboardUsesAnEightColourElectricAccentWheel()"
+        wheel_contract = '''    @Test fun PixelDashboardUsesAnEightColourElectricAccentWheel() {
+        val surfaces = source("RovexVisualSurfaceStyle.kt")
+        assertTrue(surfaces.contains("pixelAccentPalette"))
+        assertTrue(surfaces.contains("Color.rgb(255, 58, 132)"))
+        assertTrue(surfaces.contains("Color.rgb(157, 76, 255)"))
+        assertTrue(surfaces.contains("Color.rgb(176, 224, 52)"))
+        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]"))
+        assertTrue(surfaces.contains("if (pixel) 132 else 76"))
+        assertTrue(surfaces.contains("if (pixel) 96 else 36"))
+        val home = source("RovexVisualSurfaceStyle.kt").substringAfter("fun homeFeature(").substringBefore("fun apply(")
+        assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
+        assertTrue(!home.contains("return pixelSurface(context, radiusDp, true)"))
+    }'''
+        if wheel_signature in test_source:
+            start = test_source.index(wheel_signature)
+            end = test_source.find("\\n    @Test", start + 1)
+            if end < 0: end = test_source.rfind("\\n}")
+            if end <= start: raise SystemExit("FATAL Pixel accent-wheel regression method boundary is invalid")
+            test_source = test_source[:start] + wheel_contract + "\\n" + test_source[end:]
+            intensity_test.write_text(test_source, encoding="utf-8")
+        elif test_source.count("PixelDashboardUsesAnEightColourElectricAccentWheel") != 1:
+            raise SystemExit("FATAL Pixel accent-wheel regression contract missing or duplicated")
+
     home=root/B/"RovexHomeRevolution.kt"
     once(home,"""        val card = when (ThemeManager.get(c)) {
             ThemeManager.LIGHT -> 0.15f
