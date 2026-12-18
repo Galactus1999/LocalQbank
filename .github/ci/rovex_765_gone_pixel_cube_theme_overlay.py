@@ -108,17 +108,6 @@ def patch(root):
     once(surf,"fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f",
          "fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .42f else .24f","contrast-safe vivid panel intensity")
 
-    loader=root/B/"RovexMotionAssetLoader.kt"
-    once(loader,"    private const val MAX_THEMED_CACHE_ENTRIES = 8\n",'''    private const val MAX_THEMED_CACHE_ENTRIES = 8
-    @Volatile private var goneCubeCache: String? = null
-
-    /** One bounded immutable Lottie source shared by every Pixel dashboard panel. */
-    fun goneCubePanelsJson(context: Context): String = goneCubeCache ?: synchronized(this) {
-        goneCubeCache ?: context.applicationContext.assets.open("rovex/motion/gone_cube_panels.json")
-            .bufferedReader().use { it.readText() }.also { goneCubeCache = it }
-    }
-''',"shared G-ONE animation cache")
-
     home=root/B/"RovexHomeRevolution.kt"
     once(home,"""        val card = when (ThemeManager.get(c)) {
             ThemeManager.LIGHT -> 0.15f
