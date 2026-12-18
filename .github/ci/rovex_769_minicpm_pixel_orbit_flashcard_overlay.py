@@ -114,7 +114,7 @@ def main():
 
     # Deterministic local prefetch makes explicit QBank/flashcard requests work even if
     # a small model does not emit a tool call on that turn. All operations remain read-only.
-    router = base / "MiniCpmLocalToolRouter.kt"
+    router = b / "MiniCpmLocalToolRouter.kt"
     router_source = r"""package com.localqbank.library
 
 import android.content.Context
