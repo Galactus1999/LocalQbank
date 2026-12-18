@@ -271,9 +271,10 @@ import org.junit.Test
 class RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest {
  private fun src(n:String)=File(File(System.getProperty("user.dir"),"app/src/main/java/com/localqbank/library"),n).readText()
  @Test fun minicpmHasLongerBoundedOutputAndLocalReadOnlyTools(){
-  val b=src("MiniCpmContextBudget.kt");val t=src("MiniCpmToolRegistry.kt")
+  val b=src("MiniCpmContextBudget.kt");val t=src("MiniCpmToolRegistry.kt");val r=src("MiniCpmLocalToolRouter.kt")
   assertTrue(b.contains("MAX_OUTPUT_TOKENS = 192"));assertTrue(b.contains("MAX_TOOL_CALLS = 4"));assertTrue(b.contains("ENGINE_MAX_TOKENS = 768"))
   listOf("questionText","fun getQBankQuestion","fun searchFlashcards","fun listFlashcardDecks","fun getFlashcardCard").forEach{assertTrue(t.contains(it))}
+  assertTrue(r.contains("resolveExplicitRequest"));assertTrue(src("MiniCpmPromptBuilder.kt").contains("localEvidence"))
  }
  @Test fun orbitIsOptionalAndWorkspaceHandlesIme(){
   assertTrue(src("BenOrbitOverlay.kt").contains("getSharedPreferences(\\"rovex_orbit\\""))
