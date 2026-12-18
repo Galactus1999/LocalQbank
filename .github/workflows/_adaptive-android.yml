@@ -417,6 +417,32 @@ jobs:
             fi
           done
           echo "PASS: Phase 773 reliability contracts and compact searchable settings/tools UI"
+      - name: Apply Phase 774 Home aggregate mapping root fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_774_home_aggregate_mapping_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_774_home_aggregate_mapping_overlay.py
+          python3 tools/tests/test_rovex_774_home_aggregate_mapping_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase774-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase774-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 774 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 774 Home aggregate mapping and tombstone regression contract"
 
       - name: Test Firebase configuration validator
         shell: bash
