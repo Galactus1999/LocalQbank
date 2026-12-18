@@ -30,21 +30,21 @@ def main():
 
     # Retain the proven 768-token engine cap; increase the decode budget and bounded history only.
     p=b/"MiniCpmContextBudget.kt"; s=p.read_text(encoding="utf-8")
-    for old,new in (("MAX_OUTPUT_TOKENS = 96","MAX_OUTPUT_TOKENS = 192"),
-                    ("MAX_PROMPT_CHARS = 384","MAX_PROMPT_CHARS = 512"),
+    for old,new in (("MAX_OUTPUT_TOKENS = 96","MAX_OUTPUT_TOKENS = 256"),
+                    ("MAX_PROMPT_CHARS = 384","MAX_PROMPT_CHARS = 640"),
                     ("MAX_HISTORY_TURNS = 2","MAX_HISTORY_TURNS = 4"),
                     ("MAX_HISTORY_TURN_CHARS = 64","MAX_HISTORY_TURN_CHARS = 80"),
                     ("MAX_TOOL_CALLS = 2","MAX_TOOL_CALLS = 4")):
         s=s.replace(old,new)
-    if "MAX_OUTPUT_TOKENS = 192" not in s or "MAX_TOOL_CALLS = 4" not in s or "ENGINE_MAX_TOKENS = 768" not in s:
+    if "MAX_OUTPUT_TOKENS = 256" not in s or "MAX_TOOL_CALLS = 4" not in s or "ENGINE_MAX_TOKENS = 768" not in s:
         raise SystemExit("FATAL MiniCPM context policy")
     p.write_text(s,encoding="utf-8")
-    p=t/"MiniCpmContextBudgetTest.kt"; s=p.read_text(encoding="utf-8").replace("assertEquals(96, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)","assertEquals(192, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)")
+    p=t/"MiniCpmContextBudgetTest.kt"; s=p.read_text(encoding="utf-8").replace("assertEquals(96, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)","assertEquals(256, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)")
     if "assertEquals(192, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)" not in s: raise SystemExit("FATAL context unit assertion")
     p.write_text(s,encoding="utf-8")
     p=t/"BenPortableMiniCpmRuntimeRegressionTest.kt"; s=p.read_text(encoding="utf-8")
-    s=s.replace('contextBudget.contains("MAX_OUTPUT_TOKENS = 96")','contextBudget.contains("MAX_OUTPUT_TOKENS = 192")')
-    s=s.replace('contextBudget.contains("MAX_PROMPT_CHARS = 384")','contextBudget.contains("MAX_PROMPT_CHARS = 512")')
+    s=s.replace('contextBudget.contains("MAX_OUTPUT_TOKENS = 96")','contextBudget.contains("MAX_OUTPUT_TOKENS = 256")')
+    s=s.replace('contextBudget.contains("MAX_PROMPT_CHARS = 384")','contextBudget.contains("MAX_PROMPT_CHARS = 640")')
     if 'contextBudget.contains("MAX_OUTPUT_TOKENS = 192")' not in s: raise SystemExit("FATAL portable context contract")
     p.write_text(s,encoding="utf-8")
 
@@ -148,6 +148,7 @@ def main():
         val id=questionId.toLongOrNull()?.takeIf{it>0L}?:return mapOf("ok" to false,"error" to "invalid_question_id")
         val q=search.questionById(id)?:return mapOf("ok" to false,"error" to "question_not_found")
         return mapOf("ok" to true,"questionId" to q.id,"questionText" to q.text.take(1_200),
+            "options" to q.options.take(8).map { option -> mapOf("label" to option.label.take(8), "text" to option.text.take(240), "correct" to option.correct) },
             "correctAnswer" to q.correctAnswer.orEmpty().take(240),"explanation" to q.explanation.orEmpty().take(1_000))
     }
 
@@ -199,20 +200,20 @@ class MiniCpmLocalToolRouter(context: Context) {
         val recent = history.takeLast(4)
         val lastAssistant = recent.lastOrNull { it.role == "assistant" }?.text.orEmpty()
         val recentUserText = recent.filter { it.role == "user" }.joinToString(" ") { it.text }
-        val awaitingTopic = Regex("(?i)\\\\b(which|what|tell me|specify|provide)\\\\b").containsMatchIn(lastAssistant) &&
-            Regex("(?i)\\\\b(subject|topic|deck)\\\\b").containsMatchIn(lastAssistant)
-        val pendingQBank = awaitingTopic && Regex("(?i)\\\\b(qbank|question\\\\s+bank)\\\\b").containsMatchIn(recentUserText)
-        val pendingFlashcards = awaitingTopic && Regex("(?i)\\\\bflashcards?\\\\b").containsMatchIn(recentUserText)
-        val currentQBank = Regex("(?i)\\\\b(qbank|question\\\\s+bank)\\\\b").containsMatchIn(q)
-        val currentFlashcards = Regex("(?i)\\\\b(flashcards?|decks?)\\\\b").containsMatchIn(q)
+        val awaitingTopic = Regex("(?i)\\b(which|what|tell me|specify|provide)\\b").containsMatchIn(lastAssistant) &&
+            Regex("(?i)\\b(subject|topic|deck)\\b").containsMatchIn(lastAssistant)
+        val pendingQBank = awaitingTopic && Regex("(?i)\\b(qbank|question\\s+bank)\\b").containsMatchIn(recentUserText)
+        val pendingFlashcards = awaitingTopic && Regex("(?i)\\bflashcards?\\b").containsMatchIn(recentUserText)
+        val currentQBank = Regex("(?i)\\b(qbank|question\\s+bank)\\b").containsMatchIn(q)
+        val currentFlashcards = Regex("(?i)\\b(flashcards?|decks?)\\b").containsMatchIn(q)
         val wantsQBank = currentQBank || (pendingQBank && !currentFlashcards)
         val wantsFlashcards = currentFlashcards || (pendingFlashcards && !currentQBank)
-        val wantsStats = Regex("(?i)\\\\b(my performance|my stats|study stats|weak areas|learning summary)\\\\b").containsMatchIn(q)
+        val wantsStats = Regex("(?i)\\b(my performance|my stats|study stats|weak areas|learning summary)\\b").containsMatchIn(q)
         tools.beginTurn()
         if (wantsQBank) {
             val topic = if (!currentQBank) q else q.replace(
-                Regex("(?i)^.*?(?:find|search|look up|show me|get me)\\\\s+(?:a\\\\s+)?questions?\\\\s+(?:from|in)\\\\s+(?:my\\\\s+)?(?:local\\\\s+)?(?:qbank|question\\\\s+bank)\\\\s*(?:about|on|for)?\\\\s*"), ""
-            ).replace(Regex("(?i)^.*?(?:qbank|question\\\\s+bank)\\\\s+(?:for|about|on)\\\\s*"), "").trim()
+                Regex("(?i)^.*?(?:find|search|look up|show me|get me)\\s+(?:a\\s+)?questions?\\s+(?:from|in)\\s+(?:my\\s+)?(?:local\\s+)?(?:qbank|question\\s+bank)\\s*(?:about|on|for)?\\s*"), ""
+            ).replace(Regex("(?i)^.*?(?:qbank|question\\s+bank)\\s+(?:for|about|on)\\s*"), "").trim()
             if (topic.length < 2) return "The user explicitly requested a local QBank search but did not provide a medical topic. Ask one focused follow-up question asking which subject or topic to search. Do not claim that no questions exist."
             val result = tools.searchLocalQBank(topic.take(100))
             val hits = result["results"] as? List<*> ?: emptyList<Any>()
@@ -231,13 +232,13 @@ class MiniCpmLocalToolRouter(context: Context) {
             return "LOCAL QBANK RESULTS: " + org.json.JSONObject(result).toString().take(200)
         }
         if (wantsFlashcards) {
-            val listOnly = Regex("(?i)\\\\b(list|show|all|my)\\\\s+(?:my\\\\s+)?(?:flashcard\\\\s+)?decks?\\\\b").containsMatchIn(q) ||
-                (Regex("(?i)\\\\b(list|show|all|my)\\\\b").containsMatchIn(q) &&
-                    !Regex("(?i)\\\\b(search|find|look up|about|on|for)\\\\b").containsMatchIn(q))
+            val listOnly = Regex("(?i)\\b(list|show|all|my)\\s+(?:my\\s+)?(?:flashcard\\s+)?decks?\\b").containsMatchIn(q) ||
+                (Regex("(?i)\\b(list|show|all|my)\\b").containsMatchIn(q) &&
+                    !Regex("(?i)\\b(search|find|look up|about|on|for)\\b").containsMatchIn(q))
             if (listOnly) return "LOCAL FLASHCARD DECKS: " + org.json.JSONObject(tools.listFlashcardDecks()).toString().take(240)
             val topic = if (!currentFlashcards) q else q.replace(
-                Regex("(?i)^.*?(?:search|find|look up)\\\\s+(?:my\\\\s+)?flashcards?\\\\s*(?:about|on|for)?\\\\s*"), ""
-            ).replace(Regex("(?i)^.*?flashcards?\\\\s+(?:about|on|for)\\\\s*"), "").trim()
+                Regex("(?i)^.*?(?:search|find|look up)\\s+(?:my\\s+)?flashcards?\\s*(?:about|on|for)?\\s*"), ""
+            ).replace(Regex("(?i)^.*?flashcards?\\s+(?:about|on|for)\\s*"), "").trim()
             if (topic.length < 2) return "The user asked about local flashcards but did not specify a topic or deck. Ask one focused follow-up question."
             return "LOCAL FLASHCARD RESULTS: " + org.json.JSONObject(tools.searchFlashcards(topic.take(100))).toString().take(260)
         }
