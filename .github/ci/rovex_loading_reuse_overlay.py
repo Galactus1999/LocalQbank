@@ -717,7 +717,7 @@ class RovexFrankensteinImeVisibilityInstrumentedTest {
     }
 }
 ''', encoding="utf-8")
-theme_test.write_text('''package com.localqbank.library
+# Keep the loader retry contract formatting-independent: production intentionally uses compact Kotlin spacing.\nretry_contract = root / "app/src/test/java/com/localqbank/library/QuizQuestionLoaderRetryContractTest.kt"\nretry_contract_text = retry_contract.read_text(encoding="utf-8")\nold_retry_assertion = '        assertTrue(source.contains("Thread.currentThread().isInterrupted || token != loadToken"))'\nnew_retry_assertion = '        assertTrue(Regex("""Thread\\.currentThread\\(\\)\\.isInterrupted\\s*\\|\\|\\s*token\\s*!=\\s*loadToken""").containsMatchIn(source))'\nif new_retry_assertion not in retry_contract_text:\n    if retry_contract_text.count(old_retry_assertion) != 1:\n        raise SystemExit("QuizQuestionLoader retry contract: expected exactly one formatting-sensitive assertion")\n    retry_contract_text = retry_contract_text.replace(old_retry_assertion, new_retry_assertion, 1)\n    retry_contract.write_text(retry_contract_text, encoding="utf-8")\n\ntheme_test.write_text('''package com.localqbank.library
 
 import java.io.File
 import org.junit.Assert.assertFalse
