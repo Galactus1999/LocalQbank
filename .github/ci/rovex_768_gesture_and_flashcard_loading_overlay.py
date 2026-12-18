@@ -421,13 +421,16 @@ class QuizSwipeNavigationController(
     replace_once(
         flash,
         '''     val rp=position;val rm=mode;val rd=deckId;val rl=sessionLimit;val rs=shuffle;val old=sessionCardIds?.copyOf();val token=cardLoadGeneration.incrementAndGet()
-      cardLoadFailed = false
-      if (loadedPosition != rp || currentCardCache == null) {
-          currentCardCache = null
-          loadedPosition = -1
-          showCardLoadState(false)
-      }
-      cardIo.execute{
+     cardIo.execute{
+''',
+        '''     val rp=position;val rm=mode;val rd=deckId;val rl=sessionLimit;val rs=shuffle;val old=sessionCardIds?.copyOf();val token=cardLoadGeneration.incrementAndGet()
+     cardLoadFailed = false
+     if (loadedPosition != rp || currentCardCache == null) {
+         currentCardCache = null
+         loadedPosition = -1
+         showCardLoadState(false)
+     }
+     cardIo.execute{
 ''',
         "clear stale flashcard card before loading a changed cursor",
     )
