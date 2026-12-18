@@ -334,6 +334,9 @@ class MiniCpmLocalToolRouter(context: Context) {
         raise SystemExit("FATAL Phase 769 Pixel/flashcard regression assertion mismatch")
     s=s.replace('assertTrue(f.contains("setMargins(dp(58),0,0,0)"))',
                 'assertFalse(f.contains("setMargins(dp(58),0,0,0)"));assertTrue(f.contains("cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1))"))')
+    s=s.replace('installMovableToggle(bookmark,\"bookmark\",0.025f','installMovableToggle(bookmark,\"bookmark\",0.90f')
+    s=s.replace('installMovableToggle(mark,\"mark\",0.025f','installMovableToggle(mark,\"mark\",0.90f')
+    s=s.replace('flashcardControlsStartLeftAndFooterHasNoSkip','flashcardControlsUseFullWidthAndFooterHasNoSkip')
     p.write_text(s,encoding="utf-8")
 
     # Verify the integrated behavior through focused source contracts.
