@@ -53,7 +53,7 @@ def cube_json():
     for n,(x,y,scale,dx,dy) in enumerate(layout):
         c=palette[n%len(palette)]
         shapes=[face(right,rgba(c,.58),"Right side"),face(top,rgba(c,1.12),"Top face"),face(front,rgba(c),"Front face")]
-        layers.append({"ddd":0,"ind":n+1,"ty":4,"nm":f"G-ONE cube panel {n+1},"sr":1,
+        layers.append({"ddd":0,"ind":n+1,"ty":4,"nm":f"G-ONE cube panel {n+1}","sr":1,
           "ks":{"o":scalar(42,72,42),"r":scalar(-2 if n%2 else 2,2 if n%2 else -2,-2 if n%2 else 2),
                 "p":pos(x,y,dx,dy),"a":{"a":0,"k":[33,32,0]},"s":{"a":0,"k":[scale,scale,100]}},
           "ao":0,"shapes":shapes,"ip":0,"op":240,"st":0,"bm":0})
