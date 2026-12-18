@@ -172,7 +172,7 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     phase25_repeat_manifest="$(overlay_manifest)"
     if [[ "$phase25_applied_manifest" != "$phase25_repeat_manifest" ]]; then
       echo "Phase 25 second-application changed-file manifest:"
-      diff -u <(printf '%s\\n' "$phase25_applied_manifest") <(printf '%s\\n' "$phase25_repeat_manifest") || true
+      diff -u <(printf '%s\n' "$phase25_applied_manifest") <(printf '%s\n' "$phase25_repeat_manifest") || true
       fail "Phase 25 overlay changed source on second application"
     fi
     log "PASS: Phase 25 overlay applied once and is idempotent"
@@ -185,7 +185,7 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     phase26_repeat_manifest="$(overlay_manifest)"
     if [[ "$phase26_applied_manifest" != "$phase26_repeat_manifest" ]]; then
       echo "Phase 26 second-application changed-file manifest:"
-      diff -u <(printf '%s\\n' "$phase26_applied_manifest") <(printf '%s\\n' "$phase26_repeat_manifest") || true
+      diff -u <(printf '%s\n' "$phase26_applied_manifest") <(printf '%s\n' "$phase26_repeat_manifest") || true
       fail "Phase 26 overlay changed source on second application"
     fi
     log "PASS: Phase 26 custom question-set overlay applied once and is idempotent"
@@ -301,7 +301,7 @@ PY
     phase765_repeat_manifest="$(overlay_manifest)"
     if [[ "$phase765_applied_manifest" != "$phase765_repeat_manifest" ]]; then
       echo "Phase 765 second-application changed-file manifest:"
-      diff -u <(printf '%s\\n' "$phase765_applied_manifest") <(printf '%s\\n' "$phase765_repeat_manifest") || true
+      diff -u <(printf '%s\n' "$phase765_applied_manifest") <(printf '%s\n' "$phase765_repeat_manifest") || true
       fail "Phase 765 G-ONE Pixel/QBank reliability overlay is not idempotent"
     fi
     log "PASS: Phase 765 G-ONE Pixel and QBank cache overlay applied once and is idempotent"
