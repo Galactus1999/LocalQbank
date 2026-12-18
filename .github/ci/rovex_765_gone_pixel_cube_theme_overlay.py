@@ -443,6 +443,54 @@ class RovexGonePixelCubeThemeRegressionTest {
     usecase=root/B/"QuizAnswerUseCase.kt"
     patch_once(usecase,'if (!committed) return Result(accepted = false, correct = false, stableKey = key)','if (!committed) throw IllegalStateException("Answer could not be saved to the local QBank database")',"surface failed answer commit for retry UI")
 
+    # Elapsed-time writes are ordered before the answer commit without blocking the UI,
+    # and must not trigger a whole-progress-table refresh for every solved question.
+    vm=B/"QuizViewModel.kt"
+    patch_once(vm,'''    fun recordElapsedTime(stableKey: String, elapsedMs: Long) {
+        if (stableKey.isBlank() || elapsedMs <= 0L) return
+        PerformanceManager.submit {
+            data.progress.addTime(stableKey, elapsedMs)
+            PerformanceManager.invalidateProgress()
+            foregroundProgress = PerformanceManager.progress(appContext)
+        }
+    }''','''    fun recordElapsedTime(stableKey: String, elapsedMs: Long): java.util.concurrent.Future<*>? {
+        if (stableKey.isBlank() || elapsedMs <= 0L) return null
+        return PerformanceManager.submit {
+            data.progress.addTime(stableKey, elapsedMs)
+            PerformanceManager.invalidateProgress()
+        }
+    }''',"avoid full progress scan after each question timer write")
+    activity=B/"QuizActivity.kt"
+    patch_once(activity,'''    private fun recordCurrentTime() {
+        val key = quizViewModel.state.currentQuestion?.stableKey
+        if (questionStartedAt <= 0L || key.isNullOrBlank() || timeRecordedForKey == key) return
+        quizViewModel.recordElapsedTime(key, (SystemClock.elapsedRealtime() - questionStartedAt).coerceAtLeast(0L))
+        timeRecordedForKey = key
+    }''','''    private fun recordCurrentTime() {
+        val key = quizViewModel.state.currentQuestion?.stableKey
+        if (questionStartedAt <= 0L || key.isNullOrBlank() || timeRecordedForKey == key) return
+        quizViewModel.recordElapsedTime(key, (SystemClock.elapsedRealtime() - questionStartedAt).coerceAtLeast(0L))
+        timeRecordedForKey = key
+    }
+    /** Answer path: snapshot timer state on main, then await its queued write from the IO worker. */
+    private fun recordCurrentTimeForAnswer(): java.util.concurrent.Future<*>? {
+        val key = quizViewModel.state.currentQuestion?.stableKey
+        if (questionStartedAt <= 0L || key.isNullOrBlank() || timeRecordedForKey == key) return null
+        val future = quizViewModel.recordElapsedTime(key, (SystemClock.elapsedRealtime() - questionStartedAt).coerceAtLeast(0L))
+        timeRecordedForKey = key
+        return future
+    }''',"main-thread answer timer snapshot")
+    patch_once(activity,'QuizAnswerInteractionController(this, quizViewModel, ::recordCurrentTime, contentProvider = { content })','QuizAnswerInteractionController(this, quizViewModel, ::recordCurrentTimeForAnswer, contentProvider = { content })',"use ordered timer snapshot for answer")
+    controller=B/"QuizAnswerInteractionController.kt"
+    patch_once(controller,'import kotlinx.coroutines.launch','import kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext',"timer write await import")
+    patch_once(controller,'private val recordCurrentTime: () -> Unit,','private val recordCurrentTime: () -> java.util.concurrent.Future<*>?,',"timer future contract")
+    patch_once(controller,'''                recordCurrentTime()
+                viewModel.answer(question, label, practiceMode, examMode)''','''                val timerWrite = withContext(Dispatchers.Main.immediate) { recordCurrentTime() }
+                runCatching { timerWrite?.get() }.onFailure {
+                    android.util.Log.w("Rovex.Quiz", "Elapsed-time write failed; continuing answer commit", it)
+                }
+                viewModel.answer(question, label, practiceMode, examMode)''',"preserve timer-before-answer write ordering")
+
     # Immutable question-load and prefetch snapshots prevent wrong-question cache-key poisoning.
     loader=root/B/"QuizQuestionLoader.kt"
     loader.write_text('''package com.localqbank.library
