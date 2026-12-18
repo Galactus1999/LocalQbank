@@ -175,11 +175,17 @@ jobs:
           for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
             test -d "$target"
             python3 .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py "$target"
-            before="$(find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase765-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase765-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
             python3 .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py "$target"
-            after="$(find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
             if [[ "$before" != "$after" ]]; then
               echo "Phase 765 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
               exit 1
             fi
           done
