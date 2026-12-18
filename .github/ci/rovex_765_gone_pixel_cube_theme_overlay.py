@@ -81,7 +81,7 @@ def patch(root):
         success = rgb(57,255,20), onSuccess = Color.BLACK, successContainer = rgb(220,255,211), onSuccessContainer = rgb(15,86,10),
         error = rgb(255,23,23), onError = Color.BLACK, errorContainer = rgb(255,224,220), onErrorContainer = rgb(116,12,12),
         warning = rgb(255,233,0), onWarning = Color.BLACK, warningContainer = rgb(255,248,184), onWarningContainer = rgb(89,70,0),
-        info = rgb(0,125,190), infoContainer = rgb(218,244,255), selected = rgb(210,240,255),
+        info = rgb(0,106,158), infoContainer = rgb(218,244,255), selected = rgb(210,240,255),
         nav = rgb(248,250,253), navSelected = rgb(255,224,220), navOn = rgb(116,12,12)
     ) else roles(
         bg = rgb(5,6,9), surface = rgb(11,14,20), container = rgb(18,23,33), elevated = rgb(27,34,47),
