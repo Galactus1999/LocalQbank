@@ -557,6 +557,28 @@ class RovexGonePixelCubeThemeRegressionTest {
     usecase=root/B/"QuizAnswerUseCase.kt"
     patch_once(usecase,'if (!committed) return Result(accepted = false, correct = false, stableKey = key)','if (!committed) throw IllegalStateException("Answer could not be saved to the local QBank database")',"surface failed answer commit for retry UI")
 
+    patch_once(progressStore,'''    override fun addTime(id:String,elapsedMs:Long){
+        if(elapsedMs<=0L)return
+        synchronized(db) {
+            val x=stored(id)
+            db.writeStoredProgress(id,x.copy(timeMs=x.timeMs+elapsedMs))
+            db.updateLatestStudyAttemptTime(id, elapsedMs)
+        }
+        changed(false)
+    }''','''    override fun addTime(id:String,elapsedMs:Long){
+        if(elapsedMs<=0L)return
+        synchronized(db) {
+            db.withAnswerTransaction {
+                val x=stored(id)
+                db.writeStoredProgress(id,x.copy(timeMs=x.timeMs+elapsedMs))
+                db.updateLatestStudyAttemptTime(id,elapsedMs)
+            }
+            runCatching { changed(false) }.onFailure {
+                ProductionCrashReporter.recordNonFatal(it,"STUDY_TIME_POST_COMMIT")
+            }
+        }
+    }''',"atomic progress and attempt-history elapsed-time write")
+
     # Elapsed-time writes are ordered before the answer commit without blocking the UI,
     # and must not trigger a whole-progress-table refresh for every solved question.
     vm=root/B/"QuizViewModel.kt"
