@@ -464,11 +464,11 @@ class QuizQuestionLoader(
         val testId=state.testId
         val position=state.position
         val collectionQuestionId=if(collectionMode) state.collectionQuestionIds.getOrNull(position) else null
-        val requestKey=if(collectionMode) "id:${collectionQuestionId ?: -1L}" else "\$testId:\$position"
+        val requestKey=if(collectionMode) "id:${collectionQuestionId ?: -1L}" else "$testId:$position"
         if(requestKey!=key || (collectionMode && collectionQuestionId==null)) return
         val displayPosition=position+1
         val questionCount=state.questionCount
-        showLoading("Loading question \$displayPosition / \$questionCount…")
+        showLoading("Loading question $displayPosition / $questionCount…")
         loadToken++
         val token=loadToken
         executor.execute {
@@ -492,7 +492,7 @@ class QuizQuestionLoader(
                 val currentKey=if(current.collectionMode) "id:${currentId ?: -1L}" else "${current.testId}:${current.position}"
                 if(currentKey!=requestKey) return@postToMain
                 if(loaded!=null) {
-                    val identityMatches=if(collectionMode) loaded!!.id==collectionQuestionId else loaded!!.stableKey.startsWith("\$testId:")
+                    val identityMatches=if(collectionMode) loaded!!.id==collectionQuestionId else loaded!!.stableKey.startsWith("$testId:")
                     if(!identityMatches) {
                         ProductionCrashReporter.recordNonFatal(IllegalStateException("Loaded question identity mismatch"),"QUIZ_QUESTION_LOAD_IDENTITY_MISMATCH")
                         showUnavailable(); return@postToMain
@@ -532,12 +532,12 @@ class QuizQuestionPrefetcher(
                 if(Thread.currentThread().isInterrupted) return@execute
                 val collectionId=if(requestCollectionMode) requestCollectionIds.getOrNull(target) else null
                 if(requestCollectionMode && collectionId==null) return@forEach
-                val key=if(requestCollectionMode) "id:\$collectionId" else "\$requestTestId:\$target"
+                val key=if(requestCollectionMode) "id:$collectionId" else "$requestTestId:$target"
                 synchronized(cache) { if(cache.containsKey(key)) return@forEach }
                 val question=if(requestCollectionMode) collectionId?.let { quizViewModel.questionById(it) }
                     else quizViewModel.questionAt(requestTestId,target)
                 if(question!=null) {
-                    val matches=if(requestCollectionMode) question.id==collectionId else question.stableKey.startsWith("\$requestTestId:")
+                    val matches=if(requestCollectionMode) question.id==collectionId else question.stableKey.startsWith("$requestTestId:")
                     if(matches) synchronized(cache) { if(!cache.containsKey(key)) cache[key]=question }
                     else ProductionCrashReporter.recordNonFatal(IllegalStateException("Prefetched question identity mismatch"),"QUIZ_QUESTION_PREFETCH_IDENTITY_MISMATCH")
                 }
@@ -552,7 +552,7 @@ import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
 class RovexQuizQuestionLoadSnapshotRegressionTest {
-    private fun source(n:String)=File("src/main/java/com/localqbank/library/\$n").readText()
+    private fun source(n:String)=File("src/main/java/com/localqbank/library/$n").readText()
     @Test fun loaderCapturesRequestBeforeDispatchAndRejectsStaleCallbacks() {
         val s=source("QuizQuestionLoader.kt"); val dispatch=s.indexOf("executor.execute")
         assertTrue(dispatch>0)
