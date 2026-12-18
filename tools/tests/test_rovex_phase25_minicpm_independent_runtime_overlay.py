@@ -109,10 +109,13 @@ def main() -> None:
     check(r"\n" not in workspace_header, "generated workspace import header contains literal backslash-n text")
     phase25_version = 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle
     phase26_downstream_version = 'versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle
-    check(phase25_version or phase26_downstream_version, "version must be Phase 25 or validated Phase 26 downstream")
-    expected_code = "837" if phase25_version else "838"
-    expected_name = r'versionName = \"8.3.751\"' if phase25_version else r'versionName = \"8.3.752\"'
-    expected_label = "8.3.751" if phase25_version else "8.3.752"
+    phase30_downstream_version = 'versionCode = 839' in gradle and 'versionName = "8.3.753"' in gradle
+    check(phase25_version or phase26_downstream_version or phase30_downstream_version,
+          "version must be Phase 25 or a validated Phase 26/30 downstream")
+    expected_code = "837" if phase25_version else ("838" if phase26_downstream_version else "839")
+    expected_name = (r'versionName = \"8.3.751\"' if phase25_version else
+                     (r'versionName = \"8.3.752\"' if phase26_downstream_version else r'versionName = \"8.3.753\"'))
+    expected_label = "8.3.751" if phase25_version else ("8.3.752" if phase26_downstream_version else "8.3.753")
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
     check(f"versionCode = {expected_code}" in version_contract and expected_name in version_contract, "Phase 22 version contract not synchronized")
     qbank_contract = (project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8")

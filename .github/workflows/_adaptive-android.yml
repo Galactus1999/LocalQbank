@@ -167,6 +167,125 @@ jobs:
           python3 -m py_compile tools/tests/test_rovex_litertlm_018_api_contract.py
           python3 tools/tests/test_rovex_litertlm_018_api_contract.py "$ADAPTIVE_PROJECT"
 
+      - name: Apply Phase 765 G-ONE Pixel and QBank cache reliability overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase765-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase765-after-$target_id.txt"
+            home_source="$target/app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt"
+            home_before="$RUNNER_TEMP/phase765-home-before-$target_id.kt"
+            cp "$home_source" "$home_before"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 765 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              echo "RovexHomeRevolution second-application diff:"
+              diff -u "$home_before" "$home_source" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 765 applied and idempotent on build and source-candidate trees"
+
+      - name: Apply Phase 766 navigation, question loading and failure-safety overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_766_navigation_loading_safety_overlay.py"
+          payload_base=".github/ci/rovex_766_navigation_loading_safety_overlay.py.gz.b64"
+          payload_parts=(
+            "${payload_base}.part1"
+            "${payload_base}.part2"
+            "${payload_base}.part3a"
+            "${payload_base}.part3b1a"
+            "${payload_base}.part3b1b"
+            "${payload_base}.part3b2"
+          )
+          test -s "$runner"
+          for part in "${payload_parts[@]}"; do test -s "$part"; done
+          cat "${payload_parts[@]}" > "$RUNNER_TEMP/phase766.payload.b64"
+          printf '%s  %s\n' "37da787be58e6f7d119288bc8568c62499182be111287adc8f9a17aeb6288d44" "$RUNNER_TEMP/phase766.payload.b64" | sha256sum --check
+          python3 -m py_compile "$runner"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase766-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase766-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 766 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 766 applied and idempotent on build and source-candidate trees"
+
+      - name: Apply Phase 767 flashcard interaction reliability overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_767_flashcard_interaction_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase767-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase767-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 767 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 767 flashcard action and gesture repair applied and idempotent"
+
+      - name: Apply Phase 768 gesture and repeated flashcard loading reliability overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_768_gesture_and_flashcard_loading_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase768-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase768-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 768 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 768 gesture and repeated flashcard loading repair applied and idempotent"
+
       - name: Test Firebase configuration validator
         shell: bash
         run: python3 tools/test_validate_google_services.py

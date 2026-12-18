@@ -33,9 +33,16 @@ def main():
     check("＋ CREATE CUSTOM QUESTION SET" in library and "MiniCpmCustomQuestionSetActivity" in library,"QBank library entry missing")
     check('android:name=".MiniCpmCustomQuestionSetActivity"' in manifest and 'android:exported="false"' in manifest,"Activity registration missing or exported")
     check("val batchLimit = if (totalQuestions <= 500) totalQuestions else 250" in writer,"writer transaction bound changed")
-    check("versionCode = 838" in gradle and 'versionName = "8.3.752"' in gradle,"version did not advance")
-    check("versionCode = 838" in (p/"app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8"),"Phase22 version contract stale")
-    check("versionCode = 838" in (p/"app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8"),"QBank version contract stale")
+    phase26_version = "versionCode = 838" in gradle and 'versionName = "8.3.752"' in gradle
+    phase30_downstream = "versionCode = 839" in gradle and 'versionName = "8.3.753"' in gradle
+    check(phase26_version or phase30_downstream,"version must be Phase 26 or validated Phase 30 downstream")
+    expected_code = "838" if phase26_version else "839"
+    for contract_name, label in (
+        ("RovexPhase22HomeAndStudyToolsContractTest.kt", "Phase22"),
+        ("RovexQBankExplorerAndInteractiveGraphContractTest.kt", "QBank"),
+    ):
+        contract = (p/"app/src/test/java/com/localqbank/library"/contract_name).read_text(encoding="utf-8")
+        check(f"versionCode = {expected_code}" in contract, label+" version contract stale")
     check("generatedSetCommitsAsIndependentSourceAndPreservesImportedSource" in (p/"app/src/androidTest/java/com/localqbank/library/MiniCpmCustomQuestionSetPersistenceInstrumentedTest.kt").read_text(encoding="utf-8"),"persistence instrumentation missing")
     check("?: error(" in (p/"app/src/androidTest/java/com/localqbank/library/MiniCpmCustomQuestionSetPersistenceInstrumentedTest.kt").read_text(encoding="utf-8"),"instrumentation assertion typing regression")
     check("rejectsWrongOptionCountAndMultipleCorrectAnswers" in (p/"app/src/test/java/com/localqbank/library/MiniCpmCustomQuestionSetParserTest.kt").read_text(encoding="utf-8"),"parser negative tests missing")
