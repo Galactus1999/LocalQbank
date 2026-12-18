@@ -44,7 +44,7 @@ def pos(x,y,dx,dy):
     return {"a":1,"k":[{"t":0,"s":[x,y,0],"e":[x+dx,y+dy,0],"o":o,"i":i},{"t":120,"s":[x+dx,y+dy,0],"e":[x,y,0],"o":o,"i":i},{"t":240,"s":[x,y,0]}]}
 
 def cube_json():
-    palette=["#FF1717","#FFE900","#FF6800","#00BFFF","#39FF14","#00E5FF"]
+    palette=["#FF1717","#FFE900","#FF6800","#00BFFF","#FF1717","#FF6800"]
     layout=[(115,115,78,12,-10),(410,82,62,-10,12),(745,125,86,14,-8),(980,70,56,-8,10),(250,360,68,-12,-8),(565,330,92,12,9),(870,370,66,-10,-10),(55,520,50,9,-7),(1030,520,54,-8,-8)]
     front=[[0,20],[44,20],[44,64],[0,64]]
     top=[[0,20],[22,0],[66,0],[44,20]]
@@ -292,6 +292,312 @@ class RovexGonePixelCubeThemeRegressionTest {
     }
 }
 """,encoding="utf-8")
+
+    # Phase 766 — durable answers, immutable question-load snapshots, and Pandora retirement.
+    def patch_once(path, old, new, label):
+        text = path.read_text(encoding="utf-8")
+        count = text.count(old)
+        if count == 0:
+            if not new or new in text: return
+            raise SystemExit(f"FATAL {label}: old anchor missing")
+        if count != 1: raise SystemExit(f"FATAL {label}: expected one anchor, found {count}")
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def remove_region(path, start, end, label):
+        text = path.read_text(encoding="utf-8")
+        if start not in text: return
+        if text.count(start) != 1 or text.count(end) != 1: raise SystemExit(f"FATAL {label}: ambiguous region")
+        a=text.index(start); b=text.index(end,a)
+        if b<=a: raise SystemExit(f"FATAL {label}: invalid region")
+        path.write_text(text[:a]+text[b:],encoding="utf-8")
+
+    gradle=root/"app/build.gradle.kts"; gs=gradle.read_text(encoding="utf-8")
+    if 'versionCode = 840' in gs and 'versionName = "8.3.754"' in gs:
+        gs=gs.replace('versionCode = 840','versionCode = 841',1).replace('versionName = "8.3.754"','versionName = "8.3.755"',1)
+        gradle.write_text(gs,encoding="utf-8")
+    elif not ('versionCode = 841' in gs and 'versionName = "8.3.755"' in gs):
+        raise SystemExit("FATAL Phase 766 expected v8.3.754/code840")
+    for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+        p=root/T/n; t=p.read_text(encoding="utf-8").replace("versionCode = 840","versionCode = 841").replace(r'versionName = \"8.3.754\"',r'versionName = \"8.3.755\"')
+        p.write_text(t,encoding="utf-8")
+
+    # Pixel motion cards stay within the requested low-opacity band.
+    home=B/"RovexHomeRevolution.kt"
+    patch_once(home,"            ThemeManager.PIXEL -> 0.18f\n","            ThemeManager.PIXEL -> 0.12f\n","Pixel card opacity")
+    patch_once(home,"            ThemeManager.PIXEL -> 0.30f\n","            ThemeManager.PIXEL -> 0.22f\n","Pixel header opacity")
+    surf=B/"RovexVisualSurfaceStyle.kt"
+    patch_once(surf,"Color.rgb(0,191,255),Color.rgb(57,255,20),Color.rgb(0,229,255)","Color.rgb(0,191,255)","restrain Pixel dashboard accent cycle")
+
+    # Remove Pandora as a selectable/runtime theme. Legacy stored values migrate to Pixel.
+    tm=B/"ThemeManager.kt"
+    patch_once(tm,' const val PANDORA="pandora"',"","remove Pandora theme constant")
+    patch_once(tm,'        "pandora" -> PANDORA\n','        "pandora" -> PIXEL\n',"migrate Pandora preference")
+    patch_once(tm,'        AMOLED, PANDORA -> true\n','        AMOLED -> true\n',"remove Pandora dark-mode role")
+    patch_once(tm,'fun pastelYellowFill(c:Context)=when(get(c)){PANDORA->Color.rgb(48,48,22);AMOLED->Color.rgb(62,45,7);else->Color.rgb(250,239,210)}','fun pastelYellowFill(c:Context)=when(get(c)){AMOLED->Color.rgb(62,45,7);else->Color.rgb(250,239,210)}',"remove Pandora pastel fill")
+    patch_once(tm,'fun pastelYellowText(c:Context)=when(get(c)){PANDORA->Color.rgb(255,235,125);AMOLED->Color.rgb(255,209,84);else->Color.rgb(130,91,0)}','fun pastelYellowText(c:Context)=when(get(c)){AMOLED->Color.rgb(255,209,84);else->Color.rgb(130,91,0)}',"remove Pandora pastel text")
+    if "private fun cleanupRetiredThemeData" not in tm.read_text(encoding="utf-8"):
+        patch_once(tm,'    fun get(c:Context):String {\n', '''    @Volatile private var retiredThemeDataCleaned = false
+    private fun cleanupRetiredThemeData(c: Context) {
+        if (retiredThemeDataCleaned) return
+        synchronized(this) {
+            if (retiredThemeDataCleaned) return
+            c.applicationContext.getSharedPreferences("rovex_wallpaper", Context.MODE_PRIVATE)
+                .edit().remove("enabled_pandora").apply()
+            // User wallpaper originals may be large: unlink them off the UI thread.
+            PerformanceManager.submit {
+                c.applicationContext.filesDir.listFiles()?.forEach { file ->
+                    if (file.name.startsWith("rovex_wallpaper_pandora")) runCatching { file.delete() }
+                }
+            }
+            retiredThemeDataCleaned = true
+        }
+    }
+    fun get(c:Context):String {
+        cleanupRetiredThemeData(c)
+''',"retired Pandora wallpaper cleanup")
+    pal=B/"RovexPremiumPalette.kt"
+    patch_once(pal,'    const val PANDORA = "pandora"\n',"","remove Pandora palette key")
+    patch_once(pal,'            PANDORA -> pandora(dark)\n',"","remove Pandora palette dispatch")
+    remove_region(pal,'    private fun pandora(d: Boolean)','    private fun roles(','remove Pandora palette factory')
+    remove_region(B/"RovexThemeProfile.kt",'            ThemeManager.PANDORA -> RovexThemeProfile(','            ThemeManager.LIGHT -> RovexThemeProfile(','remove Pandora profile')
+    patch_once(B/"RovexVisualColors.kt",'            ThemeManager.PANDORA -> if (dark) { if (prominent) 190 else 174 } else { if (prominent) 174 else 156 }\n',"","remove Pandora visual alpha")
+    patch_once(B/"RovexColorFlowTextView.kt",'            ThemeManager.PANDORA -> Color.rgb(88,201,184) to Color.rgb(166,217,106)\n',"","remove Pandora text-flow colors")
+    patch_once(home,'            ThemeManager.PANDORA -> 0.14f\n',"","remove Pandora card opacity")
+    patch_once(home,'            ThemeManager.PANDORA -> 0.34f\n',"","remove Pandora header opacity")
+    settings=B/"SettingsScreen.kt"
+    patch_once(settings,'root.addView(category("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","●",roleTint(5)){showThemeDialog()})','root.addView(category("Themes","G-ONE Pixel, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})',"theme category")
+    patch_once(settings,'SettingHit("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}','SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}',"theme search text")
+    patch_once(settings,'val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"theme dialog choices")
+    patch_once(settings,'val labels=arrayOf("Pixel • Material 3 Expressive","Light","Mint","AMOLED","Pandora • Living World")','val labels=arrayOf("G-ONE Pixel","Light","Mint","AMOLED")',"theme dialog labels")
+    patch_once(settings,'val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("G-ONE pixel-cube panels with a restrained red, yellow, orange and sky-blue palette","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',"theme descriptions")
+    patch_once(settings,'val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"wallpaper theme targets")
+    patch_once(settings,'val labels=arrayOf("Pixel","Light","Mint","AMOLED","Pandora")','val labels=arrayOf("Pixel","Light","Mint","AMOLED")',"wallpaper labels")
+    patch_once(settings,'else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED || key == ThemeManager.PANDORA)','else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED)',"remove Pandora palette lookup")
+    patch_once(settings,'val themes=linkedMapOf(ThemeManager.PIXEL to "Pixel • Material 3 Expressive",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED",ThemeManager.PANDORA to "Pandora • Living World")','val themes=linkedMapOf(ThemeManager.PIXEL to "G-ONE Pixel",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")',"appearance theme list")
+    lab=B/"VisualLabActivity.kt"
+    patch_once(lab,'ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED, ThemeManager.PANDORA','ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED',"Visual Lab theme list")
+    patch_once(lab,'key == ThemeManager.AMOLED || key == ThemeManager.PANDORA','key == ThemeManager.AMOLED',"Visual Lab dark roles")
+    patch_once(B/"RovexThemeAuditMarker.kt",'USER_THEMES="PIXEL,LIGHT,MINT,AMOLED,PANDORA"','USER_THEMES="PIXEL,LIGHT,MINT,AMOLED"',"theme audit marker")
+    debug_preview=root/"app/src/debug/java/com/localqbank/library/RovexLiquidGlassPreviewActivity.kt"
+    if debug_preview.exists(): patch_once(debug_preview,'        PreviewTheme("PANDORA", "pandora", Color.rgb(110, 225, 205), Color.rgb(7, 25, 27))\n',"","remove Pandora debug preview")
+
+    pt=T/"RovexThemeProfileTest.kt"
+    patch_once(pt,'ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED, ThemeManager.PANDORA','ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED',"four theme list")
+    patch_once(pt,'fun allFiveSupportedThemesHaveDistinctVisualProfiles()','fun allFourSupportedThemesHaveDistinctVisualProfiles()',"rename four theme test")
+    patch_once(pt,'assertEquals(5, profiles.size)','assertEquals(4, profiles.size)',"theme count")
+    patch_once(pt,'assertEquals(5, profiles.map { it.name }.distinct().size)','assertEquals(4, profiles.map { it.name }.distinct().size)',"theme names")
+    patch_once(pt,'assertEquals(5, profiles.map { it.accent }.distinct().size)','assertEquals(4, profiles.map { it.accent }.distinct().size)',"theme accents")
+    patch_once(pt,'assertEquals(ThemeManager.PANDORA, ThemeManager.normalizeThemeKey("pandora"))','assertEquals(ThemeManager.PIXEL, ThemeManager.normalizeThemeKey("pandora"))',"legacy theme migration")
+    remove_region(pt,'    @Test\n    fun pandoraRetainsItsLivingWorldIdentityWithoutPurpleAccents()','    @Test\n    fun selectedAccentForegroundMeetsWcagAaForEveryTheme()',"remove Pandora palette test")
+    mt=root/"app/src/androidTest/java/com/localqbank/library/RovexHomeCardMotionPaletteRegressionTest.kt"
+    patch_once(mt,'val alternate = if (oldTheme == ThemeManager.PANDORA) ThemeManager.LIGHT else ThemeManager.PANDORA','val alternate = if (oldTheme == ThemeManager.LIGHT) ThemeManager.AMOLED else ThemeManager.LIGHT',"supported theme instrumentation")
+    gone_test=T/"RovexGonePixelCubeThemeRegressionTest.kt"
+    if gone_test.exists():
+        gt=gone_test.read_text(encoding="utf-8").replace('"rgb(57,255,20)"','"rgb(0,191,255)"')
+        gone_test.write_text(gt,encoding="utf-8")
+
+    # The answer path previously queued SQLite persistence and returned success immediately.
+    # This allowed the UI to reveal a solved answer before a durable write had completed.
+    study=B/"StudyCore.kt"
+    old='    fun commitAnswer(stableKey: String, answer: String, status: String): Boolean {'
+    end='\n    }\n}\n\ndata class StudyState('
+    replacement='''    private val answerCommitLock = Any()
+
+    /** Return true only after the local answer write has completed on the caller's IO lane. */
+    fun commitAnswer(stableKey: String, answer: String, status: String): Boolean = synchronized(answerCommitLock) {
+        if (stableKey.isBlank()) return@synchronized false
+        val prior = snapshot(stableKey)
+        val optimistic = prior.copy(stableKey=stableKey,status=status,attempts=prior.attempts+1,lastAttempted=System.currentTimeMillis())
+        pendingAnswers[stableKey] = optimistic
+        try {
+            progress.setAnswer(stableKey, answer, status)
+            PerformanceManager.invalidateProgress()
+            progressWarm = false // next point lookup reads the committed row; avoid a full corpus scan per answer.
+            pendingAnswers.remove(stableKey, optimistic)
+            true
+        } catch (error: Exception) {
+            pendingAnswers.remove(stableKey, optimistic)
+            PerformanceManager.invalidateProgress()
+            progressWarm = false
+            ProductionCrashReporter.recordNonFatal(error, "STUDY_ANSWER_COMMIT")
+            ProductionCrashReporter.breadcrumb(app, "study_answer_persist_failed:$stableKey")
+            false
+        }
+    }
+'''
+    ss=study.read_text(encoding="utf-8")
+    if old in ss:
+        if ss.count(old)!=1 or ss.count(end)!=1: raise SystemExit("FATAL answer commit method boundary mismatch")
+        a=ss.index(old); b=ss.index(end,a)
+        study.write_text(ss[:a]+replacement+ss[b+len('\n    }'):],encoding="utf-8")
+    elif "fun commitAnswer(stableKey: String, answer: String, status: String): Boolean = synchronized(answerCommitLock)" not in ss:
+        raise SystemExit("FATAL answer commit method missing")
+    # Drop obsolete generation counters from the now-synchronous commit path.
+    ss=study.read_text(encoding="utf-8")
+    ss=ss.replace('import java.util.concurrent.atomic.AtomicLong\n','')
+    ss=ss.replace('''    private val answerGeneration = ConcurrentHashMap<String, Long>()
+    private val generationCounter = AtomicLong(0L)
+''','')
+    study.write_text(ss,encoding="utf-8")
+    usecase=B/"QuizAnswerUseCase.kt"
+    patch_once(usecase,'if (!committed) return Result(accepted = false, correct = false, stableKey = key)','if (!committed) throw IllegalStateException("Answer could not be saved to the local QBank database")',"surface failed answer commit for retry UI")
+
+    # Immutable question-load and prefetch snapshots prevent wrong-question cache-key poisoning.
+    loader=B/"QuizQuestionLoader.kt"
+    loader.write_text('''package com.localqbank.library
+
+/** Async question loading with immutable request identity captured on the caller thread. */
+class QuizQuestionLoader(
+    private val quizViewModel: QuizViewModel,
+    private val executor: LifecycleExecutor,
+    private val cache: MutableMap<String, Question>,
+    private val postToMain: (() -> Unit) -> Unit,
+    private val isHostFinishing: () -> Boolean,
+    private val showLoading: (String) -> Unit,
+    private val showUnavailable: () -> Unit,
+    private val onLoaded: () -> Unit
+) {
+    @Volatile private var loadToken = 0L
+    fun load(key: String) {
+        val state=quizViewModel.state
+        val collectionMode=state.collectionMode
+        val testId=state.testId
+        val position=state.position
+        val collectionQuestionId=if(collectionMode) state.collectionQuestionIds.getOrNull(position) else null
+        val requestKey=if(collectionMode) "id:\${collectionQuestionId ?: -1L}" else "\$testId:\$position"
+        if(requestKey!=key || (collectionMode && collectionQuestionId==null)) return
+        val displayPosition=position+1
+        val questionCount=state.questionCount
+        showLoading("Loading question \$displayPosition / \$questionCount…")
+        loadToken++
+        val token=loadToken
+        executor.execute {
+            var loaded:Question?=null
+            var lastError:Throwable?=null
+            for(attempt in 0 until 3) {
+                if(Thread.currentThread().isInterrupted || token!=loadToken) return@execute
+                val result=runCatching {
+                    if(collectionMode) collectionQuestionId?.let { quizViewModel.questionById(it) }
+                    else quizViewModel.questionAt(testId,position)
+                }
+                loaded=result.getOrNull(); lastError=result.exceptionOrNull()
+                if(loaded!=null || attempt==2) break
+                try { Thread.sleep(if(attempt==0) 60L else 180L) }
+                catch(_:InterruptedException) { Thread.currentThread().interrupt(); return@execute }
+            }
+            postToMain {
+                if(isHostFinishing() || token!=loadToken) return@postToMain
+                val current=quizViewModel.state
+                val currentId=if(current.collectionMode) current.collectionQuestionIds.getOrNull(current.position) else null
+                val currentKey=if(current.collectionMode) "id:\${currentId ?: -1L}" else "\${current.testId}:\${current.position}"
+                if(currentKey!=requestKey) return@postToMain
+                if(loaded!=null) {
+                    val identityMatches=if(collectionMode) loaded!!.id==collectionQuestionId else loaded!!.stableKey.startsWith("\$testId:")
+                    if(!identityMatches) {
+                        ProductionCrashReporter.recordNonFatal(IllegalStateException("Loaded question identity mismatch"),"QUIZ_QUESTION_LOAD_IDENTITY_MISMATCH")
+                        showUnavailable(); return@postToMain
+                    }
+                    synchronized(cache) { cache[key]=loaded!! }
+                    onLoaded()
+                } else {
+                    if(lastError!=null) ProductionCrashReporter.recordNonFatal(lastError!!,"QUIZ_QUESTION_LOAD_RETRY_EXHAUSTED")
+                    showUnavailable()
+                }
+            }
+        }
+    }
+}
+''',encoding="utf-8")
+    prefetch=B/"QuizQuestionPrefetcher.kt"
+    prefetch.write_text('''package com.localqbank.library
+
+/** Bounded prefetch using an immutable test/session snapshot; workers never reread mutable cursor state. */
+class QuizQuestionPrefetcher(
+    private val quizViewModel: QuizViewModel,
+    private val executor: LifecycleExecutor,
+    private val cache: MutableMap<String, Question>
+) {
+    fun prefetch() {
+        val state=quizViewModel.state
+        val requestTestId=state.testId
+        val requestPosition=state.position
+        val requestCollectionMode=state.collectionMode
+        val requestCollectionIds=if(requestCollectionMode) state.collectionQuestionIds.copyOf() else longArrayOf()
+        val requestQuestionCount=state.questionCount
+        val depth=if(AppManagers.isReady()) PerformanceManager.effectivePrefetchDepth() else 2
+        val targets=(1..depth).map { requestPosition+it }.filter { it<requestQuestionCount }
+        if(targets.isEmpty()) return
+        executor.execute {
+            targets.forEach { target ->
+                if(Thread.currentThread().isInterrupted) return@execute
+                val collectionId=if(requestCollectionMode) requestCollectionIds.getOrNull(target) else null
+                if(requestCollectionMode && collectionId==null) return@forEach
+                val key=if(requestCollectionMode) "id:\$collectionId" else "\$requestTestId:\$target"
+                synchronized(cache) { if(cache.containsKey(key)) return@forEach }
+                val question=if(requestCollectionMode) collectionId?.let { quizViewModel.questionById(it) }
+                    else quizViewModel.questionAt(requestTestId,target)
+                if(question!=null) {
+                    val matches=if(requestCollectionMode) question.id==collectionId else question.stableKey.startsWith("\$requestTestId:")
+                    if(matches) synchronized(cache) { if(!cache.containsKey(key)) cache[key]=question }
+                    else ProductionCrashReporter.recordNonFatal(IllegalStateException("Prefetched question identity mismatch"),"QUIZ_QUESTION_PREFETCH_IDENTITY_MISMATCH")
+                }
+            }
+        }
+    }
+}
+''',encoding="utf-8")
+    snapshot_test=T/"RovexQuizQuestionLoadSnapshotRegressionTest.kt"
+    snapshot_test.write_text('''package com.localqbank.library
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+class RovexQuizQuestionLoadSnapshotRegressionTest {
+    private fun source(n:String)=File("src/main/java/com/localqbank/library/\$n").readText()
+    @Test fun loaderCapturesRequestBeforeDispatchAndRejectsStaleCallbacks() {
+        val s=source("QuizQuestionLoader.kt"); val dispatch=s.indexOf("executor.execute")
+        assertTrue(dispatch>0)
+        listOf("val testId=state.testId","val position=state.position","quizViewModel.questionAt(testId,position)","if(currentKey!=requestKey) return@postToMain").forEach { assertTrue(s.contains(it)) }
+        assertTrue(s.indexOf("val testId=state.testId")<dispatch)
+        assertTrue(s.indexOf("val position=state.position")<dispatch)
+    }
+    @Test fun prefetchUsesCapturedTestAndCollectionIds() {
+        val s=source("QuizQuestionPrefetcher.kt"); val dispatch=s.indexOf("executor.execute")
+        assertTrue(dispatch>0)
+        listOf("val requestTestId=state.testId","val requestPosition=state.position","val requestCollectionIds=if(requestCollectionMode) state.collectionQuestionIds.copyOf() else longArrayOf()","quizViewModel.questionAt(requestTestId,target)").forEach { assertTrue(s.contains(it)) }
+        assertTrue(s.indexOf("val requestTestId=state.testId")<dispatch)
+        assertTrue(s.indexOf("val requestPosition=state.position")<dispatch)
+        assertTrue(!s.substring(dispatch).contains("quizViewModel.state.testId"))
+        assertTrue(!s.substring(dispatch).contains("quizViewModel.state.position"))
+    }
+}
+''',encoding="utf-8")
+    durable=T/"QuizAnswerDurabilityInstrumentedTest.kt"
+    durable.write_text('''package com.localqbank.library
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+@RunWith(AndroidJUnit4::class)
+class QuizAnswerDurabilityInstrumentedTest {
+    @Test fun acceptedAnswerIsDurableBeforeCommitReturns() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        QBankDatabaseProvider.resetForTest(context)
+        try {
+            val key="durability-test:0:source-question"
+            val state=StudyStateRepository(context)
+            assertTrue(state.commitAnswer(key,"B","correct"))
+            val stored=QBankDb(context).readStoredProgress(key)
+            assertEquals("B",stored?.selected)
+            assertEquals("correct",stored?.status)
+            assertEquals(1,stored?.attempts)
+        } finally { QBankDatabaseProvider.resetForTest(context) }
+    }
+}
+''',encoding="utf-8")
+
+    print("PASS: Phase 766 durable QBank answer commits, immutable question loading, G-ONE palette and Pandora retirement applied")
     print("PASS: Phase 765 G-ONE Pixel cube theme + QBank cache correctness applied")
 
 if __name__=="__main__":
