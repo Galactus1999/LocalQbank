@@ -395,6 +395,18 @@ class RovexGonePixelCubeThemeRegressionTest {
     gone_test=root/T/"RovexGonePixelCubeThemeRegressionTest.kt"
     if gone_test.exists():
         gt=gone_test.read_text(encoding="utf-8").replace('"rgb(57,255,20)"','"rgb(0,191,255)"')
+        anchor='assertTrue(j.contains("p")); assertFalse(j.contains("ef"))'
+        replacement='assertTrue(j.contains("p")); assertFalse(j.contains("ef")); assertFalse(j.contains("0.2235294117647059")); assertFalse(j.contains("0.3176470588235294"))'
+        if anchor in gt: gt=gt.replace(anchor,replacement,1)
+        elif replacement not in gt: raise SystemExit("FATAL G-ONE non-rainbow asset test anchor missing")
+        if "pixelPanelsDoNotCycleThroughRainbowColours" not in gt:
+            gt=gt.replace('    @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){','''    @Test fun pixelPanelsDoNotCycleThroughRainbowColours(){
+        val s=source("RovexVisualSurfaceStyle.kt").substringAfter("val pixelAccents").substringBefore("val accents")
+        assertTrue(s.contains("Color.rgb(255,23,23)")); assertTrue(s.contains("Color.rgb(255,233,0)"))
+        assertTrue(s.contains("Color.rgb(255,104,0)")); assertTrue(s.contains("Color.rgb(0,191,255)"))
+        assertFalse(s.contains("57,255,20")); assertFalse(s.contains("0,229,255"))
+    }
+    @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){''',1)
         gone_test.write_text(gt,encoding="utf-8")
 
     # The answer path previously queued SQLite persistence and returned success immediately.
