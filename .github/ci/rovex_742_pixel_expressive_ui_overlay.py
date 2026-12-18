@@ -251,9 +251,9 @@ internal class RovexPixelExpressiveDrawable(context: Context) : Drawable() {
             r.textSize=11.5f
             r.background=GradientDrawable().apply{setColor(fills[i]);cornerRadius=dp(16).toFloat()}
             r.elevation=dp(2).toFloat()
-            ratingRow.addView(r,LinearLayout.LayoutParams(0,dp(42),1f).apply{if(i>0)setMargins(dp(5),0,0,0)})
+            ratingRow.addView(r,LinearLayout.LayoutParams(0,dp(48),1f).apply{if(i>0)setMargins(dp(5),0,0,0)})
         }
-        root.addView(ratingRow,LinearLayout.LayoutParams(-1,dp(50)))
+        root.addView(ratingRow,LinearLayout.LayoutParams(-1,dp(56)))
 '''
  start_token = "        ratingRow=LinearLayout(this).apply{\n"
  end_token = "        AdaptiveTypographyManager.apply(root)\n"
@@ -287,7 +287,7 @@ class RovexPixelExpressiveUiRegressionSourceTest {
   val q=source("QuizLayoutBuilder.kt");assertTrue(q.contains("tag = \"quiz:header\""));assertTrue(q.contains("tag = \"quiz:footer\""));assertFalse(q.contains("background = RovexVisualSurfaceStyle.glass(context, 17f, true)"));assertFalse(q.contains("background = RovexVisualSurfaceStyle.glass(context, 15f, false)"))
  }
  @Test fun flashcardControlsStartLeftAndFooterHasNoSkip(){
-  val f=source("FlashcardStudyActivity.kt");assertTrue(f.contains("installMovableToggle(bookmark,\"bookmark\",0.025f"));assertTrue(f.contains("installMovableToggle(mark,\"mark\",0.025f"));assertTrue(f.contains("setMargins(dp(58),0,0,0)"));assertTrue(f.contains("toggle_"+"$"+"{keyName}_x_v2"));assertFalse(f.contains("button(\"SKIP\""));assertTrue(f.contains("LinearLayout.LayoutParams(-1,dp(50))"))
+  val f=source("FlashcardStudyActivity.kt");assertTrue(f.contains("installMovableToggle(bookmark,\"bookmark\",0.025f"));assertTrue(f.contains("installMovableToggle(mark,\"mark\",0.025f"));assertTrue(f.contains("setMargins(dp(58),0,0,0)"));assertTrue(f.contains("toggle_"+"$"+"{keyName}_x_v2"));assertFalse(f.contains("button(\"SKIP\""));assertTrue(f.contains("LinearLayout.LayoutParams(-1,dp(56))"))
  }
 }
 ''',encoding="utf-8")
