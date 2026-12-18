@@ -109,4 +109,39 @@ for line in lines:
     normalized.append(line)
 updated = "".join(normalized)
 if updated != "".join(lines):
+
     engine.write_text(updated, encoding="utf-8")
+
+# Align generated source-contract tests with the implemented production contracts.
+# These are test-only corrections: preserve Result-based dashboard error delivery,
+# the single platform Activity transition, and formatting-independent request checks.
+def replace_contract(path: Path, old_text: str, new_text: str, label: str) -> None:
+    content = path.read_text(encoding="utf-8")
+    if new_text in content:
+        return
+    if content.count(old_text) != 1:
+        raise SystemExit(f"Phase 766 {label}: expected exactly one old assertion; found {content.count(old_text)}")
+    path.write_text(content.replace(old_text, new_text, 1), encoding="utf-8")
+
+contracts = target / "app/src/test/java/com/localqbank/library"
+replace_contract(
+    contracts / "QBankLoadingCallbackRegressionSourceTest.kt",
+    '        assertTrue(source.contains("dashboardInFlight = ConcurrentHashMap<Long, QBankCallbackBatch<List<DashboardTestRow>>>()"))',
+    '        assertTrue(source.contains("dashboardInFlight = ConcurrentHashMap<Long, QBankCallbackBatch<Result<List<DashboardTestRow>>>>()"))',
+    "dashboard callback batch type"
+)
+replace_contract(
+    contracts / "RovexHomeVisualRepairContractTest.kt",
+    '        assertTrue(nav.contains("activity.overridePendingTransition(0,0)"))',
+    '''        assertFalse(nav.contains("overridePendingTransition("))
+        assertFalse(nav.contains("ActivityOptions.makeCustomAnimation"))
+        assertTrue(nav.contains("activity.startActivity(intent)"))''',
+    "single native Activity transition"
+)
+replace_contract(
+    contracts / "RovexQuizQuestionLoadSnapshotRegressionTest.kt",
+    '        listOf("val testId=state.testId","val position=state.position","quizViewModel.questionAt(testId,position)","if(currentKey!=requestKey) return@postToMain").forEach { assertTrue(s.contains(it)) }',
+    '''        listOf("val testId=state.testId","val position=state.position","if(currentKey!=requestKey) return@postToMain").forEach { assertTrue(s.contains(it)) }
+        assertTrue(Regex("""quizViewModel\\.questionAt\\(testId,\\s*position\\)""").containsMatchIn(s))''',
+    "immutable question request snapshot"
+)
