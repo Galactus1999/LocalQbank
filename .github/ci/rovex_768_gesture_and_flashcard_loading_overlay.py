@@ -424,7 +424,6 @@ class QuizSwipeNavigationController(
      cardIo.execute{
 ''',
         '''     val rp=position;val rm=mode;val rd=deckId;val rl=sessionLimit;val rs=shuffle;val old=sessionCardIds?.copyOf();val token=cardLoadGeneration.incrementAndGet()
-     cardLoadFailed = false
      if (loadedPosition != rp || currentCardCache == null) {
          currentCardCache = null
          loadedPosition = -1
@@ -433,6 +432,17 @@ class QuizSwipeNavigationController(
      cardIo.execute{
 ''',
         "clear stale flashcard card before loading a changed cursor",
+    )
+    replace_once(
+        flash,
+        '''     cardIo.execute{
+      try{
+''',
+        '''     cardIo.execute{
+      var loadFailed = false
+      try{
+''',
+        "keep flashcard load failure state on its worker thread",
     )
     replace_once(
         flash,
@@ -455,9 +465,10 @@ class QuizSwipeNavigationController(
         flash,
         '''      }catch(t:Exception){runOnUiThread{if(!isFinishing&&!isDestroyed){ProductionCrashReporter.recordNonFatal(t,"FLASHCARD_CARD_LOAD");RovexUndoSnackbar.show(window.decorView,"Could not load this flashcard.")}}}
 ''',
-        '''      }catch(t:Exception){runOnUiThread{
+        '''      }catch(t:Exception){
+          loadFailed = true
+          runOnUiThread{
           if(!isFinishing&&!isDestroyed && !destroyed && token==cardLoadGeneration.get()){
-              cardLoadFailed=true
               ProductionCrashReporter.recordNonFatal(t,"FLASHCARD_CARD_LOAD")
               if(currentCardCache==null){
                   showCardLoadState(true)
@@ -466,7 +477,7 @@ class QuizSwipeNavigationController(
                   RovexUndoSnackbar.show(window.decorView,"Could not refresh this flashcard. Your current card is still available.","RETRY"){refreshCardData()}
               }
           }
-      }}}
+      }}
 ''',
         "flashcard load failure recovery",
     )
@@ -478,7 +489,7 @@ class QuizSwipeNavigationController(
           cardLoadInFlight.set(false)
           if(!destroyed&&(token!=cardLoadGeneration.get()||rp!=position||rm!=mode||rd!=deckId||rl!=sessionLimit)){
               runOnUiThread{if(!isFinishing&&!isDestroyed&&!destroyed)refreshCardData()}
-          } else if(!destroyed && !cardLoadFailed && token==cardLoadGeneration.get() && currentCardCache==null && count==0){
+          } else if(!destroyed && !loadFailed && token==cardLoadGeneration.get() && currentCardCache==null && count==0){
               runOnUiThread{if(!isFinishing&&!isDestroyed&&!destroyed)show()}
           }
       }
