@@ -72,7 +72,7 @@ def patch(root):
         p.write_text(s,encoding="utf-8")
 
     pal=root/B/"RovexPremiumPalette.kt"
-    region(pal,"    private fun pixel(d: Boolean) = if (!d) roles(","    private fun clinical(d: Boolean)",'''    /** G-ONE Pixel: fixed high-chroma red/yellow/orange/sky-blue/green over AMOLED-neutral surfaces. */
+    region(pal,"    private fun pixel(d: Boolean) = if (!d) roles(","    private fun clinical(d: Boolean)",'''    /** G-ONE Pixel: red/yellow/orange/sky-blue panel accents over AMOLED-neutral surfaces; green is reserved for success semantics. */
     private fun pixel(d: Boolean) = if (!d) roles(
         bg = rgb(247,249,252), surface = rgb(255,255,255), container = rgb(239,243,249), elevated = rgb(255,255,255),
         primary = rgb(255,23,23), onPrimary = Color.BLACK, primaryContainer = rgb(255,224,220), onPrimaryContainer = rgb(116,12,12),
