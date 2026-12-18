@@ -137,7 +137,7 @@ if "for(attempt in 0 until 3)" not in compact:
                 gravity = Gravity.CENTER
                 setTextColor(ThemeManager.accent(this@StudyToolsActivity))
             },LinearLayout.LayoutParams(dp(16),dp(48)))
-""", """            toolFilterEntries.add(ToolFilterEntry(card, section, "\${tool.title} \${tool.subtitle}".lowercase()))
+""", """            toolFilterEntries.add(ToolFilterEntry(card, section, "${tool.title} ${tool.subtitle}".lowercase()))
 """, "remove chevron and register searchable tool tile")
     once(tools, "lp.height = dp(94)", "lp.height = dp(88)", "compact tool tile height")
     once(tools, "        section.addView(grid,LinearLayout.LayoutParams(-1,-2))",
@@ -148,8 +148,8 @@ if "for(attempt in 0 until 3)" not in compact:
          "setPadding(dp(10),dp(8),dp(9),dp(8))", "compact settings category padding")
     once(settings, "addView(iconTile,LinearLayout.LayoutParams(dp(48),dp(48)).apply{setMargins(0,0,dp(12),0)})",
          "addView(iconTile,LinearLayout.LayoutParams(dp(40),dp(40)).apply{setMargins(0,0,dp(9),0)})", "compact settings category icon")
-    once(settings, "textSize=15.5f;typeface=Typeface.DEFAULT_BOLD",
-         "textSize=14.5f;typeface=Typeface.DEFAULT_BOLD", "compact settings category title")
+    once(settings, "copy.addView(TextView(activity).apply{text=title;textSize=15.5f;typeface=Typeface.DEFAULT_BOLD;setTextColor(ThemeManager.text(activity))})",
+         "copy.addView(TextView(activity).apply{text=title;textSize=14.5f;typeface=Typeface.DEFAULT_BOLD;setTextColor(ThemeManager.text(activity))})", "compact settings category title")
     once(settings, "addView(chevron,LinearLayout.LayoutParams(dp(26),dp(26)).apply{setMargins(dp(8),0,0,0)})",
          "addView(chevron,LinearLayout.LayoutParams(dp(22),dp(22)).apply{setMargins(dp(5),0,0,0)})", "compact settings category affordance")
     print("PASS Phase 773: QBank index ownership registered, whitespace-safe retry audit, compact searchable tool tiles and denser settings navigation.")
