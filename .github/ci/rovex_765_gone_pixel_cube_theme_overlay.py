@@ -36,11 +36,11 @@ def face(points,color,name):
     return {"ty":"gr","it":items,"nm":name,"np":3,"cix":2,"bm":0,"ix":1,"mn":"ADBE Vector Group","hd":False}
 
 def scalar(a,b,c):
-    o={"x":[0.42],"y":[0]}; i={"x":[0.58],"y":[1]}
+    o={"x":0.42,"y":0}; i={"x":0.58,"y":1}
     return {"a":1,"k":[{"t":0,"s":[a],"e":[b],"o":o,"i":i},{"t":120,"s":[b],"e":[c],"o":o,"i":i},{"t":240,"s":[c]}]}
 
 def pos(x,y,dx,dy):
-    o={"x":[0.42],"y":[0]}; i={"x":[0.58],"y":[1]}
+    o={"x":0.42,"y":0}; i={"x":0.58,"y":1}
     return {"a":1,"k":[{"t":0,"s":[x,y,0],"e":[x+dx,y+dy,0],"o":o,"i":i},{"t":120,"s":[x+dx,y+dy,0],"e":[x,y,0],"o":o,"i":i},{"t":240,"s":[x,y,0]}]}
 
 def cube_json():
