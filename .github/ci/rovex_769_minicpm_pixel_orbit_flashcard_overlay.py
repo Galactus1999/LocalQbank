@@ -265,6 +265,8 @@ class MiniCpmLocalToolRouter(context: Context) {
         s=s.replace(old,new)
     if "primary = rgb(0,105,125)" not in s or "secondary = rgb(116,65,194)" not in s or "tertiary = rgb(83,137,38)" not in s or "bg = rgb(5,8,14)" not in s or "LinearLayout.LayoutParams(-1,dp(56))" not in s:
         raise SystemExit("FATAL Phase 769 Pixel/flashcard regression assertion mismatch")
+    s=s.replace('assertTrue(f.contains("setMargins(dp(58),0,0,0)"))',
+                'assertFalse(f.contains("setMargins(dp(58),0,0,0)"));assertTrue(f.contains("cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1))"))')
     p.write_text(s,encoding="utf-8")
 
     # Verify the integrated behavior through focused source contracts.
