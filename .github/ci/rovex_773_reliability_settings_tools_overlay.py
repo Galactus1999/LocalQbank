@@ -86,7 +86,7 @@ if "for(attempt in 0 until 3)" not in compact:
         val toolSearch = EditText(this).apply {
             hint = "Find a study tool"
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             setTextColor(ThemeManager.text(this@StudyToolsActivity))
             setHintTextColor(ThemeManager.muted(this@StudyToolsActivity))
             setPadding(dp(14), 0, dp(14), 0)
