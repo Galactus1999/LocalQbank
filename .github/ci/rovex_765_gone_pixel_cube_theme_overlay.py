@@ -322,12 +322,12 @@ class RovexGonePixelCubeThemeRegressionTest {
         p.write_text(t,encoding="utf-8")
 
     # Pixel motion cards stay within the requested low-opacity band.
-    home=B/"RovexHomeRevolution.kt"
+    home=root/B/"RovexHomeRevolution.kt"
     patch_once(home,"            ThemeManager.PIXEL -> 0.18f\n","            ThemeManager.PIXEL -> 0.12f\n","Pixel card opacity")
     patch_once(home,"            ThemeManager.PIXEL -> 0.30f\n","            ThemeManager.PIXEL -> 0.22f\n","Pixel header opacity")
 
     # Remove Pandora as a selectable/runtime theme. Legacy stored values migrate to Pixel.
-    tm=B/"ThemeManager.kt"
+    tm=root/B/"ThemeManager.kt"
     patch_once(tm,' const val PANDORA="pandora"',"","remove Pandora theme constant")
     patch_once(tm,'        "pandora" -> PANDORA\n','        "pandora" -> PIXEL\n',"migrate Pandora preference")
     patch_once(tm,'        AMOLED, PANDORA -> true\n','        AMOLED -> true\n',"remove Pandora dark-mode role")
@@ -356,16 +356,16 @@ class RovexGonePixelCubeThemeRegressionTest {
     fun get(c:Context):String {
         cleanupRetiredThemeData(c)
 ''',"retired Pandora wallpaper cleanup")
-    pal=B/"RovexPremiumPalette.kt"
+    pal=root/B/"RovexPremiumPalette.kt"
     patch_once(pal,'    const val PANDORA = "pandora"\n',"","remove Pandora palette key")
     patch_once(pal,'            PANDORA -> pandora(dark)\n',"","remove Pandora palette dispatch")
     remove_region(pal,'    private fun pandora(d: Boolean)','    private fun roles(','remove Pandora palette factory')
-    remove_region(B/"RovexThemeProfile.kt",'            ThemeManager.PANDORA -> RovexThemeProfile(','            ThemeManager.LIGHT -> RovexThemeProfile(','remove Pandora profile')
-    patch_once(B/"RovexVisualColors.kt",'            ThemeManager.PANDORA -> if (dark) { if (prominent) 190 else 174 } else { if (prominent) 174 else 156 }\n',"","remove Pandora visual alpha")
-    patch_once(B/"RovexColorFlowTextView.kt",'            ThemeManager.PANDORA -> Color.rgb(88,201,184) to Color.rgb(166,217,106)\n',"","remove Pandora text-flow colors")
+    remove_region(root/B/"RovexThemeProfile.kt",'            ThemeManager.PANDORA -> RovexThemeProfile(','            ThemeManager.LIGHT -> RovexThemeProfile(','remove Pandora profile')
+    patch_once(root/B/"RovexVisualColors.kt",'            ThemeManager.PANDORA -> if (dark) { if (prominent) 190 else 174 } else { if (prominent) 174 else 156 }\n',"","remove Pandora visual alpha")
+    patch_once(root/B/"RovexColorFlowTextView.kt",'            ThemeManager.PANDORA -> Color.rgb(88,201,184) to Color.rgb(166,217,106)\n',"","remove Pandora text-flow colors")
     patch_once(home,'            ThemeManager.PANDORA -> 0.14f\n',"","remove Pandora card opacity")
     patch_once(home,'            ThemeManager.PANDORA -> 0.34f\n',"","remove Pandora header opacity")
-    settings=B/"SettingsScreen.kt"
+    settings=root/B/"SettingsScreen.kt"
     patch_once(settings,'root.addView(category("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","●",roleTint(5)){showThemeDialog()})','root.addView(category("Themes","G-ONE Pixel, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})',"theme category")
     patch_once(settings,'SettingHit("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}','SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}',"theme search text")
     patch_once(settings,'val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"theme dialog choices")
@@ -375,14 +375,14 @@ class RovexGonePixelCubeThemeRegressionTest {
     patch_once(settings,'val labels=arrayOf("Pixel","Light","Mint","AMOLED","Pandora")','val labels=arrayOf("Pixel","Light","Mint","AMOLED")',"wallpaper labels")
     patch_once(settings,'else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED || key == ThemeManager.PANDORA)','else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED)',"remove Pandora palette lookup")
     patch_once(settings,'val themes=linkedMapOf(ThemeManager.PIXEL to "Pixel • Material 3 Expressive",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED",ThemeManager.PANDORA to "Pandora • Living World")','val themes=linkedMapOf(ThemeManager.PIXEL to "G-ONE Pixel",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")',"appearance theme list")
-    lab=B/"VisualLabActivity.kt"
+    lab=root/B/"VisualLabActivity.kt"
     patch_once(lab,'ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED, ThemeManager.PANDORA','ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED',"Visual Lab theme list")
     patch_once(lab,'key == ThemeManager.AMOLED || key == ThemeManager.PANDORA','key == ThemeManager.AMOLED',"Visual Lab dark roles")
-    patch_once(B/"RovexThemeAuditMarker.kt",'USER_THEMES="PIXEL,LIGHT,MINT,AMOLED,PANDORA"','USER_THEMES="PIXEL,LIGHT,MINT,AMOLED"',"theme audit marker")
+    patch_once(root/B/"RovexThemeAuditMarker.kt",'USER_THEMES="PIXEL,LIGHT,MINT,AMOLED,PANDORA"','USER_THEMES="PIXEL,LIGHT,MINT,AMOLED"',"theme audit marker")
     debug_preview=root/"app/src/debug/java/com/localqbank/library/RovexLiquidGlassPreviewActivity.kt"
     if debug_preview.exists(): patch_once(debug_preview,'        PreviewTheme("PANDORA", "pandora", Color.rgb(110, 225, 205), Color.rgb(7, 25, 27))\n',"","remove Pandora debug preview")
 
-    pt=T/"RovexThemeProfileTest.kt"
+    pt=root/T/"RovexThemeProfileTest.kt"
     patch_once(pt,'ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED, ThemeManager.PANDORA','ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED',"four theme list")
     patch_once(pt,'fun allFiveSupportedThemesHaveDistinctVisualProfiles()','fun allFourSupportedThemesHaveDistinctVisualProfiles()',"rename four theme test")
     patch_once(pt,'assertEquals(5, profiles.size)','assertEquals(4, profiles.size)',"theme count")
@@ -392,14 +392,14 @@ class RovexGonePixelCubeThemeRegressionTest {
     remove_region(pt,'    @Test\n    fun pandoraRetainsItsLivingWorldIdentityWithoutPurpleAccents()','    @Test\n    fun selectedAccentForegroundMeetsWcagAaForEveryTheme()',"remove Pandora palette test")
     mt=root/"app/src/androidTest/java/com/localqbank/library/RovexHomeCardMotionPaletteRegressionTest.kt"
     patch_once(mt,'val alternate = if (oldTheme == ThemeManager.PANDORA) ThemeManager.LIGHT else ThemeManager.PANDORA','val alternate = if (oldTheme == ThemeManager.LIGHT) ThemeManager.AMOLED else ThemeManager.LIGHT',"supported theme instrumentation")
-    gone_test=T/"RovexGonePixelCubeThemeRegressionTest.kt"
+    gone_test=root/T/"RovexGonePixelCubeThemeRegressionTest.kt"
     if gone_test.exists():
         gt=gone_test.read_text(encoding="utf-8").replace('"rgb(57,255,20)"','"rgb(0,191,255)"')
         gone_test.write_text(gt,encoding="utf-8")
 
     # The answer path previously queued SQLite persistence and returned success immediately.
     # This allowed the UI to reveal a solved answer before a durable write had completed.
-    study=B/"StudyCore.kt"
+    study=root/B/"StudyCore.kt"
     old='    fun commitAnswer(stableKey: String, answer: String, status: String): Boolean {'
     end='\n    }\n}\n\ndata class StudyState('
     replacement='''    private val answerCommitLock = Any()
@@ -440,11 +440,11 @@ class RovexGonePixelCubeThemeRegressionTest {
     private val generationCounter = AtomicLong(0L)
 ''','')
     study.write_text(ss,encoding="utf-8")
-    usecase=B/"QuizAnswerUseCase.kt"
+    usecase=root/B/"QuizAnswerUseCase.kt"
     patch_once(usecase,'if (!committed) return Result(accepted = false, correct = false, stableKey = key)','if (!committed) throw IllegalStateException("Answer could not be saved to the local QBank database")',"surface failed answer commit for retry UI")
 
     # Immutable question-load and prefetch snapshots prevent wrong-question cache-key poisoning.
-    loader=B/"QuizQuestionLoader.kt"
+    loader=root/B/"QuizQuestionLoader.kt"
     loader.write_text('''package com.localqbank.library
 
 /** Async question loading with immutable request identity captured on the caller thread. */
@@ -509,7 +509,7 @@ class QuizQuestionLoader(
     }
 }
 ''',encoding="utf-8")
-    prefetch=B/"QuizQuestionPrefetcher.kt"
+    prefetch=root/B/"QuizQuestionPrefetcher.kt"
     prefetch.write_text('''package com.localqbank.library
 
 /** Bounded prefetch using an immutable test/session snapshot; workers never reread mutable cursor state. */
@@ -547,7 +547,7 @@ class QuizQuestionPrefetcher(
     }
 }
 ''',encoding="utf-8")
-    snapshot_test=T/"RovexQuizQuestionLoadSnapshotRegressionTest.kt"
+    snapshot_test=root/T/"RovexQuizQuestionLoadSnapshotRegressionTest.kt"
     snapshot_test.write_text('''package com.localqbank.library
 import java.io.File
 import org.junit.Assert.assertTrue
@@ -572,7 +572,7 @@ class RovexQuizQuestionLoadSnapshotRegressionTest {
     }
 }
 ''',encoding="utf-8")
-    durable=T/"QuizAnswerDurabilityInstrumentedTest.kt"
+    durable=root/T/"QuizAnswerDurabilityInstrumentedTest.kt"
     durable.write_text('''package com.localqbank.library
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
