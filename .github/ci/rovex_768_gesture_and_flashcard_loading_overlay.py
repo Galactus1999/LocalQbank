@@ -453,6 +453,8 @@ class QuizSwipeNavigationController(
     )
     replace_once(
         flash,
+        '''      }catch(t:Exception){runOnUiThread{if(!isFinishing&&!isDestroyed){ProductionCrashReporter.recordNonFatal(t,"FLASHCARD_CARD_LOAD");RovexUndoSnackbar.show(window.decorView,"Could not load this flashcard.")}}}
+''',
         '''      }catch(t:Exception){runOnUiThread{
           if(!isFinishing&&!isDestroyed && !destroyed && token==cardLoadGeneration.get()){
               cardLoadFailed=true
@@ -465,16 +467,6 @@ class QuizSwipeNavigationController(
               }
           }
       }}}
-''',
-        '''       }catch(t:Exception){runOnUiThread{if(!isFinishing&&!isDestroyed && token==cardLoadGeneration.get()){
-           ProductionCrashReporter.recordNonFatal(t,"FLASHCARD_CARD_LOAD")
-           if(currentCardCache==null) {
-               showCardLoadState(true)
-               RovexUndoSnackbar.show(window.decorView,"Could not load this flashcard. Your saved review history is unchanged.","RETRY"){refreshCardData()}
-           } else {
-               RovexUndoSnackbar.show(window.decorView,"Could not refresh this flashcard. Your current card is still available.","RETRY"){refreshCardData()}
-           }
-       }}}
 ''',
         "flashcard load failure recovery",
     )
