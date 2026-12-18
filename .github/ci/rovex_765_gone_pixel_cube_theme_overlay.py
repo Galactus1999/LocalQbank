@@ -204,10 +204,10 @@ def patch(root):
     }'''
         if wheel_signature in test_source:
             start = test_source.index(wheel_signature)
-            end = test_source.find("\\n    @Test", start + 1)
-            if end < 0: end = test_source.rfind("\\n}")
+            end = test_source.find("\n    @Test", start + 1)
+            if end < 0: end = test_source.rfind("\n}")
             if end <= start: raise SystemExit("FATAL Pixel accent-wheel regression method boundary is invalid")
-            test_source = test_source[:start] + wheel_contract + "\\n" + test_source[end:]
+            test_source = test_source[:start] + wheel_contract + "\n" + test_source[end:]
             intensity_test.write_text(test_source, encoding="utf-8")
         elif test_source.count("PixelDashboardUsesAnEightColourElectricAccentWheel") != 1:
             raise SystemExit("FATAL Pixel accent-wheel regression contract missing or duplicated")
