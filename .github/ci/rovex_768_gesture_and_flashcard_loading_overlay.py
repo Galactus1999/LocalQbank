@@ -6,9 +6,13 @@ import sys
 
 def replace_once(path: Path, old: str, new: str, label: str) -> None:
     text = path.read_text(encoding="utf-8")
-    if new in text:
+    if new and new in text:
         return
+    if not old:
+        raise SystemExit(f"Phase 768 {label}: empty source anchor")
     count = text.count(old)
+    if count == 0 and not new:
+        return
     if count != 1:
         raise SystemExit(f"Phase 768 {label}: expected exactly one anchor, found {count}")
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
@@ -387,6 +391,7 @@ class QuizSwipeNavigationController(
 ''',
         '''    private val cardLoadGeneration = java.util.concurrent.atomic.AtomicLong(0L)
     private var loadedPosition = -1
+    private var cardLoadFailed = false
 ''',
         "flashcard loaded-position fence",
     )
@@ -414,18 +419,25 @@ class QuizSwipeNavigationController(
     )
     replace_once(
         flash,
-        '''      val rp=position;val rm=mode;val rd=deckId;val rl=sessionLimit;val rs=shuffle;val old=sessionCardIds?.copyOf();val token=cardLoadGeneration.incrementAndGet()
-      cardIo.execute{
-''',
-        '''      val rp=position;val rm=mode;val rd=deckId;val rl=sessionLimit;val rs=shuffle;val old=sessionCardIds?.copyOf();val token=cardLoadGeneration.incrementAndGet()
-      if (loadedPosition != rp) {
+        '''     val rp=position;val rm=mode;val rd=deckId;val rl=sessionLimit;val rs=shuffle;val old=sessionCardIds?.copyOf();val token=cardLoadGeneration.incrementAndGet()
+      cardLoadFailed = false
+      if (loadedPosition != rp || currentCardCache == null) {
           currentCardCache = null
           loadedPosition = -1
+          showCardLoadState(false)
       }
-      if (currentCardCache == null) showCardLoadState(false)
       cardIo.execute{
 ''',
         "clear stale flashcard card before loading a changed cursor",
+    )
+    replace_once(
+        flash,
+        '''       val worker=acquireWorkerDb()?:return@execute;val scope=if(rm=="deck")rd else 0L;val qm=if(rm=="deck")"all" else rm
+''',
+        '''       val worker=acquireWorkerDb() ?: throw IllegalStateException("Flashcard database is temporarily unavailable")
+       val scope=if(rm=="deck")rd else 0L;val qm=if(rm=="deck")"all" else rm
+''',
+        "fail visibly when flashcard DB admission is unavailable",
     )
     replace_once(
         flash,
