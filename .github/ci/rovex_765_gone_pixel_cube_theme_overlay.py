@@ -639,7 +639,8 @@ class RovexGonePixelCubeThemeRegressionTest {
     # The quiz's foreground progress snapshot is immutable and is not refreshed after an answer.
     # Publish a bounded per-question overlay from the already-committed row; never reload the full table.
     ps=root/B/"ProgressStore.kt"
-    patch_once(ps,'    private fun stored(id: String): QBankDb.StoredProgress = db.readStoredProgress(id)\n        ?: QBankDb.StoredProgress(null,null,null,false,0,0L,0L,null,2.5f,0,0f,0L)','''    private fun stored(id: String): QBankDb.StoredProgress = db.readStoredProgress(id)
+    if "fun recordSnapshot(id: String)" not in ps.read_text(encoding="utf-8"):
+        patch_once(ps,'    private fun stored(id: String): QBankDb.StoredProgress = db.readStoredProgress(id)\n        ?: QBankDb.StoredProgress(null,null,null,false,0,0L,0L,null,2.5f,0,0f,0L)','''    private fun stored(id: String): QBankDb.StoredProgress = db.readStoredProgress(id)
         ?: QBankDb.StoredProgress(null,null,null,false,0,0L,0L,null,2.5f,0,0f,0L)
 
     /** One indexed row read for the quiz foreground overlay; no full progress snapshot scan. */
@@ -648,9 +649,11 @@ class RovexGonePixelCubeThemeRegressionTest {
         return ProgressRecord(x.selected,x.status,x.bookmark,x.lastAttempted,x.nextDue,x.timeMs,x.attempts,x.mistake)
     }''',"targeted progress row snapshot")
     sessionRepo=root/B/"QuizSessionRepository.kt"
-    patch_once(sessionRepo,'    val progress: ProgressRepository get() = progressStore','    val progress: ProgressRepository get() = progressStore\n    fun progressRecord(stableKey: String): ProgressRecord = progressStore.recordSnapshot(stableKey)',"expose targeted quiz progress row")
+    if "fun progressRecord(stableKey: String)" not in sessionRepo.read_text(encoding="utf-8"):
+        patch_once(sessionRepo,'    val progress: ProgressRepository get() = progressStore','    val progress: ProgressRepository get() = progressStore\n    fun progressRecord(stableKey: String): ProgressRecord = progressStore.recordSnapshot(stableKey)',"expose targeted quiz progress row")
     vm2=root/B/"QuizViewModel.kt"
-    patch_once(vm2,'    private val pendingBookmarks = QuizBookmarkOverlay()','    private val pendingBookmarks = QuizBookmarkOverlay()\n    private val answeredProgress = java.util.concurrent.ConcurrentHashMap<String, ProgressRecord>()',"answer progress overlay")
+    if "private val answeredProgress" not in vm2.read_text(encoding="utf-8"):
+        patch_once(vm2,'    private val pendingBookmarks = QuizBookmarkOverlay()','    private val pendingBookmarks = QuizBookmarkOverlay()\n    private val answeredProgress = java.util.concurrent.ConcurrentHashMap<String, ProgressRecord>()',"answer progress overlay")
     patch_once(vm2,'''    fun answer(question: Question, label: String, practiceMode: Boolean, examMode: Boolean): QuizAnswerUseCase.Result =
         answerUseCase.answer(question, label, practiceMode, examMode)''','''    fun answer(question: Question, label: String, practiceMode: Boolean, examMode: Boolean): QuizAnswerUseCase.Result {
         val result=answerUseCase.answer(question,label,practiceMode,examMode)
