@@ -255,9 +255,10 @@ class MiniCpmLocalToolRouter(context: Context) {
     for old,new in (("primary = rgb(255,23,23)","primary = rgb(0,105,125)"),
                     ("secondary = rgb(255,233,0)","secondary = rgb(116,65,194)"),
                     ("tertiary = rgb(255,104,0)","tertiary = rgb(83,137,38)"),
+                    ("bg = rgb(5,6,9)","bg = rgb(5,8,14)"),
                     ("LinearLayout.LayoutParams(-1,dp(50))","LinearLayout.LayoutParams(-1,dp(56))")):
         s=s.replace(old,new)
-    if "primary = rgb(0,105,125)" not in s or "secondary = rgb(116,65,194)" not in s or "tertiary = rgb(83,137,38)" not in s or "LinearLayout.LayoutParams(-1,dp(56))" not in s:
+    if "primary = rgb(0,105,125)" not in s or "secondary = rgb(116,65,194)" not in s or "tertiary = rgb(83,137,38)" not in s or "bg = rgb(5,8,14)" not in s or "LinearLayout.LayoutParams(-1,dp(56))" not in s:
         raise SystemExit("FATAL Phase 769 Pixel/flashcard regression assertion mismatch")
     p.write_text(s,encoding="utf-8")
 
