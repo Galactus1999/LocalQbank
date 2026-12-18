@@ -461,7 +461,8 @@ class RovexGonePixelCubeThemeRegressionTest {
         }
     }''',"avoid full progress scan after each question timer write")
     activity=root/B/"QuizActivity.kt"
-    patch_once(activity,'''    private fun recordCurrentTime() {
+    if "private fun recordCurrentTimeForAnswer" not in activity.read_text(encoding="utf-8"):
+        patch_once(activity,'''    private fun recordCurrentTime() {
         val key = quizViewModel.state.currentQuestion?.stableKey
         if (questionStartedAt <= 0L || key.isNullOrBlank() || timeRecordedForKey == key) return
         quizViewModel.recordElapsedTime(key, (SystemClock.elapsedRealtime() - questionStartedAt).coerceAtLeast(0L))
@@ -480,9 +481,10 @@ class RovexGonePixelCubeThemeRegressionTest {
         timeRecordedForKey = key
         return future
     }''',"main-thread answer timer snapshot")
-    patch_once(activity,'QuizAnswerInteractionController(this, quizViewModel, ::recordCurrentTime, contentProvider = { content })','QuizAnswerInteractionController(this, quizViewModel, ::recordCurrentTimeForAnswer, contentProvider = { content })',"use ordered timer snapshot for answer")
+        patch_once(activity,'QuizAnswerInteractionController(this, quizViewModel, ::recordCurrentTime, contentProvider = { content })','QuizAnswerInteractionController(this, quizViewModel, ::recordCurrentTimeForAnswer, contentProvider = { content })',"use ordered timer snapshot for answer")
     controller=root/B/"QuizAnswerInteractionController.kt"
-    patch_once(controller,'import kotlinx.coroutines.launch','import kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext',"timer write await import")
+    if "import kotlinx.coroutines.withContext" not in controller.read_text(encoding="utf-8"):
+        patch_once(controller,'import kotlinx.coroutines.launch','import kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext',"timer write await import")
     patch_once(controller,'private val recordCurrentTime: () -> Unit,','private val recordCurrentTime: () -> java.util.concurrent.Future<*>?,',"timer future contract")
     patch_once(controller,'''                recordCurrentTime()
                 viewModel.answer(question, label, practiceMode, examMode)''','''                val timerWrite = withContext(Dispatchers.Main.immediate) { recordCurrentTime() }
