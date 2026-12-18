@@ -800,7 +800,8 @@ class RovexQuizQuestionLoadSnapshotRegressionTest {
     }
 }
 ''',encoding="utf-8")
-    durable=root/T/"QuizAnswerDurabilityInstrumentedTest.kt"
+    durable=root/"app/src/androidTest/java/com/localqbank/library/QuizAnswerDurabilityInstrumentedTest.kt"
+    durable.parent.mkdir(parents=True,exist_ok=True)
     durable.write_text('''package com.localqbank.library
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
