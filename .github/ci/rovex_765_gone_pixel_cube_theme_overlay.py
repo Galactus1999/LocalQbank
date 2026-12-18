@@ -137,6 +137,8 @@ def patch(root):
             val animation = if (pixelCube) RovexMotionAssetLoader.goneCubePanelsJson(c) else RovexMotionAssetLoader.themedJson(c, first, second)
             val cacheKey = if (pixelCube) "rovex_pixel_gone_cube_panels_v1" else "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second
             setAnimationFromJson(animation, cacheKey)
+            val initialPaletteKey = if (pixelCube) "pixel:gone-cube-panels:v1" else ThemeManager.get(c) + ":" + first + ":" + second + ":" + (if (tagValue.startsWith(MOTION_CARD_PREFIX)) "theme-card" else "flow")
+            setTag(R.id.rovexMotionPaletteKey, initialPaletteKey)
             repeatCount = LottieDrawable.INFINITE
             repeatMode = LottieDrawable.RESTART
             speed = if (pixelCube) 0.48f else 0.38f""","G-ONE animation on Pixel cards")
@@ -250,7 +252,7 @@ class RovexGonePixelCubeThemeRegressionTest {
     }
     @Test fun PixelCardsUseTheGOneCubeAnimationAndLifecyclePolicy(){
         val h=source("RovexHomeRevolution.kt");val l=source("RovexMotionAssetLoader.kt")
-        assertTrue(h.contains("pixel:gone-cube-panels:v1"));assertTrue(h.contains("goneCubePanelsJson(c)"))
+        assertTrue(h.contains("pixel:gone-cube-panels:v1"));assertTrue(h.contains("goneCubePanelsJson(c)"));assertTrue(h.contains("setTag(R.id.rovexMotionPaletteKey, initialPaletteKey)"))
         assertTrue(h.contains("RenderMode.HARDWARE"));assertTrue(h.contains("onViewDetachedFromWindow"))
         assertTrue(l.contains("goneCubeCache"));assertTrue(l.contains("gone_cube_panels.json"))
     }
