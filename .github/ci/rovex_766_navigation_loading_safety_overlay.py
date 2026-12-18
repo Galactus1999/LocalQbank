@@ -31,9 +31,42 @@ if actual != EXPECTED_SOURCE_SHA256:
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(source, f"{__file__}<verified-payload>", "exec"), scope)
 
+# The dashboard snapshot is mutable (flashcard counts are filled asynchronously).
+# Capture the property once before checking it so Kotlin can safely smart-cast the local val.
+target = Path(sys.argv[1])
+dashboard = target / "app/src/main/java/com/localqbank/library/RovexSectionDashboardActivity.kt"
+dashboard_source = dashboard.read_text(encoding="utf-8")
+old_dashboard_guard = '    if(active!="flashcards" || (data.cards != null && data.cards.first >= 0)) sectionViews[active]=target'
+new_dashboard_guard = (
+    '    val cardCountsSnapshot = data.cards\\n'
+    '    if(active!="flashcards" || (cardCountsSnapshot?.first ?: -1) >= 0) sectionViews[active]=target'
+)
+if old_dashboard_guard in dashboard_source:
+    if dashboard_source.count(old_dashboard_guard) != 1:
+        raise SystemExit("Phase 766 dashboard cache guard is ambiguous")
+    dashboard_source = dashboard_source.replace(old_dashboard_guard, new_dashboard_guard, 1)
+    dashboard.write_text(dashboard_source, encoding="utf-8")
+elif new_dashboard_guard not in dashboard_source:
+    raise SystemExit("Phase 766 expected mutable DashboardSnapshot.cards cache guard was not found")
+
+# Keep the source regression contract aligned with the concurrency-safe local snapshot.
+dashboard_test = target / "app/src/test/java/com/localqbank/library/RovexNavigationAndQuizStabilityRegressionTest.kt"
+test_source = dashboard_test.read_text(encoding="utf-8")
+old_test_assertion = '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("data.cards.first >= 0"))'
+new_test_assertion = (
+    '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("val cardCountsSnapshot = data.cards"))\\n'
+    '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("cardCountsSnapshot?.first ?: -1"))'
+)
+if old_test_assertion in test_source:
+    if test_source.count(old_test_assertion) != 1:
+        raise SystemExit("Phase 766 dashboard regression assertion is ambiguous")
+    test_source = test_source.replace(old_test_assertion, new_test_assertion, 1)
+    dashboard_test.write_text(test_source, encoding="utf-8")
+elif new_test_assertion not in test_source:
+    raise SystemExit("Phase 766 expected dashboard cache regression assertion was not found")
+
 # Normalize the QBank executor-rejection branches in the same pass. This is
 # deliberately retained as a final guard for any older payload revisions.
-target = Path(sys.argv[1])
 engine = target / "app/src/main/java/com/localqbank/library/QBankLoadingEngine.kt"
 lines = engine.read_text(encoding="utf-8").splitlines(keepends=True)
 normalized = []
