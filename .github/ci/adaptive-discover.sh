@@ -128,6 +128,15 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_760_qbank_exam_selector_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py"
     python3 "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py" "$project"
+    # Phase 762 replaces the muted glass-like Pixel surfaces with vivid, multi-accent material.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_762_pixel_vivid_surfaces_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_762_pixel_vivid_surfaces_overlay.py" "$project"
+    pixel_vivid_before="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+    python3 "$ROOT/.github/ci/rovex_762_pixel_vivid_surfaces_overlay.py" "$project"
+    pixel_vivid_after="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+    [[ "$pixel_vivid_before" == "$pixel_vivid_after" ]] || fail "Phase 762 Pixel vivid-surface overlay is not idempotent"
+    log "PASS: Phase 762 vivid Pixel surfaces and second-application idempotence"
+
     # Apply Phase 23 after the 742–761 stack but before Phase 1/2 data/performance overlays.
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
@@ -172,7 +181,7 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     phase25_repeat_manifest="$(overlay_manifest)"
     if [[ "$phase25_applied_manifest" != "$phase25_repeat_manifest" ]]; then
       echo "Phase 25 second-application changed-file manifest:"
-      diff -u <(printf '%s\n' "$phase25_applied_manifest") <(printf '%s\n' "$phase25_repeat_manifest") || true
+      diff -u <(printf '%s\\n' "$phase25_applied_manifest") <(printf '%s\\n' "$phase25_repeat_manifest") || true
       fail "Phase 25 overlay changed source on second application"
     fi
     log "PASS: Phase 25 overlay applied once and is idempotent"
@@ -185,7 +194,7 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     phase26_repeat_manifest="$(overlay_manifest)"
     if [[ "$phase26_applied_manifest" != "$phase26_repeat_manifest" ]]; then
       echo "Phase 26 second-application changed-file manifest:"
-      diff -u <(printf '%s\n' "$phase26_applied_manifest") <(printf '%s\n' "$phase26_repeat_manifest") || true
+      diff -u <(printf '%s\\n' "$phase26_applied_manifest") <(printf '%s\\n' "$phase26_repeat_manifest") || true
       fail "Phase 26 overlay changed source on second application"
     fi
     log "PASS: Phase 26 custom question-set overlay applied once and is idempotent"
