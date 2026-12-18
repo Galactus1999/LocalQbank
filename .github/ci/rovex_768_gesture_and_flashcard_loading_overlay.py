@@ -445,7 +445,7 @@ class QuizSwipeNavigationController(
     )
     replace_once(
         flash,
-        '''         sessionCardIds=rest.toLongArray();count=rest.size;position=pos;currentCardCache=card
+        '''        sessionCardIds=rest.toLongArray();count=rest.size;position=pos;currentCardCache=card
 ''',
         '''         sessionCardIds=rest.toLongArray();count=rest.size;position=pos;loadedPosition=pos;currentCardCache=card
 ''',
