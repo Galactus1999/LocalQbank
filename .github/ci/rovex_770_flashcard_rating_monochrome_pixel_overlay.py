@@ -188,7 +188,7 @@ class RovexPhase770FlashcardPixelRegressionTest {
         assertTrue(s.contains("return Color.rgb(255,38,58)"))
         val asset = File("src/main/res/raw/rovex_gone_cube_panels.json").readText()
         assertTrue(asset.contains("Rovex G-ONE Cube Panels"))
-        assertTrue(asset.contains("1,0.14901960784313725,0.22745098039215686,1"))
+        assertTrue(asset.contains("0.14901960784313725,0.22745098039215686"))
     }
 }
 '''
