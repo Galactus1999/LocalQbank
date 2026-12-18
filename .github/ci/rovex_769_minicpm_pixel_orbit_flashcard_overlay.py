@@ -111,16 +111,14 @@ def main():
     }
 
 """
-    if "prev_state_valid" not in flash:
-        pattern=r"    fun review\\(cardId:Long,rating:Int\\):Boolean \\{.*?(?=    fun nextDayMillis\\(\\):Long)"
+    undo_start=flash.index("    fun undoLast(cardId:Long):Boolean")
+    undo_end=flash.index("    fun nextDayMillis():Long",undo_start)
+    undo_source=flash[undo_start:undo_end]
+    if "db.beginTransaction()" not in undo_source or "prev_state_valid=0" not in undo_source:
+        pattern=r"    fun review\(cardId:Long,rating:Int\):Boolean \{.*?(?=    fun nextDayMillis\(\):Long)"
         updated,n=re.subn(pattern,undo_block,flash,count=1,flags=re.S)
         if n!=1: raise SystemExit("FATAL Phase 769: could not replace SRS review/undo block")
         p.write_text(updated,encoding="utf-8")
-    else:
-        undo_start=flash.index("    fun undoLast(cardId:Long):Boolean")
-        undo_end=flash.index("    fun nextDayMillis():Long",undo_start)
-        if "db.beginTransaction()" not in flash[undo_start:undo_end] or "prev_state_valid=0" not in flash[undo_start:undo_end]:
-            raise SystemExit("FATAL Phase 769: existing SRS undo block is not the expected atomic implementation")
 
     # Snapshot files are deleted on the flashcard I/O executor, never from the UI completion callback.
     p=b/"FlashcardStudyActivity.kt"
