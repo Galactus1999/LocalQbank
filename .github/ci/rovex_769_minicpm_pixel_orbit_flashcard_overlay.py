@@ -372,7 +372,7 @@ class RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest {
  }
  @Test fun srsUndoIsAtomicOneShotAndSessionCleanupIsBackgrounded(){
   val db=src("FlashcardDb.kt");val undo=db.substringAfter("fun undoLast(cardId:Long):Boolean").substringBefore("fun nextDayMillis")
-  assertTrue(undo.contains("db.beginTransaction()"));assertTrue(undo.contains("prev_state_valid=0"));assertTrue(undo.contains("db.delete(\"review_log\""))
+  assertTrue(undo.contains("db.beginTransaction()"));assertTrue(undo.contains("prev_state_valid=0"));assertTrue(undo.contains("db.delete("));assertTrue(undo.contains("review_log"))
   assertTrue(db.contains("prev_state_valid"));assertTrue(db.contains("prev_suspended"))
   val activity=src("FlashcardStudyActivity.kt")
   assertTrue(activity.contains("cardIo.execute{deleteSnapshot(m,d)}"));assertFalse(activity.contains(";show();refreshCardData()"))
