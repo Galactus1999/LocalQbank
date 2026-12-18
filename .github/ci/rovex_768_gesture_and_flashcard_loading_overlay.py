@@ -23,6 +23,16 @@ def replace_whole(path: Path, old: str, new: str, label: str) -> None:
     path.write_text(new, encoding="utf-8")
 
 
+def replace_exact_count(path: Path, old: str, new: str, expected: int, label: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    if text.count(new) == expected:
+        return
+    count = text.count(old)
+    if count != expected:
+        raise SystemExit(f"Phase 768 {label}: expected {expected} baseline anchors, found {count}")
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: rovex_768_gesture_and_flashcard_loading_overlay.py <project-root>")
@@ -460,8 +470,13 @@ class QuizSwipeNavigationController(
     )
 
     # Accessibility sizing: keep the main repeated-use controls at or above 48dp.
-    replace_once(flash, "FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP or Gravity.START)", "FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP or Gravity.START)", "flashcard bookmark hit target")
-    replace_once(flash, "FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP or Gravity.START)", "FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP or Gravity.START)", "flashcard mark hit target")
+    replace_exact_count(
+        flash,
+        "FrameLayout.LayoutParams(dp(44),dp(44),Gravity.TOP or Gravity.START)",
+        "FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP or Gravity.START)",
+        2,
+        "flashcard bookmark and mark hit targets",
+    )
     replace_once(flash, "LinearLayout.LayoutParams(0,dp(42),1f)", "LinearLayout.LayoutParams(0,dp(48),1f)", "flashcard rating hit targets")
     replace_once(flash, "root.addView(ratingRow,LinearLayout.LayoutParams(-1,dp(50)))", "root.addView(ratingRow,LinearLayout.LayoutParams(-1,dp(56)))", "flashcard rating row height")
     replace_once(
