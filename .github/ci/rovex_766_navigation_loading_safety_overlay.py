@@ -35,7 +35,7 @@ pre_dashboard = pre_target / "app/src/main/java/com/localqbank/library/RovexSect
 if pre_dashboard.is_file():
     pre_source = pre_dashboard.read_text(encoding="utf-8")
     wrapped_guard = (
-        '    val cardCountsSnapshot = data.cards\\n'
+        '    val cardCountsSnapshot = data.cards\n'
         '    if(active!="flashcards" || (cardCountsSnapshot?.first ?: -1) >= 0) sectionViews[active]=target'
     )
     payload_guard = '    if(active!="flashcards" || (data.cards != null && data.cards.first >= 0)) sectionViews[active]=target'
@@ -47,7 +47,7 @@ pre_dashboard_test = pre_target / "app/src/test/java/com/localqbank/library/Rove
 if pre_dashboard_test.is_file():
     pre_test = pre_dashboard_test.read_text(encoding="utf-8")
     wrapped_test = (
-        '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("val cardCountsSnapshot = data.cards"))\\n'
+        '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("val cardCountsSnapshot = data.cards"))\n'
         '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("cardCountsSnapshot?.first ?: -1"))'
     )
     payload_test = '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("data.cards.first >= 0"))'
