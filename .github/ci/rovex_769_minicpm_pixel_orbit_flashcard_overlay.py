@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Phase 769: MiniCPM, Orbit, Pixel palette, keyboard and flashcard viewport repairs."""
+from pathlib import Path
+import sys
+
+B=Path("app/src/main/java/com/localqbank/library")
+T=Path("app/src/test/java/com/localqbank/library")
+
+def once(p, old, new, label):
+    s=p.read_text(encoding="utf-8")
+    if new in s: return
+    if s.count(old)!=1: raise SystemExit(f"FATAL Phase 769 {label}: expected one anchor, found {s.count(old)}")
+    p.write_text(s.replace(old,new,1),encoding="utf-8")
+
+def main():
+    if len(sys.argv)!=2: raise SystemExit("usage: phase769 <project-root>")
+    root=Path(sys.argv[1]).resolve(); b=root/B; t=root/T
+    gradle=root/"app/build.gradle.kts"
+    g=gradle.read_text(encoding="utf-8")
+    if "versionCode = 842" in g and 'versionName = "8.3.756"' in g:
+        g=g.replace("versionCode = 842","versionCode = 843",1).replace('versionName = "8.3.756"','versionName = "8.3.757"',1)
+        gradle.write_text(g,encoding="utf-8")
+    elif "versionCode = 843" not in g or 'versionName = "8.3.757"' not in g:
+        raise SystemExit("FATAL Phase 769: unexpected version baseline")
+    for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+        p=t/n; s=p.read_text(encoding="utf-8")
+        if "versionCode = 843" not in s:
+            if s.count("versionCode = 842")!=1 or s.count("8.3.756")!=1: raise SystemExit(f"FATAL version contract {n}")
+            p.write_text(s.replace("versionCode = 842","versionCode = 843",1).replace("8.3.756","8.3.757",1),encoding="utf-8")
+
+    # Retain the proven 768-token engine cap; increase the decode budget and bounded history only.
+    p=b/"MiniCpmContextBudget.kt"; s=p.read_text(encoding="utf-8")
+    for old,new in (("MAX_OUTPUT_TOKENS = 96","MAX_OUTPUT_TOKENS = 192"),
+                    ("MAX_PROMPT_CHARS = 384","MAX_PROMPT_CHARS = 512"),
+                    ("MAX_HISTORY_TURNS = 2","MAX_HISTORY_TURNS = 3"),
+                    ("MAX_HISTORY_TURN_CHARS = 64","MAX_HISTORY_TURN_CHARS = 80"),
+                    ("MAX_TOOL_CALLS = 2","MAX_TOOL_CALLS = 4")):
+        s=s.replace(old,new)
+    if "MAX_OUTPUT_TOKENS = 192" not in s or "MAX_TOOL_CALLS = 4" not in s or "ENGINE_MAX_TOKENS = 768" not in s:
+        raise SystemExit("FATAL MiniCPM context policy")
+    p.write_text(s,encoding="utf-8")
+    p=t/"MiniCpmContextBudgetTest.kt"; s=p.read_text(encoding="utf-8").replace("assertEquals(96, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)","assertEquals(192, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)")
+    if "assertEquals(192, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)" not in s: raise SystemExit("FATAL context unit assertion")
+    p.write_text(s,encoding="utf-8")
+    p=t/"BenPortableMiniCpmRuntimeRegressionTest.kt"; s=p.read_text(encoding="utf-8")
+    s=s.replace('contextBudget.contains("MAX_OUTPUT_TOKENS = 96")','contextBudget.contains("MAX_OUTPUT_TOKENS = 192")')
+    s=s.replace('contextBudget.contains("MAX_PROMPT_CHARS = 384")','contextBudget.contains("MAX_PROMPT_CHARS = 512")')
+    if 'contextBudget.contains("MAX_OUTPUT_TOKENS = 192")' not in s: raise SystemExit("FATAL portable context contract")
+    p.write_text(s,encoding="utf-8")
+
+    # Full question lookup through the existing authoritative QBank repository.
+    p=b/"LocalQBankSearchService.kt"
+    once(p,"    fun search(\n","    fun questionById(questionId: Long): QBankDb.Question? = db.questionById(questionId)\n\n    fun search(\n","QBank full question lookup")
+    # Read-only bounded flashcard search; no new DB, no SRS writes.
+    p=b/"FlashcardDb.kt"
+    once(p,"    fun cardAt(deckId:Long,pos:Int):Card?=","""    fun searchCards(query:String,limit:Int=5):List<Card>{
+        val clean=query.trim().replace("%","").replace("_","").take(120)
+        if(clean.length<2||limit<=0)return emptyList()
+        val pattern="%$clean%"
+        return db.rawQuery("SELECT id,deck_id,front,back,tags,position,bookmarked,due,interval,ease,reps,lapses,suspended,marked,last_rating FROM card WHERE suspended=0 AND (front LIKE ? OR back LIKE ? OR tags LIKE ?) ORDER BY due ASC,id ASC LIMIT ?",arrayOf(pattern,pattern,pattern,limit.coerceIn(1,5).toString())).use{c->
+            buildList{while(c.moveToNext())add(Card(c.getLong(0),c.getLong(1),c.getString(2),c.getString(3),c.getString(4),c.getInt(5),c.getInt(6)!=0,c.getLong(7),c.getInt(8),c.getFloat(9),c.getInt(10),c.getInt(11),c.getInt(12)!=0,c.getInt(13)!=0,c.getInt(14)))}
+        }
+    }
+
+    fun cardAt(deckId:Long,pos:Int):Card?=""","bounded flashcard search")
+
+    p=b/"MiniCpmToolRegistry.kt"; s=p.read_text(encoding="utf-8")
+    once(p,"    private val search by lazy { LocalQBankSearchService(app) }\n","    private val search by lazy { LocalQBankSearchService(app) }\n    private val flashcards by lazy { FlashcardDb(app) }\n","flashcard repository binding")
+    s=p.read_text(encoding="utf-8")
+    once(p,'                "questionId" to hit.id,\n','                "questionId" to hit.id,\n                "questionText" to hit.text.take(320),\n',"return actual QBank question text")
+    s=p.read_text(encoding="utf-8")
+    once(p,"search.search(clean, 3, shouldContinue = {\n            android.os.SystemClock.elapsedRealtime() - started < 350L\n        }).hits","search.search(clean, 3, shouldContinue = {\n            android.os.SystemClock.elapsedRealtime() - started < 1_000L\n        }).hits","bounded QBank alias search time")
+    s=p.read_text(encoding="utf-8")
+    anchor="    companion object { private const val MAX_CALLS = MiniCpmContextBudget.MAX_TOOL_CALLS }\n"
+    add="""    @LiteRtTool(description = "Read the full text of one question found in the user's local QBank. Read-only.")
+    fun getQBankQuestion(@ToolParam(description = "Exact questionId returned by searchLocalQBank") questionId:Long):Map<String,Any>{
+        if(!allowed())return mapOf("ok" to false,"error" to "tool_budget_exceeded")
+        if(questionId<=0L)return mapOf("ok" to false,"error" to "invalid_question_id")
+        val q=search.questionById(questionId)?:return mapOf("ok" to false,"error" to "question_not_found")
+        return mapOf("ok" to true,"questionId" to q.id,"questionText" to q.text.take(1_200),
+            "correctAnswer" to q.correctAnswer.orEmpty().take(240),"explanation" to q.explanation.orEmpty().take(1_000))
+    }
+
+    @LiteRtTool(description = "Search the user's own imported flashcards by front, back or tags. Read-only; does not change SRS.")
+    fun searchFlashcards(@ToolParam(description = "Term or phrase to find in flashcards") query:String):Map<String,Any>{
+        if(!allowed())return mapOf("ok" to false,"error" to "tool_budget_exceeded")
+        val clean=query.trim().take(120)
+        if(clean.length<2)return mapOf("ok" to false,"error" to "query_too_short")
+        val rows=flashcards.searchCards(clean,3).map{c->mapOf("cardId" to c.id,"deckId" to c.deckId,"front" to c.front.take(240),"back" to c.back.take(240),"tags" to c.tags.orEmpty().take(100))}
+        return mapOf("ok" to true,"query" to clean,"count" to rows.size,"results" to rows)
+    }
+
+    @LiteRtTool(description = "List up to eight local flashcard decks and their card counts. Read-only.")
+    fun listFlashcardDecks():Map<String,Any>{
+        if(!allowed())return mapOf("ok" to false,"error" to "tool_budget_exceeded")
+        val rows=flashcards.decks().take(8).map{d->mapOf("deckId" to d.id,"name" to d.name.take(100),"cardCount" to d.count.coerceAtLeast(0))}
+        return mapOf("ok" to true,"count" to rows.size,"decks" to rows)
+    }
+
+    @LiteRtTool(description = "Read one flashcard by exact cardId. Does not reveal, rate or reschedule the card.")
+    fun getFlashcardCard(@ToolParam(description = "Exact cardId returned by searchFlashcards") cardId:Long):Map<String,Any>{
+        if(!allowed())return mapOf("ok" to false,"error" to "tool_budget_exceeded")
+        if(cardId<=0L)return mapOf("ok" to false,"error" to "invalid_card_id")
+        val c=flashcards.cardById(cardId)?:return mapOf("ok" to false,"error" to "card_not_found")
+        return mapOf("ok" to true,"cardId" to c.id,"deckId" to c.deckId,"front" to c.front.take(800),"back" to c.back.take(800),"tags" to c.tags.orEmpty().take(160))
+    }
+
+"""
+    if "fun getQBankQuestion(" not in s:
+        if s.count(anchor)!=1: raise SystemExit("FATAL MiniCPM tool insertion anchor")
+        s=s.replace(anchor,add+anchor,1); p.write_text(s,encoding="utf-8")
+    for marker in ("fun getQBankQuestion(","fun searchFlashcards(","fun listFlashcardDecks(","fun getFlashcardCard("):
+        if marker not in p.read_text(encoding="utf-8"): raise SystemExit("FATAL missing tool "+marker)
+
+    # Update the independent MiniCPM system instruction with its real local capabilities.
+    p=b/"MiniCpmInferenceService.kt"
+    once(p,'"Use the read-only local QBank tools when relevant: searchLocalQBank, classifyQBankTopic, getExamTrack, getLearnerSummary. " +',
+         '"Use the read-only local study tools when relevant: searchLocalQBank, getQBankQuestion, classifyQBankTopic, searchFlashcards, listFlashcardDecks, getFlashcardCard, getExamTrack, getLearnerSummary. " +',
+         "MiniCPM local tool instruction")
+
+    # Orbit is an optional UI overlay, independent of MiniCPM model enablement.
+    p=b/"BenOrbitOverlay.kt"
+    once(p,"        fun attach(activity: Activity) {\n            if (activity.isFinishing",
+         "        fun attach(activity: Activity) {\n            if (!activity.getSharedPreferences(\"rovex_orbit\",0).getBoolean(\"enabled\",true)) { detach(activity); return }\n            if (activity.isFinishing",
+         "Orbit preference gate")
+
+    # Add an explicit switch in the MiniCPM workspace and keep the prompt visible above the IME.
+    p=b/"MiniCpmWorkspaceActivity.kt"
+    once(p,"    private lateinit var enableSwitch: Switch\n",
+         "    private lateinit var enableSwitch: Switch\n    private lateinit var screenScroll: ScrollView\n",
+         "MiniCPM scroll reference")
+    s=p.read_text(encoding="utf-8")
+    switch="""        val orbitSwitch=Switch(this).apply{
+            text="Show Orbit floating shortcut"
+            setTextColor(ThemeManager.text(this@MiniCpmWorkspaceActivity))
+            isChecked=getSharedPreferences("rovex_orbit",MODE_PRIVATE).getBoolean("enabled",true)
+            setOnCheckedChangeListener{_,checked->getSharedPreferences("rovex_orbit",MODE_PRIVATE).edit().putBoolean("enabled",checked).apply()}
+        }
+        modelCard.addView(orbitSwitch,margin(0,6))
+"""
+    if "Show Orbit floating shortcut" not in s:
+        anchor="        modelCard.addView(enableSwitch, margin(0, 6))\n"
+        if s.count(anchor)!=1: raise SystemExit("FATAL Orbit switch insertion anchor")
+        s=s.replace(anchor,anchor+switch,1); p.write_text(s,encoding="utf-8")
+    once(p,"        return ScrollView(this).apply { isFillViewport = true; addView(root) }\n",
+         "        return ScrollView(this).apply { isFillViewport = true; addView(root); screenScroll = this }\n",
+         "workspace scroll binding")
+    once(p,"    private fun refreshTranscript() {\n",
+         "    private fun scrollChatToBottom(){ if(!::screenScroll.isInitialized||!::prompt.isInitialized||!prompt.hasFocus())return; screenScroll.post{if(!isFinishing&&!isDestroyed)screenScroll.fullScroll(View.FOCUS_DOWN)} }\n\n    private fun refreshTranscript() {\n",
+         "IME-aware transcript scroll helper")
+    # Add scroll calls to both transcript update paths, using stable function-end anchors.
+    p.write_text(p.read_text(encoding="utf-8").replace(
+        '            turns.joinToString("\\n\\n") { (if (it.role == "user") "YOU" else "MINICPM") + "\\n" + it.text }\n',
+        '            turns.joinToString("\\n\\n") { (if (it.role == "user") "YOU" else "MINICPM") + "\\n" + it.text }\n        scrollChatToBottom()\n',1),encoding="utf-8")
+    s=p.read_text(encoding="utf-8")
+    if "scrollChatToBottom()" not in s[s.index("private fun showStreaming"):]:
+        s=s.replace('            "\\n\\nMINICPM\\n" + value\n','            "\\n\\nMINICPM\\n" + value\n        scrollChatToBottom()\n',1)
+        p.write_text(s,encoding="utf-8")
+    manifest=root/"app/src/main/AndroidManifest.xml"
+    once(manifest,'<activity android:name=".MiniCpmWorkspaceActivity" android:screenOrientation="unspecified" android:resizeableActivity="true" android:exported="false"/>',
+         '<activity android:name=".MiniCpmWorkspaceActivity" android:screenOrientation="unspecified" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" android:exported="false"/>',
+         "MiniCPM adjustResize")
+
+    # Remove the obsolete 58dp gutter. The controls float above a full-width card.
+    p=b/"FlashcardStudyActivity.kt"
+    once(p,"cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1).apply{setMargins(dp(58),0,0,0)})",
+         "cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1))","full-width flashcard viewport")
+    once(p,'installMovableToggle(bookmark,"bookmark",0.025f,0.06f,cardFrame)',
+         'installMovableToggle(bookmark,"bookmark",0.90f,0.06f,cardFrame)',"bookmark default position")
+    once(p,'installMovableToggle(mark,"mark",0.025f,0.16f,cardFrame)',
+         'installMovableToggle(mark,"mark",0.90f,0.16f,cardFrame)',"mark default position")
+
+    # Phase 768 changed the rating row to 56dp; update its stale source-contract assertion.
+    p=t/"RovexPixelExpressiveUiRegressionSourceTest.kt"; s=p.read_text(encoding="utf-8")
+    s=s.replace("LinearLayout.LayoutParams(-1,dp(50))","LinearLayout.LayoutParams(-1,dp(56))")
+    if "LinearLayout.LayoutParams(-1,dp(56))" not in s: raise SystemExit("FATAL stale flashcard assertion")
+    p.write_text(s,encoding="utf-8")
+
+    # Verify the integrated behavior through focused source contracts.
+    p=t/"RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest.kt"
+    test="""package com.localqbank.library
+import java.io.File
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+class RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest {
+ private fun src(n:String)=File(File(System.getProperty("user.dir"),"app/src/main/java/com/localqbank/library"),n).readText()
+ @Test fun minicpmHasLongerBoundedOutputAndLocalReadOnlyTools(){
+  val b=src("MiniCpmContextBudget.kt");val t=src("MiniCpmToolRegistry.kt")
+  assertTrue(b.contains("MAX_OUTPUT_TOKENS = 192"));assertTrue(b.contains("MAX_TOOL_CALLS = 4"));assertTrue(b.contains("ENGINE_MAX_TOKENS = 768"))
+  listOf("questionText","fun getQBankQuestion","fun searchFlashcards","fun listFlashcardDecks","fun getFlashcardCard").forEach{assertTrue(t.contains(it))}
+ }
+ @Test fun orbitIsOptionalAndWorkspaceHandlesIme(){
+  assertTrue(src("BenOrbitOverlay.kt").contains("getSharedPreferences(\\"rovex_orbit\\""))
+  assertTrue(src("MiniCpmWorkspaceActivity.kt").contains("Show Orbit floating shortcut"))
+  assertTrue(src("MiniCpmWorkspaceActivity.kt").contains("scrollChatToBottom()"))
+  assertTrue(File(File(System.getProperty("user.dir"),"app/src/main"),"AndroidManifest.xml").readText().contains("android:windowSoftInputMode=\\"adjustResize\\""))
+ }
+ @Test fun flashcardViewportUsesTheFullWidth(){
+  val f=src("FlashcardStudyActivity.kt");assertTrue(f.contains("cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1))"));assertFalse(f.contains("setMargins(dp(58),0,0,0)"))
+ }
+}
+"""
+    if p.exists():
+        if p.read_text(encoding="utf-8")!=test: raise SystemExit("FATAL Phase 769 test collision")
+    else: p.write_text(test,encoding="utf-8")
+    print("PASS Phase 769 MiniCPM output/tools, Orbit, IME, flashcard viewport and regression contracts.")
+
+if __name__=="__main__": main()
