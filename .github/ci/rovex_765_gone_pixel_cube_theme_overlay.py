@@ -104,20 +104,18 @@ def patch(root):
     accent_end = "    private fun dashboardPanel(context: Context, radiusDp: Float, variant: Int, feature: Boolean): Drawable {"
     accent_fn = """    /** G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette. */
     fun dashboardAccent(context: Context, variant: Int): Int {
-        if (ThemeManager.get(context) == ThemeManager.PIXEL) {
-            val pixelAccentPalette = intArrayOf(
-                Color.rgb(52, 112, 255),   // electric blue
-                Color.rgb(0, 202, 190),    // vivid turquoise
-                Color.rgb(255, 58, 132),   // hot pink
-                Color.rgb(157, 76, 255),   // ultraviolet
-                Color.rgb(255, 139, 30),   // tangerine
-                Color.rgb(176, 224, 52),   // acid lime
-                Color.rgb(0, 183, 255),    // laser cyan
-                Color.rgb(255, 74, 213)    // neon magenta
-            )
-            val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
-            return pixelAccentPalette[index]
-        }
+        val pixelAccentPalette = intArrayOf(
+            Color.rgb(52, 112, 255),   // electric blue
+            Color.rgb(0, 202, 190),    // vivid turquoise
+            Color.rgb(255, 58, 132),   // hot pink
+            Color.rgb(157, 76, 255),   // ultraviolet
+            Color.rgb(255, 139, 30),   // tangerine
+            Color.rgb(176, 224, 52),   // acid lime
+            Color.rgb(0, 183, 255),    // laser cyan
+            Color.rgb(255, 74, 213)    // neon magenta
+        )
+        val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
+        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]
         val accents = intArrayOf(
             Color.rgb(72, 132, 255), Color.rgb(20, 178, 164), Color.rgb(255, 112, 132),
             Color.rgb(160, 122, 245), Color.rgb(111, 190, 112), Color.rgb(255, 180, 66)
