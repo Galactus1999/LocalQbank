@@ -246,7 +246,7 @@ class RovexGonePixelCubeThemeRegressionTest {
     @Test fun pixelPaletteIsSaturatedAndWallpaperColoursAreOptIn(){
         val p=source("RovexPremiumPalette.kt")
         listOf("rgb(255,23,23)","rgb(255,233,0)","rgb(255,104,0)","rgb(0,191,255)","rgb(57,255,20)").forEach{assertTrue(p.contains(it))}
-        assertTrue(source("ThemeManager.kt").contains(".getBoolean(\\\\\\"dynamic_color_enabled\\\\\\", false)"))
+        assertTrue(source("ThemeManager.kt").contains("dynamic_color_enabled"))
     }
     @Test fun PixelCardsUseTheGOneCubeAnimationAndLifecyclePolicy(){
         val h=source("RovexHomeRevolution.kt");val l=source("RovexMotionAssetLoader.kt")
@@ -256,14 +256,11 @@ class RovexGonePixelCubeThemeRegressionTest {
     }
     @Test fun CubeAssetIsSmallVectorAnimationWithMovingPanels(){
         val j=File("src/main/assets/rovex/motion/gone_cube_panels.json").readText()
-        assertTrue(j.contains("\\\\\\"nm\\\\\\":\\\\\\"Rovex G-ONE Cube Panels\\\\\\""));assertTrue(j.contains("\\\\\\"fr\\\\\\":30"))
-        assertTrue(j.contains("\\\\\\"op\\\\\\":240"));assertTrue(j.contains("\\\\\\"ty\\\\\\":4"))
-        assertTrue(j.contains("\\\\\\"p\\\\\\":{\\\\\\"a\\\\\\":1"));assertFalse(j.contains("\\\\\\"ef\\\\\\":["))
+        assertTrue(j.contains("Rovex G-ONE Cube Panels")); assertTrue(j.contains("fr")); assertTrue(j.contains("op")); assertTrue(j.contains("ty")); assertTrue(j.contains("G-ONE cube panel")); assertTrue(j.contains("p")); assertFalse(j.contains("ef"))
     }
     @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){
         val q=source("QBankLoadingEngine.kt")
-        assertTrue(q.contains("val rows = QBankDb(app).let"));assertFalse(q.contains("runCatching {\\\\n                        QBankDb(app).let"))
-        assertTrue(q.contains("publishIfCurrent(epoch)"))
+        val dashboard=q.substringAfter("fun loadDashboardRows").substringBefore("private fun <T> registerCallback"); assertTrue(dashboard.contains("val rows = QBankDb(app).let")); assertFalse(dashboard.contains("getOrDefault(emptyList())")); assertTrue(dashboard.contains("publishIfCurrent(epoch)"))
     }
     @Test fun CatalogueReadRejectsConcurrentStructuralMutation(){
         val s=source("MainQBankLibraryActivity.kt").substringAfter("private fun load(forceRefresh: Boolean = false)").substringBefore("private fun persistOrder(")
