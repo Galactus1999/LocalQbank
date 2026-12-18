@@ -204,7 +204,7 @@ jobs:
           payload=".github/ci/rovex_766_navigation_loading_safety_overlay.py.gz.b64"
           test -s "$runner"
           test -s "$payload"
-          printf '%s  %s\n' "a1b321e39bc37effd2f28e757ce09a5ca66c79aefef2068c4ff57d168c33069b" "$payload" | sha256sum --check
+          printf '%s  %s\n' "b45075537738437344ed9f19ccf0ac64354fb57fed748cd77f8c5feaf3d1cabd" "$payload" | sha256sum --check
           python3 -m py_compile "$runner"
           for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
             test -d "$target"
