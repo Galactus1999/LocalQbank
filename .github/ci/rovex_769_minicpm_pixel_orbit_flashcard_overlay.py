@@ -229,9 +229,14 @@ class MiniCpmLocalToolRouter(context: Context) {
          "    private fun scrollChatToBottom(){ if(!::screenScroll.isInitialized||!::prompt.isInitialized||!prompt.hasFocus())return; screenScroll.post{if(!isFinishing&&!isDestroyed)screenScroll.fullScroll(View.FOCUS_DOWN)} }\n\n    private fun refreshTranscript() {\n",
          "IME-aware transcript scroll helper")
     # Add scroll calls to both transcript update paths, using stable function-end anchors.
-    p.write_text(p.read_text(encoding="utf-8").replace(
-        '            turns.joinToString("\\n\\n") { (if (it.role == "user") "YOU" else "MINICPM") + "\\n" + it.text }\n',
-        '            turns.joinToString("\\n\\n") { (if (it.role == "user") "YOU" else "MINICPM") + "\\n" + it.text }\n        scrollChatToBottom()\n',1),encoding="utf-8")
+    ws=p.read_text(encoding="utf-8")
+    a=ws.index("    private fun refreshTranscript()")
+    z=ws.index("    private fun showStreaming(",a)
+    if "scrollChatToBottom()" not in ws[a:z]:
+        ws=ws.replace(
+            '            turns.joinToString("\\n\\n") { (if (it.role == "user") "YOU" else "MINICPM") + "\\n" + it.text }\\n',
+            '            turns.joinToString("\\n\\n") { (if (it.role == "user") "YOU" else "MINICPM") + "\\n" + it.text }\\n        scrollChatToBottom()\\n',1)
+        p.write_text(ws,encoding="utf-8")
     s=p.read_text(encoding="utf-8")
     if "scrollChatToBottom()" not in s[s.index("private fun showStreaming"):]:
         s=s.replace('            "\\n\\nMINICPM\\n" + value\n','            "\\n\\nMINICPM\\n" + value\n        scrollChatToBottom()\n',1)
