@@ -286,6 +286,164 @@ jobs:
           done
           echo "PASS: Phase 768 gesture and repeated flashcard loading repair applied and idempotent"
 
+      - name: Apply Phase 769 MiniCPM, Orbit, IME and flashcard viewport repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_769_minicpm_pixel_orbit_flashcard_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase769-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase769-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 769 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 769 MiniCPM/Orbit/IME/flashcard repairs applied and idempotent"
+
+      - name: Apply Phase 770 flashcard rating recovery and monochrome G-ONE Pixel overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_770_flashcard_rating_monochrome_pixel_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_770_flashcard_rating_monochrome_pixel_overlay.py
+          python3 tools/tests/test_rovex_770_flashcard_rating_monochrome_pixel_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase770-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase770-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 770 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 770 SRS-control recovery, monochrome Pixel palette and idempotence"
+
+      - name: Apply Phase 771 flashcard first-card latency overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_771_flashcard_first_card_latency_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_771_flashcard_first_card_latency_overlay.py
+          python3 tools/tests/test_rovex_771_flashcard_first_card_latency_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase771-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase771-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 771 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 771 first-card load no longer waits for snapshot fsync"
+      - name: Apply Phase 772 monochrome Pixel regression contract repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_772_pixel_test_contract_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_772_pixel_test_contract_overlay.py
+          python3 tools/tests/test_rovex_772_pixel_test_contract_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase772-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase772-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 772 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 772 monochrome Pixel test contracts and idempotence"
+      - name: Apply Phase 773 reliability, settings and tools navigation hardening
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_773_reliability_settings_tools_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_773_reliability_settings_tools_overlay.py
+          python3 tools/tests/test_rovex_773_reliability_settings_tools_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase773-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase773-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 773 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 773 reliability contracts and compact searchable settings/tools UI"
+      - name: Apply Phase 774 Home aggregate mapping root fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_774_home_aggregate_mapping_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_774_home_aggregate_mapping_overlay.py
+          python3 tools/tests/test_rovex_774_home_aggregate_mapping_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase774-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase774-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 774 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 774 Home aggregate mapping and tombstone regression contract"
+
       - name: Test Firebase configuration validator
         shell: bash
         run: python3 tools/test_validate_google_services.py

@@ -44,7 +44,7 @@ def pos(x,y,dx,dy):
     return {"a":1,"k":[{"t":0,"s":[x,y,0],"e":[x+dx,y+dy,0],"o":o,"i":i},{"t":120,"s":[x+dx,y+dy,0],"e":[x,y,0],"o":o,"i":i},{"t":240,"s":[x,y,0]}]}
 
 def cube_json():
-    palette=["#FF1717","#FFE900","#FF6800","#00BFFF","#FF1717","#FF6800"]
+    palette=["#00D9F5","#BE6BFF","#7DFF65","#A6F7FF","#BE6BFF","#00D9F5"]
     layout=[(115,115,78,12,-10),(410,82,62,-10,12),(745,125,86,14,-8),(980,70,56,-8,10),(250,360,68,-12,-8),(565,330,92,12,9),(870,370,66,-10,-10),(55,520,50,9,-7),(1030,520,54,-8,-8)]
     front=[[0,20],[44,20],[44,64],[0,64]]
     top=[[0,20],[22,0],[66,0],[44,20]]
@@ -72,27 +72,27 @@ def patch(root):
         p.write_text(s,encoding="utf-8")
 
     pal=root/B/"RovexPremiumPalette.kt"
-    region(pal,"    private fun pixel(d: Boolean) = if (!d) roles(","    private fun clinical(d: Boolean)",'''    /** G-ONE Pixel: red/yellow/orange/sky-blue panel accents over AMOLED-neutral surfaces; green is reserved for success semantics. */
+    region(pal,"    private fun pixel(d: Boolean) = if (!d) roles(","    private fun clinical(d: Boolean)",'''    /** G-ONE Pixel: cinematic cyan, violet and electric-lime cube accents over neutral surfaces. */
     private fun pixel(d: Boolean) = if (!d) roles(
-        bg = rgb(247,249,252), surface = rgb(255,255,255), container = rgb(239,243,249), elevated = rgb(255,255,255),
-        primary = rgb(255,23,23), onPrimary = Color.BLACK, primaryContainer = rgb(255,224,220), onPrimaryContainer = rgb(116,12,12),
-        secondary = rgb(255,233,0), tertiary = rgb(255,104,0), onSurface = rgb(20,25,34), onVariant = rgb(65,75,91),
+        bg = rgb(247,249,252), surface = rgb(255,255,255), container = rgb(239,245,249), elevated = rgb(255,255,255),
+        primary = rgb(0,105,125), onPrimary = Color.WHITE, primaryContainer = rgb(207,243,248), onPrimaryContainer = rgb(0,55,66),
+        secondary = rgb(116,65,194), tertiary = rgb(83,137,38), onSurface = rgb(20,25,34), onVariant = rgb(65,75,91),
         outline = rgb(170,184,204), outlineStrong = rgb(103,122,151),
-        success = rgb(57,255,20), onSuccess = Color.BLACK, successContainer = rgb(220,255,211), onSuccessContainer = rgb(15,86,10),
-        error = rgb(255,23,23), onError = Color.BLACK, errorContainer = rgb(255,224,220), onErrorContainer = rgb(116,12,12),
-        warning = rgb(255,233,0), onWarning = Color.BLACK, warningContainer = rgb(255,248,184), onWarningContainer = rgb(89,70,0),
-        info = rgb(0,106,158), infoContainer = rgb(218,244,255), selected = rgb(210,240,255),
-        nav = rgb(248,250,253), navSelected = rgb(255,224,220), navOn = rgb(116,12,12)
+        success = rgb(31,130,75), onSuccess = Color.WHITE, successContainer = rgb(220,255,232), onSuccessContainer = rgb(15,86,46),
+        error = rgb(186,26,26), onError = Color.WHITE, errorContainer = rgb(255,224,220), onErrorContainer = rgb(116,12,12),
+        warning = rgb(142,91,0), onWarning = Color.WHITE, warningContainer = rgb(255,241,207), onWarningContainer = rgb(89,57,0),
+        info = rgb(0,106,158), infoContainer = rgb(218,244,255), selected = rgb(207,243,248),
+        nav = rgb(248,250,253), navSelected = rgb(207,243,248), navOn = rgb(0,55,66)
     ) else roles(
-        bg = rgb(5,6,9), surface = rgb(11,14,20), container = rgb(18,23,33), elevated = rgb(27,34,47),
-        primary = rgb(255,23,23), onPrimary = Color.BLACK, primaryContainer = rgb(92,12,12), onPrimaryContainer = rgb(255,224,220),
-        secondary = rgb(255,233,0), tertiary = rgb(255,104,0), onSurface = rgb(245,247,250), onVariant = rgb(185,196,211),
-        outline = rgb(66,78,98), outlineStrong = rgb(105,124,151),
-        success = rgb(57,255,20), onSuccess = Color.BLACK, successContainer = rgb(18,65,17), onSuccessContainer = rgb(208,255,199),
-        error = rgb(255,23,23), onError = Color.BLACK, errorContainer = rgb(88,12,12), onErrorContainer = rgb(255,224,220),
-        warning = rgb(255,233,0), onWarning = Color.BLACK, warningContainer = rgb(83,69,0), onWarningContainer = rgb(255,246,173),
-        info = rgb(0,191,255), infoContainer = rgb(5,53,79), selected = rgb(8,49,71),
-        nav = rgb(7,9,13), navSelected = rgb(92,12,12), navOn = rgb(255,224,220)
+        bg = rgb(5,8,14), surface = rgb(11,16,25), container = rgb(18,25,38), elevated = rgb(27,37,54),
+        primary = rgb(0,217,245), onPrimary = Color.BLACK, primaryContainer = rgb(0,65,78), onPrimaryContainer = rgb(175,245,255),
+        secondary = rgb(190,107,255), tertiary = rgb(125,255,101), onSurface = rgb(245,247,250), onVariant = rgb(185,196,211),
+        outline = rgb(66,86,108), outlineStrong = rgb(105,132,158),
+        success = rgb(88,230,151), onSuccess = Color.BLACK, successContainer = rgb(18,65,42), onSuccessContainer = rgb(208,255,224),
+        error = rgb(255,107,107), onError = Color.BLACK, errorContainer = rgb(88,18,24), onErrorContainer = rgb(255,224,220),
+        warning = rgb(255,196,74), onWarning = Color.BLACK, warningContainer = rgb(78,55,10), onWarningContainer = rgb(255,236,190),
+        info = rgb(0,217,245), infoContainer = rgb(5,53,79), selected = rgb(8,49,71),
+        nav = rgb(7,9,13), navSelected = rgb(0,65,78), navOn = rgb(175,245,255)
     )
 
 ''',"G-ONE Pixel palette")
@@ -100,8 +100,8 @@ def patch(root):
     surf=root/B/"RovexVisualSurfaceStyle.kt"
     once(surf,"    fun dashboardAccent(context: Context, variant: Int): Int {\n        val accents = intArrayOf(","""    fun dashboardAccent(context: Context, variant: Int): Int {
         if (ThemeManager.get(context) == ThemeManager.PIXEL) {
-            val pixelAccents = intArrayOf(Color.rgb(255,23,23),Color.rgb(255,233,0),Color.rgb(255,104,0),
-                Color.rgb(0,191,255))
+            val pixelAccents = intArrayOf(Color.rgb(0,217,245),Color.rgb(190,107,255),Color.rgb(125,255,101),
+                Color.rgb(166,247,255))
             return pixelAccents[((variant % pixelAccents.size) + pixelAccents.size) % pixelAccents.size]
         }
         val accents = intArrayOf(""","Pixel dashboard accent family")
@@ -220,9 +220,9 @@ def patch(root):
     profile_test=root/T/"RovexThemeProfileTest.kt"
     profile_source=profile_test.read_text(encoding="utf-8")
     expected_old_primary="assertEquals(0xFF2368EB.toInt(), pixel.primary)"
-    expected_new_primary="assertEquals(0xFFFF1717.toInt(), pixel.primary)"
+    expected_new_primary="assertEquals(0xFF00697D.toInt(), pixel.primary)"
     expected_old_secondary="assertEquals(0xFF008B91.toInt(), pixel.secondary)"
-    expected_new_secondary="assertEquals(0xFFFFE900.toInt(), pixel.secondary)"
+    expected_new_secondary="assertEquals(0xFF7441C2.toInt(), pixel.secondary)"
     for old_value,new_value,label in (
         (expected_old_primary,expected_new_primary,"Pixel primary"),
         (expected_old_secondary,expected_new_secondary,"Pixel secondary")
@@ -266,7 +266,7 @@ class RovexGonePixelCubeThemeRegressionTest {
     private fun source(n:String)=File("src/main/java/com/localqbank/library/$n").readText()
     @Test fun pixelPaletteIsSaturatedAndWallpaperColoursAreOptIn(){
         val p=source("RovexPremiumPalette.kt")
-        listOf("rgb(255,23,23)","rgb(255,233,0)","rgb(255,104,0)","rgb(0,191,255)","rgb(57,255,20)").forEach{assertTrue(p.contains(it))}
+        listOf("rgb(0,105,125)","rgb(0,217,245)","rgb(116,65,194)","rgb(125,255,101)","rgb(31,130,75)").forEach{assertTrue(p.contains(it))}
         assertTrue(source("ThemeManager.kt").contains("dynamic_color_enabled"))
     }
     @Test fun PixelCardsUseTheGOneCubeAnimationAndLifecyclePolicy(){
@@ -377,7 +377,7 @@ class RovexGonePixelCubeThemeRegressionTest {
     patch_once(settings,'SettingHit("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}','SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}',"theme search text")
     patch_once(settings,'val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"theme dialog choices")
     patch_once(settings,'val labels=arrayOf("Pixel • Material 3 Expressive","Light","Mint","AMOLED","Pandora • Living World")','val labels=arrayOf("G-ONE Pixel","Light","Mint","AMOLED")',"theme dialog labels")
-    patch_once(settings,'val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("G-ONE pixel-cube panels with a restrained red, yellow, orange and sky-blue palette","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',"theme descriptions")
+    patch_once(settings,'val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("G-ONE cinematic cube panels with cyan, violet and electric-lime accents","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',"theme descriptions")
     patch_once(settings,'val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"wallpaper theme targets")
     patch_once(settings,'val labels=arrayOf("Pixel","Light","Mint","AMOLED","Pandora")','val labels=arrayOf("Pixel","Light","Mint","AMOLED")',"wallpaper labels")
     patch_once(settings,'else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED || key == ThemeManager.PANDORA)','else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED)',"remove Pandora palette lookup")
@@ -409,9 +409,8 @@ class RovexGonePixelCubeThemeRegressionTest {
         if "pixelPanelsDoNotCycleThroughRainbowColours" not in gt:
             gt=gt.replace('    @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){','''    @Test fun pixelPanelsDoNotCycleThroughRainbowColours(){
         val s=source("RovexVisualSurfaceStyle.kt").substringAfter("val pixelAccents").substringBefore("val accents")
-        assertTrue(s.contains("Color.rgb(255,23,23)")); assertTrue(s.contains("Color.rgb(255,233,0)"))
-        assertTrue(s.contains("Color.rgb(255,104,0)")); assertTrue(s.contains("Color.rgb(0,191,255)"))
-        assertFalse(s.contains("57,255,20")); assertFalse(s.contains("0,229,255"))
+        listOf("Color.rgb(0,217,245)", "Color.rgb(190,107,255)", "Color.rgb(125,255,101)", "Color.rgb(166,247,255)").forEach { assertTrue(s.contains(it)) }
+        assertFalse(s.contains("Color.rgb(255,23,23)")); assertFalse(s.contains("Color.rgb(255,233,0)")); assertFalse(s.contains("Color.rgb(255,104,0)"))
     }
     @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){''',1)
         gone_test.write_text(gt,encoding="utf-8")
