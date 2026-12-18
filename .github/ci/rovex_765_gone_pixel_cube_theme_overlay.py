@@ -783,6 +783,12 @@ class RovexQuizQuestionLoadSnapshotRegressionTest {
         assertTrue(s.indexOf("val testId=state.testId")<dispatch)
         assertTrue(s.indexOf("val position=state.position")<dispatch)
     }
+    @Test fun acceptedAnswerRefreshesOnlyOneForegroundProgressRecord() {
+        val s=source("QuizViewModel.kt")
+        assertTrue(s.contains("answeredProgress[question.stableKey]=data.progressRecord(question.stableKey)"))
+        assertTrue(s.contains("answeredProgress[stableKey]?.status"))
+        assertTrue(s.contains("answeredProgress[stableKey]?.selected"))
+    }
     @Test fun prefetchUsesCapturedTestAndCollectionIds() {
         val s=source("QuizQuestionPrefetcher.kt"); val dispatch=s.indexOf("executor.execute")
         assertTrue(dispatch>0)
