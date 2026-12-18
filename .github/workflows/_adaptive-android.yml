@@ -339,6 +339,33 @@ jobs:
           done
           echo "PASS: Phase 770 SRS-control recovery, monochrome Pixel palette and idempotence"
 
+      - name: Apply Phase 771 flashcard first-card latency overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_771_flashcard_first_card_latency_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_771_flashcard_first_card_latency_overlay.py
+          python3 tools/tests/test_rovex_771_flashcard_first_card_latency_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase771-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase771-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 771 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 771 first-card load no longer waits for snapshot fsync"
+
       - name: Test Firebase configuration validator
         shell: bash
         run: python3 tools/test_validate_google_services.py
