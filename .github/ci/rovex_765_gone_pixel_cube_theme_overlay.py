@@ -325,6 +325,13 @@ class RovexGonePixelCubeThemeRegressionTest {
     home=root/B/"RovexHomeRevolution.kt"
     patch_once(home,"            ThemeManager.PIXEL -> 0.18f\n","            ThemeManager.PIXEL -> 0.12f\n","Pixel card opacity")
     patch_once(home,"            ThemeManager.PIXEL -> 0.30f\n","            ThemeManager.PIXEL -> 0.22f\n","Pixel header opacity")
+    # Phase 765 inserts the background return before its card-alpha anchor. On reapplication,
+    # Phase 766's .12f card correction makes the old anchor visible again; collapse the duplicate.
+    home_text=home.read_text(encoding="utf-8")
+    background_return="        if (background && ThemeManager.get(c) == ThemeManager.PIXEL) return 0.18f\n"
+    while background_return + background_return in home_text:
+        home_text=home_text.replace(background_return + background_return,background_return,1)
+    home.write_text(home_text,encoding="utf-8")
 
     # Remove Pandora as a selectable/runtime theme. Legacy stored values migrate to Pixel.
     tm=root/B/"ThemeManager.kt"
