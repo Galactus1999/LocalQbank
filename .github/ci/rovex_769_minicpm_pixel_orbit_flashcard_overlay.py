@@ -50,7 +50,7 @@ def main():
 
     # Full question lookup through the existing authoritative QBank repository.
     p=b/"LocalQBankSearchService.kt"
-    once(p,"    fun search(\n","    fun questionById(questionId: Long): QBankDb.Question? = db.questionById(questionId)\n\n    fun search(\n","QBank full question lookup")
+    once(p,"    fun search(\n","    fun questionById(questionId: Long) = db.questionById(questionId)\n\n    fun search(\n","QBank full question lookup")
     # Read-only bounded flashcard search; no new DB, no SRS writes.
     p=b/"FlashcardDb.kt"
     once(p,"    fun cardAt(deckId:Long,pos:Int):Card?=","""    fun searchCards(query:String,limit:Int=5):List<Card>{
@@ -127,7 +127,10 @@ def main():
          "asynchronous session snapshot deletion")
     activity=p.read_text(encoding="utf-8")
     activity=activity.replace("show();refreshCardData()","refreshCardData()")
-    if "show();refreshCardData()" in activity:
+    # The broad sequence also matches Toast.show(); preserve the Toast invocation in Undo.
+    activity=activity.replace('Toast.makeText(this,"Last rating undone",Toast.LENGTH_SHORT).refreshCardData()',
+                              'Toast.makeText(this,"Last rating undone",Toast.LENGTH_SHORT).show();refreshCardData()')
+    if "show();refreshCardData()" in activity.replace('Toast.makeText(this,"Last rating undone",Toast.LENGTH_SHORT).show();refreshCardData()',""):
         raise SystemExit("FATAL Phase 769: reset path still renders the empty state before loading")
     p.write_text(activity,encoding="utf-8")
 
