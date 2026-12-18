@@ -40,12 +40,12 @@ def main():
         raise SystemExit("FATAL MiniCPM context policy")
     p.write_text(s,encoding="utf-8")
     p=t/"MiniCpmContextBudgetTest.kt"; s=p.read_text(encoding="utf-8").replace("assertEquals(96, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)","assertEquals(256, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)")
-    if "assertEquals(192, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)" not in s: raise SystemExit("FATAL context unit assertion")
+    if "assertEquals(256, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)" not in s: raise SystemExit("FATAL context unit assertion")
     p.write_text(s,encoding="utf-8")
     p=t/"BenPortableMiniCpmRuntimeRegressionTest.kt"; s=p.read_text(encoding="utf-8")
     s=s.replace('contextBudget.contains("MAX_OUTPUT_TOKENS = 96")','contextBudget.contains("MAX_OUTPUT_TOKENS = 256")')
     s=s.replace('contextBudget.contains("MAX_PROMPT_CHARS = 384")','contextBudget.contains("MAX_PROMPT_CHARS = 640")')
-    if 'contextBudget.contains("MAX_OUTPUT_TOKENS = 192")' not in s: raise SystemExit("FATAL portable context contract")
+    if 'contextBudget.contains("MAX_OUTPUT_TOKENS = 256")' not in s: raise SystemExit("FATAL portable context contract")
     p.write_text(s,encoding="utf-8")
 
     # Full question lookup through the existing authoritative QBank repository.
@@ -395,7 +395,7 @@ class RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest {
  }
  @Test fun minicpmHasLongerBoundedOutputAndLocalReadOnlyTools(){
   val b=src("MiniCpmContextBudget.kt");val t=src("MiniCpmToolRegistry.kt");val r=src("MiniCpmLocalToolRouter.kt")
-  assertTrue(b.contains("MAX_OUTPUT_TOKENS = 192"));assertTrue(b.contains("MAX_TOOL_CALLS = 4"));assertTrue(b.contains("ENGINE_MAX_TOKENS = 768"))
+  assertTrue(b.contains("MAX_OUTPUT_TOKENS = 256"));assertTrue(b.contains("MAX_TOOL_CALLS = 4"));assertTrue(b.contains("ENGINE_MAX_TOKENS = 768"))
   listOf("questionText","fun getQBankQuestion","fun searchFlashcards","fun listFlashcardDecks","fun getFlashcardCard").forEach{assertTrue(t.contains(it))}
   assertTrue(r.contains("resolveExplicitRequest"));assertTrue(r.contains("pendingQBank"));assertTrue(src("MiniCpmPromptBuilder.kt").contains("localEvidence"))
  }
