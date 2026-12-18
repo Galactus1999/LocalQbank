@@ -64,8 +64,8 @@ def patch(root):
     if 'versionCode = 839' in g and 'versionName = "8.3.753"' in g:
         g=g.replace("versionCode = 839","versionCode = 840",1).replace('versionName = "8.3.753"','versionName = "8.3.754"',1)
         grad.write_text(g,encoding="utf-8")
-    elif not ('versionCode = 840' in g and 'versionName = "8.3.754"' in g):
-        raise SystemExit("FATAL expected v8.3.753/code839 baseline")
+    elif not (('versionCode = 840' in g and 'versionName = "8.3.754"' in g) or ('versionCode = 841' in g and 'versionName = "8.3.755"' in g)):
+        raise SystemExit("FATAL expected v8.3.753/code839, v8.3.754/code840, or v8.3.755/code841 baseline")
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         p=root/T/n; s=p.read_text(encoding="utf-8")
         s=s.replace("versionCode = 839","versionCode = 840").replace(r'versionName = \"8.3.753\"',r'versionName = \"8.3.754\"')
