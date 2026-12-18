@@ -178,6 +178,9 @@ jobs:
             target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
             before_manifest="$RUNNER_TEMP/phase765-before-$target_id.txt"
             after_manifest="$RUNNER_TEMP/phase765-after-$target_id.txt"
+            home_source="$target/app/src/main/java/com/localqbank/library/RovexHomeRevolution.kt"
+            home_before="$RUNNER_TEMP/phase765-home-before-$target_id.kt"
+            cp "$home_source" "$home_before"
             find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
             before="$(sha256sum "$before_manifest" | awk '{print $1}')"
             python3 .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py "$target"
@@ -186,6 +189,8 @@ jobs:
             if [[ "$before" != "$after" ]]; then
               echo "Phase 765 second-application changed source: $target"
               diff -u "$before_manifest" "$after_manifest" || true
+              echo "RovexHomeRevolution second-application diff:"
+              diff -u "$home_before" "$home_source" || true
               exit 1
             fi
           done
