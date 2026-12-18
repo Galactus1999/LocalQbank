@@ -409,9 +409,8 @@ class RovexGonePixelCubeThemeRegressionTest {
         if "pixelPanelsDoNotCycleThroughRainbowColours" not in gt:
             gt=gt.replace('    @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){','''    @Test fun pixelPanelsDoNotCycleThroughRainbowColours(){
         val s=source("RovexVisualSurfaceStyle.kt").substringAfter("val pixelAccents").substringBefore("val accents")
-        assertTrue(s.contains("Color.rgb(255,23,23)")); assertTrue(s.contains("Color.rgb(255,233,0)"))
-        assertTrue(s.contains("Color.rgb(255,104,0)")); assertTrue(s.contains("Color.rgb(0,191,255)"))
-        assertFalse(s.contains("57,255,20")); assertFalse(s.contains("0,229,255"))
+        listOf("Color.rgb(0,217,245)", "Color.rgb(190,107,255)", "Color.rgb(125,255,101)", "Color.rgb(166,247,255)").forEach { assertTrue(s.contains(it)) }
+        assertFalse(s.contains("Color.rgb(255,23,23)")); assertFalse(s.contains("Color.rgb(255,233,0)")); assertFalse(s.contains("Color.rgb(255,104,0)"))
     }
     @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){''',1)
         gone_test.write_text(gt,encoding="utf-8")
