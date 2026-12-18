@@ -452,6 +452,108 @@ class RovexGonePixelCubeThemeRegressionTest {
     private val generationCounter = AtomicLong(0L)
 ''','')
     study.write_text(ss,encoding="utf-8")
+    # Wrap the progress row, attempt history and resume cursor in one outer SQLite transaction.
+    # Their inner store methods use nested SQLite transactions/savepoints on the same provider DB.
+    qdb=root/B/"QBankDb.kt"
+    if "internal fun <T> withAnswerTransaction" not in qdb.read_text(encoding="utf-8"):
+        patch_once(qdb,'    fun readStoredProgress(stableKey: String): StoredProgress? = studyStateStore.readStoredProgress(stableKey)','''    /** Atomic outer transaction for a complete accepted-answer state transition. */
+    internal fun <T> withAnswerTransaction(block: () -> T): T {
+        val database = db
+        database.beginTransaction()
+        try {
+            val result = block()
+            database.setTransactionSuccessful()
+            return result
+        } finally {
+            database.endTransaction()
+        }
+    }
+    fun readStoredProgress(stableKey: String): StoredProgress? = studyStateStore.readStoredProgress(stableKey)''',"QBank atomic answer transaction API")
+    progressStore=root/B/"ProgressStore.kt"
+    patch_once(progressStore,'''    override fun setAnswer(id:String,answer:String,status:String){
+        synchronized(db) {
+        val previous=stored(id)
+        val result=SpacedRepetitionScheduler.schedule(
+            SpacedRepetitionScheduler.ScheduleInput(
+                correct=status=="correct", easeFactor=previous.easeFactor,
+                repetitions=previous.repetitions, previousIntervalDays=previous.intervalDays
+            ), now=System.currentTimeMillis()
+        )
+        val answeredAt = System.currentTimeMillis()
+        db.writeStoredProgress(id, previous.copy(
+            selected=answer, status=status, attempts=previous.attempts+1,
+            lastAttempted=answeredAt, easeFactor=result.easeFactor,
+            repetitions=result.repetitions, intervalDays=result.intervalDays, nextDue=result.nextDueAt
+        ))
+        val answerTestId = id.substringBefore(':').takeIf { it.isNotBlank() }.orEmpty()
+        db.recordStudyAttempt(id, answerTestId, db.sourceIdForTest(answerTestId), answeredAt, status == "correct")
+        // Every accepted answer is also a durable resume checkpoint. The resume cursor is the
+        // NEXT question, not the question just answered. This closes the old half-solved-QBank
+        // bug when the user answers Q42 and leaves before pressing Next.
+        val first = id.indexOf(':')
+        val second = id.indexOf(':', first + 1)
+        if (first > 0 && second > first) {
+            val resumeTestId = id.substring(0, first)
+            val answeredPosition = id.substring(first + 1, second).toIntOrNull()
+            if (!resumeTestId.isNullOrBlank() && answeredPosition != null) {
+                val test = db.testById(resumeTestId)
+                val nextPosition = if (test != null && test.count > 0) (answeredPosition + 1).coerceAtMost(test.count - 1) else answeredPosition
+                val sourceId = db.sourceIdForTest(resumeTestId)
+                val sourceName = db.sourceNameForTest(resumeTestId)
+                val solvedAt = System.currentTimeMillis()
+                db.beginProgressMetaTransaction(resumeTestId, nextPosition, sourceId, sourceName, resumeSavedAt = solvedAt)
+                db.putProgressMeta("last_solved_global", "$resumeTestId|$answeredPosition|$sourceId|$solvedAt")
+                if (test != null && answeredPosition >= test.count - 1) {
+                    db.putProgressMeta("${resumeTestId}:completed", "1")
+                } else {
+                    db.putProgressMeta("${resumeTestId}:completed", "0")
+                }
+            }
+        }
+        changed()
+        }
+    }''','''    override fun setAnswer(id:String,answer:String,status:String){
+        synchronized(db) {
+            db.withAnswerTransaction {
+                val previous=stored(id)
+                val result=SpacedRepetitionScheduler.schedule(
+                    SpacedRepetitionScheduler.ScheduleInput(
+                        correct=status=="correct", easeFactor=previous.easeFactor,
+                        repetitions=previous.repetitions, previousIntervalDays=previous.intervalDays
+                    ), now=System.currentTimeMillis()
+                )
+                val answeredAt=System.currentTimeMillis()
+                db.writeStoredProgress(id, previous.copy(
+                    selected=answer, status=status, attempts=previous.attempts+1,
+                    lastAttempted=answeredAt, easeFactor=result.easeFactor,
+                    repetitions=result.repetitions, intervalDays=result.intervalDays, nextDue=result.nextDueAt
+                ))
+                val answerTestId=id.substringBefore(':').takeIf { it.isNotBlank() }.orEmpty()
+                db.recordStudyAttempt(id, answerTestId, db.sourceIdForTest(answerTestId), answeredAt, status=="correct")
+                // Answer, attempt history and the NEXT-question resume cursor commit or roll back together.
+                val first=id.indexOf(':')
+                val second=id.indexOf(':', first+1)
+                if(first>0 && second>first) {
+                    val resumeTestId=id.substring(0,first)
+                    val answeredPosition=id.substring(first+1,second).toIntOrNull()
+                    if(!resumeTestId.isNullOrBlank() && answeredPosition!=null) {
+                        val test=db.testById(resumeTestId)
+                        val nextPosition=if(test!=null && test.count>0) (answeredPosition+1).coerceAtMost(test.count-1) else answeredPosition
+                        val sourceId=db.sourceIdForTest(resumeTestId)
+                        val sourceName=db.sourceNameForTest(resumeTestId)
+                        val solvedAt=System.currentTimeMillis()
+                        db.beginProgressMetaTransaction(resumeTestId,nextPosition,sourceId,sourceName,resumeSavedAt=solvedAt)
+                        db.putProgressMeta("last_solved_global","$resumeTestId|$answeredPosition|$sourceId|$solvedAt")
+                        db.putProgressMeta("${resumeTestId}:completed",if(test!=null && answeredPosition>=test.count-1) "1" else "0")
+                    }
+                }
+            }
+            // Notify observers and enqueue backup only after the outer SQLite commit succeeds.
+            runCatching { changed() }.onFailure {
+                ProductionCrashReporter.recordNonFatal(it,"STUDY_ANSWER_POST_COMMIT")
+            }
+        }
+    }''',"atomic progress answer, history and resume transaction")
     usecase=root/B/"QuizAnswerUseCase.kt"
     patch_once(usecase,'if (!committed) return Result(accepted = false, correct = false, stableKey = key)','if (!committed) throw IllegalStateException("Answer could not be saved to the local QBank database")',"surface failed answer commit for retry UI")
 
@@ -655,6 +757,8 @@ class QuizAnswerDurabilityInstrumentedTest {
             assertEquals("B",stored?.selected)
             assertEquals("correct",stored?.status)
             assertEquals(1,stored?.attempts)
+            assertEquals(1,QBankDb(context).studyAttemptHistory(setOf(key),0L).size)
+            assertEquals("0",QBankDb(context).getProgressMeta("durability-test:position"))
         } finally { QBankDatabaseProvider.resetForTest(context) }
     }
 }
