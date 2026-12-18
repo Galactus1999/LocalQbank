@@ -449,7 +449,18 @@ class QuizSwipeNavigationController(
     )
     replace_once(
         flash,
-        '''       }catch(t:Exception){runOnUiThread{if(!isFinishing&&!isDestroyed){ProductionCrashReporter.recordNonFatal(t,"FLASHCARD_CARD_LOAD");RovexUndoSnackbar.show(window.decorView,"Could not load this flashcard.")}}}
+        '''      }catch(t:Exception){runOnUiThread{
+          if(!isFinishing&&!isDestroyed && !destroyed && token==cardLoadGeneration.get()){
+              cardLoadFailed=true
+              ProductionCrashReporter.recordNonFatal(t,"FLASHCARD_CARD_LOAD")
+              if(currentCardCache==null){
+                  showCardLoadState(true)
+                  RovexUndoSnackbar.show(window.decorView,"Could not load this flashcard. Your saved review history is unchanged.","RETRY"){refreshCardData()}
+              }else{
+                  RovexUndoSnackbar.show(window.decorView,"Could not refresh this flashcard. Your current card is still available.","RETRY"){refreshCardData()}
+              }
+          }
+      }}}
 ''',
         '''       }catch(t:Exception){runOnUiThread{if(!isFinishing&&!isDestroyed && token==cardLoadGeneration.get()){
            ProductionCrashReporter.recordNonFatal(t,"FLASHCARD_CARD_LOAD")
@@ -462,6 +473,21 @@ class QuizSwipeNavigationController(
        }}}
 ''',
         "flashcard load failure recovery",
+    )
+    replace_once(
+        flash,
+        '''      finally{cardLoadInFlight.set(false);if(!destroyed&&(token!=cardLoadGeneration.get()||rp!=position||rm!=mode||rd!=deckId||rl!=sessionLimit))runOnUiThread{if(!isFinishing&&!isDestroyed&&!destroyed)refreshCardData()}}
+''',
+        '''      finally{
+          cardLoadInFlight.set(false)
+          if(!destroyed&&(token!=cardLoadGeneration.get()||rp!=position||rm!=mode||rd!=deckId||rl!=sessionLimit)){
+              runOnUiThread{if(!isFinishing&&!isDestroyed&&!destroyed)refreshCardData()}
+          } else if(!destroyed && !cardLoadFailed && token==cardLoadGeneration.get() && currentCardCache==null && count==0){
+              runOnUiThread{if(!isFinishing&&!isDestroyed&&!destroyed)show()}
+          }
+      }
+''',
+        "release load gate and render completed empty set",
     )
     replace_once(
         flash,
