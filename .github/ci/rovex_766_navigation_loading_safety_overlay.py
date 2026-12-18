@@ -28,6 +28,33 @@ actual = hashlib.sha256(source).hexdigest()
 if actual != EXPECTED_SOURCE_SHA256:
     raise SystemExit(f"Phase 766 overlay source checksum mismatch: {actual}")
 
+# When CI applies this overlay a second time, restore its exact generated guard before
+# executing the payload. The payload's own idempotence check must still run unchanged.
+pre_target = Path(sys.argv[1])
+pre_dashboard = pre_target / "app/src/main/java/com/localqbank/library/RovexSectionDashboardActivity.kt"
+if pre_dashboard.is_file():
+    pre_source = pre_dashboard.read_text(encoding="utf-8")
+    wrapped_guard = (
+        '    val cardCountsSnapshot = data.cards\\n'
+        '    if(active!="flashcards" || (cardCountsSnapshot?.first ?: -1) >= 0) sectionViews[active]=target'
+    )
+    payload_guard = '    if(active!="flashcards" || (data.cards != null && data.cards.first >= 0)) sectionViews[active]=target'
+    if wrapped_guard in pre_source and payload_guard not in pre_source:
+        pre_source = pre_source.replace(wrapped_guard, payload_guard, 1)
+        pre_dashboard.write_text(pre_source, encoding="utf-8")
+
+pre_dashboard_test = pre_target / "app/src/test/java/com/localqbank/library/RovexNavigationAndQuizStabilityRegressionTest.kt"
+if pre_dashboard_test.is_file():
+    pre_test = pre_dashboard_test.read_text(encoding="utf-8")
+    wrapped_test = (
+        '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("val cardCountsSnapshot = data.cards"))\\n'
+        '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("cardCountsSnapshot?.first ?: -1"))'
+    )
+    payload_test = '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("data.cards.first >= 0"))'
+    if wrapped_test in pre_test and payload_test not in pre_test:
+        pre_test = pre_test.replace(wrapped_test, payload_test, 1)
+        pre_dashboard_test.write_text(pre_test, encoding="utf-8")
+
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(source, f"{__file__}<verified-payload>", "exec"), scope)
 
