@@ -240,20 +240,21 @@ def patch(root):
     # Normalize by method boundary, not by requiring one historical body to survive.
     new_signature = '    @Test fun pixelSurfacesUseContrastSafeChromaticMaterialOnlyForProminentPanels() {'
     if new_signature not in s:
-        signatures = (
+        legacy_signatures = (
             '    @Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested() {',
             '    @Test fun allPixelSurfacesUseBoldChromaticMaterial() {',
+            '    @Test fun allPixelSurfacesKeepChromaticStopsWithinTheTextContrastBudget() {',
         )
-        starts = [s.find(signature) for signature in signatures if s.count(signature) == 1]
+        starts = [s.find(signature) for signature in legacy_signatures if s.count(signature) == 1]
         if len(starts) != 1:
             raise SystemExit("FATAL Pixel surface regression method boundary is missing or ambiguous")
         start = starts[0]
-        end = s.find("\n    @Test", start + 1)
+        end = s.find("\\n    @Test", start + 1)
         if end < 0:
-            end = s.rfind("\n}")
+            end = s.rfind("\\n}")
         if end <= start:
             raise SystemExit("FATAL Pixel surface regression method end boundary is invalid")
-        s = s[:start] + new + "\n" + s[end:]
+        s = s[:start] + new + "\\n" + s[end:]
         reg.write_text(s, encoding="utf-8")
     elif s.count(new_signature) != 1 or new.strip() not in s:
         raise SystemExit("FATAL contrast-safe Pixel surface regression contract drifted")
