@@ -636,6 +636,32 @@ class RovexGonePixelCubeThemeRegressionTest {
                 }
                 viewModel.answer(question, label, practiceMode, examMode)''',"preserve timer-before-answer write ordering")
 
+    # The quiz's foreground progress snapshot is immutable and is not refreshed after an answer.
+    # Publish a bounded per-question overlay from the already-committed row; never reload the full table.
+    ps=root/B/"ProgressStore.kt"
+    patch_once(ps,'    private fun stored(id: String): QBankDb.StoredProgress = db.readStoredProgress(id)\n        ?: QBankDb.StoredProgress(null,null,null,false,0,0L,0L,null,2.5f,0,0f,0L)','''    private fun stored(id: String): QBankDb.StoredProgress = db.readStoredProgress(id)
+        ?: QBankDb.StoredProgress(null,null,null,false,0,0L,0L,null,2.5f,0,0f,0L)
+
+    /** One indexed row read for the quiz foreground overlay; no full progress snapshot scan. */
+    fun recordSnapshot(id: String): ProgressRecord {
+        val x=stored(id)
+        return ProgressRecord(x.selected,x.status,x.bookmark,x.lastAttempted,x.nextDue,x.timeMs,x.attempts,x.mistake)
+    }''',"targeted progress row snapshot")
+    sessionRepo=root/B/"QuizSessionRepository.kt"
+    patch_once(sessionRepo,'    val progress: ProgressRepository get() = progressStore','    val progress: ProgressRepository get() = progressStore\n    fun progressRecord(stableKey: String): ProgressRecord = progressStore.recordSnapshot(stableKey)',"expose targeted quiz progress row")
+    vm2=root/B/"QuizViewModel.kt"
+    patch_once(vm2,'    private val pendingBookmarks = QuizBookmarkOverlay()','    private val pendingBookmarks = QuizBookmarkOverlay()\n    private val answeredProgress = java.util.concurrent.ConcurrentHashMap<String, ProgressRecord>()',"answer progress overlay")
+    patch_once(vm2,'''    fun answer(question: Question, label: String, practiceMode: Boolean, examMode: Boolean): QuizAnswerUseCase.Result =
+        answerUseCase.answer(question, label, practiceMode, examMode)''','''    fun answer(question: Question, label: String, practiceMode: Boolean, examMode: Boolean): QuizAnswerUseCase.Result {
+        val result=answerUseCase.answer(question,label,practiceMode,examMode)
+        if(result.accepted && !examMode) {
+            // The durable SQLite write has completed; publish only this question's fresh record.
+            answeredProgress[question.stableKey]=data.progressRecord(question.stableKey)
+        }
+        return result
+    }''',"publish accepted answer to foreground question state")
+    patch_once(vm2,'    fun progressStatus(stableKey: String): String? = foregroundProgress.record(stableKey)?.status\n    fun selectedAnswer(stableKey: String): String? = foregroundProgress.record(stableKey)?.selected','    fun progressStatus(stableKey: String): String? = answeredProgress[stableKey]?.status ?: foregroundProgress.record(stableKey)?.status\n    fun selectedAnswer(stableKey: String): String? = answeredProgress[stableKey]?.selected ?: foregroundProgress.record(stableKey)?.selected',"read updated answer overlay before stale snapshot")
+
     # Immutable question-load and prefetch snapshots prevent wrong-question cache-key poisoning.
     loader=root/B/"QuizQuestionLoader.kt"
     loader.write_text('''package com.localqbank.library
