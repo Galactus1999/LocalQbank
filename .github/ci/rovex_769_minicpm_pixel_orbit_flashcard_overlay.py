@@ -363,6 +363,13 @@ class RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest {
  @Test fun flashcardViewportUsesTheFullWidth(){
   val f=src("FlashcardStudyActivity.kt");assertTrue(f.contains("cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1))"));assertFalse(f.contains("setMargins(dp(58),0,0,0)"))
  }
+ @Test fun srsUndoIsAtomicOneShotAndSessionCleanupIsBackgrounded(){
+  val db=src("FlashcardDb.kt");val undo=db.substringAfter("fun undoLast(cardId:Long):Boolean").substringBefore("fun nextDayMillis")
+  assertTrue(undo.contains("db.beginTransaction()"));assertTrue(undo.contains("prev_state_valid=0"));assertTrue(undo.contains("db.delete(\"review_log\""))
+  assertTrue(db.contains("prev_state_valid"));assertTrue(db.contains("prev_suspended"))
+  val activity=src("FlashcardStudyActivity.kt")
+  assertTrue(activity.contains("cardIo.execute{deleteSnapshot(m,d)}"));assertFalse(activity.contains("show();refreshCardData()"))
+ }
 }
 """
     if p.exists():
