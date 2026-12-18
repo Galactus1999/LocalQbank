@@ -158,14 +158,14 @@ def patch(root):
         elif "if (!prominent) return base" not in function:
             raise SystemExit("FATAL Pixel surface neutral-base anchor is missing or ambiguous")
         function = function.replace(
-            "        val amount = pixelVividPanelIntensity(prominent)\\n",
-            "        val amount = pixelVividPanelIntensity(prominent)\\n",
+            "        val amount = pixelVividPanelIntensity(prominent)\n",
+            "        val amount = pixelVividPanelIntensity(prominent)\n",
             1
         )
         surf_source = surf_source[:function_start] + function + surf_source[function_end:]
         surf_source = surf_source.replace(
             "    /** ROVEX_PIXEL_CONTRAST_SAFE_V764: every rendered gradient stop remains readable. */",
-            "    /** ROVEX_PIXEL_CONTRAST_SAFE_V764: every rendered gradient stop remains readable. */\\n    /** ROVEX_PIXEL_ORDINARY_SURFACES_NEUTRAL_V765 */",
+            "    /** ROVEX_PIXEL_CONTRAST_SAFE_V764: every rendered gradient stop remains readable. */\n    /** ROVEX_PIXEL_ORDINARY_SURFACES_NEUTRAL_V765 */",
             1
         )
     elif surf_source.count(surface_marker) != 1 or "if (!prominent) return base" not in surf_source:
@@ -180,6 +180,7 @@ def patch(root):
         surf.write_text(surf_source[:accent_a] + accent_fn + surf_source[accent_b:], encoding="utf-8")
     elif surf_source.count("G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette.") != 1:
         raise SystemExit("FATAL duplicate G-ONE dashboard accent migration marker")
+    surf.write_text(surf_source, encoding="utf-8")
     once(surf,"fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f",
          "fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .42f else .24f","contrast-safe vivid panel intensity")
 
