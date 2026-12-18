@@ -269,7 +269,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 class RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest {
- private fun src(n:String)=File(File(System.getProperty("user.dir"),"app/src/main/java/com/localqbank/library"),n).readText()
+ private fun src(n:String):String {
+  val root=File(System.getProperty("user.dir"))
+  return listOf(File(root,"src/main/java/com/localqbank/library/$n"),File(root,"app/src/main/java/com/localqbank/library/$n")).firstOrNull{it.isFile}?.readText() ?: error("Missing $n")
+ }
  @Test fun minicpmHasLongerBoundedOutputAndLocalReadOnlyTools(){
   val b=src("MiniCpmContextBudget.kt");val t=src("MiniCpmToolRegistry.kt");val r=src("MiniCpmLocalToolRouter.kt")
   assertTrue(b.contains("MAX_OUTPUT_TOKENS = 192"));assertTrue(b.contains("MAX_TOOL_CALLS = 4"));assertTrue(b.contains("ENGINE_MAX_TOKENS = 768"))
@@ -280,7 +283,7 @@ class RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest {
   assertTrue(src("BenOrbitOverlay.kt").contains("getSharedPreferences(\\"rovex_orbit\\""))
   assertTrue(src("MiniCpmWorkspaceActivity.kt").contains("Show Orbit floating shortcut"))
   assertTrue(src("MiniCpmWorkspaceActivity.kt").contains("scrollChatToBottom()"))
-  assertTrue(File(File(System.getProperty("user.dir"),"app/src/main"),"AndroidManifest.xml").readText().contains("android:windowSoftInputMode=\\"adjustResize\\""))
+  assertTrue(listOf(File(System.getProperty("user.dir"),"src/main/AndroidManifest.xml"),File(System.getProperty("user.dir"),"app/src/main/AndroidManifest.xml")).first{it.isFile}.readText().contains("android:windowSoftInputMode=\\"adjustResize\\""))
  }
  @Test fun flashcardViewportUsesTheFullWidth(){
   val f=src("FlashcardStudyActivity.kt");assertTrue(f.contains("cardFrame.addView(cardView,FrameLayout.LayoutParams(-1,-1))"));assertFalse(f.contains("setMargins(dp(58),0,0,0)"))
