@@ -1,16 +1,25 @@
 #!/usr/bin/env python3
-"""Verified runner for the source-controlled Phase 766 overlay payload."""
+"""Verified runner for the chunked, source-controlled Phase 766 overlay payload."""
 from pathlib import Path
 import base64
 import gzip
 import hashlib
 import sys
 
-PAYLOAD = Path(__file__).with_suffix(".py.gz.b64")
-EXPECTED_SOURCE_SHA256 = "8b587c81abf243fd4352216fe4270b6f78c28767d01672e48a2a8112e5d4589a"
+BASE = Path(__file__).with_suffix(".py.gz.b64")
+PARTS = [
+    BASE.with_name(BASE.name + ".part1"),
+    BASE.with_name(BASE.name + ".part2"),
+    BASE.with_name(BASE.name + ".part3a"),
+    BASE.with_name(BASE.name + ".part3b1a"),
+    BASE.with_name(BASE.name + ".part3b1b"),
+    BASE.with_name(BASE.name + ".part3b2"),
+]
+EXPECTED_SOURCE_SHA256 = "0e764348cb24cd5d11d062a97c4347d90a2665e02d7d08ddd4ef0bcdbb57c12e"
 
 try:
-    compressed = base64.b64decode(PAYLOAD.read_bytes(), validate=True)
+    encoded = b"".join(part.read_bytes().strip() for part in PARTS)
+    compressed = base64.b64decode(encoded, validate=True)
     source = gzip.decompress(compressed)
 except Exception as error:
     raise SystemExit(f"Phase 766 overlay payload is unreadable: {error}")
@@ -22,9 +31,8 @@ if actual != EXPECTED_SOURCE_SHA256:
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(source, f"{__file__}<verified-payload>", "exec"), scope)
 
-# The source overlay's metadata error migration and its executor-rejection cleanup
-# are separate transformations. Normalize the rejection branches in the same pass
-# so the overlay is idempotent on the first application, not only the second.
+# Normalize the QBank executor-rejection branches in the same pass. This is
+# deliberately retained as a final guard for any older payload revisions.
 target = Path(sys.argv[1])
 engine = target / "app/src/main/java/com/localqbank/library/QBankLoadingEngine.kt"
 lines = engine.read_text(encoding="utf-8").splitlines(keepends=True)
