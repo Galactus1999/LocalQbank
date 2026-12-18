@@ -464,7 +464,7 @@ class QuizQuestionLoader(
         val testId=state.testId
         val position=state.position
         val collectionQuestionId=if(collectionMode) state.collectionQuestionIds.getOrNull(position) else null
-        val requestKey=if(collectionMode) "id:\${collectionQuestionId ?: -1L}" else "\$testId:\$position"
+        val requestKey=if(collectionMode) "id:${collectionQuestionId ?: -1L}" else "\$testId:\$position"
         if(requestKey!=key || (collectionMode && collectionQuestionId==null)) return
         val displayPosition=position+1
         val questionCount=state.questionCount
@@ -489,7 +489,7 @@ class QuizQuestionLoader(
                 if(isHostFinishing() || token!=loadToken) return@postToMain
                 val current=quizViewModel.state
                 val currentId=if(current.collectionMode) current.collectionQuestionIds.getOrNull(current.position) else null
-                val currentKey=if(current.collectionMode) "id:\${currentId ?: -1L}" else "\${current.testId}:\${current.position}"
+                val currentKey=if(current.collectionMode) "id:${currentId ?: -1L}" else "${current.testId}:${current.position}"
                 if(currentKey!=requestKey) return@postToMain
                 if(loaded!=null) {
                     val identityMatches=if(collectionMode) loaded!!.id==collectionQuestionId else loaded!!.stableKey.startsWith("\$testId:")
