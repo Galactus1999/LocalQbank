@@ -341,12 +341,15 @@ class RovexGonePixelCubeThemeRegressionTest {
         if (retiredThemeDataCleaned) return
         synchronized(this) {
             if (retiredThemeDataCleaned) return
-            c.applicationContext.getSharedPreferences("rovex_wallpaper", Context.MODE_PRIVATE)
-                .edit().remove("enabled_pandora").apply()
-            // User wallpaper originals may be large: unlink them off the UI thread.
+            val retiredThemes = listOf("pandora", "pastel", "pastel_prism", "purple", "lavender", "iris_aurora", "sunset", "solar_ember", "space", "deep_cosmos")
+            val wallpaperPrefs = c.applicationContext.getSharedPreferences("rovex_wallpaper", Context.MODE_PRIVATE)
+            val edit = wallpaperPrefs.edit()
+            retiredThemes.forEach { edit.remove("enabled_" + it) }
+            edit.apply()
+            // User wallpaper originals may be large: unlink all retired-theme files off the UI thread.
             PerformanceManager.submit {
                 c.applicationContext.filesDir.listFiles()?.forEach { file ->
-                    if (file.name.startsWith("rovex_wallpaper_pandora")) runCatching { file.delete() }
+                    if (retiredThemes.any { file.name.startsWith("rovex_wallpaper_" + it) }) runCatching { file.delete() }
                 }
             }
             retiredThemeDataCleaned = true
