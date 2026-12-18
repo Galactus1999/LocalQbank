@@ -73,10 +73,10 @@ def main():
     s=p.read_text(encoding="utf-8")
     anchor="    companion object { private const val MAX_CALLS = MiniCpmContextBudget.MAX_TOOL_CALLS }\n"
     add="""    @LiteRtTool(description = "Read the full text of one question found in the user's local QBank. Read-only.")
-    fun getQBankQuestion(@ToolParam(description = "Exact questionId returned by searchLocalQBank") questionId:Long):Map<String,Any>{
+    fun getQBankQuestion(@ToolParam(description = "Exact questionId returned by searchLocalQBank") questionId:String):Map<String,Any>{
         if(!allowed())return mapOf("ok" to false,"error" to "tool_budget_exceeded")
-        if(questionId<=0L)return mapOf("ok" to false,"error" to "invalid_question_id")
-        val q=search.questionById(questionId)?:return mapOf("ok" to false,"error" to "question_not_found")
+        val id=questionId.toLongOrNull()?.takeIf{it>0L}?:return mapOf("ok" to false,"error" to "invalid_question_id")
+        val q=search.questionById(id)?:return mapOf("ok" to false,"error" to "question_not_found")
         return mapOf("ok" to true,"questionId" to q.id,"questionText" to q.text.take(1_200),
             "correctAnswer" to q.correctAnswer.orEmpty().take(240),"explanation" to q.explanation.orEmpty().take(1_000))
     }
@@ -98,10 +98,10 @@ def main():
     }
 
     @LiteRtTool(description = "Read one flashcard by exact cardId. Does not reveal, rate or reschedule the card.")
-    fun getFlashcardCard(@ToolParam(description = "Exact cardId returned by searchFlashcards") cardId:Long):Map<String,Any>{
+    fun getFlashcardCard(@ToolParam(description = "Exact cardId returned by searchFlashcards") cardId:String):Map<String,Any>{
         if(!allowed())return mapOf("ok" to false,"error" to "tool_budget_exceeded")
-        if(cardId<=0L)return mapOf("ok" to false,"error" to "invalid_card_id")
-        val c=flashcards.cardById(cardId)?:return mapOf("ok" to false,"error" to "card_not_found")
+        val id=cardId.toLongOrNull()?.takeIf{it>0L}?:return mapOf("ok" to false,"error" to "invalid_card_id")
+        val c=flashcards.cardById(id)?:return mapOf("ok" to false,"error" to "card_not_found")
         return mapOf("ok" to true,"cardId" to c.id,"deckId" to c.deckId,"front" to c.front.take(800),"back" to c.back.take(800),"tags" to c.tags.orEmpty().take(160))
     }
 
@@ -170,10 +170,15 @@ def main():
     once(p,'installMovableToggle(mark,"mark",0.025f,0.16f,cardFrame)',
          'installMovableToggle(mark,"mark",0.90f,0.16f,cardFrame)',"mark default position")
 
-    # Phase 768 changed the rating row to 56dp; update its stale source-contract assertion.
+    # Align source contracts with the new cyan/violet/lime Pixel palette and Phase 768's 56dp rating row.
     p=t/"RovexPixelExpressiveUiRegressionSourceTest.kt"; s=p.read_text(encoding="utf-8")
-    s=s.replace("LinearLayout.LayoutParams(-1,dp(50))","LinearLayout.LayoutParams(-1,dp(56))")
-    if "LinearLayout.LayoutParams(-1,dp(56))" not in s: raise SystemExit("FATAL stale flashcard assertion")
+    for old,new in (("primary = rgb(255,23,23)","primary = rgb(0,105,125)"),
+                    ("secondary = rgb(255,233,0)","secondary = rgb(116,65,194)"),
+                    ("tertiary = rgb(255,104,0)","tertiary = rgb(83,137,38)"),
+                    ("LinearLayout.LayoutParams(-1,dp(50))","LinearLayout.LayoutParams(-1,dp(56))")):
+        s=s.replace(old,new)
+    if "primary = rgb(0,105,125)" not in s or "secondary = rgb(116,65,194)" not in s or "tertiary = rgb(83,137,38)" not in s or "LinearLayout.LayoutParams(-1,dp(56))" not in s:
+        raise SystemExit("FATAL Phase 769 Pixel/flashcard regression assertion mismatch")
     p.write_text(s,encoding="utf-8")
 
     # Verify the integrated behavior through focused source contracts.
