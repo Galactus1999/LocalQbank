@@ -66,7 +66,7 @@ lp.height = dp(94)
         put(root, "app/src/main/java/com/localqbank/library/StudyToolsActivity.kt", tools)
         put(root, "app/src/main/java/com/localqbank/library/SettingsScreen.kt", """setPadding(dp(14),dp(14),dp(12),dp(14))
 addView(iconTile,LinearLayout.LayoutParams(dp(48),dp(48)).apply{setMargins(0,0,dp(12),0)})
-textSize=15.5f;typeface=Typeface.DEFAULT_BOLD
+copy.addView(TextView(activity).apply{text=title;textSize=15.5f;typeface=Typeface.DEFAULT_BOLD;setTextColor(ThemeManager.text(activity))})
 addView(chevron,LinearLayout.LayoutParams(dp(26),dp(26)).apply{setMargins(dp(8),0,0,0)})""")
         module.patch(root)
         first = {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
