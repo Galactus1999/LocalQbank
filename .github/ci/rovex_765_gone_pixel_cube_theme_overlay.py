@@ -325,8 +325,6 @@ class RovexGonePixelCubeThemeRegressionTest {
     home=B/"RovexHomeRevolution.kt"
     patch_once(home,"            ThemeManager.PIXEL -> 0.18f\n","            ThemeManager.PIXEL -> 0.12f\n","Pixel card opacity")
     patch_once(home,"            ThemeManager.PIXEL -> 0.30f\n","            ThemeManager.PIXEL -> 0.22f\n","Pixel header opacity")
-    surf=B/"RovexVisualSurfaceStyle.kt"
-    patch_once(surf,"Color.rgb(0,191,255)","Color.rgb(0,191,255)","restrain Pixel dashboard accent cycle")
 
     # Remove Pandora as a selectable/runtime theme. Legacy stored values migrate to Pixel.
     tm=B/"ThemeManager.kt"
