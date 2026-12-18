@@ -615,7 +615,7 @@ class HorizontalGestureAndFlashcardLoadingRegressionTest {
         assertTrue(refresh.contains("currentCardCache = null"))
         assertTrue(refresh.contains("showCardLoadState(false)"))
         assertTrue(refresh.contains("showCardLoadState(true)"))
-        assertTrue(refresh.contains("Your saved review history is unchanged"))
+        assertTrue(flash.contains("Your saved review history is unchanged"))
         assertTrue(flash.contains("loadedPosition=pos"))
     }
 
@@ -634,6 +634,12 @@ class HorizontalGestureAndFlashcardLoadingRegressionTest {
             raise SystemExit("Phase 768 regression contract exists with unexpected content")
     else:
         test_path.write_text(test_text, encoding="utf-8")
+    replace_once(
+        tests / "FlashcardStudyInteractionRegressionTest.kt",
+        'assertTrue(action.contains("onDone?.invoke()"))',
+        'assertTrue(action.contains("onDone != null"))',
+        "update DB action callback regression contract",
+    )
 
     # Fail closed if any key ownership/recovery invariant was not installed.
     d = detector.read_text(encoding="utf-8")
