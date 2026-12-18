@@ -776,7 +776,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class QuizAnswerDurabilityInstrumentedTest {
     @Test fun acceptedAnswerIsDurableBeforeCommitReturns() {
-        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val context=InstrumentationRegistry.getInstrumentation().targetContext.createDeviceProtectedStorageContext()
         QBankDatabaseProvider.resetForTest(context)
         try {
             val key="durability-test:0:source-question"
