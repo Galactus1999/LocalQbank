@@ -101,7 +101,7 @@ def patch(root):
     once(surf,"    fun dashboardAccent(context: Context, variant: Int): Int {\n        val accents = intArrayOf(","""    fun dashboardAccent(context: Context, variant: Int): Int {
         if (ThemeManager.get(context) == ThemeManager.PIXEL) {
             val pixelAccents = intArrayOf(Color.rgb(255,23,23),Color.rgb(255,233,0),Color.rgb(255,104,0),
-                Color.rgb(0,191,255),Color.rgb(57,255,20),Color.rgb(0,229,255))
+                Color.rgb(0,191,255))
             return pixelAccents[((variant % pixelAccents.size) + pixelAccents.size) % pixelAccents.size]
         }
         val accents = intArrayOf(""","Pixel dashboard accent family")
@@ -326,7 +326,7 @@ class RovexGonePixelCubeThemeRegressionTest {
     patch_once(home,"            ThemeManager.PIXEL -> 0.18f\n","            ThemeManager.PIXEL -> 0.12f\n","Pixel card opacity")
     patch_once(home,"            ThemeManager.PIXEL -> 0.30f\n","            ThemeManager.PIXEL -> 0.22f\n","Pixel header opacity")
     surf=B/"RovexVisualSurfaceStyle.kt"
-    patch_once(surf,"Color.rgb(0,191,255),Color.rgb(57,255,20),Color.rgb(0,229,255)","Color.rgb(0,191,255)","restrain Pixel dashboard accent cycle")
+    patch_once(surf,"Color.rgb(0,191,255)","Color.rgb(0,191,255)","restrain Pixel dashboard accent cycle")
 
     # Remove Pandora as a selectable/runtime theme. Legacy stored values migrate to Pixel.
     tm=B/"ThemeManager.kt"
