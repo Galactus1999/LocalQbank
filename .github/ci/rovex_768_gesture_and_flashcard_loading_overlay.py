@@ -392,6 +392,7 @@ class QuizSwipeNavigationController(
         '''    private val cardLoadGeneration = java.util.concurrent.atomic.AtomicLong(0L)
     private var loadedPosition = -1
     private var cardLoadFailed = false
+    private var cardActionInFlight = false
 ''',
         "flashcard loaded-position fence",
     )
@@ -488,6 +489,40 @@ class QuizSwipeNavigationController(
       }
 ''',
         "release load gate and render completed empty set",
+    )
+    replace_once(
+        flash,
+        '''    private fun runCardDb(block: (FlashcardDb) -> Boolean, onDone: (() -> Unit)? = null) {
+        cardIo.execute {
+''',
+        '''    private fun runCardDb(block: (FlashcardDb) -> Boolean, onDone: (() -> Unit)? = null) {
+        if (cardActionInFlight || ratingInFlight) return
+        cardActionInFlight = true
+        if (::bookmark.isInitialized) bookmark.isEnabled = false
+        if (::mark.isInitialized) mark.isEnabled = false
+        cardIo.execute {
+''',
+        "prevent overlapping flashcard DB actions",
+    )
+    replace_once(
+        flash,
+        '''                if (actionSucceeded) {
+                    onDone?.invoke()
+                } else {
+                    Toast.makeText(
+''',
+        '''                cardActionInFlight = false
+                if (actionSucceeded) {
+                    if (onDone != null) onDone.invoke() else {
+                        if (::bookmark.isInitialized) bookmark.isEnabled = currentCardCache != null
+                        if (::mark.isInitialized) mark.isEnabled = currentCardCache != null
+                    }
+                } else {
+                    if (::bookmark.isInitialized) bookmark.isEnabled = currentCardCache != null
+                    if (::mark.isInitialized) mark.isEnabled = currentCardCache != null
+                    Toast.makeText(
+''',
+        "release flashcard action lock after DB completion",
     )
     replace_once(
         flash,
@@ -595,7 +630,7 @@ class HorizontalGestureAndFlashcardLoadingRegressionTest {
     if "cancelChildTouch()" not in q or "isGestureExcluded(ev)" not in q:
         raise SystemExit("Phase 768 Quiz swipe cancellation/exclusion contract missing")
     f = flash.read_text(encoding="utf-8")
-    if "loadedPosition=pos" not in f or "showCardLoadState(true)" not in f:
+    if "loadedPosition=pos" not in f or "showCardLoadState(true)" not in f or "cardActionInFlight = true" not in f:
         raise SystemExit("Phase 768 flashcard cursor/load recovery contract missing")
     print("PASS: Phase 768 gesture ownership, flashcard loading recovery and touch targets applied.")
 
