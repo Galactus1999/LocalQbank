@@ -248,12 +248,12 @@ def patch(root):
         if len(starts) != 1:
             raise SystemExit("FATAL Pixel surface regression method boundary is missing or ambiguous")
         start = starts[0]
-        end = s.find("\\n    @Test", start + 1)
+        end = s.find("\n    @Test", start + 1)
         if end < 0:
-            end = s.rfind("\\n}")
+            end = s.rfind("\n}")
         if end <= start:
             raise SystemExit("FATAL Pixel surface regression method end boundary is invalid")
-        s = s[:start] + new + "\\n" + s[end:]
+        s = s[:start] + new + "\n" + s[end:]
         reg.write_text(s, encoding="utf-8")
     elif s.count(new_signature) != 1 or new.strip() not in s:
         raise SystemExit("FATAL contrast-safe Pixel surface regression contract drifted")
