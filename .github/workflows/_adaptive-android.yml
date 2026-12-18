@@ -167,6 +167,24 @@ jobs:
           python3 -m py_compile tools/tests/test_rovex_litertlm_018_api_contract.py
           python3 tools/tests/test_rovex_litertlm_018_api_contract.py "$ADAPTIVE_PROJECT"
 
+      - name: Apply Phase 765 G-ONE Pixel and QBank cache reliability overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py "$target"
+            before="$(find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+            python3 .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py "$target"
+            after="$(find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 765 second-application changed source: $target"
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 765 applied and idempotent on build and source-candidate trees"
+
       - name: Test Firebase configuration validator
         shell: bash
         run: python3 tools/test_validate_google_services.py
