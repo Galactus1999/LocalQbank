@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phase 769: MiniCPM, Orbit, Pixel palette, keyboard and flashcard viewport repairs."""
 from pathlib import Path
-import sys
+import re, sys
 
 B=Path("app/src/main/java/com/localqbank/library")
 T=Path("app/src/test/java/com/localqbank/library")
@@ -63,6 +63,75 @@ def main():
     }
 
     fun cardAt(deckId:Long,pos:Int):Card?=""","bounded flashcard search")
+
+    # Atomic one-shot SRS undo. A validity marker makes a second Undo a no-op;
+    # the review-log row and prior card state are restored/deleted in one transaction.
+    p=b/"FlashcardDb.kt"
+    once(p,'        ensureFlashcardColumn(db, "card", "prev_rating", "INTEGER DEFAULT 0")',
+         '        ensureFlashcardColumn(db, "card", "prev_rating", "INTEGER DEFAULT 0")\n        ensureFlashcardColumn(db, "card", "prev_suspended", "INTEGER DEFAULT 0")\n        ensureFlashcardColumn(db, "card", "prev_state_valid", "INTEGER DEFAULT 0")',
+         "SRS undo snapshot schema")
+    flash=p.read_text(encoding="utf-8")
+    undo_block="""    fun review(cardId:Long,rating:Int):Boolean {
+     if(rating !in 1..4)return false
+     db.beginTransaction()
+     try {
+      val row:LongArray=db.rawQuery("SELECT interval,ease,reps,lapses,due,last_reviewed,last_rating,suspended FROM card WHERE id=?",arrayOf(cardId.toString())).use{c->if(c.moveToFirst())LongArray(8).also{it[0]=c.getLong(0);it[1]=c.getDouble(1).toBits();it[2]=c.getLong(2);it[3]=c.getLong(3);it[4]=c.getLong(4);it[5]=c.getLong(5);it[6]=c.getLong(6);it[7]=c.getLong(7)}else null}?:return false
+      var interval=row[0].toInt().coerceAtLeast(0);var ease=Double.fromBits(row[1]).coerceIn(1.3,3.5);var reps=row[2].toInt().coerceAtLeast(0);var lapses=row[3].toInt().coerceAtLeast(0)
+      val initial=settingInt("initial_interval_days",1).coerceIn(1,3650);val easy=settingDouble("easy_multiplier",1.30).coerceIn(1.01,5.0);val hard=settingDouble("hard_multiplier",1.20).coerceIn(1.01,5.0);val leech=settingInt("leech_threshold",8).coerceIn(1,100)
+      when(rating){1->{interval=0;lapses++;reps=0;ease=(ease-0.20).coerceAtLeast(1.3)};2->{interval=if(interval<=0)initial else maxOf(1,(interval*hard).roundToInt());ease=(ease-0.15).coerceAtLeast(1.3);reps++};3->{interval=when{interval<=0->initial;interval<initial->initial;else->maxOf(2,(interval*ease).roundToInt())};reps++};4->{interval=when{interval<=0->maxOf(initial,(initial*easy).roundToInt());interval<initial->initial;else->maxOf(3,(interval*ease*easy).roundToInt())};ease=(ease+0.15).coerceAtMost(3.5);reps++}}
+      val day=86400000L;val delay=when(rating){1->settingInt("learning_again_min",10).coerceIn(1,1440)*60000L;2->if(row[0]<=0)day else interval*day;3->if(row[0]<=1)initial*day else interval*day;else->if(row[0]<=1)interval*day else interval*day}
+      val now=System.currentTimeMillis()
+      db.execSQL("UPDATE card SET prev_due=?,prev_interval=?,prev_ease=?,prev_reps=?,prev_lapses=?,prev_last_reviewed=?,prev_rating=?,prev_suspended=?,prev_state_valid=1,interval=?,ease=?,reps=?,lapses=?,due=?,last_reviewed=?,last_rating=?,suspended=? WHERE id=?",arrayOf<Any?>(row[4],row[0],Double.fromBits(row[1]),row[2],row[3],row[5],row[6],row[7],interval,ease,reps,lapses,now+delay,now,rating,if(lapses>=leech)1 else 0,cardId))
+      db.execSQL("INSERT INTO review_log(card_id,reviewed_at,rating,old_interval,new_interval) VALUES(?,?,?,?,?)",arrayOf<Any?>(cardId,now,rating,row[0],interval));db.setTransactionSuccessful()
+     }finally{db.endTransaction()}
+     AppState.changed("flashcard_changed");return true
+    }
+
+    fun undoLast(cardId:Long):Boolean {
+        var undone=false
+        db.beginTransaction()
+        try {
+            val state=db.rawQuery("SELECT prev_due,prev_interval,prev_ease,prev_reps,prev_lapses,prev_last_reviewed,prev_rating,prev_suspended,prev_state_valid,last_reviewed,last_rating FROM card WHERE id=?",arrayOf(cardId.toString())).use{c->
+                if(c.moveToFirst()) arrayOf<Any?>(c.getLong(0),c.getInt(1),c.getDouble(2),c.getInt(3),c.getInt(4),c.getLong(5),c.getInt(6),c.getInt(7),c.getInt(8),c.getLong(9),c.getInt(10)) else null
+            } ?: return false
+            if((state[8] as Int)!=1)return false
+            val reviewedAt=state[9] as Long
+            val rating=state[10] as Int
+            if(reviewedAt<=0L || rating !in 1..4)return false
+            val logId=db.rawQuery("SELECT id FROM review_log WHERE card_id=? AND reviewed_at=? AND rating=? ORDER BY id DESC LIMIT 1",
+                arrayOf(cardId.toString(),reviewedAt.toString(),rating.toString())).use{c->if(c.moveToFirst())c.getLong(0)else null} ?: return false
+            db.execSQL("UPDATE card SET due=?,interval=?,ease=?,reps=?,lapses=?,last_reviewed=?,last_rating=?,suspended=?,prev_due=0,prev_interval=0,prev_ease=2.5,prev_reps=0,prev_lapses=0,prev_last_reviewed=0,prev_rating=0,prev_suspended=0,prev_state_valid=0 WHERE id=?",
+                arrayOf<Any?>(state[0],state[1],state[2],state[3],state[4],state[5],state[6],state[7],cardId))
+            if(db.delete("review_log","id=?",arrayOf(logId.toString()))!=1)return false
+            db.setTransactionSuccessful()
+            undone=true
+        } finally { db.endTransaction() }
+        if(undone)AppState.changed("flashcard_changed")
+        return undone
+    }
+
+"""
+    if "prev_state_valid" not in flash:
+        pattern=r"    fun review\\(cardId:Long,rating:Int\\):Boolean \\{.*?(?=    fun nextDayMillis\\(\\):Long)"
+        updated,n=re.subn(pattern,undo_block,flash,count=1,flags=re.S)
+        if n!=1: raise SystemExit("FATAL Phase 769: could not replace SRS review/undo block")
+        p.write_text(updated,encoding="utf-8")
+    else:
+        undo_start=flash.index("    fun undoLast(cardId:Long):Boolean")
+        undo_end=flash.index("    fun nextDayMillis():Long",undo_start)
+        if "db.beginTransaction()" not in flash[undo_start:undo_end] or "prev_state_valid=0" not in flash[undo_start:undo_end]:
+            raise SystemExit("FATAL Phase 769: existing SRS undo block is not the expected atomic implementation")
+
+    # Snapshot files are deleted on the flashcard I/O executor, never from the UI completion callback.
+    p=b/"FlashcardStudyActivity.kt"
+    once(p,'private fun completeSession(){if(sessionFinished)return;sessionFinished=true;deleteSnapshot(mode,if(mode=="deck")deckId else 0L);finishSession()}',
+         'private fun completeSession(){if(sessionFinished)return;sessionFinished=true;val m=mode;val d=if(m=="deck")deckId else 0L;cardIo.execute{deleteSnapshot(m,d)};finishSession()}',
+         "asynchronous session snapshot deletion")
+    activity=p.read_text(encoding="utf-8")
+    activity=activity.replace("show();refreshCardData()","refreshCardData()")
+    if "show();refreshCardData()" in activity:
+        raise SystemExit("FATAL Phase 769: reset path still renders the empty state before loading")
+    p.write_text(activity,encoding="utf-8")
 
     p=b/"MiniCpmToolRegistry.kt"; s=p.read_text(encoding="utf-8")
     once(p,"    private val search by lazy { LocalQBankSearchService(app) }\n","    private val search by lazy { LocalQBankSearchService(app) }\n    private val flashcards by lazy { FlashcardDb(app) }\n","flashcard repository binding")
