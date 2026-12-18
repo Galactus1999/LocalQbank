@@ -292,6 +292,20 @@ PY
     fi
     log "PASS: Phase 764 instrumentation repairs and second-application idempotence"
 
+    # Phase 765 gives Pixel a fixed G-ONE colour family and lifecycle-governed cube-panel motion.
+    # It also closes two Phase 30 cache correctness gaps found during the source audit.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_765_gone_pixel_cube_theme_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_765_gone_pixel_cube_theme_overlay.py" "$project"
+    phase765_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_765_gone_pixel_cube_theme_overlay.py" "$project"
+    phase765_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase765_applied_manifest" != "$phase765_repeat_manifest" ]]; then
+      echo "Phase 765 second-application changed-file manifest:"
+      diff -u <(printf '%s\\n' "$phase765_applied_manifest") <(printf '%s\\n' "$phase765_repeat_manifest") || true
+      fail "Phase 765 G-ONE Pixel/QBank reliability overlay is not idempotent"
+    fi
+    log "PASS: Phase 765 G-ONE Pixel and QBank cache overlay applied once and is idempotent"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
