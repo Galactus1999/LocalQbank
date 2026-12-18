@@ -266,7 +266,7 @@ class RovexGonePixelCubeThemeRegressionTest {
     private fun source(n:String)=File("src/main/java/com/localqbank/library/$n").readText()
     @Test fun pixelPaletteIsSaturatedAndWallpaperColoursAreOptIn(){
         val p=source("RovexPremiumPalette.kt")
-        listOf("rgb(255,23,23)","rgb(255,233,0)","rgb(255,104,0)","rgb(0,191,255)","rgb(57,255,20)").forEach{assertTrue(p.contains(it))}
+        listOf("rgb(0,105,125)","rgb(0,217,245)","rgb(116,65,194)","rgb(125,255,101)","rgb(31,130,75)").forEach{assertTrue(p.contains(it))}
         assertTrue(source("ThemeManager.kt").contains("dynamic_color_enabled"))
     }
     @Test fun PixelCardsUseTheGOneCubeAnimationAndLifecyclePolicy(){
