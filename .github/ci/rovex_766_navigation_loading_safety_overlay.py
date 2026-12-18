@@ -38,7 +38,7 @@ dashboard = target / "app/src/main/java/com/localqbank/library/RovexSectionDashb
 dashboard_source = dashboard.read_text(encoding="utf-8")
 old_dashboard_guard = '    if(active!="flashcards" || (data.cards != null && data.cards.first >= 0)) sectionViews[active]=target'
 new_dashboard_guard = (
-    '    val cardCountsSnapshot = data.cards\\n'
+    '    val cardCountsSnapshot = data.cards\n'
     '    if(active!="flashcards" || (cardCountsSnapshot?.first ?: -1) >= 0) sectionViews[active]=target'
 )
 if old_dashboard_guard in dashboard_source:
@@ -54,7 +54,7 @@ dashboard_test = target / "app/src/test/java/com/localqbank/library/RovexNavigat
 test_source = dashboard_test.read_text(encoding="utf-8")
 old_test_assertion = '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("data.cards.first >= 0"))'
 new_test_assertion = (
-    '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("val cardCountsSnapshot = data.cards"))\\n'
+    '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("val cardCountsSnapshot = data.cards"))\n'
     '        assertTrue(main("RovexSectionDashboardActivity.kt").contains("cardCountsSnapshot?.first ?: -1"))'
 )
 if old_test_assertion in test_source:
