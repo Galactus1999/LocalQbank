@@ -5,7 +5,7 @@ import json, sys
 
 B=Path("app/src/main/java/com/localqbank/library")
 T=Path("app/src/test/java/com/localqbank/library")
-A=Path("app/src/main/assets/rovex/motion/gone_cube_panels.json")
+A=Path("app/src/main/res/raw/rovex_gone_cube_panels.json")
 
 def once(p, old, new, label):
     s=p.read_text(encoding="utf-8")
@@ -134,9 +134,8 @@ def patch(root):
             speed = 0.38f""","""            val first = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accent(c) else RovexColorFlowTextView.colorOne(c)
             val second = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
             val pixelCube = ThemeManager.get(c) == ThemeManager.PIXEL && tagValue.startsWith(MOTION_CARD_PREFIX)
-            val animation = if (pixelCube) RovexMotionAssetLoader.goneCubePanelsJson(c) else RovexMotionAssetLoader.themedJson(c, first, second)
             val cacheKey = if (pixelCube) "rovex_pixel_gone_cube_panels_v1" else "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second
-            setAnimationFromJson(animation, cacheKey)
+            if (pixelCube) setAnimation(R.raw.rovex_gone_cube_panels) else setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), cacheKey)
             val initialPaletteKey = if (pixelCube) "pixel:gone-cube-panels:v1" else ThemeManager.get(c) + ":" + first + ":" + second + ":" + (if (tagValue.startsWith(MOTION_CARD_PREFIX)) "theme-card" else "flow")
             setTag(R.id.rovexMotionPaletteKey, initialPaletteKey)
             repeatCount = LottieDrawable.INFINITE
@@ -158,14 +157,10 @@ def patch(root):
             val paletteKey = if (pixelCube) "pixel:gone-cube-panels:v1" else ThemeManager.get(c) + ":" + first + ":" + second + ":" + (if (cardSurface) "theme-card" else "flow")
             if (view.getTag(R.id.rovexMotionPaletteKey) != paletteKey) {
                 view.setTag(R.id.rovexMotionPaletteKey, paletteKey)
-                val animation = if (pixelCube) RovexMotionAssetLoader.goneCubePanelsJson(c) else RovexMotionAssetLoader.themedJson(c, first, second)
                 val cacheKey = if (pixelCube) "rovex_pixel_gone_cube_panels_v1" else "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second
-                view.setAnimationFromJson(animation, cacheKey)
-            }""","stable Pixel animation selection")
-    once(home,"""                val cacheKey = if (pixelCube) "rovex_pixel_gone_cube_panels_v1" else "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second
-                view.setAnimationFromJson(animation, cacheKey)""","""                val cacheKey = if (pixelCube) "rovex_pixel_gone_cube_panels_v1" else "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second
                 view.speed = if (pixelCube) 0.48f else 0.38f
-                view.setAnimationFromJson(animation, cacheKey)""","theme-specific animation speed")
+                if (pixelCube) view.setAnimation(R.raw.rovex_gone_cube_panels) else view.setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), cacheKey)
+            }""","stable Pixel animation selection")
 
     qeng=root/B/"QBankLoadingEngine.kt"
     once(qeng,"""                    val rows = runCatching {
@@ -251,13 +246,13 @@ class RovexGonePixelCubeThemeRegressionTest {
         assertTrue(source("ThemeManager.kt").contains("dynamic_color_enabled"))
     }
     @Test fun PixelCardsUseTheGOneCubeAnimationAndLifecyclePolicy(){
-        val h=source("RovexHomeRevolution.kt");val l=source("RovexMotionAssetLoader.kt")
-        assertTrue(h.contains("pixel:gone-cube-panels:v1"));assertTrue(h.contains("goneCubePanelsJson(c)"));assertTrue(h.contains("setTag(R.id.rovexMotionPaletteKey, initialPaletteKey)"))
+        val h=source("RovexHomeRevolution.kt")
+        assertTrue(h.contains("pixel:gone-cube-panels:v1"));assertTrue(h.contains("setAnimation(R.raw.rovex_gone_cube_panels)"))
+        assertTrue(h.contains("setTag(R.id.rovexMotionPaletteKey, initialPaletteKey)"))
         assertTrue(h.contains("RenderMode.HARDWARE"));assertTrue(h.contains("onViewDetachedFromWindow"))
-        assertTrue(l.contains("goneCubeCache"));assertTrue(l.contains("gone_cube_panels.json"))
     }
     @Test fun CubeAssetIsSmallVectorAnimationWithMovingPanels(){
-        val j=File("src/main/assets/rovex/motion/gone_cube_panels.json").readText()
+        val j=File("src/main/res/raw/rovex_gone_cube_panels.json").readText()
         assertTrue(j.contains("Rovex G-ONE Cube Panels")); assertTrue(j.contains("fr")); assertTrue(j.contains("op")); assertTrue(j.contains("ty")); assertTrue(j.contains("G-ONE cube panel")); assertTrue(j.contains("p")); assertFalse(j.contains("ef"))
     }
     @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){
