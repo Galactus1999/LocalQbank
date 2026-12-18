@@ -200,13 +200,17 @@ def patch(root):
         assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
         assertTrue(!home.contains("return pixelSurface(context, radiusDp, true)"))
     }'''
+        if test_source.count(wheel_signature) > 1:
+            raise SystemExit("FATAL Pixel accent-wheel regression method is duplicated")
         if wheel_signature in test_source:
             start = test_source.index(wheel_signature)
             end = test_source.find("\n    @Test", start + 1)
             if end < 0: end = test_source.rfind("\n}")
             if end <= start: raise SystemExit("FATAL Pixel accent-wheel regression method boundary is invalid")
-            test_source = test_source[:start] + wheel_contract + "\n" + test_source[end:]
-            intensity_test.write_text(test_source, encoding="utf-8")
+            current_method = test_source[start:end].strip()
+            if current_method != wheel_contract.strip():
+                test_source = test_source[:start] + wheel_contract + test_source[end:]
+                intensity_test.write_text(test_source, encoding="utf-8")
         elif test_source.count("PixelDashboardUsesAnEightColourElectricAccentWheel") != 1:
             raise SystemExit("FATAL Pixel accent-wheel regression contract missing or duplicated")
 
