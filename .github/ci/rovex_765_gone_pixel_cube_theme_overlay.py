@@ -98,13 +98,36 @@ def patch(root):
 ''',"G-ONE Pixel palette")
     once(root/B/"ThemeManager.kt",'.getBoolean("dynamic_color_enabled", true)','.getBoolean("dynamic_color_enabled", false)',"stable brand palette default")
     surf=root/B/"RovexVisualSurfaceStyle.kt"
-    once(surf,"    fun dashboardAccent(context: Context, variant: Int): Int {\n        val accents = intArrayOf(","""    fun dashboardAccent(context: Context, variant: Int): Int {
+    # Phase 762 changed dashboardAccent to use pixelAccentPalette before Phase 765.
+    # Replace the complete function by declaration boundaries, preserving a single owner.
+    accent_start = "    fun dashboardAccent(context: Context, variant: Int): Int {"
+    accent_end = "    private fun dashboardPanel(context: Context, radiusDp: Float, variant: Int, feature: Boolean): Drawable {"
+    accent_fn = """    /** G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette. */
+    fun dashboardAccent(context: Context, variant: Int): Int {
         if (ThemeManager.get(context) == ThemeManager.PIXEL) {
             val pixelAccents = intArrayOf(Color.rgb(255,23,23),Color.rgb(255,233,0),Color.rgb(255,104,0),
                 Color.rgb(0,191,255))
             return pixelAccents[((variant % pixelAccents.size) + pixelAccents.size) % pixelAccents.size]
         }
-        val accents = intArrayOf(""","Pixel dashboard accent family")
+        val accents = intArrayOf(
+            Color.rgb(72, 132, 255), Color.rgb(20, 178, 164), Color.rgb(255, 112, 132),
+            Color.rgb(160, 122, 245), Color.rgb(111, 190, 112), Color.rgb(255, 180, 66)
+        )
+        return accents[((variant % accents.size) + accents.size) % accents.size]
+    }
+
+"""
+    surf_source = surf.read_text(encoding="utf-8")
+    if "G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette." not in surf_source:
+        if surf_source.count(accent_start) != 1 or surf_source.count(accent_end) != 1:
+            raise SystemExit("FATAL Pixel dashboard accent function boundaries are ambiguous")
+        accent_a = surf_source.index(accent_start)
+        accent_b = surf_source.index(accent_end, accent_a)
+        if accent_b <= accent_a:
+            raise SystemExit("FATAL Pixel dashboard accent function region is invalid")
+        surf.write_text(surf_source[:accent_a] + accent_fn + surf_source[accent_b:], encoding="utf-8")
+    elif surf_source.count("G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette.") != 1:
+        raise SystemExit("FATAL duplicate G-ONE dashboard accent migration marker")
     once(surf,"fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f",
          "fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .42f else .24f","contrast-safe vivid panel intensity")
 
