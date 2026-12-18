@@ -78,6 +78,7 @@ addView(chevron,LinearLayout.LayoutParams(dp(26),dp(26)).apply{setMargins(dp(8),
         assert "re.sub" in audit and r"Thread\.sleep" in audit
         ui = (root/"app/src/main/java/com/localqbank/library/StudyToolsActivity.kt").read_text()
         assert "Find a study tool" in ui and "columnCount = 3" in ui and "ToolFilterEntry" in ui
+        assert "setSingleLine(true)" in ui and "singleLine = true" not in ui, "EditText must use the Android TextView setter API"
         settings = (root/"app/src/main/java/com/localqbank/library/SettingsScreen.kt").read_text()
         assert "dp(40),dp(40)" in settings and "textSize=14.5f" in settings
     print("PASS Phase 773 fixture and idempotence")
