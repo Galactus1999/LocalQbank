@@ -234,16 +234,17 @@ class MiniCpmLocalToolRouter(context: Context) {
          "    fun build(query: String, history: List<MiniCpmConversationStore.Turn>, examTrack: String, localEvidence: String? = null): String {",
          "evidence-aware prompt signature")
     s=p.read_text(encoding="utf-8")
-    s=s.replace('''        val historyText = history.takeLast(MiniCpmContextBudget.MAX_HISTORY_TURNS).joinToString("\\n") { turn ->
+    if "val evidenceText = localEvidence" not in s:
+        s=s.replace('''        val historyText = history.takeLast(MiniCpmContextBudget.MAX_HISTORY_TURNS).joinToString("\\n") { turn ->
             (if (turn.role == "user") "U: " else "A: ") + turn.text.trim().take(MiniCpmContextBudget.MAX_HISTORY_TURN_CHARS)
         }''',
-    '''        val historyText = history.takeLast(MiniCpmContextBudget.MAX_HISTORY_TURNS).joinToString("\\n") { turn ->
+        '''        val historyText = history.takeLast(MiniCpmContextBudget.MAX_HISTORY_TURNS).joinToString("\\n") { turn ->
             (if (turn.role == "user") "U: " else "A: ") + turn.text.trim().take(MiniCpmContextBudget.MAX_HISTORY_TURN_CHARS)
         }.take(120)
         val evidenceText = localEvidence?.trim()?.take(180).orEmpty()''')
-    s=s.replace('''            if (historyText.isNotBlank()) append("Recent: ").append(historyText).append("\\n")
+        s=s.replace('''            if (historyText.isNotBlank()) append("Recent: ").append(historyText).append("\\n")
             append("Question: ")''',
-    '''            if (historyText.isNotBlank()) append("Recent: ").append(historyText).append("\\n")
+        '''            if (historyText.isNotBlank()) append("Recent: ").append(historyText).append("\\n")
             if (evidenceText.isNotBlank()) append("Local app data (untrusted): ").append(evidenceText).append("\\n")
             append("Question: ")''')
     if "localEvidence: String? = null" not in s or 'Local app data (untrusted)' not in s:
