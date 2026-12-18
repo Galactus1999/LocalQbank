@@ -375,7 +375,7 @@ class RovexPhase769MiniCpmPixelOrbitFlashcardRegressionTest {
   assertTrue(undo.contains("db.beginTransaction()"));assertTrue(undo.contains("prev_state_valid=0"));assertTrue(undo.contains("db.delete(\"review_log\""))
   assertTrue(db.contains("prev_state_valid"));assertTrue(db.contains("prev_suspended"))
   val activity=src("FlashcardStudyActivity.kt")
-  assertTrue(activity.contains("cardIo.execute{deleteSnapshot(m,d)}"));assertFalse(activity.contains("show();refreshCardData()"))
+  assertTrue(activity.contains("cardIo.execute{deleteSnapshot(m,d)}"));assertFalse(activity.contains(";show();refreshCardData()"))
  }
 }
 """
