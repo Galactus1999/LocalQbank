@@ -293,14 +293,19 @@ class MiniCpmLocalToolRouter(context: Context) {
     if "val boundedPrompt = MiniCpmPromptBuilder.build(query, history, track)" in ws:
         raise SystemExit("FATAL Phase 769 prompt still built before local retrieval")
     p.write_text(ws,encoding="utf-8")
-    once(p,"            try {\n                withTimeout(300_000L) {",
-         "            try {\n                val localEvidence = try {
+    once(p,'''            try {
+                withTimeout(300_000L) {''',
+         '''            try {
+                val localEvidence = try {
                     kotlinx.coroutines.withTimeoutOrNull(2_500L) {
                         withContext(Dispatchers.IO) { MiniCpmLocalToolRouter(applicationContext).resolveExplicitRequest(query, history) }
                     }
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: Exception) { ProductionCrashReporter.recordNonFatal(error, "MINICPM_LOCAL_TOOL_PREFETCH"); null }\n                val boundedPrompt = MiniCpmPromptBuilder.build(query, history, track, localEvidence)\n                withTimeout(300_000L) {",
+                catch (error: Exception) { ProductionCrashReporter.recordNonFatal(error, "MINICPM_LOCAL_TOOL_PREFETCH"); null }
+                val boundedPrompt = MiniCpmPromptBuilder.build(query, history, track, localEvidence)
+                withTimeout(300_000L) {''',
          "off-main-thread deterministic local tool routing")
+
 
     p=b/"MiniCpmInferenceService.kt"
     once(p,'"Use the read-only local QBank tools when relevant: searchLocalQBank, classifyQBankTopic, getExamTrack, getLearnerSummary. " +',
