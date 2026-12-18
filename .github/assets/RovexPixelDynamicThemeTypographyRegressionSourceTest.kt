@@ -51,16 +51,17 @@ class RovexPixelDynamicThemeTypographyRegressionSourceTest {
         assertTrue(settings.contains("Plus Jakarta Sans"))
     }
 
-    @Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested() {
+    @Test fun pixelSurfacesUseContrastSafeChromaticMaterialOnlyForProminentPanels() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
         assertTrue(surfaces.contains("fun pixelSurface(context: Context, radiusDp: Float, prominent: Boolean)"))
-        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL && prominent) return pixelSurface(context, radiusDp, true)"))
-        assertTrue(surfaces.contains("pixelSurface(context, radiusDp, true)"))
-        assertTrue(surfaces.contains("alphaColor(roles.primary, if (dark) 44 else 30)"))
-        assertTrue(surfaces.contains("alphaColor(roles.secondary, if (dark) 26 else 16)"))
-        assertTrue(surfaces.contains("alphaColor(roles.tertiary, if (dark) 18 else 12)"))
+        assertTrue(surfaces.contains("return pixelSurface(context, radiusDp, prominent)"))
+        assertTrue(surfaces.contains("fun contrastSafeTint(candidate: Int)"))
+        assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.5"))
+        assertTrue(surfaces.contains("contrastSafeTint(proposedPrimary)"))
+        assertTrue(surfaces.contains("contrastSafeTint(proposedSecondary)"))
+        assertTrue(surfaces.contains("contrastSafeTint(proposedTertiary)"))
         assertTrue(surfaces.contains("if (!prominent) return base"))
-        assertTrue(surfaces.contains("return LayerDrawable(arrayOf(base, wash))"))
+        assertTrue(surfaces.contains("return LayerDrawable(arrayOf(base, chromatic))"))
     }
 
     @Test fun composeSurfacesShareThePixelTypeface() {
