@@ -7,7 +7,7 @@ import hashlib
 import sys
 
 PAYLOAD = Path(__file__).with_suffix(".py.gz.b64")
-EXPECTED_SOURCE_SHA256 = "22fa49b4dd2795ea0e0e598381760ca8f978a1b62656ea01caffd7b3b6278339"
+EXPECTED_SOURCE_SHA256 = "8b587c81abf243fd4352216fe4270b6f78c28767d01672e48a2a8112e5d4589a"
 
 try:
     compressed = base64.b64decode(PAYLOAD.read_bytes(), validate=True)
