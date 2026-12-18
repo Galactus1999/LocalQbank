@@ -445,7 +445,7 @@ class RovexGonePixelCubeThemeRegressionTest {
 
     # Elapsed-time writes are ordered before the answer commit without blocking the UI,
     # and must not trigger a whole-progress-table refresh for every solved question.
-    vm=B/"QuizViewModel.kt"
+    vm=root/B/"QuizViewModel.kt"
     patch_once(vm,'''    fun recordElapsedTime(stableKey: String, elapsedMs: Long) {
         if (stableKey.isBlank() || elapsedMs <= 0L) return
         PerformanceManager.submit {
@@ -460,7 +460,7 @@ class RovexGonePixelCubeThemeRegressionTest {
             PerformanceManager.invalidateProgress()
         }
     }''',"avoid full progress scan after each question timer write")
-    activity=B/"QuizActivity.kt"
+    activity=root/B/"QuizActivity.kt"
     patch_once(activity,'''    private fun recordCurrentTime() {
         val key = quizViewModel.state.currentQuestion?.stableKey
         if (questionStartedAt <= 0L || key.isNullOrBlank() || timeRecordedForKey == key) return
@@ -481,7 +481,7 @@ class RovexGonePixelCubeThemeRegressionTest {
         return future
     }''',"main-thread answer timer snapshot")
     patch_once(activity,'QuizAnswerInteractionController(this, quizViewModel, ::recordCurrentTime, contentProvider = { content })','QuizAnswerInteractionController(this, quizViewModel, ::recordCurrentTimeForAnswer, contentProvider = { content })',"use ordered timer snapshot for answer")
-    controller=B/"QuizAnswerInteractionController.kt"
+    controller=root/B/"QuizAnswerInteractionController.kt"
     patch_once(controller,'import kotlinx.coroutines.launch','import kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext',"timer write await import")
     patch_once(controller,'private val recordCurrentTime: () -> Unit,','private val recordCurrentTime: () -> java.util.concurrent.Future<*>?,',"timer future contract")
     patch_once(controller,'''                recordCurrentTime()
