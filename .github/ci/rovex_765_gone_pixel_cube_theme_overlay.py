@@ -105,10 +105,10 @@ def patch(root):
     accent_fn = """    /** G-ONE Pixel dashboard accents; green remains reserved for success semantics. */
     fun dashboardAccent(context: Context, variant: Int): Int {
         val pixelAccentPalette = intArrayOf(
-            Color.rgb(255, 23, 23),   // signal red
-            Color.rgb(255, 233, 0),   // electric yellow
-            Color.rgb(255, 104, 0),   // vivid orange
-            Color.rgb(0, 191, 255)    // sky blue
+            Color.rgb(255,23,23),   // signal red
+            Color.rgb(255,233,0),   // electric yellow
+            Color.rgb(255,104,0),   // vivid orange
+            Color.rgb(0,191,255)    // sky blue
         )
         val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
         if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]
@@ -186,7 +186,7 @@ def patch(root):
         wheel_contract = '''    @Test fun PixelDashboardUsesTheFourColourGOneAccentPalette() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
         val palette = surfaces.substringAfter("val pixelAccentPalette").substringBefore("val index")
-        listOf("Color.rgb(255, 23, 23)", "Color.rgb(255, 233, 0)", "Color.rgb(255, 104, 0)", "Color.rgb(0, 191, 255)").forEach { assertTrue(palette.contains(it)) }
+        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach { assertTrue(palette.contains(it)) }
         assertFalse(palette.contains("57, 255, 20"))
         assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]"))
         assertTrue(surfaces.contains("if (pixel) 132 else 76"))
