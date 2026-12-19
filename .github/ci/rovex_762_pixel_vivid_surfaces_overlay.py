@@ -265,6 +265,7 @@ def patch(root: Path) -> None:
     source_test.write_text('''package com.localqbank.library
 
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
