@@ -98,15 +98,117 @@ def patch(root):
 ''',"G-ONE Pixel palette")
     once(root/B/"ThemeManager.kt",'.getBoolean("dynamic_color_enabled", true)','.getBoolean("dynamic_color_enabled", false)',"stable brand palette default")
     surf=root/B/"RovexVisualSurfaceStyle.kt"
-    once(surf,"    fun dashboardAccent(context: Context, variant: Int): Int {\n        val accents = intArrayOf(","""    fun dashboardAccent(context: Context, variant: Int): Int {
-        if (ThemeManager.get(context) == ThemeManager.PIXEL) {
-            val pixelAccents = intArrayOf(Color.rgb(255,23,23),Color.rgb(255,233,0),Color.rgb(255,104,0),
-                Color.rgb(0,191,255))
-            return pixelAccents[((variant % pixelAccents.size) + pixelAccents.size) % pixelAccents.size]
+    # Phase 762 changed dashboardAccent to use pixelAccentPalette before Phase 765.
+    # Replace the complete function by declaration boundaries, preserving a single owner.
+    accent_start = "    fun dashboardAccent(context: Context, variant: Int): Int {"
+    accent_end = "    private fun dashboardPanel(context: Context, radiusDp: Float, variant: Int, feature: Boolean): Drawable {"
+    accent_fn = """    /** G-ONE Pixel dashboard accents; green remains reserved for success semantics. */
+    fun dashboardAccent(context: Context, variant: Int): Int {
+        val pixelAccentPalette = intArrayOf(
+            Color.rgb(255,23,23),   // signal red
+            Color.rgb(255,233,0),   // electric yellow
+            Color.rgb(255,104,0),   // vivid orange
+            Color.rgb(0,191,255)    // sky blue
+        )
+        val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
+        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]
+        val accents = intArrayOf(
+            Color.rgb(72, 132, 255), Color.rgb(20, 178, 164), Color.rgb(255, 112, 132),
+            Color.rgb(160, 122, 245), Color.rgb(111, 190, 112), Color.rgb(255, 180, 66)
+        )
+        return accents[((variant % accents.size) + accents.size) % accents.size]
+    }
+
+"""
+    surf_source = surf.read_text(encoding="utf-8")
+    # Keep ordinary Pixel surfaces neutral; only explicitly prominent panels receive vivid material.
+    surface_marker = "ROVEX_PIXEL_ORDINARY_SURFACES_NEUTRAL_V765"
+    if surface_marker not in surf_source:
+        function_start = surf_source.index("    fun pixelSurface(")
+        function_end = surf_source.index("    fun glass(", function_start)
+        function = surf_source[function_start:function_end]
+        expected_base = """        val base = GradientDrawable().apply {
+            setColor(roles.surface)
+            cornerRadius = radius
+            setStroke(
+                (density * if (prominent) 1.45f else 1.15f).toInt().coerceAtLeast(1),
+                mix(roles.primary, roles.tertiary, .42f)
+            )
         }
-        val accents = intArrayOf(""","Pixel dashboard accent family")
+"""
+        neutral_base = """        val base = GradientDrawable().apply {
+            setColor(roles.surface)
+            cornerRadius = radius
+            setStroke(
+                (density * if (prominent) 1.45f else 1.15f).toInt().coerceAtLeast(1),
+                if (prominent) mix(roles.primary, roles.tertiary, .42f) else roles.outline
+            )
+        }
+        // Ordinary surfaces use the neutral base only. Avoid allocating unused gradient layers.
+        if (!prominent) return base
+"""
+        if function.count(expected_base) == 1:
+            function = function.replace(expected_base, neutral_base, 1)
+        elif "if (!prominent) return base" not in function:
+            raise SystemExit("FATAL Pixel surface neutral-base anchor is missing or ambiguous")
+        function = function.replace(
+            "        val amount = pixelVividPanelIntensity(prominent)\n",
+            "        val amount = pixelVividPanelIntensity(prominent)\n",
+            1
+        )
+        surf_source = surf_source[:function_start] + function + surf_source[function_end:]
+        surf_source = surf_source.replace(
+            "    /** ROVEX_PIXEL_CONTRAST_SAFE_V764: every rendered gradient stop remains readable. */",
+            "    /** ROVEX_PIXEL_CONTRAST_SAFE_V764: every rendered gradient stop remains readable. */\n    /** ROVEX_PIXEL_ORDINARY_SURFACES_NEUTRAL_V765 */",
+            1
+        )
+    elif surf_source.count(surface_marker) != 1 or "if (!prominent) return base" not in surf_source:
+        raise SystemExit("FATAL duplicate or incomplete ordinary Pixel surface contract")
+    if "G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette." not in surf_source:
+        if surf_source.count(accent_start) != 1 or surf_source.count(accent_end) != 1:
+            raise SystemExit("FATAL Pixel dashboard accent function boundaries are ambiguous")
+        accent_a = surf_source.index(accent_start)
+        accent_b = surf_source.index(accent_end, accent_a)
+        if accent_b <= accent_a:
+            raise SystemExit("FATAL Pixel dashboard accent function region is invalid")
+        surf.write_text(surf_source[:accent_a] + accent_fn + surf_source[accent_b:], encoding="utf-8")
+    elif surf_source.count("G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette.") != 1:
+        raise SystemExit("FATAL duplicate G-ONE dashboard accent migration marker")
+    surf.write_text(surf_source, encoding="utf-8")
     once(surf,"fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f",
          "fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .42f else .24f","contrast-safe vivid panel intensity")
+
+    # G-ONE Pixel uses a four-colour brand wheel; status green is not a decorative panel accent.
+    intensity_test = root/T/"RovexPixelColorIntensityRegressionTest.kt"
+    if intensity_test.is_file():
+        test_source = intensity_test.read_text(encoding="utf-8")
+        wheel_signature = "@Test fun PixelDashboardUsesAnEightColourElectricAccentWheel()"
+        wheel_contract = '''    @Test fun PixelDashboardUsesTheFourColourGOneAccentPalette() {
+        val surfaces = source("RovexVisualSurfaceStyle.kt")
+        val palette = surfaces.substringAfter("val pixelAccentPalette").substringBefore("val index")
+        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach { assertTrue(palette.contains(it)) }
+        assertFalse(palette.contains("57, 255, 20"))
+        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]"))
+        assertTrue(surfaces.contains("if (pixel) 132 else 76"))
+        assertTrue(surfaces.contains("if (pixel) 96 else 36"))
+        val home = source("RovexVisualSurfaceStyle.kt").substringAfter("fun homeFeature(").substringBefore("fun apply(")
+        assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
+        assertTrue(!home.contains("return pixelSurface(context, radiusDp, true)"))
+    }'''
+        new_wheel_signature = "@Test fun PixelDashboardUsesTheFourColourGOneAccentPalette()"
+        old_count = test_source.count(wheel_signature)
+        new_count = test_source.count(new_wheel_signature)
+        if old_count > 1 or new_count > 1 or old_count + new_count != 1:
+            raise SystemExit("FATAL Pixel accent regression method missing or duplicated")
+        signature = new_wheel_signature if new_count == 1 else wheel_signature
+        start = test_source.index(signature)
+        end = test_source.find("\n    @Test", start + 1)
+        if end < 0: end = test_source.rfind("\n}")
+        if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
+        current_method = test_source[start:end].strip()
+        if current_method != wheel_contract.strip():
+            test_source = test_source[:start] + wheel_contract + test_source[end:]
+            intensity_test.write_text(test_source, encoding="utf-8")
 
     home=root/B/"RovexHomeRevolution.kt"
     once(home,"""        val card = when (ThemeManager.get(c)) {
@@ -213,8 +315,28 @@ def patch(root):
         assertTrue(surfaces.contains("return LayerDrawable(arrayOf(base, chromatic))"))
     }"""
     s=reg.read_text(encoding="utf-8")
-    if old in s: reg.write_text(s.replace(old,new,1),encoding="utf-8")
-    elif new not in s: raise SystemExit("FATAL stale Pixel surface test contract not found")
+    # Phase 762 renamed this test while replacing its original visual contract.
+    # Normalize by method boundary, not by requiring one historical body to survive.
+    new_signature = '    @Test fun pixelSurfacesUseContrastSafeChromaticMaterialOnlyForProminentPanels() {'
+    if new_signature not in s:
+        legacy_signatures = (
+            '    @Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested() {',
+            '    @Test fun allPixelSurfacesUseBoldChromaticMaterial() {',
+            '    @Test fun allPixelSurfacesKeepChromaticStopsWithinTheTextContrastBudget() {',
+        )
+        starts = [s.find(signature) for signature in legacy_signatures if s.count(signature) == 1]
+        if len(starts) != 1:
+            raise SystemExit("FATAL Pixel surface regression method boundary is missing or ambiguous")
+        start = starts[0]
+        end = s.find("\n    @Test", start + 1)
+        if end < 0:
+            end = s.rfind("\n}")
+        if end <= start:
+            raise SystemExit("FATAL Pixel surface regression method end boundary is invalid")
+        s = s[:start] + new + "\n" + s[end:]
+        reg.write_text(s, encoding="utf-8")
+    elif s.count(new_signature) != 1 or new.strip() not in s:
+        raise SystemExit("FATAL contrast-safe Pixel surface regression contract drifted")
     # Keep the generated source test aligned with the deliberate G-ONE palette change.
     # This is a stale expectation, not a reason to roll back the requested red/yellow palette.
     profile_test=root/T/"RovexThemeProfileTest.kt"
