@@ -195,19 +195,20 @@ def patch(root):
         assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
         assertTrue(!home.contains("return pixelSurface(context, radiusDp, true)"))
     }'''
-        if test_source.count(wheel_signature) > 1:
-            raise SystemExit("FATAL Pixel accent-wheel regression method is duplicated")
-        if wheel_signature in test_source:
-            start = test_source.index(wheel_signature)
-            end = test_source.find("\n    @Test", start + 1)
-            if end < 0: end = test_source.rfind("\n}")
-            if end <= start: raise SystemExit("FATAL Pixel accent-wheel regression method boundary is invalid")
-            current_method = test_source[start:end].strip()
-            if current_method != wheel_contract.strip():
-                test_source = test_source[:start] + wheel_contract + test_source[end:]
-                intensity_test.write_text(test_source, encoding="utf-8")
-        elif test_source.count("PixelDashboardUsesAnEightColourElectricAccentWheel") != 1:
-            raise SystemExit("FATAL Pixel accent-wheel regression contract missing or duplicated")
+        new_wheel_signature = "@Test fun PixelDashboardUsesTheFourColourGOneAccentPalette()"
+        old_count = test_source.count(wheel_signature)
+        new_count = test_source.count(new_wheel_signature)
+        if old_count > 1 or new_count > 1 or old_count + new_count != 1:
+            raise SystemExit("FATAL Pixel accent regression method missing or duplicated")
+        signature = new_wheel_signature if new_count == 1 else wheel_signature
+        start = test_source.index(signature)
+        end = test_source.find("\n    @Test", start + 1)
+        if end < 0: end = test_source.rfind("\n}")
+        if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
+        current_method = test_source[start:end].strip()
+        if current_method != wheel_contract.strip():
+            test_source = test_source[:start] + wheel_contract + test_source[end:]
+            intensity_test.write_text(test_source, encoding="utf-8")
 
     home=root/B/"RovexHomeRevolution.kt"
     once(home,"""        val card = when (ThemeManager.get(c)) {
