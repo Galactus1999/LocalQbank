@@ -102,17 +102,13 @@ def patch(root):
     # Replace the complete function by declaration boundaries, preserving a single owner.
     accent_start = "    fun dashboardAccent(context: Context, variant: Int): Int {"
     accent_end = "    private fun dashboardPanel(context: Context, radiusDp: Float, variant: Int, feature: Boolean): Drawable {"
-    accent_fn = """    /** G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette. */
+    accent_fn = """    /** G-ONE Pixel dashboard accents; green remains reserved for success semantics. */
     fun dashboardAccent(context: Context, variant: Int): Int {
         val pixelAccentPalette = intArrayOf(
-            Color.rgb(52, 112, 255),   // electric blue
-            Color.rgb(0, 202, 190),    // vivid turquoise
-            Color.rgb(255, 58, 132),   // hot pink
-            Color.rgb(157, 76, 255),   // ultraviolet
-            Color.rgb(255, 139, 30),   // tangerine
-            Color.rgb(176, 224, 52),   // acid lime
-            Color.rgb(0, 183, 255),    // laser cyan
-            Color.rgb(255, 74, 213)    // neon magenta
+            Color.rgb(255, 23, 23),   // signal red
+            Color.rgb(255, 233, 0),   // electric yellow
+            Color.rgb(255, 104, 0),   // vivid orange
+            Color.rgb(0, 191, 255)    // sky blue
         )
         val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
         if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]
@@ -182,17 +178,16 @@ def patch(root):
     once(surf,"fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f",
          "fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .42f else .24f","contrast-safe vivid panel intensity")
 
-    # Phase 762's eight-colour dashboard wheel is intentional; Phase 765 must not regress it.
+    # G-ONE Pixel uses a four-colour brand wheel; status green is not a decorative panel accent.
     intensity_test = root/T/"RovexPixelColorIntensityRegressionTest.kt"
     if intensity_test.is_file():
         test_source = intensity_test.read_text(encoding="utf-8")
         wheel_signature = "@Test fun PixelDashboardUsesAnEightColourElectricAccentWheel()"
-        wheel_contract = '''    @Test fun PixelDashboardUsesAnEightColourElectricAccentWheel() {
+        wheel_contract = '''    @Test fun PixelDashboardUsesTheFourColourGOneAccentPalette() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
-        assertTrue(surfaces.contains("pixelAccentPalette"))
-        assertTrue(surfaces.contains("Color.rgb(255, 58, 132)"))
-        assertTrue(surfaces.contains("Color.rgb(157, 76, 255)"))
-        assertTrue(surfaces.contains("Color.rgb(176, 224, 52)"))
+        val palette = surfaces.substringAfter("val pixelAccentPalette").substringBefore("val index")
+        listOf("Color.rgb(255, 23, 23)", "Color.rgb(255, 233, 0)", "Color.rgb(255, 104, 0)", "Color.rgb(0, 191, 255)").forEach { assertTrue(palette.contains(it)) }
+        assertFalse(palette.contains("57, 255, 20"))
         assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]"))
         assertTrue(surfaces.contains("if (pixel) 132 else 76"))
         assertTrue(surfaces.contains("if (pixel) 96 else 36"))
