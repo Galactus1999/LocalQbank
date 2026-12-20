@@ -37,6 +37,123 @@ def replace_exact_count(path: Path, old: str, new: str, expected: int, label: st
     path.write_text(text.replace(old, new), encoding="utf-8")
 
 
+
+def replace_kotlin_test_method(path: Path, signature: str, method: str, label: str) -> None:
+    source = path.read_text(encoding="utf-8")
+    if source.count(signature) != 1:
+        raise SystemExit(f"Phase 768 {label}: expected exactly one method, found {source.count(signature)}")
+    start = source.index(signature)
+    end = source.find("\n    @Test", start + len(signature))
+    if end < 0:
+        end = source.rfind("\n}")
+    if end <= start:
+        raise SystemExit(f"Phase 768 {label}: invalid method boundary")
+    updated = source[:start] + method + source[end:]
+    if updated != source:
+        path.write_text(updated, encoding="utf-8")
+
+
+def patch_pixel_gone_palette(root: Path) -> None:
+    """Reassert the final G-ONE palette after every earlier source overlay."""
+    base = root / "app/src/main/java/com/localqbank/library"
+    tests = root / "app/src/test/java/com/localqbank/library"
+    surface_path = base / "RovexVisualSurfaceStyle.kt"
+    source = surface_path.read_text(encoding="utf-8")
+    start_marker = "    fun dashboardAccent(context: Context, variant: Int): Int {"
+    end_marker = "    private fun dashboardPanel(context: Context, radiusDp: Float, variant: Int, feature: Boolean): Drawable {"
+    if source.count(start_marker) != 1 or source.count(end_marker) != 1:
+        raise SystemExit("Phase 768 G-ONE palette: dashboardAccent boundaries are missing or ambiguous")
+    start = source.index(start_marker)
+    end = source.index(end_marker, start)
+    if end <= start:
+        raise SystemExit("Phase 768 G-ONE palette: invalid dashboardAccent function range")
+
+    function = """    /** G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette. */
+    /** ROVEX_GONE_PIXEL_FOUR_COLOUR_PALETTE_V768 */
+    fun dashboardAccent(context: Context, variant: Int): Int {
+        val pixelAccentPalette = intArrayOf(
+            Color.rgb(255,23,23),   // signal red
+            Color.rgb(255,233,0),   // electric yellow
+            Color.rgb(255,104,0),   // vivid orange
+            Color.rgb(0,191,255)    // sky blue
+        )
+        val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
+        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]
+        val accents = intArrayOf(
+            Color.rgb(72, 132, 255), Color.rgb(20, 178, 164), Color.rgb(255, 112, 132),
+            Color.rgb(160, 122, 245), Color.rgb(111, 190, 112), Color.rgb(255, 180, 66)
+        )
+        return accents[((variant % accents.size) + accents.size) % accents.size]
+    }
+
+"""
+    if "ROVEX_GONE_PIXEL_FOUR_COLOUR_PALETTE_V768" not in source[start:end]:
+        source = source[:start] + function + source[end:]
+        surface_path.write_text(source, encoding="utf-8")
+
+    # Fail closed on the final production input, including the non-Pixel fallback.
+    source = surface_path.read_text(encoding="utf-8")
+    start = source.index(start_marker)
+    end = source.index(end_marker, start)
+    accent = source[start:end]
+    if accent.count("Color.rgb(255,23,23)") != 1 or accent.count("Color.rgb(255,233,0)") != 1:
+        raise SystemExit("Phase 768 G-ONE palette: red/yellow brand colours are missing or duplicated")
+    if accent.count("Color.rgb(255,104,0)") != 1 or accent.count("Color.rgb(0,191,255)") != 1:
+        raise SystemExit("Phase 768 G-ONE palette: orange/blue brand colours are missing or duplicated")
+    if any(value in accent for value in (
+        "Color.rgb(52, 112, 255)", "Color.rgb(157, 76, 255)", "Color.rgb(176, 224, 52)",
+        "Color.rgb(0, 183, 255)", "Color.rgb(255, 74, 213)"
+    )):
+        raise SystemExit("Phase 768 G-ONE palette: stale eight-colour Pixel wheel remains")
+    if "if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]" not in accent:
+        raise SystemExit("Phase 768 G-ONE palette: Pixel-only routing is missing")
+    if "val accents = intArrayOf(" not in accent or "return accents[" not in accent:
+        raise SystemExit("Phase 768 G-ONE palette: non-Pixel fallback route is missing")
+    for value in (
+        "Color.rgb(72, 132, 255)", "Color.rgb(20, 178, 164)", "Color.rgb(255, 112, 132)",
+        "Color.rgb(160, 122, 245)", "Color.rgb(111, 190, 112)", "Color.rgb(255, 180, 66)"
+    ):
+        if value not in accent:
+            raise SystemExit(f"Phase 768 G-ONE palette: non-Pixel fallback colour missing: {value}")
+
+    gone_test = tests / "RovexGonePixelCubeThemeRegressionTest.kt"
+    gone_signature = "    @Test fun pixelPanelsDoNotCycleThroughRainbowColours(){"
+    gone_method = """    @Test fun pixelPanelsDoNotCycleThroughRainbowColours(){
+        val surfaces=source("RovexVisualSurfaceStyle.kt")
+        assertTrue(surfaces.contains("val pixelAccentPalette"))
+        val palette=surfaces.substringAfter("val pixelAccentPalette").substringBefore("val index")
+        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach { assertTrue(palette.contains(it)) }
+        assertFalse(palette.contains("Color.rgb(52, 112, 255)"))
+        assertFalse(palette.contains("Color.rgb(157, 76, 255)"))
+        assertFalse(palette.contains("Color.rgb(176, 224, 52)"))
+    }"""
+    if gone_test.is_file():
+        replace_kotlin_test_method(gone_test, gone_signature, gone_method, "G-ONE cube palette test")
+
+    intensity_test = tests / "RovexPixelColorIntensityRegressionTest.kt"
+    intensity_signature = "    @Test fun PixelDashboardUsesTheFourColourGOneAccentPalette() {"
+    intensity_method = """    @Test fun PixelDashboardUsesTheFourColourGOneAccentPalette() {
+        val surfaces = source("RovexVisualSurfaceStyle.kt")
+        val paletteStart = surfaces.indexOf("val pixelAccentPalette")
+        assertTrue("Pixel palette declaration missing", paletteStart >= 0)
+        val palette = surfaces.substring(paletteStart).substringBefore("val index")
+        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach {
+            assertTrue("Missing G-ONE palette colour: $it", palette.contains(it))
+        }
+        assertFalse(palette.contains("Color.rgb(52, 112, 255)"))
+        assertFalse(palette.contains("Color.rgb(157, 76, 255)"))
+        assertFalse(palette.contains("Color.rgb(176, 224, 52)"))
+        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]"))
+        assertTrue(surfaces.contains("if (pixel) 132 else 76"))
+        assertTrue(surfaces.contains("if (pixel) 96 else 36"))
+        val home = surfaces.substringAfter("fun homeFeature(").substringBefore("fun apply(")
+        assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
+        assertFalse(home.contains("return pixelSurface(context, radiusDp, true)"))
+    }"""
+    if intensity_test.is_file():
+        replace_kotlin_test_method(intensity_test, intensity_signature, intensity_method, "Pixel dashboard palette test")
+    print("PASS: Phase 768 final G-ONE Pixel palette and regression contracts")
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: rovex_768_gesture_and_flashcard_loading_overlay.py <project-root>")
@@ -654,7 +771,8 @@ class HorizontalGestureAndFlashcardLoadingRegressionTest {
     f = flash.read_text(encoding="utf-8")
     if "loadedPosition=pos" not in f or "showCardLoadState(true)" not in f or "cardActionInFlight = true" not in f:
         raise SystemExit("Phase 768 flashcard cursor/load recovery contract missing")
-    print("PASS: Phase 768 gesture ownership, flashcard loading recovery and touch targets applied.")
+    patch_pixel_gone_palette(root)
+    print("PASS: Phase 768 gesture ownership, flashcard loading recovery, touch targets and final Pixel palette applied.")
 
 
 if __name__ == "__main__":
