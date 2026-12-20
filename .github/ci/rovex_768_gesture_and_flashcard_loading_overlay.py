@@ -127,8 +127,9 @@ def patch_pixel_gone_palette(root: Path) -> None:
         assertFalse(palette.contains("Color.rgb(157, 76, 255)"))
         assertFalse(palette.contains("Color.rgb(176, 224, 52)"))
     }"""
-    if gone_test.is_file():
-        replace_kotlin_test_method(gone_test, gone_signature, gone_method, "G-ONE cube palette test")
+    if not gone_test.is_file():
+        raise SystemExit("Phase 768 G-ONE palette: cube regression test is missing")
+    replace_kotlin_test_method(gone_test, gone_signature, gone_method, "G-ONE cube palette test")
 
     intensity_test = tests / "RovexPixelColorIntensityRegressionTest.kt"
     intensity_signature = "    @Test fun PixelDashboardUsesTheFourColourGOneAccentPalette() {"
@@ -150,8 +151,9 @@ def patch_pixel_gone_palette(root: Path) -> None:
         assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
         assertFalse(home.contains("return pixelSurface(context, radiusDp, true)"))
     }"""
-    if intensity_test.is_file():
-        replace_kotlin_test_method(intensity_test, intensity_signature, intensity_method, "Pixel dashboard palette test")
+    if not intensity_test.is_file():
+        raise SystemExit("Phase 768 G-ONE palette: Pixel intensity regression test is missing")
+    replace_kotlin_test_method(intensity_test, intensity_signature, intensity_method, "Pixel dashboard palette test")
     print("PASS: Phase 768 final G-ONE Pixel palette and regression contracts")
 
 def main() -> None:
