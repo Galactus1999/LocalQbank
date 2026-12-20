@@ -69,8 +69,8 @@ def patch_pixel_gone_palette(root: Path) -> None:
         raise SystemExit("Phase 768 G-ONE palette: invalid dashboardAccent function range")
 
     function = """    /** G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette. */
-    /** ROVEX_GONE_PIXEL_FOUR_COLOUR_PALETTE_V768 */
     fun dashboardAccent(context: Context, variant: Int): Int {
+        // ROVEX_GONE_PIXEL_FOUR_COLOUR_PALETTE_V768
         val pixelAccentPalette = intArrayOf(
             Color.rgb(255,23,23),   // signal red
             Color.rgb(255,233,0),   // electric yellow
