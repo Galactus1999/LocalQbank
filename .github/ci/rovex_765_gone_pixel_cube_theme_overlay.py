@@ -530,12 +530,30 @@ class RovexGonePixelCubeThemeRegressionTest {
         elif replacement not in gt: raise SystemExit("FATAL G-ONE non-rainbow asset test anchor missing")
         if "pixelPanelsDoNotCycleThroughRainbowColours" not in gt:
             gt=gt.replace('    @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){','''    @Test fun pixelPanelsDoNotCycleThroughRainbowColours(){
-        val s=source("RovexVisualSurfaceStyle.kt").substringAfter("val pixelAccents").substringBefore("val accents")
-        assertTrue(s.contains("Color.rgb(255,23,23)")); assertTrue(s.contains("Color.rgb(255,233,0)"))
-        assertTrue(s.contains("Color.rgb(255,104,0)")); assertTrue(s.contains("Color.rgb(0,191,255)"))
-        assertFalse(s.contains("57,255,20")); assertFalse(s.contains("0,229,255"))
+        val s=source("RovexVisualSurfaceStyle.kt").substringAfter("val pixelAccentPalette").substringBefore("val index")
+        val expected=listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)")
+        expected.forEach { assertTrue(s.contains(it)) }
+        assertFalse(s.contains("Color.rgb(52, 112, 255)"))
+        assertFalse(s.contains("Color.rgb(157, 76, 255)"))
+        assertFalse(s.contains("Color.rgb(176, 224, 52)"))
     }
     @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){''',1)
+        signature = "    @Test fun pixelPanelsDoNotCycleThroughRainbowColours(){"
+        if gt.count(signature) != 1:
+            raise SystemExit("FATAL G-ONE palette regression method missing or duplicated")
+        start = gt.index(signature)
+        end = gt.find("\n    @Test", start + 1)
+        if end < 0: end = gt.rfind("\n}")
+        method = '''    @Test fun pixelPanelsDoNotCycleThroughRainbowColours(){
+        val surfaces=source("RovexVisualSurfaceStyle.kt")
+        if (!surfaces.contains("val pixelAccentPalette")) throw AssertionError("G-ONE Pixel palette declaration missing")
+        val palette=surfaces.substringAfter("val pixelAccentPalette").substringBefore("val index")
+        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach { assertTrue(palette.contains(it)) }
+        assertFalse(palette.contains("Color.rgb(52, 112, 255)"))
+        assertFalse(palette.contains("Color.rgb(157, 76, 255)"))
+        assertFalse(palette.contains("Color.rgb(176, 224, 52)"))
+    }'''
+        gt = gt[:start] + method + gt[end:]
         gone_test.write_text(gt,encoding="utf-8")
 
     # The answer path previously queued SQLite persistence and returned success immediately.
