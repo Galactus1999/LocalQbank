@@ -286,6 +286,26 @@ jobs:
           done
           echo "PASS: Phase 768 gesture and repeated flashcard loading repair applied and idempotent"
 
+      - name: Stage in-place upgrade sentinel instrumentation test
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            mkdir -p "$target/app/src/androidTest/java/com/localqbank/library"
+            install -m 0644 .github/ci/payloads/RovexUpgradeDataSentinelInstrumentedTest.kt \
+              "$target/app/src/androidTest/java/com/localqbank/library/RovexUpgradeDataSentinelInstrumentedTest.kt"
+          done
+          echo "PASS: app-private preferences, files and flashcard database upgrade sentinel staged"
+
+      - name: Enforce monotonic CI versionCode
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/ci/set_ci_version.py "$ADAPTIVE_PROJECT" "$GITHUB_RUN_NUMBER"
+          python3 tools/ci/set_ci_version.py "$GITHUB_WORKSPACE/.adaptive-source" "$GITHUB_RUN_NUMBER"
+          python3 -m unittest tools.tests.test_set_ci_version -v
+
       - name: Test Firebase configuration validator
         shell: bash
         run: python3 tools/test_validate_google_services.py
@@ -472,6 +492,23 @@ jobs:
           cp -f "$release_apk" "$GITHUB_WORKSPACE/adaptive-release.apk"
           echo "ADAPTIVE_RELEASE_APK=$GITHUB_WORKSPACE/adaptive-release.apk" >> "$GITHUB_ENV"
 
+      - name: Verify final APK versionCode matches this workflow run
+        if: steps.apk.outputs.is_rovex == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          badging="$("$aapt" dump badging "$ADAPTIVE_RELEASE_APK")"
+          package_id="$(printf '%s\n' "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          version_code="$(printf '%s\n' "$badging" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
+          [[ "$package_id" == "com.localqbank.library" ]]
+          [[ "$version_code" == "$GITHUB_RUN_NUMBER" ]] || {
+            echo "FAIL: compiled APK versionCode=$version_code but workflow run number=$GITHUB_RUN_NUMBER"
+            exit 1
+          }
+          echo "ADAPTIVE_RELEASE_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "PASS: final APK package and monotonic versionCode verified ($version_code)."
+
       - name: Sign release when signing capability is available
         if: steps.discover.outputs.is_application == 'true'
         shell: bash
@@ -531,6 +568,48 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$test_smoke_apk"
             echo "ADAPTIVE_RELEASE_TEST_APK=$test_smoke_apk" >> "$GITHUB_ENV"
           fi
+
+      - name: Download previous persistent-signed APK for in-place upgrade test
+        if: steps.apk.outputs.is_rovex == 'true' && env.ROVEX_PRODUCTION_SIGNING_BLOCKED != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(printf '%s' "$EXPECTED_SIGNING_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          prior_ids="$(gh run list --workflow build-ben-qbank-v3.yml --repo "$GITHUB_REPOSITORY" \
+            --status success --limit 50 --json databaseId,number \
+            --jq ".[] | select(.number < $GITHUB_RUN_NUMBER) | .databaseId")"
+          baseline=""
+          while IFS= read -r run_id; do
+            [[ -n "$run_id" ]] || continue
+            dir="$RUNNER_TEMP/rovex-upgrade-baseline-$run_id"
+            rm -rf "$dir"; mkdir -p "$dir"
+            if ! gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+                --name adaptive-android-output --dir "$dir" >/dev/null 2>&1; then
+              continue
+            fi
+            apk="$(find "$dir" -type f -name adaptive-release.apk -print -quit)"
+            [[ -n "$apk" ]] || continue
+            aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+            badging="$("$aapt" dump badging "$apk")"
+            package_id="$(printf '%s\n' "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+            code="$(printf '%s\n' "$badging" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
+            cert="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | \
+              awk '/Signer #1 certificate SHA-256 digest:/{print $NF; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            if [[ "$package_id" == "com.localqbank.library" && "$cert" == "$expected" && \
+                  "$code" =~ ^[0-9]+$ && "$code" -lt "$ADAPTIVE_RELEASE_VERSION_CODE" ]]; then
+              baseline="$apk"
+              echo "Selected previous update-compatible baseline: run=$run_id versionCode=$code"
+              break
+            fi
+          done <<< "$prior_ids"
+          [[ -n "$baseline" ]] || {
+            echo "FAIL: no prior successful persistent-signed Rovex APK with a lower versionCode was found."
+            exit 1
+          }
+          echo "ADAPTIVE_UPGRADE_BASELINE_APK=$baseline" >> "$GITHUB_ENV"
+          echo "PASS: previous signed APK selected for a real adb install -r upgrade test."
 
       - name: Smoke test release build on Android emulator
         if: steps.discover.outputs.is_application == 'true'
