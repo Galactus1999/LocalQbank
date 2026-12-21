@@ -578,9 +578,10 @@ jobs:
           set -euo pipefail
           expected="$(printf '%s' "$EXPECTED_SIGNING_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           prior_ids="$(gh run list --workflow build-ben-qbank-v3.yml --repo "$GITHUB_REPOSITORY" \
-            --status success --limit 50 --json databaseId,number \
+            --status success --limit 5 --json databaseId,number \
             --jq ".[] | select(.number < $GITHUB_RUN_NUMBER) | .databaseId")"
           baseline=""
+          baseline_code=0
           while IFS= read -r run_id; do
             [[ -n "$run_id" ]] || continue
             dir="$RUNNER_TEMP/rovex-upgrade-baseline-$run_id"
@@ -597,11 +598,10 @@ jobs:
             code="$(printf '%s\n' "$badging" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
             cert="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | \
               awk '/Signer #1 certificate SHA-256 digest:/{print $NF; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-            if [[ "$package_id" == "com.localqbank.library" && "$cert" == "$expected" && "$code" =~ ^[0-9]+$ ]]; then
+            if [[ "$package_id" == "com.localqbank.library" && "$cert" == "$expected" && "$code" =~ ^[0-9]+$ ]] && (( code > baseline_code )); then
               baseline="$apk"
               baseline_code="$code"
-              echo "Selected latest previous persistent-signed baseline: run=$run_id versionCode=$code"
-              break
+              echo "Found previous persistent-signed candidate: run=$run_id versionCode=$code"
             fi
           done <<< "$prior_ids"
           [[ -n "$baseline" ]] || {
