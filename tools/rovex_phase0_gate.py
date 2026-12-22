@@ -360,6 +360,25 @@ def main():
         die("Optional Firebase authentication-boundary regression tests failed: " + auth_test_result.stdout + auth_test_result.stderr)
     print(auth_test_result.stdout.strip())
 
+    phase24_tests = [
+        ROOT / "tools" / "tests" / "test_rovex_phase24_minicpm_qbank_audit_overlay.py",
+        ROOT / "tools" / "tests" / "test_rovex_phase24_minicpm_test_contract_overlay.py",
+        ROOT / "tools" / "tests" / "test_rovex_phase27_ben_grounding_overlay.py",
+        ROOT / "tools" / "tests" / "test_rovex_phase28_maven_mirror_overlay.py",
+        ROOT / "tools" / "tests" / "test_rovex_phase29_minicpm_runtime_overlay.py",
+        ROOT / "tools" / "tests" / "test_rovex_phase29b_minicpm_runtime_overlay.py",
+        ROOT / "tools" / "tests" / "test_rovex_litertlm_018_api_contract.py",
+    ]
+    for phase24_test in phase24_tests:
+        if not phase24_test.is_file():
+            die(f"Missing Phase regression test: {phase24_test.name}")
+        phase24_result = subprocess.run(
+            [sys.executable, str(phase24_test)], cwd=ROOT, capture_output=True, text=True
+        )
+        if phase24_result.returncode != 0:
+            die(f"Phase regression test failed ({phase24_test.name}): " + phase24_result.stdout + phase24_result.stderr)
+        print(phase24_result.stdout.strip())
+
     src = choose_zip()
     print(f"PHASE0 SOURCE: {src.name}")
     with tempfile.TemporaryDirectory(prefix="rovex-phase0-") as td:

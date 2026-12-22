@@ -40,6 +40,9 @@ for _ in $(seq 1 60); do
 done
 [[ "$boot_ok" == true ]]
 
+# Ensure the emulator exposes the software IME even when its AVD advertises a hardware keyboard.
+adb -s "$SERIAL" shell settings put secure show_ime_with_hard_keyboard 1 || true
+
 adb -s "$SERIAL" install -r -d "$DEBUG_APK"
 adb -s "$SERIAL" install -r -d "$TEST_APK"
 

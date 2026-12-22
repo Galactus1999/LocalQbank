@@ -128,10 +128,179 @@ if [[ -n "$candidate" && "$candidate" == *.zip ]]; then
     python3 "$ROOT/.github/ci/rovex_760_qbank_exam_selector_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py"
     python3 "$ROOT/.github/ci/rovex_761_m3_expressive_qbank_back_overlay.py" "$project"
+    # Phase 762 replaces the muted glass-like Pixel surfaces with vivid, multi-accent material.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_762_pixel_vivid_surfaces_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_762_pixel_vivid_surfaces_overlay.py" "$project"
+    pixel_vivid_before="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+    python3 "$ROOT/.github/ci/rovex_762_pixel_vivid_surfaces_overlay.py" "$project"
+    pixel_vivid_after="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+    [[ "$pixel_vivid_before" == "$pixel_vivid_after" ]] || fail "Phase 762 Pixel vivid-surface overlay is not idempotent"
+    log "PASS: Phase 762 vivid Pixel surfaces and second-application idempotence"
+
+    # Apply Phase 23 after the 742–761 stack but before Phase 1/2 data/performance overlays.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
+    # Phase 24 pins the selected model across Binder/native layers, moves model imports off-main, and hardens MBBS evidence mapping.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py" "$project"
+    # Keep the pre-existing MiniCPM primary-path source contract aligned with the pinned-model call.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py" "$project"
+
+    # Re-run the complete Phase 23/24 stack before later overlays. The hash guard
+    # proves that a second application is a true no-op, not merely a successful exit.
+    overlay_manifest() {
+      find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 |
+        sort -z | xargs -0 -r sha256sum
+    }
+    overlay_before_manifest="$(overlay_manifest)"
+    overlay_before="$(printf '%s\n' "$overlay_before_manifest" | sha256sum | awk '{print $1}')"
+    python3 "$ROOT/.github/ci/rovex_phase23_ben_minicpm_orbit_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py" "$project"
+    python3 "$ROOT/.github/ci/rovex_phase24_minicpm_test_contract_overlay.py" "$project"
+    overlay_after_manifest="$(overlay_manifest)"
+    overlay_after="$(printf '%s\n' "$overlay_after_manifest" | sha256sum | awk '{print $1}')"
+    if [[ "$overlay_before" != "$overlay_after" ]]; then
+      echo "Phase 23/24 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$overlay_before_manifest") <(printf '%s\n' "$overlay_after_manifest") || true
+      fail "Phase 23/24 overlays changed source on second application"
+    fi
+    log "PASS: Phase 23/24 ordering and repeat-application idempotence"
+
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase1_qbank_stability_overlay.py" "$project"
     python3 -m py_compile "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py"
     python3 "$ROOT/.github/ci/rovex_phase2_flashcard_performance_overlay.py" "$project"
+
+    # Phase 25 removes MiniCPM from Ben and applies a separately owned process,
+    # model store, resource governor, IPC, workspace, memory, tools and analytics.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py" "$project"
+    phase25_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py" "$project"
+    phase25_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase25_applied_manifest" != "$phase25_repeat_manifest" ]]; then
+      echo "Phase 25 second-application changed-file manifest:"
+      diff -u <(printf '%s\\n' "$phase25_applied_manifest") <(printf '%s\\n' "$phase25_repeat_manifest") || true
+      fail "Phase 25 overlay changed source on second application"
+    fi
+    log "PASS: Phase 25 overlay applied once and is idempotent"
+
+    # Phase 26 adds reviewable MiniCPM-generated question sets through the existing QBank writer.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase26_custom_question_set_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase26_custom_question_set_overlay.py" "$project"
+    phase26_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase26_custom_question_set_overlay.py" "$project"
+    phase26_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase26_applied_manifest" != "$phase26_repeat_manifest" ]]; then
+      echo "Phase 26 second-application changed-file manifest:"
+      diff -u <(printf '%s\\n' "$phase26_applied_manifest") <(printf '%s\\n' "$phase26_repeat_manifest") || true
+      fail "Phase 26 overlay changed source on second application"
+    fi
+    log "PASS: Phase 26 custom question-set overlay applied once and is idempotent"
+
+    # Phase 27 makes neural medical drafts fail closed when no retrieved evidence exists.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase27_ben_grounding_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase27_ben_grounding_overlay.py" "$project"
+    phase27_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase27_ben_grounding_overlay.py" "$project"
+    phase27_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase27_applied_manifest" != "$phase27_repeat_manifest" ]]; then
+      echo "Phase 27 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase27_applied_manifest") <(printf '%s\n' "$phase27_repeat_manifest") || true
+      fail "Phase 27 Ben grounding overlay changed source on second application"
+    fi
+    log "PASS: Phase 27 Ben grounding overlay applied once and is idempotent"
+
+    # Phase 28 avoids Maven Central 429 throttling while preserving Central as a fallback.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase28_maven_mirror_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase28_maven_mirror_overlay.py" "$project"
+    phase28_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase28_maven_mirror_overlay.py" "$project"
+    phase28_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase28_applied_manifest" != "$phase28_repeat_manifest" ]]; then
+      echo "Phase 28 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase28_applied_manifest") <(printf '%s\n' "$phase28_repeat_manifest") || true
+      fail "Phase 28 Maven mirror overlay changed source on second application"
+    fi
+    log "PASS: Phase 28 Maven mirror overlay applied once and is idempotent"
+
+    # Phase 29 hardens the independent MiniCPM runtime and its failure boundaries.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase29_minicpm_runtime_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase29_minicpm_runtime_overlay.py" "$project"
+    phase29_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase29_minicpm_runtime_overlay.py" "$project"
+    phase29_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase29_applied_manifest" != "$phase29_repeat_manifest" ]]; then
+      echo "Phase 29 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase29_applied_manifest") <(printf '%s\n' "$phase29_repeat_manifest") || true
+      fail "Phase 29 MiniCPM runtime overlay changed source on second application"
+    fi
+    log "PASS: Phase 29 MiniCPM runtime overlay applied once and is idempotent"
+
+    python3 -m py_compile "$ROOT/.github/ci/rovex_phase29b_minicpm_final_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_phase29b_minicpm_final_overlay.py" "$project"
+    phase29b_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_phase29b_minicpm_final_overlay.py" "$project"
+    phase29b_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase29b_applied_manifest" != "$phase29b_repeat_manifest" ]]; then
+      echo "Phase 29B second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase29b_applied_manifest") <(printf '%s\n' "$phase29b_repeat_manifest") || true
+      fail "Phase 29B MiniCPM finalization overlay changed source on second application"
+    fi
+    log "PASS: Phase 29B MiniCPM finalization overlay applied once and is idempotent"
+
+    # Phase 30 removes redundant QBank/Flashcard lifecycle reloads and reuses the exam taxonomy index.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_loading_reuse_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_loading_reuse_overlay.py" "$project"
+    phase30_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_loading_reuse_overlay.py" "$project"
+    phase30_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase30_applied_manifest" != "$phase30_repeat_manifest" ]]; then
+      echo "Phase 30 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase30_applied_manifest") <(printf '%s\n' "$phase30_repeat_manifest") || true
+      fail "Phase 30 loading reuse overlay changed source on second application"
+    fi
+    log "PASS: Phase 30 QBank/Flashcard loading reuse overlay applied once and is idempotent"
+
+    # Re-assert ViewCompat after every source transformation: later overlays can
+    # rewrite RenActivity's import header. The compile input is the acceptance boundary.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_763_ren_viewcompat_import_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_763_ren_viewcompat_import_overlay.py" "$project"
+    phase763_final_before="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+    python3 "$ROOT/.github/ci/rovex_763_ren_viewcompat_import_overlay.py" "$project"
+    phase763_final_after="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+    [[ "$phase763_final_before" == "$phase763_final_after" ]] || fail "Final RenActivity ViewCompat repair is not idempotent"
+    python3 - "$project" <<'PY'
+import sys
+from pathlib import Path
+files = list((Path(sys.argv[1]) / "app/src/main/java").glob("**/RenActivity.kt"))
+if len(files) != 1:
+    raise SystemExit(f"FAIL: expected one final RenActivity.kt, found {len(files)}")
+source = files[0].read_text(encoding="utf-8")
+symbol = "import androidx.core.view.ViewCompat"
+usage = "ViewCompat.requestApplyInsets(root)"
+if source.splitlines().count(symbol) != 1 or source.count(usage) != 1:
+    raise SystemExit("FAIL: final Gradle input does not contain exactly one ViewCompat import and call")
+print("PASS: final Gradle input contains exactly one ViewCompat import and requestApplyInsets call")
+PY
+    log "PASS: final compile-input ViewCompat contract"
+
+    # Phase 764 repairs three independent emulator instrumentation defects:
+    # WorkManager test cleanup races, asynchronous IME visibility synchronization,
+    # and WCAG contrast loss in vivid Pixel gradient stops.
+    python3 -m py_compile "$ROOT/.github/ci/rovex_764_instrumentation_contrast_overlay.py"
+    python3 "$ROOT/.github/ci/rovex_764_instrumentation_contrast_overlay.py" "$project"
+    phase764_applied_manifest="$(overlay_manifest)"
+    python3 "$ROOT/.github/ci/rovex_764_instrumentation_contrast_overlay.py" "$project"
+    phase764_repeat_manifest="$(overlay_manifest)"
+    if [[ "$phase764_applied_manifest" != "$phase764_repeat_manifest" ]]; then
+      echo "Phase 764 second-application changed-file manifest:"
+      diff -u <(printf '%s\n' "$phase764_applied_manifest") <(printf '%s\n' "$phase764_repeat_manifest") || true
+      fail "Phase 764 instrumentation/contrast overlay is not idempotent"
+    fi
+    log "PASS: Phase 764 instrumentation repairs and second-application idempotence"
+
     mkdir -p "$project/app/src/test/java/com/localqbank/library" "$project/app/src/androidTest/java/com/localqbank/library"
     cp "$ROOT/app/src/test/java/com/localqbank/library/RovexExpressiveQBankNavigationRegressionTest.kt" "$project/app/src/test/java/com/localqbank/library/"
     cp "$ROOT/app/src/androidTest/java/com/localqbank/library/RovexQBankBackNavigationInstrumentedTest.kt" "$project/app/src/androidTest/java/com/localqbank/library/"
