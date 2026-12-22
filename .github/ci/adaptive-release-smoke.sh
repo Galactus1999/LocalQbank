@@ -18,6 +18,7 @@ if [[ -n "${ADAPTIVE_UPGRADE_BASELINE_APK:-}" ]]; then
   adb install -r "$ADAPTIVE_RELEASE_TEST_APK"
 
   if ! adb shell am instrument -w \
+      -e rovex_upgrade_phase seed \
       -e class com.localqbank.library.RovexUpgradeDataSentinelInstrumentedTest#seed \
       com.localqbank.library.test/androidx.test.runner.AndroidJUnitRunner >"$instrumentation_log" 2>&1; then
     cat "$instrumentation_log" || true
@@ -33,6 +34,7 @@ if [[ -n "${ADAPTIVE_UPGRADE_BASELINE_APK:-}" ]]; then
   echo "Installing candidate APK over the previous installation without uninstall or data clearing."
   adb install -r "$ADAPTIVE_RELEASE_SMOKE_APK"
   if ! adb shell am instrument -w \
+      -e rovex_upgrade_phase verify \
       -e class com.localqbank.library.RovexUpgradeDataSentinelInstrumentedTest#verifyAndClean \
       com.localqbank.library.test/androidx.test.runner.AndroidJUnitRunner >"$instrumentation_log" 2>&1; then
     cat "$instrumentation_log" || true
