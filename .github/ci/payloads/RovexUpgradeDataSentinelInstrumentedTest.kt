@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -17,7 +18,13 @@ class RovexUpgradeDataSentinelInstrumentedTest {
     private val preferenceName = "rovex_ci_upgrade_sentinel"
     private val sentinel = "persisted-across-package-replacement-v1"
 
+    private fun requirePhase(expected: String) {
+        val actual = InstrumentationRegistry.getArguments().getString("rovex_upgrade_phase")
+        assumeTrue("Sentinel runs only when explicitly selected by the release-upgrade smoke", actual == expected)
+    }
+
     @Test fun seed() {
+        requirePhase("seed")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertTrue(context.getSharedPreferences(preferenceName, 0).edit().putString("token", sentinel).commit())
         File(context.filesDir, ".rovex-ci-upgrade-sentinel").writeText(sentinel)
@@ -30,6 +37,7 @@ class RovexUpgradeDataSentinelInstrumentedTest {
     }
 
     @Test fun verifyAndClean() {
+        requirePhase("verify")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(sentinel, context.getSharedPreferences(preferenceName, 0).getString("token", null))
         assertEquals(sentinel, File(context.filesDir, ".rovex-ci-upgrade-sentinel").readText())
