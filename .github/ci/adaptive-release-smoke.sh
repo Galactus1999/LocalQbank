@@ -10,7 +10,47 @@ logcat_file="$GITHUB_WORKSPACE/release-smoke-logcat.txt"
 activities_file="$GITHUB_WORKSPACE/release-smoke-activities.txt"
 exit_info_file="$GITHUB_WORKSPACE/release-smoke-exit-info.txt"
 
-adb install -r "$ADAPTIVE_RELEASE_SMOKE_APK"
+if [[ -n "${ADAPTIVE_UPGRADE_BASELINE_APK:-}" ]]; then
+  : "${ADAPTIVE_RELEASE_TEST_APK:?Upgrade test requires the signed instrumentation APK}"
+  test -s "$ADAPTIVE_UPGRADE_BASELINE_APK"
+  echo "Installing previous production-signed APK as upgrade baseline."
+  adb install "$ADAPTIVE_UPGRADE_BASELINE_APK"
+  adb install -r "$ADAPTIVE_RELEASE_TEST_APK"
+
+  if ! adb shell am instrument -w \
+      -e rovex_upgrade_phase seed \
+      -e class com.localqbank.library.RovexUpgradeDataSentinelInstrumentedTest#seed \
+      com.localqbank.library.test/androidx.test.runner.AndroidJUnitRunner >"$instrumentation_log" 2>&1; then
+    cat "$instrumentation_log" || true
+    echo "FAIL: unable to seed pre-upgrade app-private and flashcard data."
+    exit 1
+  fi
+  cat "$instrumentation_log"
+  grep -Eq 'OK \([0-9]+ tests?\)' "$instrumentation_log" || {
+    echo "FAIL: pre-upgrade data sentinel did not report success."
+    exit 1
+  }
+
+  echo "Installing candidate APK over the previous installation without uninstall or data clearing."
+  adb install -r "$ADAPTIVE_RELEASE_SMOKE_APK"
+  if ! adb shell am instrument -w \
+      -e rovex_upgrade_phase verify \
+      -e class com.localqbank.library.RovexUpgradeDataSentinelInstrumentedTest#verifyAndClean \
+      com.localqbank.library.test/androidx.test.runner.AndroidJUnitRunner >"$instrumentation_log" 2>&1; then
+    cat "$instrumentation_log" || true
+    echo "FAIL: existing app-private or flashcard data did not survive APK replacement."
+    exit 1
+  fi
+  cat "$instrumentation_log"
+  grep -Eq 'OK \([0-9]+ tests?\)' "$instrumentation_log" || {
+    echo "FAIL: post-upgrade data sentinel did not report success."
+    exit 1
+  }
+  echo "PASS: in-place APK replacement preserved preferences, files and flashcard database data."
+else
+  adb install -r "$ADAPTIVE_RELEASE_SMOKE_APK"
+  echo "CAPABILITY SKIPPED: no persistent-signed prior Rovex APK was available for upgrade testing."
+fi
 adb logcat -c
 
 # am start -W can time out while Android is still bringing up the first
