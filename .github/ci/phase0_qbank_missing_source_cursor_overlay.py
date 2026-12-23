@@ -133,7 +133,15 @@ def main(root):
         NEW_GLOBAL,
         "source-present cursor cleanup",
     )
-    source = replace_once(source, OLD_CLEAR, NEW_CLEAR, "source-present metadata cleanup")
+    # NEW_CLEAR is intentionally the leading portion of OLD_CLEAR; handle this
+    # overlapping anchor explicitly rather than treating it as an already-applied state.
+    old_clear_count = source.count(OLD_CLEAR)
+    if old_clear_count == 1:
+        source = source.replace(OLD_CLEAR, NEW_CLEAR, 1)
+    elif old_clear_count == 0 and source.count(NEW_CLEAR) == 1:
+        pass
+    else:
+        raise SystemExit(f"source-present metadata cleanup: ambiguous old/new anchors; old={old_clear_count}, new={source.count(NEW_CLEAR)}")
 
     if HELPER.strip() not in source:
         if source.count(HELPER_MARKER) != 1:
