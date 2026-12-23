@@ -105,7 +105,7 @@ def replace_once(text, old, new, label):
         return text
     raise SystemExit(f"{label}: expected exactly one old or new anchor; old={old_count}, new={new_count}")
 
-def replace_in_scope(text, start_marker, end_marker, old, new, label):
+def replace_in_scope(text, start_marker, end_marker, old, new, label, allow_overlap=False):
     if text.count(start_marker) != 1 or text.count(end_marker) != 1:
         raise SystemExit(f"{label}: ambiguous scope boundaries")
     start = text.index(start_marker)
@@ -113,7 +113,16 @@ def replace_in_scope(text, start_marker, end_marker, old, new, label):
     if end <= start:
         raise SystemExit(f"{label}: invalid scope ordering")
     scope = text[start:end]
-    scope = replace_once(scope, old, new, label)
+    if allow_overlap:
+        old_count, new_count = scope.count(old), scope.count(new)
+        if old_count == 1:
+            scope = scope.replace(old, new, 1)
+        elif old_count == 0 and new_count == 1:
+            pass
+        else:
+            raise SystemExit(f"{label}: expected one old or already-transformed scoped block; old={old_count}, new={new_count}")
+    else:
+        scope = replace_once(scope, old, new, label)
     return text[:start] + scope + text[end:]
 
 def main(root):
@@ -142,6 +151,7 @@ def main(root):
         OLD_CLEAR,
         NEW_CLEAR,
         "source-present metadata cleanup",
+        allow_overlap=True,
     )
 
     if HELPER.strip() not in source:
