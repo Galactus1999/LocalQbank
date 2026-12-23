@@ -70,12 +70,12 @@ def patch_pixel_gone_palette(root: Path) -> None:
 
     function = """    /** G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette. */
     fun dashboardAccent(context: Context, variant: Int): Int {
-        // ROVEX_GONE_PIXEL_FOUR_COLOUR_PALETTE_V768
+        // ROVEX_GONE_PIXEL_CYAN_VIOLET_LIME_PALETTE_V768
         val pixelAccentPalette = intArrayOf(
-            Color.rgb(255,23,23),   // signal red
-            Color.rgb(255,233,0),   // electric yellow
-            Color.rgb(255,104,0),   // vivid orange
-            Color.rgb(0,191,255)    // sky blue
+            Color.rgb(0,217,245),   // electric cyan
+            Color.rgb(190,107,255), // vivid violet
+            Color.rgb(125,255,101), // electric lime
+            Color.rgb(166,247,255)  // pale cyan
         )
         val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
         if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]
@@ -87,7 +87,7 @@ def patch_pixel_gone_palette(root: Path) -> None:
     }
 
 """
-    if "ROVEX_GONE_PIXEL_FOUR_COLOUR_PALETTE_V768" not in source[start:end]:
+    if "ROVEX_GONE_PIXEL_CYAN_VIOLET_LIME_PALETTE_V768" not in source[start:end]:
         source = source[:start] + function + source[end:]
         surface_path.write_text(source, encoding="utf-8")
 
@@ -96,10 +96,12 @@ def patch_pixel_gone_palette(root: Path) -> None:
     start = source.index(start_marker)
     end = source.index(end_marker, start)
     accent = source[start:end]
-    if accent.count("Color.rgb(255,23,23)") != 1 or accent.count("Color.rgb(255,233,0)") != 1:
-        raise SystemExit("Phase 768 G-ONE palette: red/yellow brand colours are missing or duplicated")
-    if accent.count("Color.rgb(255,104,0)") != 1 or accent.count("Color.rgb(0,191,255)") != 1:
-        raise SystemExit("Phase 768 G-ONE palette: orange/blue brand colours are missing or duplicated")
+    for value in ("Color.rgb(0,217,245)", "Color.rgb(190,107,255)", "Color.rgb(125,255,101)", "Color.rgb(166,247,255)"):
+        if accent.count(value) != 1:
+            raise SystemExit(f"Phase 768 G-ONE palette: expected exactly one {value}")
+    for value in ("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)"):
+        if value in accent:
+            raise SystemExit(f"Phase 768 G-ONE palette: stale legacy accent remains: {value}")
     if any(value in accent for value in (
         "Color.rgb(52, 112, 255)", "Color.rgb(157, 76, 255)", "Color.rgb(176, 224, 52)",
         "Color.rgb(0, 183, 255)", "Color.rgb(255, 74, 213)"
@@ -122,7 +124,8 @@ def patch_pixel_gone_palette(root: Path) -> None:
         val surfaces=source("RovexVisualSurfaceStyle.kt")
         assertTrue(surfaces.contains("val pixelAccentPalette"))
         val palette=surfaces.substringAfter("val pixelAccentPalette").substringBefore("val index")
-        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach { assertTrue(palette.contains(it)) }
+        listOf("Color.rgb(0,217,245)", "Color.rgb(190,107,255)", "Color.rgb(125,255,101)", "Color.rgb(166,247,255)").forEach { assertTrue(palette.contains(it)) }
+        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach { assertFalse(palette.contains(it)) }
         assertFalse(palette.contains("Color.rgb(52, 112, 255)"))
         assertFalse(palette.contains("Color.rgb(157, 76, 255)"))
         assertFalse(palette.contains("Color.rgb(176, 224, 52)"))
@@ -138,8 +141,11 @@ def patch_pixel_gone_palette(root: Path) -> None:
         val paletteStart = surfaces.indexOf("val pixelAccentPalette")
         assertTrue("Pixel palette declaration missing", paletteStart >= 0)
         val palette = surfaces.substring(paletteStart).substringBefore("val index")
-        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach {
+        listOf("Color.rgb(0,217,245)", "Color.rgb(190,107,255)", "Color.rgb(125,255,101)", "Color.rgb(166,247,255)").forEach {
             assertTrue("Missing G-ONE palette colour: $it", palette.contains(it))
+        }
+        listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)").forEach {
+            assertFalse("Legacy G-ONE colour remains: $it", palette.contains(it))
         }
         assertFalse(palette.contains("Color.rgb(52, 112, 255)"))
         assertFalse(palette.contains("Color.rgb(157, 76, 255)"))
