@@ -133,15 +133,16 @@ def main(root):
         NEW_GLOBAL,
         "source-present cursor cleanup",
     )
-    # NEW_CLEAR is intentionally the leading portion of OLD_CLEAR; handle this
-    # overlapping anchor explicitly rather than treating it as an already-applied state.
-    old_clear_count = source.count(OLD_CLEAR)
-    if old_clear_count == 1:
-        source = source.replace(OLD_CLEAR, NEW_CLEAR, 1)
-    elif old_clear_count == 0 and source.count(NEW_CLEAR) == 1:
-        pass
-    else:
-        raise SystemExit(f"source-present metadata cleanup: ambiguous old/new anchors; old={old_clear_count}, new={source.count(NEW_CLEAR)}")
+    # The finalization transaction has its own independent sourceName cleanup.
+    # Scope this transformation to delete-progress; file-wide counts are ambiguous.
+    source = replace_in_scope(
+        source,
+        'withWriteRetry("delete-progress") {',
+        "var questionBatches = 0",
+        OLD_CLEAR,
+        NEW_CLEAR,
+        "source-present metadata cleanup",
+    )
 
     if HELPER.strip() not in source:
         if source.count(HELPER_MARKER) != 1:
