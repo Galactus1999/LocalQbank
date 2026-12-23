@@ -496,6 +496,21 @@ jobs:
           done
           echo "PASS: Phase 774 Home aggregate mapping and tombstone regression contract"
 
+      - name: Apply Phase 0 QBank missing-source cursor cleanup
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/phase0_qbank_missing_source_cursor_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner"
+          python3 "$runner" "$ADAPTIVE_PROJECT"
+          before="$(find "$ADAPTIVE_PROJECT" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+          python3 "$runner" "$ADAPTIVE_PROJECT"
+          after="$(find "$ADAPTIVE_PROJECT" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+          [[ "$before" == "$after" ]] || { echo "FAIL: Phase 0 QBank cursor overlay is not idempotent"; exit 1; }
+          python3 tools/tests/test_phase0_qbank_missing_source_cursor_overlay.py
+          echo "PASS: Phase 0 QBank missing-source cursor cleanup and overlay idempotence"
+
       - name: Stage in-place upgrade sentinel instrumentation test
         shell: bash
         run: |
