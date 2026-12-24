@@ -79,6 +79,24 @@ class Phase0QBankMissingSourceCursorOverlayTest(unittest.TestCase):
             self.assertEqual(first_manager, manager.read_text(encoding="utf-8"))
             self.assertEqual(first_tests, test.read_text(encoding="utf-8"))
 
+    def test_overlay_fails_closed_when_source_present_cleanup_is_duplicated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manager = root / "app/src/main/java/com/localqbank/library/QBankSourceDeletionManager.kt"
+            test = root / "app/src/androidTest/java/com/localqbank/library/QBankDeletionIsolationTest.kt"
+            manager.parent.mkdir(parents=True)
+            test.parent.mkdir(parents=True)
+            duplicated = MANAGER.replace(
+                '                        if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")\\n',
+                '                        if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")\\n'
+                '                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)\\n',
+            )
+            manager.write_text(duplicated, encoding="utf-8")
+            test.write_text(TESTS, encoding="utf-8")
+            result = subprocess.run([sys.executable, str(OVERLAY), str(root)], capture_output=True, text=True)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("expected one old or already-transformed scoped block", result.stderr)
+
     def test_overlay_fails_closed_when_progress_scope_is_ambiguous(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
