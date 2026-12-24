@@ -85,7 +85,7 @@ for attempt in 1 2 3; do
   echo "===== delete cursor isolation repeat $attempt/3 =====" | tee -a "$LOG"
   set +e
   timeout 180s adb -s "$SERIAL" shell am instrument -w -r \
-    -e class 'com.localqbank.library.QBankDeletionIsolationTest#deleteClearsOnlyDeletedSourcesGlobalResumeAndSolvedCursors' \
+    -e class 'com.localqbank.library.QBankDeletionIsolationTest' \
     "$runner" > "$repeat_log" 2>&1
   repeat_rc=$?
   set -e
@@ -96,6 +96,10 @@ for attempt in 1 2 3; do
   fi
   if ! grep -q 'INSTRUMENTATION_STATUS_CODE: 0' "$repeat_log"; then
     echo "Delete cursor isolation repeat $attempt produced no successful test result." | tee -a "$LOG"
+    exit 1
+  fi
+  if ! grep -q 'INSTRUMENTATION_STATUS: test=repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors' "$repeat_log"; then
+    echo "Delete cursor isolation repeat $attempt did not execute the missing-source retry regression." | tee -a "$LOG"
     exit 1
   fi
 done
