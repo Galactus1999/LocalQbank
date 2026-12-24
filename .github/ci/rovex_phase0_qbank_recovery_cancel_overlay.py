@@ -12,11 +12,17 @@ def replace(root, rel, old, new, label):
     source = path.read_text(encoding="utf-8")
     old_count = source.count(old)
     new_count = source.count(new)
-    if old_count == 0 and new_count == 1:
+    # Some intentional insertions wrap the original anchor (for example, adding
+    # a cancellation guard immediately before the old admission statements).
+    # In that additive case the original occurs once inside the single patched
+    # block. Accept that exact shape as already applied, but reject a second,
+    # separate old block or any duplicate replacement.
+    additive_reentry = old in new and old_count == 1 and new_count == 1
+    if (old_count == 0 and new_count == 1) or additive_reentry:
         return
     if old_count != 1 or new_count != 0:
         raise SystemExit(
-            f"FATAL Phase0 {label}: expected exactly one original and no patched block "
+            f"FATAL Phase0 {label}: expected one original block or one exact patched block "
             f"(original={old_count}, patched={new_count})"
         )
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
