@@ -511,6 +511,21 @@ jobs:
           python3 tools/tests/test_phase0_qbank_missing_source_cursor_overlay.py
           echo "PASS: Phase 0 QBank missing-source cursor cleanup and overlay idempotence"
 
+      - name: Apply Phase 0 QBank recovery cancellation hardening
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_phase0_qbank_recovery_cancel_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_phase0_qbank_recovery_cancel_overlay.py
+          python3 tools/tests/test_rovex_phase0_qbank_recovery_cancel_overlay.py
+          python3 "$runner" "$ADAPTIVE_PROJECT"
+          before="$(find "$ADAPTIVE_PROJECT" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+          python3 "$runner" "$ADAPTIVE_PROJECT"
+          after="$(find "$ADAPTIVE_PROJECT" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+          [[ "$before" == "$after" ]] || { echo "FAIL: Phase 0 QBank recovery-cancellation overlay is not idempotent"; exit 1; }
+          echo "PASS: Phase 0 QBank recovery cancellation, teardown barrier, and overlay idempotence"
+
       - name: Stage in-place upgrade sentinel instrumentation test
         shell: bash
         run: |
