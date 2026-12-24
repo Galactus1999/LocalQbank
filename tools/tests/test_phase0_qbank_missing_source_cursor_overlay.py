@@ -41,6 +41,18 @@ TESTS = """class QBankDeletionIsolationTest {
 """
 
 class Phase0QBankMissingSourceCursorOverlayTest(unittest.TestCase):
+    def test_instrumentation_repeats_the_entire_deletion_isolation_class(self):
+        runner = (ROOT / ".github/ci/adaptive-instrumentation.sh").read_text(encoding="utf-8")
+        self.assertIn("-e class 'com.localqbank.library.QBankDeletionIsolationTest'", runner)
+        self.assertNotIn(
+            "-e class 'com.localqbank.library.QBankDeletionIsolationTest#",
+            runner,
+        )
+        self.assertIn(
+            "INSTRUMENTATION_STATUS: test=repeatedDeleteAfterSourceRowGoneStillClearsOnlyItsExplicitGlobalCursors",
+            runner,
+        )
+
     def test_overlay_repairs_retry_path_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
