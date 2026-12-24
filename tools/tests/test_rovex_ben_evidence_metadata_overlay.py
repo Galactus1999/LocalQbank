@@ -21,13 +21,14 @@ class BenEvidenceMetadataOverlayTest(unittest.TestCase):
         planner = root / "app/src/main/java/com/localqbank/library/BenContrastiveEvidencePlanner.kt"
         planner.parent.mkdir(parents=True, exist_ok=True)
         planner.write_text(
-            "package com.localqbank.library\\n"
-            "internal object BenContrastiveEvidencePlanner {\\n"
-            "    data class Candidate(val sourceId: Long, val text: String, val score: Double = 0.0)\\n"
-            "        val normalized = candidates.asSequence()\\n"
-            "            .filter { it.text.isNotBlank() }\\n"
-            "            .sortedBy { it.sourceId }\\n"
-            "}\\n",
+            """package com.localqbank.library
+internal object BenContrastiveEvidencePlanner {
+    data class Candidate(val sourceId: Long, val text: String, val score: Double = 0.0)
+    val normalized = candidates.asSequence()
+            .filter { it.text.isNotBlank() }
+            .sortedBy { it.sourceId }
+}
+""",
             encoding="utf-8",
         )
         return planner

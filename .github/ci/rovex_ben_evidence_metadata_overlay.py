@@ -25,6 +25,7 @@ class BenContrastiveEvidencePlannerMetadataTest {
                 BenContrastiveEvidencePlanner.Candidate(0L, "zero id", 0.99),
                 BenContrastiveEvidencePlanner.Candidate(-1L, "negative id", 0.98),
                 BenContrastiveEvidencePlanner.Candidate(20L, "valid high", 0.8),
+                BenContrastiveEvidencePlanner.Candidate(20L, "NaN duplicate", Double.NaN),
                 BenContrastiveEvidencePlanner.Candidate(30L, "NaN score", Double.NaN),
                 BenContrastiveEvidencePlanner.Candidate(40L, "positive infinity", Double.POSITIVE_INFINITY),
                 BenContrastiveEvidencePlanner.Candidate(50L, "negative infinity", Double.NEGATIVE_INFINITY)
