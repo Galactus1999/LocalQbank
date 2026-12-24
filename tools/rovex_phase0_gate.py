@@ -344,6 +344,16 @@ def main():
         die("QBank recovery-cancellation overlay regression failed: " + recovery_cancel_result.stdout + recovery_cancel_result.stderr)
     print(recovery_cancel_result.stdout.strip())
 
+    pixel10_test = ROOT / "tools" / "tests" / "test_rovex_775_qbank_pixel10_overlay.py"
+    if not pixel10_test.is_file():
+        die("Missing Phase 775 QBank and Pixel 10 overlay regression test.")
+    pixel10_result = subprocess.run(
+        [sys.executable, str(pixel10_test)], cwd=ROOT, capture_output=True, text=True
+    )
+    if pixel10_result.returncode != 0:
+        die("Phase 775 QBank and Pixel 10 regression failed: " + pixel10_result.stdout + pixel10_result.stderr)
+    print(pixel10_result.stdout.strip())
+
     overlay_test = ROOT / "tools" / "tests" / "test_rovex_738_overlay.py"
     if not overlay_test.is_file():
         die("Missing v8.3.735 Home accessibility overlay regression tests.")
