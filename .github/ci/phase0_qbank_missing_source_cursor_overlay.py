@@ -115,7 +115,11 @@ def replace_in_scope(text, start_marker, end_marker, old, new, label, allow_over
     scope = text[start:end]
     if allow_overlap:
         old_count, new_count = scope.count(old), scope.count(new)
-        if old_count == 1:
+        # NEW_CLEAR is intentionally a prefix of OLD_CLEAR, so the valid
+        # pre-transform state has exactly one of each. Any extra occurrence
+        # is ambiguous and must fail closed rather than silently retain a
+        # duplicate source-owned cleanup call.
+        if old_count == 1 and new_count == 1:
             scope = scope.replace(old, new, 1)
         elif old_count == 0 and new_count == 1:
             pass
