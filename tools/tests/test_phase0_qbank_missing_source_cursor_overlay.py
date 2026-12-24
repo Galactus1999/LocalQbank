@@ -87,9 +87,9 @@ class Phase0QBankMissingSourceCursorOverlayTest(unittest.TestCase):
             manager.parent.mkdir(parents=True)
             test.parent.mkdir(parents=True)
             duplicated = MANAGER.replace(
-                '                        if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")\\n',
-                '                        if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")\\n'
-                '                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)\\n',
+                '                        if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")\n',
+                '                        if (globalSolvedBelongsToSource) putProgressMeta("last_solved_global", "")\n'
+                '                        QBankProgressMetaOwnership.deleteResumeKeysForSource(db, sourceId, sourceName)\n',
             )
             manager.write_text(duplicated, encoding="utf-8")
             test.write_text(TESTS, encoding="utf-8")
