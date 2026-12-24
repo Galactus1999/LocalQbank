@@ -334,6 +334,16 @@ def main():
         die("QBank missing-source cursor overlay regression failed: " + qbank_cursor_result.stdout + qbank_cursor_result.stderr)
     print(qbank_cursor_result.stdout.strip())
 
+    recovery_cancel_test = ROOT / "tools" / "tests" / "test_rovex_phase0_qbank_recovery_cancel_overlay.py"
+    if not recovery_cancel_test.is_file():
+        die("Missing QBank recovery-cancellation overlay regression test.")
+    recovery_cancel_result = subprocess.run(
+        [sys.executable, str(recovery_cancel_test)], cwd=ROOT, capture_output=True, text=True
+    )
+    if recovery_cancel_result.returncode != 0:
+        die("QBank recovery-cancellation overlay regression failed: " + recovery_cancel_result.stdout + recovery_cancel_result.stderr)
+    print(recovery_cancel_result.stdout.strip())
+
     overlay_test = ROOT / "tools" / "tests" / "test_rovex_738_overlay.py"
     if not overlay_test.is_file():
         die("Missing v8.3.735 Home accessibility overlay regression tests.")
