@@ -123,6 +123,66 @@ class UniversalQBankHierarchyRegressionTest {
     }
 }
 '''
+
+WEB_MARKER = "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1"
+WEB_OLD = r''' let found=[],seenTests=new Set(),seenQuestions=new Set();
+ function addTest(title,questions,path,base){
+   let cleanTitle=(title||'Imported Section').trim().replace(/\s+/g,' ').slice(0,150)||'Imported Section';
+   let qs=[];
+   questions.forEach(q0=>{let q=normQ(q0,base);if(!q.text.trim()||q.options.length<2)return;let key=q.id?('id:'+cleanTitle+'|'+String(q.id)):('txt:'+cleanTitle+'|'+q.text.trim().toLowerCase().slice(0,500));if(seenQuestions.has(key))return;seenQuestions.add(key);qs.push(q)});
+   if(!qs.length)return;
+   let key=cleanTitle+'|'+qs.map(x=>x.id||x.text).join('|').slice(0,400);if(seenTests.has(key))return;seenTests.add(key);found.push({title:cleanTitle,path:path||'',questions:qs});
+ }
+ function walk(v,path,base){
+   if(v==null)return;
+   if(Array.isArray(v)){let qs=v.filter(qlike);if(qs.length)addTest(path.filter(Boolean).slice(-1)[0]||'Imported Section',qs,'',base);v.forEach(x=>walk(x,path,base));return}
+   if(typeof v==='object'){
+     let title=v.title??v.name??v.subject??v.lesson??v.section??v.chapter??null;let next=title?[...path,String(title)]:path;
+     Object.keys(v).forEach(k=>{if(!['options','choices','answers','option_list','optionList'].includes(k))walk(v[k],next,base)})
+   }
+ }
+'''
+WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
+ let found=[],seenTests=new Set(),seenQuestions=new Set();
+ function addTest(title,questions,path,base){
+   let cleanTitle=(title||'Imported Section').trim().replace(/\s+/g,' ').slice(0,150)||'Imported Section';
+   let cleanPath=(path||'').trim().replace(/\s+/g,' ');
+   let identity=cleanTitle+'|'+cleanPath.toLowerCase().replace(/\s*\/\s*/g,'/');
+   let qs=[];
+   questions.forEach(q0=>{let q=normQ(q0,base);if(!q.text.trim()||q.options.length<2)return;let key=q.id?('id:'+identity+'|'+String(q.id)):('txt:'+identity+'|'+q.text.trim().toLowerCase().slice(0,500));if(seenQuestions.has(key))return;seenQuestions.add(key);qs.push(q)});
+   if(!qs.length)return;
+   let key=identity+'|'+qs.map(x=>x.id||x.text).join('|').slice(0,400);if(seenTests.has(key))return;seenTests.add(key);found.push({title:cleanTitle,path:cleanPath,questions:qs});
+ }
+ let hierarchyKeys=['subject','specialty','speciality','group','course','discipline','module','lesson','section','chapter','category','topic','folder','folder_name','folderName'];
+ let pathKeys=['path','category_path','categoryPath','folder_path','folderPath','hierarchy'];
+ let titleKeys=['title','name','test_title','testTitle','test_name','testName','paper_title','paperTitle','paper_name','paperName'];
+ let structuralKeys=new Set(['questions','question','items','options','choices','answers','tests','test_list','testlist','papers','results','rows','data','payload','records','children','sections','subjects','courses','groups','chapters','topics','lessons','modules','assessments','quizzes','exams']);
+ function appendPath(target,value){String(value).split(/[\/\\|›>]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{if(target[target.length-1]?.toLowerCase()!==x.toLowerCase())target.push(x)})}
+ function walk(v,path,base){
+   if(v==null)return;
+   if(Array.isArray(v)){
+     let qs=v.filter(qlike);
+     if(qs.length){let labels=path.filter(Boolean);let title=labels[labels.length-1]||'Imported Section';let inherited=labels.slice(1,-1).join(' / ');addTest(title,qs,inherited,base)}
+     v.forEach(x=>walk(x,path,base));return;
+   }
+   if(typeof v==='object'){
+     let next=path.slice();
+     pathKeys.forEach(k=>{if(typeof v[k]==='string')appendPath(next,v[k])});
+     hierarchyKeys.forEach(k=>{if(typeof v[k]==='string')appendPath(next,v[k])});
+     let title=titleKeys.map(k=>v[k]).find(x=>typeof x==='string'&&x.trim());
+     if(title)appendPath(next,title);
+     Object.keys(v).forEach(k=>{
+       if(['options','choices','answers','option_list','optionList'].includes(k))return;
+       let child=v[k],key=k.toLowerCase();
+       let isLabel=(child&&typeof child==='object')&&!structuralKeys.has(key)&&!key.endsWith('_id')&&key!=='id'&&
+         !titleKeys.map(x=>x.toLowerCase()).includes(key)&&!hierarchyKeys.map(x=>x.toLowerCase()).includes(key)&&!pathKeys.map(x=>x.toLowerCase()).includes(key);
+       let childPath=isLabel?next.concat([k]):next;
+       walk(child,childPath,base);
+     });
+   }
+ }
+'''
+
 DEDUPE = r'''            // Prefer source-native identity, scoped by hierarchy; retain a structural fallback.
             val normalizedPath = t.path.orEmpty().trim().lowercase().replace(Regex("\\s*/\\s*"), "/")
             val nativeId = t.originalId.orEmpty().trim().lowercase()
@@ -138,9 +198,21 @@ def replace_region(source: str, start: str, end: str, replacement: str) -> str:
 
 def apply(project: Path) -> None:
     parser = project / "app/src/main/java/com/localqbank/library/HtmlImportParser.kt"
-    if not parser.is_file():
-        raise RuntimeError("Phase 778 requires HtmlImportParser.kt")
+    extractor = project / "app/src/main/java/com/localqbank/library/HtmlImportWebExtractor.kt"
+    if not parser.is_file() or not extractor.is_file():
+        raise RuntimeError("Phase 778 requires both native and WebView QBank import extractors")
     source = parser.read_text(encoding="utf-8")
+    web_source = extractor.read_text(encoding="utf-8")
+    if WEB_MARKER not in web_source:
+        if WEB_OLD not in web_source:
+            raise RuntimeError("Phase 778 WebView hierarchy anchor changed; refusing a broad patch")
+        web_source = web_source.replace(WEB_OLD, WEB_NEW, 1)
+        dom_old = "   if(qs.length)addTest(section,qs,'dom',doc);"
+        dom_new = "   if(qs.length)addTest(section,qs,prefix||'',doc);"
+        if dom_old not in web_source:
+            raise RuntimeError("Phase 778 DOM fallback path anchor changed")
+        web_source = web_source.replace(dom_old, dom_new, 1)
+    extractor.write_text(web_source, encoding="utf-8")
     if MARKER not in source:
         source = replace_region(source,
             "    fun walkStrictJson(value: Any, path: List<String>): List<ImportedTest> {",
@@ -161,7 +233,7 @@ def apply(project: Path) -> None:
     test_dir = project / "app/src/test/java/com/localqbank/library"
     test_dir.mkdir(parents=True, exist_ok=True)
     (test_dir / "UniversalQBankHierarchyRegressionTest.kt").write_text(KOTLIN_TEST, encoding="utf-8")
-    if MARKER not in parser.read_text(encoding="utf-8"):
+    if MARKER not in parser.read_text(encoding="utf-8") or WEB_MARKER not in extractor.read_text(encoding="utf-8"):
         raise RuntimeError("Phase 778 marker missing after patch")
 
 def main() -> None:
