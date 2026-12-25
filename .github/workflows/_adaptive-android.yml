@@ -555,6 +555,21 @@ jobs:
           done
           echo "PASS: Phase 775 catalogue integrity, SS classifier, Pixel 10 theme, and overlay idempotence"
 
+      - name: Apply Ben evidence metadata validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_ben_evidence_metadata_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_ben_evidence_metadata_overlay.py
+          python3 tools/tests/test_rovex_ben_evidence_metadata_overlay.py
+          python3 "$runner" "$ADAPTIVE_PROJECT"
+          before="$(find "$ADAPTIVE_PROJECT" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+          python3 "$runner" "$ADAPTIVE_PROJECT"
+          after="$(find "$ADAPTIVE_PROJECT" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+          [[ "$before" == "$after" ]] || { echo "FAIL: Ben evidence metadata overlay is not idempotent"; exit 1; }
+          echo "PASS: Ben evidence metadata validation and overlay idempotence"
+
       - name: Enforce monotonic CI versionCode
         shell: bash
         run: |
