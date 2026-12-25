@@ -448,6 +448,46 @@ def apply(project: Path, repo_root: Path) -> None:
     ):
         copy_payload(repo_root, project, name, tests / name)
 
+    # Keep the pre-existing source contracts synchronized with this release.
+    # Preserve the dynamic monotonic versionCode check; update only the expected label.
+    for name in (
+        "RovexPhase22HomeAndStudyToolsContractTest.kt",
+        "RovexQBankExplorerAndInteractiveGraphContractTest.kt",
+    ):
+        contract = tests / name
+        replace_once(
+            contract,
+            'versionName = \\"8.3.759\\"',
+            'versionName = \\"8.3.760\\"',
+            f"{name} source versionName contract",
+        )
+
+    # Exam-marker compatibility now belongs to the extracted classifier engine.
+    # Keep the repository as a delegating facade and assert the actual owner.
+    qbank_contract = tests / "RovexQBankExplorerAndInteractiveGraphContractTest.kt"
+    replace_once(
+        qbank_contract,
+        '''        val repository = source("ExamQBankDistributionRepository.kt")
+        assertTrue(repository.contains("hasBothMbbsMarkers"))
+        assertTrue(repository.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
+        assertTrue(repository.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))''',
+        '''        val classifier = source("ExamQBankClassificationEngine.kt")
+        assertTrue(classifier.contains("hasBothMbbsMarkers"))
+        assertTrue(classifier.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
+        assertTrue(classifier.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))''',
+        "combined MBBS marker contract follows classifier ownership",
+    )
+
+    # Bound this semantic-role assertion to forContext() itself. The following
+    # Pixel fallback palette intentionally declares stable semantic roles.
+    pixel_contract = tests / "RovexPixelDynamicThemeTypographyRegressionSourceTest.kt"
+    replace_once(
+        pixel_contract,
+        'substringBefore("/** Pixel Material 3 Expressive")',
+        'substringBefore("/** Pixel 10-inspired Material 3 palette")',
+        "dynamic palette semantic-role test boundary",
+    )
+
     replace_once(build_file, "versionCode = 845", "versionCode = 846", "source versionCode bump")
     replace_once(build_file, 'versionName = "8.3.759"', 'versionName = "8.3.760"', "source versionName bump")
 
