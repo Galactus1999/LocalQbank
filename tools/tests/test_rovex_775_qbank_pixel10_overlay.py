@@ -89,6 +89,9 @@ def main() -> None:
     assert "minimum = 4.6" in overlay
     assert "ROVEX_PIXEL_DYNAMIC_SURFACE_CONTRAST_GUARD_V776" in overlay
 
+    assert "RovexPixelDynamicThemeTypographyRegressionSourceTest.kt" in overlay
+    assert "contrastRatio(candidate, background) >= minimum" in overlay
+    assert "RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.6" in overlay
     pixel_tests = (PAYLOADS / "RovexPixelColorIntensityRegressionTest.kt").read_text(encoding="utf-8")
     assert "PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels" in pixel_tests
     assert "roles.surfaceContainer" in pixel_tests
