@@ -34,9 +34,13 @@ WALK = r'''    fun walkStrictJson(value: Any, path: List<String>): List<Imported
                         if (inherited.isNotBlank()) test.put("path", inherited)
                         out.addAll(parseTests(org.json.JSONArray().put(test)))
                     }
-                    for (i in 0 until v.length()) walk(v.opt(i), p)
+                    for (i in 0 until v.length()) {
+                        val item = v.opt(i)
+                        if (item !is org.json.JSONObject || !isQuestion(item)) walk(item, p)
+                    }
                 }
                 is org.json.JSONObject -> {
+                    if (isQuestion(v)) return
                     val next = p.toMutableList()
                     paths.forEach { scalar(v, it)?.let { value -> appendPath(next, value) } }
                     hierarchy.forEach { scalar(v, it)?.let { value -> appendPath(next, value) } }
@@ -125,6 +129,18 @@ class UniversalQBankHierarchyRegressionTest {
         assertEquals(2, result.size)
     }
 
+    @Test fun nestedQuestionObjectsDoNotCreateSyntheticSubTests() {
+        val nested = q("nested", "A related but separately embedded question")
+        val outer = q("outer").put("related_questions", JSONArray().put(nested))
+        val tests = HtmlImportParser.walkStrictJson(
+            JSONObject().put("title", "Original Test").put("questions", JSONArray().put(outer)),
+            listOf("Original Test")
+        )
+        assertEquals(1, tests.size)
+        assertEquals("Original Test", tests.single().title)
+        assertEquals(1, tests.single().questions.size)
+    }
+
     @Test fun explicitNativePathIsRetainedAndMixedSetIsNeverSplit() {
         val mixed = JSONObject().put("title", "Grand Test").put("path", "NEET PG / Mixed Tests")
             .put("questions", JSONArray().put(q("q1", "Cardiology question")).put(q("q2", "Anatomy question")))
@@ -175,9 +191,10 @@ WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
    if(Array.isArray(v)){
      let qs=v.filter(qlike);
      if(qs.length){let labels=path.filter(Boolean);let title=labels[labels.length-1]||'Imported Section';let inherited=labels.slice(1,-1).join(' / ');addTest(title,qs,inherited,base)}
-     v.forEach(x=>walk(x,path,base));return;
+     v.forEach(x=>{if(!qlike(x))walk(x,path,base)});return;
    }
    if(typeof v==='object'){
+     if(qlike(v))return;
      let next=path.slice();
      pathKeys.forEach(k=>{if(typeof v[k]==='string')appendPath(next,v[k])});
      hierarchyKeys.forEach(k=>{if(typeof v[k]==='string')appendPath(next,v[k])});
