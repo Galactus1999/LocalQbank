@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Overlay contract and fail-closed regression checks for Phase 778."""
+from __future__ import annotations
+import importlib.util
+import tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+OVERLAY = ROOT / ".github/ci/rovex_778_universal_qbank_hierarchy_overlay.py"
+def load_overlay():
+    spec = importlib.util.spec_from_file_location("phase778", OVERLAY)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    return module
+def main() -> None:
+    assert OVERLAY.is_file()
+    overlay = load_overlay()
+    with tempfile.TemporaryDirectory() as temp:
+        project = Path(temp) / "project"
+        parser = project / "app/src/main/java/com/localqbank/library/HtmlImportParser.kt"
+        parser.parent.mkdir(parents=True)
+        parser.write_text(
+            "object HtmlImportParser {\n"
+            "    fun walkStrictJson(value: Any, path: List<String>): List<ImportedTest> { OLD }\n"
+            "    fun extractBalancedAny(s: String, start: Int): String? { TODO() }\n"
+            "    fun dedupeImportedTests(input: List<ImportedTest>): List<ImportedTest> {\n"
+            "        val key = \"\${t.title.trim().lowercase()}|\${t.questions.firstOrNull()?.text?.trim()?.lowercase()?.take(240) ?: \"\"}|\${t.questions.size}\"\n"
+            "    }\n}\n",
+            encoding="utf-8",
+        )
+        overlay.apply(project)
+        first = parser.read_bytes()
+        overlay.apply(project)
+        assert parser.read_bytes() == first, "Phase 778 must be idempotent"
+        source = parser.read_text(encoding="utf-8")
+        assert "ROVEX_PHASE_778_UNIVERSAL_QBANK_HIERARCHY_V1" in source
+        assert "p.drop(1).dropLast(1)" in source
+        assert "hierarchy" in source and "structural" in source and "nativeId" in source
+        kt = project / "app/src/test/java/com/localqbank/library/UniversalQBankHierarchyRegressionTest.kt"
+        assert kt.is_file()
+        text = kt.read_text(encoding="utf-8")
+        for case in ("nestedSubjectAndSetHierarchySurvivesAsPathAndOriginalSet",
+                     "objectMapKeysBecomeHierarchyLabelsInsteadOfBeingDiscarded",
+                     "flatQuestionArrayRemainsOneOriginalSetWithoutInventedParentPath",
+                     "duplicateNamesInDifferentSubjectPathsAreNotCollapsed",
+                     "explicitNativePathIsRetainedAndMixedSetIsNeverSplit"):
+            assert case in text
+    print("PASS: Phase 778 overlay patch, hierarchy-preservation contract and idempotence")
+if __name__ == "__main__":
+    main()
