@@ -52,4 +52,15 @@ class RovexPixelColorIntensityRegressionTest {
         assertTrue(surfaces.contains("LayerDrawable(arrayOf(base, wash, rim))"))
         assertTrue(surfaces.contains("Color.rgb(255, 180, 66)")) // retained only in the non-Pixel palette
     }
+
+    @Test fun pixelGradientContrastIsValidatedBetweenRenderedStops() {
+        val surfaces = source("RovexVisualSurfaceStyle.kt")
+        val palette = source("RovexPremiumPalette.kt")
+        assertTrue(surfaces.contains("gradientMeetsContrastBudget"))
+        assertTrue(surfaces.contains("sample in 1 until 65"))
+        assertTrue(surfaces.contains("contrastSafeStops"))
+        assertTrue(surfaces.contains(">= 4.6"))
+        assertTrue(palette.contains("minimum = 4.6"))
+        assertTrue(palette.contains("ROVEX_PIXEL_DYNAMIC_SURFACE_CONTRAST_GUARD_V776"))
+    }
 }
