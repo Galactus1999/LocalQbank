@@ -113,6 +113,18 @@ class UniversalQBankHierarchyRegressionTest {
         val result = HtmlImportParser.dedupeImportedTests(listOf(first, second, duplicate))
         assertEquals(2, result.size)
     }
+    @Test fun samePathSetsWithSameFirstQuestionButDifferentLaterQuestionsRemainDistinct() {
+        val firstQuestion = ImportedQuestion("q1", "First stem", null, "A", null, null, null, null,
+            listOf(ImportedOption("A", "one", true), ImportedOption("B", "two", false)), emptyList(), emptyList())
+        val secondA = firstQuestion.copy(sourceId = "q2", text = "Second stem A")
+        val secondB = firstQuestion.copy(sourceId = "q3", text = "Second stem B")
+        val first = ImportedTest(null, "Mock Test", "Medicine / Cardiology", 0.0, 0, 0.0, listOf(firstQuestion, secondA))
+        val second = first.copy(questions = listOf(firstQuestion, secondB))
+        val duplicate = first.copy()
+        val result = HtmlImportParser.dedupeImportedTests(listOf(first, second, duplicate))
+        assertEquals(2, result.size)
+    }
+
     @Test fun explicitNativePathIsRetainedAndMixedSetIsNeverSplit() {
         val mixed = JSONObject().put("title", "Grand Test").put("path", "NEET PG / Mixed Tests")
             .put("questions", JSONArray().put(q("q1", "Cardiology question")).put(q("q2", "Anatomy question")))
@@ -151,7 +163,7 @@ WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
    let qs=[];
    questions.forEach(q0=>{let q=normQ(q0,base);if(!q.text.trim()||q.options.length<2)return;let key=q.id?('id:'+identity+'|'+String(q.id)):('txt:'+identity+'|'+q.text.trim().toLowerCase().slice(0,500));if(seenQuestions.has(key))return;seenQuestions.add(key);qs.push(q)});
    if(!qs.length)return;
-   let key=identity+'|'+qs.map(x=>x.id||x.text).join('|').slice(0,400);if(seenTests.has(key))return;seenTests.add(key);found.push({title:cleanTitle,path:cleanPath,questions:qs});
+   let contentIdentity=qs.map(x=>JSON.stringify([x.id||'',x.text||'',x.correct_answer||'',(x.options||[]).map(o=>[o.label,o.text,o.correct])])).join('\u001e');let key=identity+'|'+contentIdentity;if(seenTests.has(key))return;seenTests.add(key);found.push({title:cleanTitle,path:cleanPath,questions:qs});
  }
  let hierarchyKeys=['subject','specialty','speciality','group','course','discipline','module','lesson','section','chapter','category','topic','folder','folder_name','folderName'];
  let pathKeys=['path','category_path','categoryPath','folder_path','folderPath','hierarchy'];
@@ -183,11 +195,16 @@ WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
  }
 '''
 
-DEDUPE = r'''            // Prefer source-native identity, scoped by hierarchy; retain a structural fallback.
+DEDUPE = r'''            // Prefer source-native identity, scoped by hierarchy; retain a full-set fallback.
             val normalizedPath = t.path.orEmpty().trim().lowercase().replace(Regex("\\s*/\\s*"), "/")
             val nativeId = t.originalId.orEmpty().trim().lowercase()
+            val contentIdentity = t.questions.joinToString("\u001e") { q ->
+                q.sourceId.orEmpty() + "\u001f" + q.text.trim().lowercase() + "\u001f" +
+                    q.correctAnswer.orEmpty() + "\u001f" +
+                    q.options.joinToString("\u001d") { option -> option.label + "\u001f" + option.text.trim().lowercase() + "\u001f" + option.correct }
+            }
             val key = if (nativeId.isNotBlank()) normalizedPath + "|id:" + nativeId else
-                normalizedPath + "|" + t.title.trim().lowercase() + "|" + (t.questions.firstOrNull()?.text?.trim()?.lowercase()?.take(240) ?: "") + "|" + t.questions.size
+                normalizedPath + "|" + t.title.trim().lowercase() + "|" + contentIdentity
 '''
 def replace_region(source: str, start: str, end: str, replacement: str) -> str:
     a = source.find(start)
