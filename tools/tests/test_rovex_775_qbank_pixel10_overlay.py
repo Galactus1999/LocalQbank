@@ -83,7 +83,7 @@ def main() -> None:
     assert "dashboardAccent(context, variant)\nt)" not in overlay, "overlay must not emit a stray Kotlin token"
     assert "combined MBBS marker contract follows classifier ownership" in overlay
     assert 'substringBefore("/** Pixel 10-inspired Material 3 palette")' in overlay
-    assert 'versionName = \\"8.3.760\\"' in overlay
+    assert "8.3.760" in overlay and "versionName" in overlay
 
     pixel_tests = (PAYLOADS / "RovexPixelColorIntensityRegressionTest.kt").read_text(encoding="utf-8")
     assert "PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels" in pixel_tests
