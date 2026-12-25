@@ -406,6 +406,90 @@ def apply(project: Path, repo_root: Path) -> None:
         "    /** Pixel Material 3 Expressive: vivid blue, teal, coral and amber over chromatic surfaces. */",
         "    private fun clinical(d: Boolean)", PIXEL_PALETTE,
         "Pixel 10-inspired Material 3 palette", "Pixel 10 palette")
+    # Dynamic wallpaper tones must preserve a contrast reserve before the gradient is rasterized.
+    replace_once(
+        palette_file,
+        '''        fun readable(candidate: Int, background: Int, stableFallback: Int): Int {
+            if (RovexContrastPolicy.contrastRatio(candidate, background) >= 4.5) return candidate
+            if (RovexContrastPolicy.contrastRatio(stableFallback, background) >= 4.5) return stableFallback
+            return RovexContrastPolicy.onColor(background)
+        }
+''',
+        '''        fun readable(candidate: Int, background: Int, stableFallback: Int, minimum: Double = 4.5): Int {
+            if (RovexContrastPolicy.contrastRatio(candidate, background) >= minimum) return candidate
+            if (RovexContrastPolicy.contrastRatio(stableFallback, background) >= minimum) return stableFallback
+            return RovexContrastPolicy.onColor(background)
+        }
+''',
+        "dynamic palette contrast threshold parameter",
+    )
+    replace_once(
+        palette_file,
+        "            onSurface = readable(onSurfaceCandidate, surface, fallback.onSurface),",
+        "            // ROVEX_PIXEL_DYNAMIC_SURFACE_CONTRAST_GUARD_V776: reserve headroom for rendered gradients.\n            onSurface = readable(onSurfaceCandidate, surface, fallback.onSurface, minimum = 4.6),",
+        "dynamic Pixel onSurface contrast reserve",
+    )
+    replace_once(
+        visual_style,
+        "RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.5",
+        "RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.6",
+        "Pixel gradient endpoint contrast reserve",
+    )
+    replace_once(
+        visual_style,
+        '''        val chromatic = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                contrastSafeTint(proposedPrimary),
+                contrastSafeTint(proposedSecondary),
+                contrastSafeTint(proposedTertiary),
+                roles.surface
+            )
+        ).apply {
+''',
+        '''        // Android interpolates gradient stops in the rendered shader. Individually safe
+        // endpoints are not sufficient: encoded-sRGB interpolation can dip below the
+        // contrast threshold between stops. Validate the complete interpolation path and
+        // reduce tint strength uniformly until every segment has a 0.1:1 safety reserve.
+        val originalStops = intArrayOf(
+            contrastSafeTint(proposedPrimary),
+            contrastSafeTint(proposedSecondary),
+            contrastSafeTint(proposedTertiary),
+            roles.surface
+        )
+        fun gradientMeetsContrastBudget(stops: IntArray): Boolean {
+            for (segment in 0 until stops.lastIndex) {
+                for (sample in 1 until 65) {
+                    val rendered = mix(stops[segment], stops[segment + 1], sample / 64f)
+                    if (RovexContrastPolicy.contrastRatio(roles.onSurface, rendered) < 4.6) return false
+                }
+            }
+            return true
+        }
+        var contrastSafeStops = originalStops
+        if (!gradientMeetsContrastBudget(originalStops)) {
+            var low = 0f
+            var high = 1f
+            repeat(24) {
+                val strength = (low + high) * .5f
+                val candidateStops = originalStops.mapIndexed { index, color ->
+                    if (index == originalStops.lastIndex) roles.surface
+                    else mix(roles.surface, color, strength)
+                }.toIntArray()
+                if (gradientMeetsContrastBudget(candidateStops)) low = strength else high = strength
+            }
+            contrastSafeStops = originalStops.mapIndexed { index, color ->
+                if (index == originalStops.lastIndex) roles.surface
+                else mix(roles.surface, color, low)
+            }.toIntArray()
+        }
+        val chromatic = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            contrastSafeStops
+        ).apply {
+''',
+        "Pixel gradient interpolation contrast validation",
+    )
     replace_once(theme_manager,
         '''    /**
      * Four distinct semantic containers in Pixel mode: primary blue, information blue,
