@@ -20,7 +20,7 @@ INI_SS	critical_care	DM Critical Care Medicine	Institute- and session-specific f
 INI_SS	gastroenterology	DM Medical Gastroenterology / DM Hepatology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Gastroenterology;DM Hepatology;DM Paediatric Gastroenterology & Hepatology
 INI_SS	nephrology	DM Nephrology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Nephrology;DM Paediatric Nephrology
 INI_SS	endocrinology	DM Endocrinology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Endocrinology;DM Paediatric Endocrinology
-INI_SS	anaesthesiology	DM Anaesthesiology / Cardiac Anaesthesia	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Onco-Anaesthesia;DM Trauma Anaesthesia & Acute Care
+INI_SS	anaesthesiology	Onco-Anaesthesia & Trauma Anaesthesia	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Onco-Anaesthesia;DM Trauma Anaesthesia & Acute Care
 INI_SS	medical_oncology	DM Medical Oncology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Medical Oncology;DM Paediatric Oncology
 INI_SS	pulmonology	DM Pulmonary Medicine	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM High Altitude Medicine;DM Paediatric Pulmonology & Intensive Care;DM Paediatric Pulmonology
 INI_SS	neurology	DM Neurology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Neurology;DM Paediatric Neurology
@@ -32,7 +32,7 @@ INI_SS	infectious_disease	DM Infectious Diseases	Institute- and session-specific
 INI_SS	radiology	DM Radiology / Neuroimaging and Interventions	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Forensic Radiology & Virtual Autopsy;DM Neuroimaging and Interventional Neuroradiology;DM Musculoskeletal Radiology
 INI_SS	medical_genetics	DM Medical Genetics	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Medical Genetics
 INI_SS	acute_care_emergency	DM Acute Care / Emergency Medicine	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Acute Care-Emergency Medicine
-INI_SS	psychiatry	DM Addiction Psychiatry	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Forensic Psychiatry;DM Psychosomatic Medicine
+INI_SS	psychiatry	Forensic & Psychosomatic Psychiatry	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	DM Forensic Psychiatry;DM Psychosomatic Medicine
 INI_SS	surgical_gastroenterology	MCh Surgical Gastroenterology / HPB Surgery	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Gastrointestinal Surgery;MCh Minimal Access Surgery & General Surgery
 INI_SS	urology	MCh Urology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Urology;MCh Renal Transplant Surgery
 INI_SS	surgical_oncology	MCh Surgical Oncology	Institute- and session-specific feeder eligibility; verify current Part-B prospectus	MCh Surgical Oncology
@@ -102,4 +102,4 @@ INI_CET	ent	Otorhinolaryngology	Otorhinolaryngology	—
 INI_CET	ophthalmology	Ophthalmology	Ophthalmology	—
 INI_CET	obgyn	Obstetrics and Gynaecology	Obstetrics and Gynaecology	—
 INI_CET	anaesthesia	Anaesthesiology	Anaesthesiology	—
-INI_CET	radiodiagnosis	Radiodiagnosis	Integrated MBBS coverage scaffold (NMC CBME 2024; INI-CET navigation, not an official chapter blueprint)
+INI_CET	radiodiagnosis	Radiodiagnosis	Integrated MBBS coverage scaffold (NMC CBME 2024; INI-CET navigation, not an official chapter blueprint)	
