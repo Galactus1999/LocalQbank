@@ -564,6 +564,19 @@ def apply(project: Path, repo_root: Path) -> None:
 
     # Bound this semantic-role assertion to forContext() itself. The following
     # Pixel fallback palette intentionally declares stable semantic roles.
+    dynamic_pixel_contract = tests / "RovexPixelDynamicThemeTypographyRegressionSourceTest.kt"
+    replace_once(
+        dynamic_pixel_contract,
+        'assertTrue(body.contains("contrastRatio(candidate, background) >= 4.5"))',
+        'assertTrue(body.contains("fun readable(candidate: Int, background: Int, stableFallback: Int, minimum: Double = 4.5)"))\\n        assertTrue(body.contains("contrastRatio(candidate, background) >= minimum"))',
+        "dynamic palette uses the configurable contrast policy",
+    )
+    replace_once(
+        dynamic_pixel_contract,
+        'RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.5',
+        'RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.6',
+        "Pixel surface regression follows the 4.6 contrast reserve",
+    )
     pixel_contract = tests / "RovexPixelDynamicThemeTypographyRegressionSourceTest.kt"
     replace_once(
         pixel_contract,
