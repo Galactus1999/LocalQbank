@@ -50,7 +50,7 @@ def main() -> None:
                      "objectMapKeysBecomeHierarchyLabelsInsteadOfBeingDiscarded",
                      "flatQuestionArrayRemainsOneOriginalSetWithoutInventedParentPath",
                      "duplicateNamesInDifferentSubjectPathsAreNotCollapsed",
-                     "explicitNativePathIsRetainedAndMixedSetIsNeverSplit"):
+                     "samePathSetsWithSameFirstQuestionButDifferentLaterQuestionsRemainDistinct", "explicitNativePathIsRetainedAndMixedSetIsNeverSplit"):
             assert case in text
     print("PASS: Phase 778 overlay patch, hierarchy-preservation contract and idempotence")
 if __name__ == "__main__":
