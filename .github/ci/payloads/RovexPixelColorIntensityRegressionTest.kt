@@ -21,7 +21,7 @@ class RovexPixelColorIntensityRegressionTest {
         assertTrue(surfaces.contains("ROVEX_PIXEL_CONTRAST_SAFE_V764"))
         assertTrue(surfaces.contains("pixelVividPanelIntensity(prominent)"))
         assertTrue(surfaces.contains("fun contrastSafeTint(candidate: Int)"))
-        assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.5"))
+        assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.6"))
         assertTrue(surfaces.contains("contrastSafeTint(proposedPrimary)"))
         assertTrue(surfaces.contains("contrastSafeTint(proposedSecondary)"))
         assertTrue(surfaces.contains("contrastSafeTint(proposedTertiary)"))
