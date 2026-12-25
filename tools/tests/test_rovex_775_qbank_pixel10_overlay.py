@@ -84,11 +84,16 @@ def main() -> None:
     assert "combined MBBS marker contract follows classifier ownership" in overlay
     assert 'substringBefore("/** Pixel 10-inspired Material 3 palette")' in overlay
     assert "8.3.760" in overlay and "versionName" in overlay
+    assert "gradientMeetsContrastBudget" in overlay
+    assert "sample in 1 until 65" in overlay
+    assert "minimum = 4.6" in overlay
+    assert "ROVEX_PIXEL_DYNAMIC_SURFACE_CONTRAST_GUARD_V776" in overlay
 
     pixel_tests = (PAYLOADS / "RovexPixelColorIntensityRegressionTest.kt").read_text(encoding="utf-8")
     assert "PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels" in pixel_tests
     assert "roles.surfaceContainer" in pixel_tests
     assert "LayerDrawable(arrayOf(base, wash, rim))" in pixel_tests
+    assert "pixelGradientContrastIsValidatedBetweenRenderedStops" in pixel_tests
 
     print("PASS: Phase 775 root catalogue, classifier, Pixel 10 and version contracts")
 
