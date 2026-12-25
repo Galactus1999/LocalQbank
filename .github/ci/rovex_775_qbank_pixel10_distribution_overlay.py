@@ -568,7 +568,7 @@ def apply(project: Path, repo_root: Path) -> None:
     replace_once(
         dynamic_pixel_contract,
         'assertTrue(body.contains("contrastRatio(candidate, background) >= 4.5"))',
-        'assertTrue(body.contains("fun readable(candidate: Int, background: Int, stableFallback: Int, minimum: Double = 4.5)"))\\n        assertTrue(body.contains("contrastRatio(candidate, background) >= minimum"))',
+        'assertTrue(body.contains("fun readable(candidate: Int, background: Int, stableFallback: Int, minimum: Double = 4.5)"))\n        assertTrue(body.contains("contrastRatio(candidate, background) >= minimum"))',
         "dynamic palette uses the configurable contrast policy",
     )
     replace_once(
