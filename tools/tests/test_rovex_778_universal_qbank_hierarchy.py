@@ -38,10 +38,12 @@ def main() -> None:
         source = parser.read_text(encoding="utf-8")
         assert "ROVEX_PHASE_778_UNIVERSAL_QBANK_HIERARCHY_V1" in source
         assert "p.drop(1).dropLast(1)" in source
+        assert "if (isQuestion(v)) return" in source
         assert "hierarchy" in source and "structural" in source and "nativeId" in source
         web = extractor.read_text(encoding="utf-8")
         assert "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1" in web
         assert "labels.slice(1,-1)" in web and "cleanPath" in web and "identity" in web
+        assert "if(!qlike(x))walk(x,path,base)" in web and "if(qlike(v))return" in web
         assert "addTest(section,qs,prefix||'',doc)" in web
         kt = project / "app/src/test/java/com/localqbank/library/UniversalQBankHierarchyRegressionTest.kt"
         assert kt.is_file()
@@ -50,7 +52,7 @@ def main() -> None:
                      "objectMapKeysBecomeHierarchyLabelsInsteadOfBeingDiscarded",
                      "flatQuestionArrayRemainsOneOriginalSetWithoutInventedParentPath",
                      "duplicateNamesInDifferentSubjectPathsAreNotCollapsed",
-                     "samePathSetsWithSameFirstQuestionButDifferentLaterQuestionsRemainDistinct", "explicitNativePathIsRetainedAndMixedSetIsNeverSplit"):
+                     "samePathSetsWithSameFirstQuestionButDifferentLaterQuestionsRemainDistinct", "nestedQuestionObjectsDoNotCreateSyntheticSubTests", "explicitNativePathIsRetainedAndMixedSetIsNeverSplit"):
             assert case in text
     print("PASS: Phase 778 overlay patch, hierarchy-preservation contract and idempotence")
 if __name__ == "__main__":
