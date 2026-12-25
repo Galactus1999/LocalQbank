@@ -30,7 +30,7 @@ WALK = r'''    fun walkStrictJson(value: Any, path: List<String>): List<Imported
                     if (questions.isNotEmpty()) {
                         val inherited = p.drop(1).dropLast(1).joinToString(" / ")
                         val test = org.json.JSONObject().put("title", clean(p.lastOrNull()))
-                            .put("questions", org.json.JSONArray().also { a -> questions.forEach(a::put) })
+                            .put("questions", org.json.JSONArray().also { a -> questions.forEach { a.put(it) } })
                         if (inherited.isNotBlank()) test.put("path", inherited)
                         out.addAll(parseTests(org.json.JSONArray().put(test)))
                     }
