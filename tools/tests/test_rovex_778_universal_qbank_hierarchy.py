@@ -28,6 +28,9 @@ def main() -> None:
             "    }\n}\n",
             encoding="utf-8",
         )
+        extractor = project / "app/src/main/java/com/localqbank/library/HtmlImportWebExtractor.kt"
+        extractor.parent.mkdir(parents=True, exist_ok=True)
+        extractor.write_text(overlay.WEB_OLD + "   if(qs.length)addTest(section,qs,'dom',doc);\n", encoding="utf-8")
         overlay.apply(project)
         first = parser.read_bytes()
         overlay.apply(project)
@@ -36,6 +39,10 @@ def main() -> None:
         assert "ROVEX_PHASE_778_UNIVERSAL_QBANK_HIERARCHY_V1" in source
         assert "p.drop(1).dropLast(1)" in source
         assert "hierarchy" in source and "structural" in source and "nativeId" in source
+        web = extractor.read_text(encoding="utf-8")
+        assert "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1" in web
+        assert "labels.slice(1,-1)" in web and "cleanPath" in web and "identity" in web
+        assert "addTest(section,qs,prefix||'',doc)" in web
         kt = project / "app/src/test/java/com/localqbank/library/UniversalQBankHierarchyRegressionTest.kt"
         assert kt.is_file()
         text = kt.read_text(encoding="utf-8")
