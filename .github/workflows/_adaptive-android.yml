@@ -526,6 +526,18 @@ jobs:
           [[ "$before" == "$after" ]] || { echo "FAIL: Phase 0 QBank recovery-cancellation overlay is not idempotent"; exit 1; }
           echo "PASS: Phase 0 QBank recovery cancellation, teardown barrier, and overlay idempotence"
 
+      - name: Stage in-place upgrade sentinel instrumentation test
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            mkdir -p "$target/app/src/androidTest/java/com/localqbank/library"
+            install -m 0644 .github/ci/payloads/RovexUpgradeDataSentinelInstrumentedTest.kt \
+              "$target/app/src/androidTest/java/com/localqbank/library/RovexUpgradeDataSentinelInstrumentedTest.kt"
+          done
+          echo "PASS: app-private preferences, files and flashcard database upgrade sentinel staged"
+
       - name: Apply Phase 775 QBank distribution and Pixel 10 palette overlay
         shell: bash
         run: |
@@ -542,18 +554,6 @@ jobs:
             [[ "$before" == "$after" ]] || { echo "FAIL: Phase 775 overlay is not idempotent for $target"; exit 1; }
           done
           echo "PASS: Phase 775 catalogue integrity, SS classifier, Pixel 10 theme, and overlay idempotence"
-
-      - name: Stage in-place upgrade sentinel instrumentation test
-        shell: bash
-        run: |
-          set -euo pipefail
-          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
-            test -d "$target"
-            mkdir -p "$target/app/src/androidTest/java/com/localqbank/library"
-            install -m 0644 .github/ci/payloads/RovexUpgradeDataSentinelInstrumentedTest.kt \
-              "$target/app/src/androidTest/java/com/localqbank/library/RovexUpgradeDataSentinelInstrumentedTest.kt"
-          done
-          echo "PASS: app-private preferences, files and flashcard database upgrade sentinel staged"
 
       - name: Enforce monotonic CI versionCode
         shell: bash
