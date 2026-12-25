@@ -114,7 +114,6 @@ DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each panel uses one soli
         val roles = ThemeManager.colorRoles(context)
         val pixel = ThemeManager.get(context) == ThemeManager.PIXEL
         val accent = dashboardAccent(context, variant)
-t)
         val dark = ThemeManager.isDark(context)
         if (pixel) {
             val index = ((variant % 4) + 4) % 4
