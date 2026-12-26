@@ -62,6 +62,17 @@ internal object UniversalImportAdapterRegistry {
         signatures.any { name.contains(it) || sample.contains(it) }
 }
 '''
+PARSER_JSON = """    /** Parse a standalone RFC 8259 JSON export without vendor-specific field names. */
+    fun parseStandaloneJson(json: String, baseUri: String? = null): List<ImportedTest> {
+        val payload = json.removePrefix("\\uFEFF").trim()
+        require(payload.isNotEmpty()) { "The JSON document is empty" }
+        val root = org.json.JSONTokener(payload).nextValue()
+        require(root is org.json.JSONObject || root is org.json.JSONArray) { "The JSON root must be an object or array containing source-native test sets" }
+        val parsed = dedupeImportedTests(walkStrictJson(root, emptyList()))
+        val base = baseUri?.takeIf { it.isNotBlank() } ?: return parsed
+        return parsed.map { test -> test.copy(questions = test.questions.map { resolveQuestionMedia(it, base) }) }
+    }
+"""
 WALK = r'''    fun walkStrictJson(value: Any, path: List<String>): List<ImportedTest> {
         val out = mutableListOf<ImportedTest>()
         fun clean(v: String?) = v?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotBlank() } ?: "Imported Section"
@@ -344,6 +355,11 @@ def apply(project: Path) -> None:
         if source.count(anchor) != 1:
             raise RuntimeError("Phase 778 dedupe function anchor is not unique")
         source = source.replace(anchor, f"    // {MARKER}\n" + anchor, 1)
+    if "fun parseStandaloneJson(json: String" not in source:
+        json_anchor = "        return dedupeImportedTests(out)\\n    }\\n\\n    /**\\n     * True only for payload names"
+        if json_anchor not in source:
+            raise RuntimeError("standalone JSON parser insertion anchor changed")
+        source = source.replace(json_anchor, "        return dedupeImportedTests(out)\\n    }\\n\\n" + PARSER_JSON + "    /**\\n     * True only for payload names", 1)
     if "val nativeId = t.originalId.orEmpty()" not in source:
         lines = source.splitlines()
         matches = [i for i, line in enumerate(lines) if line.lstrip().startswith("val key = ") and "t.title.trim().lowercase()" in line and "t.questions.size" in line]
