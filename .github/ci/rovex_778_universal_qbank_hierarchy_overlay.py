@@ -368,6 +368,40 @@ def apply(project: Path) -> None:
         indent = lines[matches[0]][:len(lines[matches[0]]) - len(lines[matches[0]].lstrip())]
         lines[matches[0]:matches[0] + 1] = [indent + line.lstrip() for line in DEDUPE.rstrip("\n").splitlines()]
         source = "\n".join(lines) + "\n"
+    activity = project / "app/src/main/java/com/localqbank/library/HtmlImportActivity.kt"
+    if activity.is_file():
+        activity_source = activity.read_text(encoding="utf-8")
+        activity_source = activity_source.replace('type = "text/html"', 'type = "*/*"')
+        dispatch_anchor = '                setImportProgress(6, "Source hint: ${detection.provider} • ${detection.strategy}")\n\n                // Marrow/offline combined exports'
+        dispatch = """                setImportProgress(6, "Source hint: ${detection.provider} • ${detection.strategy}")
+
+                // Content-first dispatch prevents binary documents being decoded as HTML.
+                when (detection.format) {
+                    UniversalImportAdapterRegistry.Format.JSON -> {
+                        if (actualSize > LARGE_FILE_LIMIT) throw IllegalArgumentException("Standalone JSON exceeds the safe 40 MB structural-parser limit.")
+                        val tests = HtmlImportParser.parseStandaloneJson(readSmall(sourceUri, LARGE_FILE_LIMIT), uri.toString())
+                        val questions = tests.sumOf { it.questions.size }
+                        if (questions <= 0) throw IllegalArgumentException("No source-native QBank test sets with usable questions were found in this JSON.")
+                        val count = commitBundle(importIdentity(uri), displayName(uri), detection.provider, tests)
+                        runOnUiThread { if (!isFinishing && !isDestroyed) { setImportProgress(100, "Imported $count questions in ${tests.size} original set(s)"); index++ } }
+                        return@enqueue
+                    }
+                    UniversalImportAdapterRegistry.Format.HTML -> Unit
+                    UniversalImportAdapterRegistry.Format.APKG -> throw IllegalArgumentException("Anki .apkg is a flashcard package. Import it from Flashcards → Import .apkg.")
+                    UniversalImportAdapterRegistry.Format.ZIP -> throw IllegalArgumentException("ZIP archives require a bounded archive adapter; this file was not parsed as HTML.")
+                    UniversalImportAdapterRegistry.Format.PDF -> throw IllegalArgumentException("PDF requires a dedicated text/OCR adapter; no QBank database changes were made.")
+                    UniversalImportAdapterRegistry.Format.EPUB -> throw IllegalArgumentException("EPUB requires a spine-aware document adapter; it is not treated as HTML.")
+                    UniversalImportAdapterRegistry.Format.XML -> throw IllegalArgumentException("XML requires an adapter that preserves explicit source test-set boundaries; no synthetic test was created.")
+                    UniversalImportAdapterRegistry.Format.GIFT -> throw IllegalArgumentException("GIFT requires a boundary-aware adapter; no synthetic test was created.")
+                    UniversalImportAdapterRegistry.Format.UNKNOWN -> throw IllegalArgumentException("Unsupported or unrecognized file format. Select an HTML or JSON QBank export.")
+                }
+
+                // Marrow/offline combined exports"""
+        if dispatch_anchor in activity_source:
+            activity_source = activity_source.replace(dispatch_anchor, dispatch, 1)
+        elif "Content-first dispatch prevents binary documents" not in activity_source:
+            raise RuntimeError("activity format-dispatch anchor changed")
+        activity.write_text(activity_source, encoding="utf-8")
     parser.write_text(source, encoding="utf-8")
     test_dir = project / "app/src/test/java/com/localqbank/library"
     test_dir.mkdir(parents=True, exist_ok=True)
