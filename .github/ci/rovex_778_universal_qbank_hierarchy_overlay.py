@@ -165,14 +165,15 @@ class UniversalQBankHierarchyRegressionTest {
         val input = JSONObject().put("title", "Offline Export").put("subjects", JSONArray().put(
             JSONObject().put("subject", "Medicine").put("sections", JSONArray().put(
                 JSONObject().put("section", "Cardiology").put("tests", JSONArray().put(
-                    JSONObject().put("title", "Cardiology Test 1").put("questions", JSONArray().put(q("q1")).put(q("q2")))
+                    JSONObject().put("id", "set-123").put("title", "Cardiology Test 1").put("questions", JSONArray().put(q("q1")).put(q("q2")))
                 ))
             ))
         ))
         val tests = HtmlImportParser.walkStrictJson(input, listOf("Offline Export"))
         assertEquals(1, tests.size)
         assertEquals("Cardiology Test 1", tests.single().title)
-        assertEquals("Medicine / Cardiology", tests.single().path)
+        assertEquals("set-123", tests.single().originalId)
+        assertEquals("Offline Export / Medicine / Cardiology", tests.single().path)
         assertEquals(2, tests.single().questions.size)
     }
     @Test fun objectMapKeysBecomeHierarchyLabelsInsteadOfBeingDiscarded() {
