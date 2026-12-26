@@ -367,7 +367,13 @@ def apply(project: Path) -> None:
         end_marker = "            if (seenTest.add(key)) result.add(t)"
         end = source.find(end_marker, start)
         if start < 0 or end < 0:
-            raise RuntimeError("Phase 778 full-set fingerprint anchor changed")
+            lines = source.splitlines()
+            matches = [i for i, line in enumerate(lines) if line.lstrip().startswith("val key = ") and "t.title.trim().lowercase()" in line and "t.questions.size" in line]
+            if len(matches) != 1:
+                raise RuntimeError("Phase 778 full-set fingerprint anchor changed; parser dedupe structure requires manual review")
+            indent = lines[matches[0]][:len(lines[matches[0]]) - len(lines[matches[0]].lstrip())]
+            lines[matches[0]:matches[0] + 1] = [indent + line.lstrip() for line in DEDUPE.rstrip("\\n").splitlines()]
+            source = "\\n".join(lines) + "\\n"
         source = source[:start] + DEDUPE + "\n" + end_marker + source[end + len(end_marker):]
     activity = project / "app/src/main/java/com/localqbank/library/HtmlImportActivity.kt"
     if activity.is_file():
