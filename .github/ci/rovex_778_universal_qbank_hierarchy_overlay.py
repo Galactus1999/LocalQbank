@@ -4,6 +4,64 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 MARKER = "ROVEX_PHASE_778_UNIVERSAL_QBANK_HIERARCHY_V1"
+REGISTRY = r'''package com.localqbank.library
+
+/** Content-first format sniffing. Extensions are hints, never the sole authority. */
+internal object UniversalImportAdapterRegistry {
+    enum class Format { HTML, JSON, ZIP, APKG, PDF, EPUB, XML, GIFT, UNKNOWN }
+    data class Detection(val format: Format, val provider: String, val strategy: String, val confidence: Int)
+
+    fun detect(fileName: String, prefix: String): Detection {
+        val name = fileName.substringAfterLast('/').lowercase()
+        val clean = prefix.removePrefix("\uFEFF").trimStart()
+        val zipMagic = prefix.startsWith("PK\u0003\u0004") || prefix.startsWith("PK\u0005\u0006") || prefix.startsWith("PK\u0007\u0008")
+        val format = when {
+            prefix.startsWith("%PDF-") -> Format.PDF
+            zipMagic && name.endsWith(".apkg") -> Format.APKG
+            zipMagic && name.endsWith(".epub") -> Format.EPUB
+            zipMagic -> Format.ZIP
+            name.endsWith(".apkg") -> Format.APKG
+            name.endsWith(".epub") -> Format.EPUB
+            clean.startsWith("{") || clean.startsWith("[") -> Format.JSON
+            clean.startsWith("<?xml", true) || Regex("^<(?:quiz|question|assessment|tests|qbank)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean) -> Format.XML
+            name.endsWith(".gift") || clean.startsWith("$" + "CATEGORY:") || Regex("(?s)^\\s*::[^:]+::").containsMatchIn(clean) -> Format.GIFT
+            clean.startsWith("<!doctype html", true) || clean.startsWith("<html", true) || clean.startsWith("<head", true) || clean.startsWith("<body", true) -> Format.HTML
+            name.endsWith(".pdf") -> Format.PDF
+            name.endsWith(".zip") -> Format.ZIP
+            name.endsWith(".json") -> Format.JSON
+            name.endsWith(".xml") -> Format.XML
+            name.endsWith(".html") || name.endsWith(".htm") -> Format.HTML
+            else -> Format.UNKNOWN
+        }
+        val sample = clean.take(512 * 1024).lowercase()
+        val provider = when {
+            containsAny(name, sample, "marrow") -> "Marrow"
+            containsAny(name, sample, "doctutorials", "doc tutorials", "doctutorial") -> "DocTutorials"
+            containsAny(name, sample, "prepladder", "prep ladder") -> "PrepLadder"
+            containsAny(name, sample, "dams") -> "DAMS"
+            containsAny(name, sample, "cerebellum") -> "Cerebellum"
+            containsAny(name, sample, "dbmci", "dnb") -> "DBMCI"
+            containsAny(name, sample, "egurukul", "e-gurukul") -> "eGurukul"
+            else -> "Imported"
+        }
+        val strategy = when (format) {
+            Format.HTML -> "static HTML/embedded-data adapter; sanitized DOM fallback"
+            Format.JSON -> "standalone JSON structural adapter"
+            Format.ZIP -> "bounded archive adapter required"
+            Format.APKG -> "flashcard package; route to Flashcards, not QBank"
+            Format.PDF -> "PDF text/OCR adapter required"
+            Format.EPUB -> "EPUB spine/content adapter required"
+            Format.XML -> "XML adapter required; preserve only explicit test boundaries"
+            Format.GIFT -> "GIFT adapter required; do not infer test boundaries"
+            Format.UNKNOWN -> "unsupported or unrecognized file signature"
+        }
+        return Detection(format, provider, strategy, if (provider != "Imported") 95 else if (format != Format.UNKNOWN) 90 else 20)
+    }
+
+    private fun containsAny(name: String, sample: String, vararg signatures: String): Boolean =
+        signatures.any { name.contains(it) || sample.contains(it) }
+}
+'''
 WALK = r'''    fun walkStrictJson(value: Any, path: List<String>): List<ImportedTest> {
         val out = mutableListOf<ImportedTest>()
         fun clean(v: String?) = v?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotBlank() } ?: "Imported Section"
@@ -266,6 +324,8 @@ def apply(project: Path) -> None:
         raise RuntimeError("Phase 778 requires both native and WebView QBank import extractors")
     source = parser.read_text(encoding="utf-8")
     web_source = extractor.read_text(encoding="utf-8")
+    registry = project / "app/src/main/java/com/localqbank/library/UniversalImportAdapterRegistry.kt"
+    registry.write_text(REGISTRY, encoding="utf-8")
     if WEB_MARKER not in web_source:
         if WEB_OLD not in web_source:
             raise RuntimeError("Phase 778 WebView hierarchy anchor changed; refusing a broad patch")
