@@ -338,14 +338,15 @@ def apply(project: Path) -> None:
     registry = project / "app/src/main/java/com/localqbank/library/UniversalImportAdapterRegistry.kt"
     registry.write_text(REGISTRY, encoding="utf-8")
     if WEB_MARKER not in web_source:
-        if WEB_OLD not in web_source:
+        v1_marker = "// ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1"
+        if v1_marker in web_source:
+            start = web_source.index(v1_marker)
+            end = web_source.index(" let hierarchyKeys=", start)
+            web_source = web_source[:start] + WEB_NEW + "\n let hierarchyKeys=" + web_source[end + len(" let hierarchyKeys="): ]
+        elif WEB_OLD in web_source:
+            web_source = web_source.replace(WEB_OLD, WEB_NEW, 1)
+        else:
             raise RuntimeError("Phase 778 WebView hierarchy anchor changed; refusing a broad patch")
-        web_source = web_source.replace(WEB_OLD, WEB_NEW, 1)
-        dom_old = "   if(qs.length)addTest(section,qs,'dom',doc);"
-        dom_new = "   if(qs.length)addTest(section,qs,prefix||'',doc);"
-        if dom_old not in web_source:
-            raise RuntimeError("Phase 778 DOM fallback path anchor changed")
-        web_source = web_source.replace(dom_old, dom_new, 1)
     extractor.write_text(web_source, encoding="utf-8")
     if MARKER not in source:
         source = replace_region(source,
