@@ -356,10 +356,10 @@ def apply(project: Path) -> None:
             raise RuntimeError("Phase 778 dedupe function anchor is not unique")
         source = source.replace(anchor, f"    // {MARKER}\n" + anchor, 1)
     if "fun parseStandaloneJson(json: String" not in source:
-        json_anchor = "        return dedupeImportedTests(out)\\n    }\\n\\n    /**\\n     * True only for payload names"
+        json_anchor = "    fun hasKnownNativePayload(html: String): Boolean {"
         if json_anchor not in source:
             raise RuntimeError("standalone JSON parser insertion anchor changed")
-        source = source.replace(json_anchor, "        return dedupeImportedTests(out)\\n    }\\n\\n" + PARSER_JSON + "    /**\\n     * True only for payload names", 1)
+        source = source.replace(json_anchor, PARSER_JSON + json_anchor, 1)
     if "val nativeId = t.originalId.orEmpty()" not in source:
         lines = source.splitlines()
         matches = [i for i, line in enumerate(lines) if line.lstrip().startswith("val key = ") and "t.title.trim().lowercase()" in line and "t.questions.size" in line]
