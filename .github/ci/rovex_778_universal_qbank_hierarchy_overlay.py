@@ -361,13 +361,12 @@ def apply(project: Path) -> None:
             raise RuntimeError("standalone JSON parser insertion anchor changed")
         source = source.replace(json_anchor, PARSER_JSON + json_anchor, 1)
     if "val contentFingerprint = digest.digest()" not in source:
-        lines = source.splitlines()
-        matches = [i for i, line in enumerate(lines) if line.lstrip().startswith("val key = ") and "t.title.trim().lowercase()" in line and "t.questions.size" in line]
-        if len(matches) != 1:
-            raise RuntimeError(f"Phase 778 dedupe anchor changed; expected one line, found {len(matches)}")
-        indent = lines[matches[0]][:len(lines[matches[0]]) - len(lines[matches[0]].lstrip())]
-        lines[matches[0]:matches[0] + 1] = [indent + line.lstrip() for line in DEDUPE.rstrip("\n").splitlines()]
-        source = "\n".join(lines) + "\n"
+        start = source.find("            val normalizedPath =")
+        end_marker = "            if (seenTest.add(key)) result.add(t)"
+        end = source.find(end_marker, start)
+        if start < 0 or end < 0:
+            raise RuntimeError("Phase 778 full-set fingerprint anchor changed")
+        source = source[:start] + DEDUPE + "\n" + source[end + len(end_marker):]
     activity = project / "app/src/main/java/com/localqbank/library/HtmlImportActivity.kt"
     if activity.is_file():
         activity_source = activity.read_text(encoding="utf-8")
