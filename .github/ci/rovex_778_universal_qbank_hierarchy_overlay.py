@@ -275,11 +275,11 @@ WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V2
  let titleKeys=['title','name','test_title','testTitle','test_name','testName','paper_title','paperTitle','paper_name','paperName'];
  let structuralKeys=new Set(['questions','question','items','options','choices','answers','tests','test_list','testlist','papers','results','rows','data','payload','records','children','sections','subjects','courses','groups','chapters','topics','lessons','modules','assessments','quizzes','exams']);
  function appendPath(target,value){String(value).split(/[\/\\|›>]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{if(target[target.length-1]?.toLowerCase()!==x.toLowerCase())target.push(x)})}
- function walk(v,path,base){
+ function walk(v,path,base,setId){
    if(v==null)return;
    if(Array.isArray(v)){
      let qs=v.filter(qlike);
-     if(qs.length){let labels=path.filter(Boolean);let title=labels[labels.length-1]||'Imported Section';let inherited=labels.slice(0,-1).join(' / ');addTest(title,qs,inherited,base,null)}
+     if(qs.length){let labels=path.filter(Boolean);let title=labels[labels.length-1]||'Imported Section';let inherited=labels.slice(0,-1).join(' / ');addTest(title,qs,inherited,base,setId)}
      v.forEach(x=>{if(!qlike(x))walk(x,path,base,setId)});return;
    }
    if(typeof v==='object'){
@@ -367,7 +367,7 @@ def apply(project: Path) -> None:
         end = source.find(end_marker, start)
         if start < 0 or end < 0:
             raise RuntimeError("Phase 778 full-set fingerprint anchor changed")
-        source = source[:start] + DEDUPE + "\n" + source[end + len(end_marker):]
+        source = source[:start] + DEDUPE + "\n" + end_marker + source[end + len(end_marker):]
     activity = project / "app/src/main/java/com/localqbank/library/HtmlImportActivity.kt"
     if activity.is_file():
         activity_source = activity.read_text(encoding="utf-8")
