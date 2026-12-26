@@ -341,8 +341,8 @@ def apply(project: Path) -> None:
         v1_marker = "// ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1"
         if v1_marker in web_source:
             start = web_source.index(v1_marker)
-            end = web_source.index(" let hierarchyKeys=", start)
-            web_source = web_source[:start] + WEB_NEW + "\n let hierarchyKeys=" + web_source[end + len(" let hierarchyKeys="): ]
+            end = web_source.index(" function extractValue(", start)
+            web_source = web_source[:start] + WEB_NEW + "\n" + web_source[end:]
         elif WEB_OLD in web_source:
             web_source = web_source.replace(WEB_OLD, WEB_NEW, 1)
         else:
