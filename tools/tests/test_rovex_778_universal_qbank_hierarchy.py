@@ -55,6 +55,38 @@ def main() -> None:
                      "duplicateNamesInDifferentSubjectPathsAreNotCollapsed",
                      "samePathSetsWithSameFirstQuestionButDifferentLaterQuestionsRemainDistinct", "nestedQuestionObjectsDoNotCreateSyntheticSubTests", "explicitNativePathIsRetainedAndMixedSetIsNeverSplit"):
             assert case in text
+        # Exercise the third source layout observed in the real CI source ZIP.
+        legacy_project = Path(temp) / "legacy-project"
+        legacy_parser = legacy_project / "app/src/main/java/com/localqbank/library/HtmlImportParser.kt"
+        legacy_parser.parent.mkdir(parents=True)
+        legacy_parser.write_text(
+            "object HtmlImportParser {\n"
+            "    fun walkStrictJson(value: Any, path: List<String>): List<ImportedTest> { OLD }\n"
+            "    fun extractBalancedAny(s: String, start: Int): String? { TODO() }\n"
+            "    fun dedupeImportedTests(input: List<ImportedTest>): List<ImportedTest> {\n"
+            "        val key = t.title.trim().lowercase() + t.questions.size\n"
+            "    }\n}\n",
+            encoding="utf-8",
+        )
+        legacy_extractor = legacy_project / "app/src/main/java/com/localqbank/library/HtmlImportWebExtractor.kt"
+        legacy_extractor.parent.mkdir(parents=True, exist_ok=True)
+        legacy_extractor.write_text(
+            " let found=[],seenTests=new Set(),seenQuestions=new Set();\n"
+            " function addTest(title,questions,path,base){\n"
+            "   found.push({title:title,path:path||'',questions:questions});\n"
+            " }\n"
+            " function walk(v,path,base){ if(v==null)return; }\n"
+            " function extractValue(v,path,base){try{walk(v,path,base)}catch(e){}}\n"
+            " if(qs.length)addTest(section,qs,'dom',doc);\n",
+            encoding="utf-8",
+        )
+        overlay.apply(legacy_project)
+        legacy_web = legacy_extractor.read_text(encoding="utf-8")
+        assert "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V2" in legacy_web
+        assert "addTest(section,qs,prefix||'',doc)" in legacy_web
+        first_legacy = legacy_web
+        overlay.apply(legacy_project)
+        assert legacy_extractor.read_text(encoding="utf-8") == first_legacy, "Legacy WebView overlay must be idempotent"
     print("PASS: Phase 778 overlay patch, hierarchy-preservation contract and idempotence")
 if __name__ == "__main__":
     main()
