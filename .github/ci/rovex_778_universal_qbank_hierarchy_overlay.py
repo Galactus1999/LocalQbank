@@ -386,7 +386,8 @@ def apply(project: Path) -> None:
             indent = lines[matches[0]][:len(lines[matches[0]]) - len(lines[matches[0]].lstrip())]
             lines[matches[0]:matches[0] + 1] = [indent + line.lstrip() for line in DEDUPE.rstrip("\\n").splitlines()]
             source = "\\n".join(lines) + "\\n"
-        source = source[:start] + DEDUPE + "\n" + end_marker + source[end + len(end_marker):]
+        else:
+            source = source[:start] + DEDUPE + "\n" + end_marker + source[end + len(end_marker):]
     activity = project / "app/src/main/java/com/localqbank/library/HtmlImportActivity.kt"
     if activity.is_file():
         activity_source = activity.read_text(encoding="utf-8")
