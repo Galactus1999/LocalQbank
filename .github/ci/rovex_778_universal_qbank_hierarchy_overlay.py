@@ -347,7 +347,15 @@ def apply(project: Path) -> None:
         elif WEB_OLD in web_source:
             web_source = web_source.replace(WEB_OLD, WEB_NEW, 1)
         else:
-            raise RuntimeError("Phase 778 WebView hierarchy anchor changed; refusing a broad patch")
+            # The packaged source may contain the pre-V1 extractor: retain its
+            # surrounding script and replace only the bounded traversal region.
+            legacy_start = " let found=[],seenTests=new Set(),seenQuestions=new Set();"
+            legacy_end = " function extractValue(v,path,base){"
+            start = web_source.find(legacy_start)
+            end = web_source.find(legacy_end, start + len(legacy_start)) if start >= 0 else -1
+            if start < 0 or end < 0 or web_source.find(legacy_start, start + 1) >= 0:
+                raise RuntimeError("Phase 778 WebView hierarchy anchor changed; refusing a broad patch")
+            web_source = web_source[:start] + WEB_NEW + "\\n" + web_source[end:]
     # Preserve the enclosing iframe/srcdoc prefix in the legacy DOM fallback.
     legacy_dom_call = "if(qs.length)addTest(section,qs,'dom',doc);"
     if legacy_dom_call in web_source:
