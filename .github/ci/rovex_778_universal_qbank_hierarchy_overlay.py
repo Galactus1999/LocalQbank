@@ -22,26 +22,41 @@ WALK = r'''    fun walkStrictJson(value: Any, path: List<String>): List<Imported
         val paths = listOf("path", "category_path", "categoryPath", "folder_path", "folderPath", "hierarchy")
         val titles = listOf("title", "name", "test_title", "testTitle", "test_name", "testName", "paper_title", "paperTitle", "paper_name", "paperName")
         val structural = setOf("questions", "question", "items", "options", "choices", "answers", "tests", "test_list", "testlist", "papers", "results", "rows", "data", "payload", "records", "children", "sections", "subjects", "courses", "groups", "chapters", "topics", "lessons", "modules", "assessments", "quizzes", "exams")
-        fun scalar(o: org.json.JSONObject, key: String): String? = (o.opt(key) as? String)?.trim()?.takeIf { it.isNotBlank() && it != "null" }
-        fun walk(v: Any?, p: List<String>) {
+        fun scalar(o: org.json.JSONObject, key: String): String? = when (val value = o.opt(key)) {
+            is String -> value.trim().takeIf { it.isNotBlank() && it != "null" }
+            is Number -> value.toString()
+            else -> null
+        }
+        val setIdKeys = listOf("test_id", "testId", "assessment_id", "assessmentId", "paper_id", "paperId", "quiz_id", "quizId", "id", "_id")
+        fun hasDirectQuestionArray(o: org.json.JSONObject): Boolean {
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val value = o.opt(keys.next()) as? org.json.JSONArray ?: continue
+                if ((0 until value.length()).any { value.optJSONObject(it)?.let(::isQuestion) == true }) return true
+            }
+            return false
+        }
+        fun walk(v: Any?, p: List<String>, inheritedSetId: String?) {
             when (v) {
                 is org.json.JSONArray -> {
                     val questions = (0 until v.length()).mapNotNull { v.opt(it) as? org.json.JSONObject }.filter(::isQuestion)
                     if (questions.isNotEmpty()) {
-                        val inherited = p.drop(1).dropLast(1).joinToString(" / ")
+                        val inherited = p.dropLast(1).joinToString(" / ")
                         val test = org.json.JSONObject().put("title", clean(p.lastOrNull()))
                             .put("questions", org.json.JSONArray().also { a -> questions.forEach { a.put(it) } })
                         if (inherited.isNotBlank()) test.put("path", inherited)
+                        inheritedSetId?.takeIf { it.isNotBlank() }?.let { test.put("id", it) }
                         out.addAll(parseTests(org.json.JSONArray().put(test)))
                     }
                     for (i in 0 until v.length()) {
                         val item = v.opt(i)
-                        if (item !is org.json.JSONObject || !isQuestion(item)) walk(item, p)
+                        if (item !is org.json.JSONObject || !isQuestion(item)) walk(item, p, inheritedSetId)
                     }
                 }
                 is org.json.JSONObject -> {
                     if (isQuestion(v)) return
                     val next = p.toMutableList()
+                    val ownSetId = if (hasDirectQuestionArray(v)) setIdKeys.firstNotNullOfOrNull { scalar(v, it) } ?: inheritedSetId else inheritedSetId
                     paths.forEach { scalar(v, it)?.let { value -> appendPath(next, value) } }
                     hierarchy.forEach { scalar(v, it)?.let { value -> appendPath(next, value) } }
                     titles.firstNotNullOfOrNull { scalar(v, it) }?.let { appendPath(next, it) }
@@ -57,12 +72,12 @@ WALK = r'''    fun walkStrictJson(value: Any, path: List<String>): List<Imported
                             k !in hierarchy.map { it.lowercase() }.toSet() &&
                             k !in paths.map { it.lowercase() }.toSet()
                         val childPath = if (isLabelKey) next.toMutableList().also { appendPath(it, key) } else next
-                        walk(child, childPath)
+                        walk(child, childPath, ownSetId)
                     }
                 }
             }
         }
-        walk(value, path)
+        walk(value, path, null)
         return out
     }
 '''
@@ -161,7 +176,7 @@ WEB_OLD = r''' let found=[],seenTests=new Set(),seenQuestions=new Set();
    if(!qs.length)return;
    let key=cleanTitle+'|'+qs.map(x=>x.id||x.text).join('|').slice(0,400);if(seenTests.has(key))return;seenTests.add(key);found.push({title:cleanTitle,path:path||'',questions:qs});
  }
- function walk(v,path,base){
+ function walk(v,path,base,setId){
    if(v==null)return;
    if(Array.isArray(v)){let qs=v.filter(qlike);if(qs.length)addTest(path.filter(Boolean).slice(-1)[0]||'Imported Section',qs,'',base);v.forEach(x=>walk(x,path,base));return}
    if(typeof v==='object'){
@@ -172,14 +187,19 @@ WEB_OLD = r''' let found=[],seenTests=new Set(),seenQuestions=new Set();
 '''
 WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
  let found=[],seenTests=new Set(),seenQuestions=new Set();
- function addTest(title,questions,path,base){
+ function addTest(title,questions,path,base,nativeId){
    let cleanTitle=(title||'Imported Section').trim().replace(/\s+/g,' ').slice(0,150)||'Imported Section';
    let cleanPath=(path||'').trim().replace(/\s+/g,' ');
    let identity=cleanTitle+'|'+cleanPath.toLowerCase().replace(/\s*\/\s*/g,'/');
    let qs=[];
    questions.forEach(q0=>{let q=normQ(q0,base);if(!q.text.trim()||q.options.length<2)return;let key=q.id?('id:'+identity+'|'+String(q.id)):('txt:'+identity+'|'+q.text.trim().toLowerCase().slice(0,500));if(seenQuestions.has(key))return;seenQuestions.add(key);qs.push(q)});
    if(!qs.length)return;
-   let contentIdentity=qs.map(x=>JSON.stringify([x.id||'',x.text||'',x.correct_answer||'',(x.options||[]).map(o=>[o.label,o.text,o.correct])])).join('\u001e');let key=identity+'|'+contentIdentity;if(seenTests.has(key))return;seenTests.add(key);found.push({title:cleanTitle,path:cleanPath,questions:qs});
+   let h1=2166136261>>>0,h2=2246822519>>>0;
+   function feed(v){let x=String(v==null?'':v);for(let i=0;i<x.length;i++){let c=x.charCodeAt(i);h1=Math.imul(h1^c,16777619)>>>0;h2=Math.imul(h2^c,3266489917)>>>0}}
+   qs.forEach(q=>{feed(q.id);feed(q.text);feed(q.correct_answer);feed(q.explanation);(q.options||[]).forEach(o=>{feed(o.label);feed(o.text);feed(o.correct)});(q.question_images||[]).forEach(feed);(q.explanation_images||[]).forEach(feed)});
+   let fingerprint=h1.toString(16)+h2.toString(16);
+   let key=identity+'|'+(nativeId?'id:'+String(nativeId):'sha:'+fingerprint);
+   if(seenTests.has(key))return;seenTests.add(key);let result={title:cleanTitle,path:cleanPath,questions:qs};if(nativeId!=null&&String(nativeId).trim())result.id=String(nativeId);found.push(result);
  }
  let hierarchyKeys=['subject','specialty','speciality','group','course','discipline','module','lesson','section','chapter','category','topic','folder','folder_name','folderName'];
  let pathKeys=['path','category_path','categoryPath','folder_path','folderPath','hierarchy'];
@@ -190,14 +210,16 @@ WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
    if(v==null)return;
    if(Array.isArray(v)){
      let qs=v.filter(qlike);
-     if(qs.length){let labels=path.filter(Boolean);let title=labels[labels.length-1]||'Imported Section';let inherited=labels.slice(1,-1).join(' / ');addTest(title,qs,inherited,base)}
-     v.forEach(x=>{if(!qlike(x))walk(x,path,base)});return;
+     if(qs.length){let labels=path.filter(Boolean);let title=labels[labels.length-1]||'Imported Section';let inherited=labels.slice(0,-1).join(' / ');addTest(title,qs,inherited,base,null)}
+     v.forEach(x=>{if(!qlike(x))walk(x,path,base,setId)});return;
    }
    if(typeof v==='object'){
      if(qlike(v))return;
      let next=path.slice();
      pathKeys.forEach(k=>{if(typeof v[k]==='string')appendPath(next,v[k])});
      hierarchyKeys.forEach(k=>{if(typeof v[k]==='string')appendPath(next,v[k])});
+     let directQuestionArray=Object.keys(v).some(k=>Array.isArray(v[k])&&v[k].some(qlike));
+     let nativeSetId=directQuestionArray?(v.test_id??v.testId??v.assessment_id??v.assessmentId??v.paper_id??v.paperId??v.quiz_id??v.quizId??v.id??v._id??setId):setId;
      let title=titleKeys.map(k=>v[k]).find(x=>typeof x==='string'&&x.trim());
      if(title)appendPath(next,title);
      Object.keys(v).forEach(k=>{
@@ -206,7 +228,7 @@ WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
        let isLabel=(child&&typeof child==='object')&&!structuralKeys.has(key)&&!key.endsWith('_id')&&key!=='id'&&
          !titleKeys.map(x=>x.toLowerCase()).includes(key)&&!hierarchyKeys.map(x=>x.toLowerCase()).includes(key)&&!pathKeys.map(x=>x.toLowerCase()).includes(key);
        let childPath=isLabel?next.concat([k]):next;
-       walk(child,childPath,base);
+       walk(child,childPath,base,nativeSetId);
      });
    }
  }
@@ -215,13 +237,20 @@ WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
 DEDUPE = r'''            // Prefer source-native identity, scoped by hierarchy; retain a full-set fallback.
             val normalizedPath = t.path.orEmpty().trim().lowercase().replace(Regex("\\s*/\\s*"), "/")
             val nativeId = t.originalId.orEmpty().trim().lowercase()
-            val contentIdentity = t.questions.joinToString("\u001e") { q ->
-                q.sourceId.orEmpty() + "\u001f" + q.text.trim().lowercase() + "\u001f" +
-                    q.correctAnswer.orEmpty() + "\u001f" +
-                    q.options.joinToString("\u001d") { option -> option.label + "\u001f" + option.text.trim().lowercase() + "\u001f" + option.correct }
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            fun update(value: String?) {
+                digest.update((value ?: "").toByteArray(Charsets.UTF_8))
+                digest.update(0.toByte())
             }
+            t.questions.forEach { q ->
+                update(q.sourceId); update(q.text); update(q.rawText); update(q.correctAnswer)
+                update(q.explanation); update(q.bot); update(q.video); update(q.audio)
+                q.options.forEach { option -> update(option.label); update(option.text); update(option.correct.toString()) }
+                q.questionImages.forEach(::update); q.explanationImages.forEach(::update)
+            }
+            val contentFingerprint = digest.digest().joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
             val key = if (nativeId.isNotBlank()) normalizedPath + "|id:" + nativeId else
-                normalizedPath + "|" + t.title.trim().lowercase() + "|" + contentIdentity
+                normalizedPath + "|" + t.title.trim().lowercase() + "|" + contentFingerprint
 '''
 def replace_region(source: str, start: str, end: str, replacement: str) -> str:
     a = source.find(start)
