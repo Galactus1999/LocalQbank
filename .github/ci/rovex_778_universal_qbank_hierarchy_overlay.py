@@ -348,6 +348,10 @@ def apply(project: Path) -> None:
             web_source = web_source.replace(WEB_OLD, WEB_NEW, 1)
         else:
             raise RuntimeError("Phase 778 WebView hierarchy anchor changed; refusing a broad patch")
+    # Preserve the enclosing iframe/srcdoc prefix in the legacy DOM fallback.
+    legacy_dom_call = "if(qs.length)addTest(section,qs,'dom',doc);"
+    if legacy_dom_call in web_source:
+        web_source = web_source.replace(legacy_dom_call, "if(qs.length)addTest(section,qs,prefix||'',doc);", 1)
     extractor.write_text(web_source, encoding="utf-8")
     if MARKER not in source:
         source = replace_region(source,
