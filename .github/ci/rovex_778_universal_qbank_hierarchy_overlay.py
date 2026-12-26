@@ -3,7 +3,7 @@
 from __future__ import annotations
 import sys
 from pathlib import Path
-MARKER = "ROVEX_PHASE_778_UNIVERSAL_QBANK_HIERARCHY_V1"
+MARKER = "ROVEX_PHASE_778_UNIVERSAL_QBANK_HIERARCHY_V2"
 REGISTRY = r'''package com.localqbank.library
 
 /** Content-first format sniffing. Extensions are hints, never the sole authority. */
@@ -236,7 +236,7 @@ class UniversalQBankHierarchyRegressionTest {
 }
 '''
 
-WEB_MARKER = "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1"
+WEB_MARKER = "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V2"
 WEB_OLD = r''' let found=[],seenTests=new Set(),seenQuestions=new Set();
  function addTest(title,questions,path,base){
    let cleanTitle=(title||'Imported Section').trim().replace(/\s+/g,' ').slice(0,150)||'Imported Section';
@@ -254,7 +254,7 @@ WEB_OLD = r''' let found=[],seenTests=new Set(),seenQuestions=new Set();
    }
  }
 '''
-WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1
+WEB_NEW = r''' // ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V2
  let found=[],seenTests=new Set(),seenQuestions=new Set();
  function addTest(title,questions,path,base,nativeId){
    let cleanTitle=(title||'Imported Section').trim().replace(/\s+/g,' ').slice(0,150)||'Imported Section';
@@ -356,11 +356,11 @@ def apply(project: Path) -> None:
             raise RuntimeError("Phase 778 dedupe function anchor is not unique")
         source = source.replace(anchor, f"    // {MARKER}\n" + anchor, 1)
     if "fun parseStandaloneJson(json: String" not in source:
-        json_anchor = "    fun hasKnownNativePayload(html: String): Boolean {"
+        json_anchor = "    fun walkStrictJson(value: Any, path: List<String>): List<ImportedTest> {"
         if json_anchor not in source:
             raise RuntimeError("standalone JSON parser insertion anchor changed")
         source = source.replace(json_anchor, PARSER_JSON + json_anchor, 1)
-    if "val nativeId = t.originalId.orEmpty()" not in source:
+    if "val contentFingerprint = digest.digest()" not in source:
         lines = source.splitlines()
         matches = [i for i, line in enumerate(lines) if line.lstrip().startswith("val key = ") and "t.title.trim().lowercase()" in line and "t.questions.size" in line]
         if len(matches) != 1:
