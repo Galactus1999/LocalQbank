@@ -36,14 +36,15 @@ def main() -> None:
         overlay.apply(project)
         assert parser.read_bytes() == first, "Phase 778 must be idempotent"
         source = parser.read_text(encoding="utf-8")
-        assert "ROVEX_PHASE_778_UNIVERSAL_QBANK_HIERARCHY_V1" in source
-        assert "p.drop(1).dropLast(1)" in source
+        assert "ROVEX_PHASE_778_UNIVERSAL_QBANK_HIERARCHY_V2" in source
+        assert "p.dropLast(1)" in source
         assert "if (isQuestion(v)) return" in source
         assert "hierarchy" in source and "structural" in source and "nativeId" in source
+        assert "contentFingerprint = digest.digest()" in source and "hasDirectQuestionArray" in source
         web = extractor.read_text(encoding="utf-8")
-        assert "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V1" in web
-        assert "labels.slice(1,-1)" in web and "cleanPath" in web and "identity" in web
-        assert "if(!qlike(x))walk(x,path,base)" in web and "if(qlike(v))return" in web
+        assert "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V2" in web
+        assert "labels.slice(0,-1)" in web and "cleanPath" in web and "identity" in web
+        assert "if(!qlike(x))walk(x,path,base,setId)" in web and "if(qlike(v))return" in web
         assert "addTest(section,qs,prefix||'',doc)" in web
         kt = project / "app/src/test/java/com/localqbank/library/UniversalQBankHierarchyRegressionTest.kt"
         assert kt.is_file()
