@@ -65,6 +65,7 @@ def main() -> None:
             "    fun extractBalancedAny(s: String, start: Int): String? { TODO() }\n"
             "    fun dedupeImportedTests(input: List<ImportedTest>): List<ImportedTest> {\n"
             "        val key = t.title.trim().lowercase() + t.questions.size\n"
+            "        if (seenTest.add(key)) result.add(t)\n"
             "    }\n}\n",
             encoding="utf-8",
         )
@@ -84,6 +85,9 @@ def main() -> None:
         legacy_web = legacy_extractor.read_text(encoding="utf-8")
         assert "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V2" in legacy_web
         assert "addTest(section,qs,prefix||'',doc)" in legacy_web
+        legacy_parser_source = legacy_parser.read_text(encoding="utf-8")
+        assert "val normalizedPath = t.path.orEmpty()" in legacy_parser_source
+        assert "if (seenTest.add(key)) result.add(t)" in legacy_parser_source
         first_legacy = legacy_web
         overlay.apply(legacy_project)
         assert legacy_extractor.read_text(encoding="utf-8") == first_legacy, "Legacy WebView overlay must be idempotent"
