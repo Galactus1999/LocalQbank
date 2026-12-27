@@ -64,7 +64,7 @@ INTEGRITY_INIT = '''
 
 '''
 
-PIXEL_PALETTE = '''    /** Pixel 10-inspired expressive palette: vivid Indigo, Arctic Cyan, Orchid and Lime. */
+PIXEL_PALETTE = '''    /** Pixel 10-inspired Material 3 palette: vivid Indigo, Arctic Cyan, Orchid and Lime. */
     private fun pixel(d: Boolean) = if (!d) roles(
         bg = rgb(247,248,255), surface = rgb(255,255,255), container = rgb(239,241,251), elevated = rgb(255,255,255),
         primary = rgb(79,70,229), onPrimary = Color.WHITE, primaryContainer = rgb(224,231,255), onPrimaryContainer = rgb(30,27,75),
