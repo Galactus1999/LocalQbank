@@ -130,9 +130,11 @@ class ExamQBankDistributionClassificationTest {
     @Test fun activityScopesTopicAndSubtopicEvidenceToTheSelectedSpecialty() {
         val root = asset("exam_qbank_groups.tsv").parentFile
         val activitySource = File(root.parentFile, "java/com/localqbank/library/ExamQBankDistributionActivity.kt").readText()
-        assertTrue(activitySource.contains("catalog.classify(active, metadata, 10, groupId = group.id)"))
-        assertTrue(activitySource.contains("requireSubtopicEvidence = true, groupId = group.id"))
-        assertTrue(activitySource.contains("Your imported QBanks remain unchanged"))
+        assertTrue(activitySource.contains("catalog.classifyGroup(active, metadata)"))
+        assertTrue(activitySource.contains("requireSubtopicEvidence = true, groupId = bucket.id"))
+        assertTrue(activitySource.contains("classify(active, text, 5, groupId = bucket.id)"))
+        assertTrue(activitySource.contains("if (selectedTopic != null)"))
+        assertTrue(activitySource.contains("unclassified material remains available under Imported QBanks"))
     }
 
     @Test fun correctedIniSsGroupNamesAgreeWithTheirCourseFamilies() {
