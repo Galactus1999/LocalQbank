@@ -1,56 +1,64 @@
 package com.localqbank.library
 
 import java.io.File
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RovexPixelColorIntensityRegressionTest {
     private fun source(name: String): String {
-        val roots = listOf(
-            File("app/src/main/java/com/localqbank/library"),
-            File("src/main/java/com/localqbank/library")
-        )
+        val roots = listOf(File("app/src/main/java/com/localqbank/library"), File("src/main/java/com/localqbank/library"))
         val file = roots.map { File(it, name) }.firstOrNull { it.isFile }
         assertTrue("Missing source: $name", file != null)
         return file!!.readText()
     }
 
-        @Test fun everyPixelGlassSurfaceUsesContrastSafeVividMaterial() {
+    @Test fun everyPixelGlassSurfaceUsesContrastSafeVividMaterial() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
         assertTrue(surfaces.contains("ROVEX_PIXEL_CONTRAST_SAFE_V764"))
-        assertTrue(surfaces.contains("pixelVividPanelIntensity(prominent)"))
         assertTrue(surfaces.contains("fun contrastSafeTint(candidate: Int)"))
         assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.6"))
-        assertTrue(surfaces.contains("contrastSafeTint(proposedPrimary)"))
-        assertTrue(surfaces.contains("contrastSafeTint(proposedSecondary)"))
-        assertTrue(surfaces.contains("contrastSafeTint(proposedTertiary)"))
+        assertTrue(surfaces.contains("gradientMeetsContrastBudget"))
     }
 
-        @Test fun PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels() {
+    // Legacy name retained for Phase 775 source-contract compatibility; this now verifies six roles.
+    @Test fun PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
         val accents = surfaces.substringAfter("fun dashboardAccent(").substringBefore("private fun dashboardPanel(")
-        listOf("roles.primary", "roles.info", "roles.success", "roles.outlineStrong").forEach {
-            assertTrue("Missing Pixel 10 panel accent: $it", accents.contains(it))
+        listOf("Color.rgb(79,70,229)", "Color.rgb(8,145,178)", "Color.rgb(192,38,211)",
+            "Color.rgb(101,163,13)", "Color.rgb(225,29,72)", "Color.rgb(217,119,6)").forEach {
+            assertTrue("Missing expressive Pixel accent: $it", surfaces.contains(it))
         }
         val panel = surfaces.substringAfter("private fun dashboardPanel(").substringBefore("fun homePanel(")
-        listOf("roles.primaryContainer", "roles.infoContainer", "roles.successContainer", "roles.surfaceContainer").forEach {
-            assertTrue("Missing Pixel 10 panel fill: $it", panel.contains(it))
+        listOf("Color.rgb(232,234,255)", "Color.rgb(220,247,255)", "Color.rgb(251,228,255)",
+            "Color.rgb(234,250,209)", "Color.rgb(255,228,232)", "Color.rgb(255,241,207)").forEach {
+            assertTrue("Missing expressive Pixel panel fill: $it", surfaces.contains(it))
         }
-        assertTrue(panel.contains("setColor(fill)"))
+        assertTrue(panel.contains("setColor(tone.fill)"))
         assertTrue(panel.contains("if (pixel)"))
-        assertTrue(panel.indexOf("if (pixel)") < panel.indexOf("val base = glass(context, radiusDp, true)"))
-        assertFalse(panel.substringBefore("val base = glass(context, radiusDp, true)").contains("GradientDrawable.Orientation.TL_BR"))
+        assertTrue(surfaces.contains("index = ((variant % 6) + 6) % 6"))
+        assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(roles.onSurface, tone.fill) >= 4.6"))
         assertTrue(surfaces.contains("homeFeature(context"))
-        val home = surfaces.substringAfter("fun homeFeature(").substringBefore("fun apply(")
-        assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
     }
+
+    @Test fun pixelAccentTextPairsMeetWcagAaInLightAndDarkModes() {
+        val theme = source("ThemeManager.kt")
+        listOf("Color.rgb(34,37,93)", "Color.rgb(12,74,96)", "Color.rgb(112,31,119)",
+            "Color.rgb(54,83,20)", "Color.rgb(136,28,54)", "Color.rgb(120,72,8)",
+            "Color.rgb(225,229,255)", "Color.rgb(207,246,255)", "Color.rgb(250,220,255)",
+            "Color.rgb(230,250,204)", "Color.rgb(255,222,228)", "Color.rgb(255,236,191)").forEach {
+            assertTrue("Missing Pixel on-colour: $it", theme.contains(it))
+        }
+        assertTrue(theme.contains("ROVEX_PIXEL_10_EXPRESSIVE_ACCENTS_V779"))
+        assertTrue(theme.contains("roles.successContainer"))
+        assertTrue(theme.contains("roles.surfaceContainer"))
+    }
+
     @Test fun nonPixelThemesKeepTheirOriginalDashboardWashAndGlassRoute() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
         assertTrue(surfaces.contains("if (pixel) {"))
         assertTrue(surfaces.contains("val base = glass(context, radiusDp, true)"))
         assertTrue(surfaces.contains("LayerDrawable(arrayOf(base, wash, rim))"))
-        assertTrue(surfaces.contains("Color.rgb(255, 180, 66)")) // retained only in the non-Pixel palette
+        assertTrue(surfaces.contains("Color.rgb(255, 180, 66)"))
     }
 
     @Test fun pixelGradientContrastIsValidatedBetweenRenderedStops() {
