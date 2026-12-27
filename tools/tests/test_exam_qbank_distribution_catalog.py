@@ -86,23 +86,38 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         for group in {r["group_id"] for r in self.groups if r["exam"]=="INI_SS"}:
             nodes={(r["topic"],r["subtopic"]) for r in self.rows if r["exam"]=="INI_SS" and r["group_id"]==group}
             self.assertGreaterEqual(len(nodes),3,group)
-    def test_mbbs_catalogue_uses_specific_subject_group_evidence(self):
+    def test_mbbs_catalogue_uses_one_shared_subject_classifier(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
-        self.assertIn(
-            "add(group.name, if (exam == QBankExamTrack.NEET_PG || exam == QBankExamTrack.INI_CET) 34 else 18)",
-            repository,
-        )
+        engine=(JAVA / "ExamQBankClassificationEngine.kt").read_text(encoding="utf-8")
+        activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("ExamQBankClassificationEngine(groupsByExam)", repository)
+        self.assertIn("fun classifyGroup(exam: QBankExamTrack, text: String)", repository)
+        self.assertIn("catalog.classifyGroup(active, metadata)", activity)
+        self.assertIn("catalog.groups(active).map { group ->", activity)
+        self.assertNotIn("MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)", activity)
+        self.assertIn("fun classifyGroup(exam: QBankExamTrack, text: String)", engine)
         for exam in ("NEET_PG", "INI_CET"):
             for row in (r for r in self.rows if r["exam"] == exam):
                 terms = [term for term in row["keywords"].split("|") if term]
                 self.assertGreaterEqual(len(terms), 2)
                 self.assertFalse(any(term in {"and", "the", "for", "with", "from", "into", "of", "in", "on", "to"} for term in terms))
 
-    def test_subtopic_matching_requires_specific_evidence(self):
+    def test_ini_cet_trailing_empty_course_field_is_not_dropped(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
+        self.assertEqual(2, repository.count("line.split('\\t', limit = 5)"))
+        self.assertIn("groupMetadata.size == 104", repository)
+        self.assertIn("topics.size == 888", repository)
+        radiology=next(r for r in self.groups if r["exam"]=="INI_CET" and r["group_id"]=="radiodiagnosis")
+        self.assertEqual("", radiology["super_specialty_courses"])
+        self.assertEqual(12, sum(r["exam"]=="INI_CET" and r["group_id"]=="radiodiagnosis" for r in self.rows))
+
+    def test_subtopic_matching_requires_specific_evidence(self):
+        engine=(JAVA / "ExamQBankClassificationEngine.kt").read_text(encoding="utf-8")
         activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
-        self.assertIn("requireSubtopicEvidence && !subtopicHit && keywordHits.size < 2",repository)
-        self.assertIn("requireSubtopicEvidence = true",activity)
+        self.assertIn("requireSubtopicEvidence && !subtopicHit && !enoughKeywordEvidence",engine)
+        self.assertIn("requireSubtopicEvidence = true, groupId = bucket.id",activity)
+        self.assertIn("if (selectedTopic != null)",activity)
+        self.assertIn("catalog.classify(active, text, 5, groupId = bucket.id)",activity)
 
     def test_cursor_parser_does_not_confuse_legacy_timestamp_with_source_id(self):
         overlay=(ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py").read_text(encoding="utf-8")
