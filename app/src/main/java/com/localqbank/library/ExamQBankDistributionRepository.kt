@@ -82,7 +82,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
     private val groupMetadata: Map<Pair<QBankExamTrack, String>, ExamQBankGroupMeta> =
         context.applicationContext.assets.open("exam_qbank_groups.tsv").bufferedReader().useLines { lines ->
             lines.drop(1).mapNotNull { line ->
-                val p = line.split('\t')
+                val p = line.split('\t', limit = 5)
                 if (p.size != 5) return@mapNotNull null
                 val exam = runCatching { QBankExamTrack.valueOf(p[0].trim()) }.getOrNull()
                     ?: return@mapNotNull null
@@ -101,7 +101,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
     private val topics: List<ExamQBankTopic> = context.applicationContext.assets
         .open("exam_qbank_distribution.tsv").bufferedReader().useLines { lines ->
             lines.drop(1).mapNotNull { line ->
-                val p = line.split('\t')
+                val p = line.split('\t', limit = 5)
                 if (p.size != 5) return@mapNotNull null
                 val exam = runCatching { QBankExamTrack.valueOf(p[0].trim()) }.getOrNull()
                     ?: return@mapNotNull null
@@ -135,135 +135,56 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
         QBankExamTrack.values().associateWith(::buildGroups)
     }
 
+    init {
+        check(groupMetadata.size == 104) { "Exam QBank group catalogue is incomplete: ${groupMetadata.size}/104 groups" }
+        check(topics.size == 888) { "Exam QBank topic catalogue is incomplete: ${topics.size}/888 rows" }
+        check(topics.all { it.keywords.isNotEmpty() }) { "Exam QBank topic catalogue contains an empty keyword set" }
+        check(topics.distinctBy { listOf(it.exam.name, it.groupId, it.topic, it.subtopic) }.size == topics.size) {
+            "Exam QBank topic catalogue contains duplicate topic/subtopic keys"
+        }
+        QBankExamTrack.values().forEach { exam ->
+            check(hasValidCatalog(exam)) { "Invalid ${exam.label} QBank catalogue; refusing to build a misleading distribution" }
+        }
+    }
+
     fun groups(exam: QBankExamTrack): List<ExamQBankGroup> = groupsByExam[exam].orEmpty()
 
-    private data class GroupEvidence(val group: ExamQBankGroup, val terms: List<Pair<String, Int>>)
-
-    private val groupEvidenceByExam: Map<QBankExamTrack, List<GroupEvidence>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        groupsByExam.mapValues { (exam, examGroups) -> examGroups.map { group ->
-            val weights = LinkedHashMap<String, Int>()
-            fun add(term: String, weight: Int) {
-                val normalized = normalize(term)
-                if (normalized.length >= 3) weights[normalized] = maxOf(weights[normalized] ?: 0, weight)
-            }
-            add(group.name, if (exam == QBankExamTrack.NEET_PG || exam == QBankExamTrack.INI_CET) 34 else 18)
-            add(group.feederSpecialty, 20)
-            group.courses.forEach { add(it, 34) }
-            group.topics.forEach { node ->
-                add(node.topic, 46)
-                add(node.subtopic, 62)
-                node.keywords.forEach { add(it, 14) }
-            }
-            GroupEvidence(group, weights.entries.map { it.key to it.value }.sortedByDescending { it.second })
-        } }
+    // One classifier implementation owns all four exam lanes.
+    private val classifier: ExamQBankClassificationEngine by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        ExamQBankClassificationEngine(groupsByExam)
     }
 
     fun allTopics(exam: QBankExamTrack): List<ExamQBankTopic> = topics.filter { it.exam == exam }
-    fun classify(exam: QBankExamTrack, text: String, limit: Int = 1, requireSubtopicEvidence: Boolean = false): List<ExamQBankMatch> {
-        val hay = normalize(text)
-        if (hay.length < 2) return emptyList()
-        val ranked = topics.asSequence().filter { it.exam == exam }.mapNotNull { node ->
-            val topicHit = containsPhrase(hay, normalize(node.topic))
-            val subtopicHit = containsPhrase(hay, normalize(node.subtopic))
-            val keywordHits = node.keywords.map(::normalize)
-                .filter { it.length >= 2 }
-                .distinct()
-                .filter { containsPhrase(hay, it) }
-            // Topic names can classify a broad topic card. Subtopic cards require a direct
-            // subtopic phrase or at least two independent keyword hits; a broad topic label
-            // alone must never populate every child subtopic.
-            if (requireSubtopicEvidence && !subtopicHit && keywordHits.size < 2) return@mapNotNull null
-            if (!topicHit && !subtopicHit && keywordHits.size < 2) return@mapNotNull null
-            val score = (if (subtopicHit) 110 else 0) +
-                (if (topicHit) 78 else 0) +
-                keywordHits.sumOf { 22 + it.split(' ').size.coerceAtMost(4) * 4 }
-            ExamQBankMatch(node, score)
-        }.sortedWith(compareByDescending<ExamQBankMatch> { it.score }.thenBy { it.topic.path })
-            .distinctBy { Triple(it.topic.groupId, it.topic.topic, it.topic.subtopic) }
-            .toList()
-        val best = ranked.firstOrNull() ?: return emptyList()
-        val competingGroup = ranked.firstOrNull { it.topic.groupId != best.topic.groupId }
-        // A mixed test with similar evidence for two paper groups is not auto-assigned.
-        if (competingGroup != null && best.score - competingGroup.score < 24) return emptyList()
-        return ranked.take(limit.coerceIn(1, 10))
+
+    fun classify(
+        exam: QBankExamTrack,
+        text: String,
+        limit: Int = 1,
+        requireSubtopicEvidence: Boolean = false,
+        groupId: String? = null
+    ): List<ExamQBankMatch> = classifier.classify(exam, text, limit, requireSubtopicEvidence, groupId)
+
+    fun isCompatibleTrack(exam: QBankExamTrack, text: String): Boolean = classifier.isCompatibleTrack(exam, text)
+
+    fun classifyGroup(exam: QBankExamTrack, text: String): ExamQBankGroupMatch? = classifier.classifyGroup(exam, text)
+
+    fun hasValidCatalog(exam: QBankExamTrack): Boolean {
+        val expected = when (exam) {
+            QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET -> 19 to 228
+            QBankExamTrack.NEET_SS -> 15 to 149
+            QBankExamTrack.INI_SS -> 51 to 283
+        }
+        val examGroups = groups(exam)
+        val examTopics = allTopics(exam)
+        return examGroups.size == expected.first && examTopics.size == expected.second &&
+            examGroups.all { group -> group.topics.isNotEmpty() && group.topics.all { it.exam == exam && it.groupId == group.id } } &&
+            examTopics.distinctBy { listOf(it.groupId, it.topic, it.subtopic) }.size == examTopics.size
     }
 
-    /**
-     * Explicit exam labels override semantic topic similarity. This prevents a NEET-PG or
-     * INI-CET test titled "Cardiology" from leaking into a super-specialty lane, and vice versa.
-     * Unmarked tests remain eligible for conservative curriculum-based classification.
-     */
-    fun isCompatibleTrack(exam: QBankExamTrack, text: String): Boolean {
-        val hay = normalize(text)
-        val hasNeetPgMarker = containsPhrase(hay, "neet pg") || containsPhrase(hay, "neetpg")
-        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")
-        val hasNeetSsMarker = containsPhrase(hay, "neet ss") ||
-            containsPhrase(hay, "neetss") || containsPhrase(hay, "nbems")
-        val hasIniSsMarker = containsPhrase(hay, "ini ss") || containsPhrase(hay, "iniss")
-        return when (exam) {
-            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker
-            QBankExamTrack.INI_CET -> !hasNeetPgMarker && !hasNeetSsMarker && !hasIniSsMarker
-            QBankExamTrack.NEET_SS -> !hasNeetPgMarker && !hasIniCetMarker && !hasIniSsMarker
-            QBankExamTrack.INI_SS -> !hasNeetPgMarker && !hasIniCetMarker && !hasNeetSsMarker
-        }
-    }
-
-    /**
-     * Conservative group-level classification. It scores independent evidence classes and
-     * refuses close ties rather than silently placing a mixed/ambiguous test in one specialty.
-     */
-    private fun rankedGroups(exam: QBankExamTrack, hay: String): List<Pair<ExamQBankGroup, Int>> =
-        groupEvidenceByExam[exam].orEmpty().mapNotNull { evidence ->
-            val score = evidence.terms.asSequence()
-                .filter { (term, _) -> containsPhrase(hay, term) }
-                .take(4)
-                .sumOf { it.second }
-            if (score < 28) null else evidence.group to score
-        }.sortedWith(compareByDescending<Pair<ExamQBankGroup, Int>> { it.second }.thenBy { it.first.name })
-
-    /**
-     * Exam markers disambiguate shared DM/MCh course names. Without a marker, if the same
-     * metadata is similarly plausible in both super-specialty catalogs, leave it unclassified.
-     */
-    fun classifyGroup(exam: QBankExamTrack, text: String): ExamQBankGroupMatch? {
-        val hay = normalize(text)
-        if (hay.length < 3 || !isCompatibleTrack(exam, hay)) return null
-        val hasNeetSsMarker = containsPhrase(hay, "neet ss") ||
-            containsPhrase(hay, "neetss") || containsPhrase(hay, "nbems")
-        val hasIniSsMarker = containsPhrase(hay, "ini ss") || containsPhrase(hay, "iniss")
-        if (hasNeetSsMarker && hasIniSsMarker) return null
-        if (exam == QBankExamTrack.NEET_SS && hasIniSsMarker) return null
-        if (exam == QBankExamTrack.INI_SS && hasNeetSsMarker) return null
-
-        val ranked = rankedGroups(exam, hay)
-        val first = ranked.firstOrNull() ?: return null
-        val secondScore = ranked.getOrNull(1)?.second ?: 0
-        val explicitExamMarker = when (exam) {
-            QBankExamTrack.NEET_SS -> hasNeetSsMarker
-            QBankExamTrack.INI_SS -> hasIniSsMarker
-            else -> true
-        }
-        val adjustedScore = first.second + if (explicitExamMarker) 30 else 0
-        val margin = adjustedScore - secondScore
-        if (secondScore > 0 && margin < 10) return null
-
-        if (!explicitExamMarker && exam in setOf(QBankExamTrack.NEET_SS, QBankExamTrack.INI_SS)) {
-            val otherExam = if (exam == QBankExamTrack.NEET_SS) QBankExamTrack.INI_SS else QBankExamTrack.NEET_SS
-            val otherBest = rankedGroups(otherExam, hay).firstOrNull()?.second
-            if (otherBest != null && (first.second - otherBest) in -12..12) return null
-        }
-        if (adjustedScore < 28) return null
-        return ExamQBankGroupMatch(first.first, adjustedScore, margin)
-    }
-
-    fun hasRequiredGroups(exam: QBankExamTrack): Boolean {
-        val ids = groups(exam).map { it.id }.toSet()
-        return when (exam) {
-            QBankExamTrack.NEET_SS -> ids.size == 15 &&
-                setOf("critical_care", "medical_oncology").all(ids::contains)
-            QBankExamTrack.INI_SS -> ids.size >= 50
-            QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET -> true
-        }
+    fun hasRequiredGroups(exam: QBankExamTrack): Boolean = hasValidCatalog(exam) && when (exam) {
+        QBankExamTrack.NEET_SS -> groups(exam).map { it.id }.toSet().containsAll(setOf("critical_care", "medical_oncology"))
+        QBankExamTrack.INI_SS -> groups(exam).size == 51
+        QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET -> groups(exam).size == 19
     }
 
     companion object {
@@ -275,11 +196,12 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
 
         internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
             .replace('&', ' ')
+            .replace(Regex("\\band\\b"), " ")
             .replace(Regex("[^a-z0-9]+"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
 
-        private fun containsPhrase(hay: String, term: String): Boolean =
+        internal fun containsPhrase(hay: String, term: String): Boolean =
             term.isNotBlank() && (" $hay ").contains(" $term ")
     }
 }
