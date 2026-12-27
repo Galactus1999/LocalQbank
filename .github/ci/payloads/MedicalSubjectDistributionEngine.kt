@@ -91,8 +91,10 @@ internal class MedicalSubjectDistributionEngine(
         }
         if (umbrellaChildren.size > 1) return null
         val umbrellaChild = umbrellaChildren.singleOrNull()
-        val conflictingTitleSubjects = titleSubjects.filter { it != umbrellaChild && it !in pathSubjects }
-        if (conflictingTitleSubjects.isNotEmpty()) return null
+        if (pathSubjects.isNotEmpty()) {
+            val conflictingTitleSubjects = titleSubjects.filter { it != umbrellaChild && it !in pathSubjects }
+            if (conflictingTitleSubjects.isNotEmpty()) return null
+        }
         val ranked = scores.entries.sortedByDescending { it.value }
         val winner = umbrellaChild ?: ranked.firstOrNull()?.key ?: return null
         val winnerScore = scores[winner] ?: return null
