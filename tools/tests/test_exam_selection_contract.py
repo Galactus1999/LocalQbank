@@ -19,18 +19,18 @@ class ExamSelectionContractTest(unittest.TestCase):
         self.assertIn("Intent(a, MainQBankLibraryActivity::class.java).putExtra(\"showImported\", true)", overlay)
         self.assertIn("startActivity(Intent(this, ExamQBankDistributionActivity::class.java))", overlay)
     def test_explicit_exam_markers_prevent_cross_track_leakage(self):
-        repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
+        engine=(JAVA/"ExamQBankClassificationEngine.kt").read_text()
         activity=(JAVA/"ExamQBankDistributionActivity.kt").read_text()
         for marker in ("hasNeetPgMarker","hasIniCetMarker","hasNeetSsMarker","hasIniSsMarker"):
-            self.assertIn(marker,repo)
-        self.assertIn("fun isCompatibleTrack(exam: QBankExamTrack, text: String)",repo)
-        self.assertIn("examCatalog.isCompatibleTrack(active, metadata)",activity)
+            self.assertIn(marker,engine)
+        self.assertIn("fun isCompatibleTrack(exam: QBankExamTrack, text: String)",engine)
+        self.assertIn("catalog.isCompatibleTrack(active, metadata)",activity)
     def test_mixed_neet_ss_and_ini_ss_metadata_is_not_auto_assigned(self):
-        repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
-        self.assertIn("hasNeetSsMarker && hasIniSsMarker", repo)
-        self.assertIn("exam == QBankExamTrack.NEET_SS && hasIniSsMarker", repo)
-        self.assertIn("exam == QBankExamTrack.INI_SS && hasNeetSsMarker", repo)
-        self.assertIn("(first.second - otherBest) in -12..12", repo)
+        engine=(JAVA/"ExamQBankClassificationEngine.kt").read_text()
+        self.assertIn("hasNeetSsMarker && hasIniSsMarker", engine)
+        self.assertIn("exam == QBankExamTrack.NEET_SS && hasIniSsMarker", engine)
+        self.assertIn("exam == QBankExamTrack.INI_SS && hasNeetSsMarker", engine)
+        self.assertIn("secondScore > 0 && margin < 10", engine)
     def test_settings_selection_updates_ben_and_qbank_context(self):
         repo=(JAVA/"ExamQBankDistributionRepository.kt").read_text()
         overlay=OVERLAY.read_text()
