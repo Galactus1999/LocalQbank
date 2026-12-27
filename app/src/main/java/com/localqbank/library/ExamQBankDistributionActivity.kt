@@ -14,6 +14,8 @@ import android.widget.TextView
 
 /**
  * Exam-scoped QBank distribution. It is a read-only projection over imported test metadata;
+ * ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1: this unified exam-scoped classifier owns
+ * MBBS subject/topic/subtopic routing; legacy CI overlays must not replace this implementation.
  * imported questions and progress remain owned by QBankDb and their existing repositories.
  */
 class ExamQBankDistributionActivity : Activity() {
