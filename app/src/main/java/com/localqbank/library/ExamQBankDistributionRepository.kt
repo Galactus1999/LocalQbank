@@ -149,6 +149,7 @@ class ExamQBankDistributionRepository private constructor(context: Context) {
 
     fun groups(exam: QBankExamTrack): List<ExamQBankGroup> = groupsByExam[exam].orEmpty()
 
+    // ROVEX_PHASE_775_QBANK_PIXEL10_CLASSIFIER_V1
     // One classifier implementation owns all four exam lanes.
     private val classifier: ExamQBankClassificationEngine by lazy(LazyThreadSafetyMode.PUBLICATION) {
         ExamQBankClassificationEngine(groupsByExam)
