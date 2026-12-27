@@ -569,7 +569,7 @@ def apply(project: Path, repo_root: Path) -> None:
                          "combined MBBS marker contract follows classifier ownership")
         else:
             if "combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks" not in qbank_source:
-                insert_anchor = '    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\\n'
+                insert_anchor = '    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n'
                 insert_block = '''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
         val classifier = source("ExamQBankClassificationEngine.kt")
         assertTrue(classifier.contains("hasBothMbbsMarkers"))
