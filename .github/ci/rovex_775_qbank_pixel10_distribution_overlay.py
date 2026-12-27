@@ -554,18 +554,30 @@ def apply(project: Path, repo_root: Path) -> None:
     # Exam-marker compatibility now belongs to the extracted classifier engine.
     # Keep the repository as a delegating facade and assert the actual owner.
     qbank_contract = tests / "RovexQBankExplorerAndInteractiveGraphContractTest.kt"
-    replace_once(
-        qbank_contract,
-        '''        val repository = source("ExamQBankDistributionRepository.kt")
+    qbank_source = qbank_contract.read_text(encoding="utf-8")
+    old_marker_contract = '''        val repository = source("ExamQBankDistributionRepository.kt")
         assertTrue(repository.contains("hasBothMbbsMarkers"))
         assertTrue(repository.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
-        assertTrue(repository.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))''',
-        '''        val classifier = source("ExamQBankClassificationEngine.kt")
+        assertTrue(repository.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))'''
+    new_marker_contract = '''        val classifier = source("ExamQBankClassificationEngine.kt")
         assertTrue(classifier.contains("hasBothMbbsMarkers"))
         assertTrue(classifier.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
-        assertTrue(classifier.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))''',
-        "combined MBBS marker contract follows classifier ownership",
-    )
+        assertTrue(classifier.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))'''
+    if new_marker_contract not in qbank_source:
+        if old_marker_contract in qbank_source:
+            replace_once(qbank_contract, old_marker_contract, new_marker_contract,
+                         "combined MBBS marker contract follows classifier ownership")
+        else:
+            before(qbank_contract,
+                '    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\\n',
+                '''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
+        val classifier = source("ExamQBankClassificationEngine.kt")
+        assertTrue(classifier.contains("hasBothMbbsMarkers"))
+        assertTrue(classifier.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
+        assertTrue(classifier.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))
+    }
+
+''', "combined MBBS marker contract follows classifier ownership")
 
     # Bound this semantic-role assertion to forContext() itself. The following
     # Pixel fallback palette intentionally declares stable semantic roles.
