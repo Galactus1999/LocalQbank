@@ -21,7 +21,7 @@ internal class MedicalSubjectDistributionEngine(
     )
 
     private enum class Field { PATH, TITLE, SOURCE }
-    private data class Evidence(val subject: String, val score: Int, val field: Field, val segment: String)
+    private data class Evidence(val subject: String, val score: Int, val field: Field, val segment: String, val depth: Int)
     private data class PreparedNode(
         val node: MedicalTaxonomyNode,
         val topicTerms: List<String>,
@@ -70,7 +70,7 @@ internal class MedicalSubjectDistributionEngine(
                         }
                         // Later path components are more specific than their parent folders.
                         val depth = if (field == Field.PATH) index.coerceAtMost(8) * 3 else 0
-                        evidence.add(Evidence(subject, base + depth, field, raw))
+                        evidence.add(Evidence(subject, base + depth, field, raw, if (field == Field.PATH) index else -1))
                     }
                 }
             }
@@ -85,12 +85,28 @@ internal class MedicalSubjectDistributionEngine(
         // Orthopaedics/Anaesthesia/Radiodiagnosis under Surgery. Commercial QBanks split
         // those into the canonical 19 subjects; a specific test title must beat its umbrella.
         val titleSubjects = evidence.filter { it.field == Field.TITLE && it.score >= 118 }.map { it.subject }.distinct()
-        val pathSubjects = evidence.filter { it.field == Field.PATH && it.score >= 142 }.map { it.subject }.distinct()
-        val umbrellaChildren = titleSubjects.filter { child ->
+        val pathEvidence = evidence.filter { it.field == Field.PATH && it.score >= 142 }
+        val pathSubjects = pathEvidence.map { it.subject }.distinct()
+        val pathChildren = pathEvidence.filter { child ->
+            pathEvidence.any { parent ->
+                parent.depth < child.depth && UMBRELLA_CHILDREN[parent.subject].orEmpty().contains(child.subject)
+            }
+        }.map { it.subject }.distinct()
+        if (pathChildren.size > 1) return null
+        val pathChild = pathChildren.singleOrNull()
+        if (pathSubjects.size > 1) {
+            if (pathChild == null) return null
+            val allowedPathSubjects = pathEvidence.filter { UMBRELLA_CHILDREN[it.subject].orEmpty().contains(pathChild) }
+                .map { it.subject }.toSet() + pathChild
+            if (pathSubjects.any { it !in allowedPathSubjects }) return null
+        }
+        val titleChildren = titleSubjects.filter { child ->
             pathSubjects.any { parent -> UMBRELLA_CHILDREN[parent].orEmpty().contains(child) }
         }
-        if (umbrellaChildren.size > 1) return null
-        val umbrellaChild = umbrellaChildren.singleOrNull()
+        if (titleChildren.size > 1) return null
+        val titleChild = titleChildren.singleOrNull()
+        if (pathChild != null && titleChild != null && pathChild != titleChild) return null
+        val umbrellaChild = pathChild ?: titleChild
         if (pathSubjects.isNotEmpty()) {
             val conflictingTitleSubjects = titleSubjects.filter { it != umbrellaChild && it !in pathSubjects }
             if (conflictingTitleSubjects.isNotEmpty()) return null
