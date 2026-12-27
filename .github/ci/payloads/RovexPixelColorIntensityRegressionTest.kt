@@ -5,6 +5,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RovexPixelColorIntensityRegressionTest {
+    private fun rgb(r: Int, g: Int, b: Int): Int = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+
+    private fun luminance(color: Int): Double {
+        fun channel(value: Int): Double {
+            val srgb = value / 255.0
+            return if (srgb <= 0.04045) srgb / 12.92 else Math.pow((srgb + 0.055) / 1.055, 2.4)
+        }
+        val red = channel((color shr 16) and 0xFF)
+        val green = channel((color shr 8) and 0xFF)
+        val blue = channel(color and 0xFF)
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+
+    private fun contrast(first: Int, second: Int): Double {
+        val high = maxOf(luminance(first), luminance(second))
+        val low = minOf(luminance(first), luminance(second))
+        return (high + 0.05) / (low + 0.05)
+    }
+
     private fun source(name: String): String {
         val roots = listOf(File("app/src/main/java/com/localqbank/library"), File("src/main/java/com/localqbank/library"))
         val file = roots.map { File(it, name) }.firstOrNull { it.isFile }
@@ -51,6 +70,25 @@ class RovexPixelColorIntensityRegressionTest {
         assertTrue(theme.contains("ROVEX_PIXEL_10_EXPRESSIVE_ACCENTS_V779"))
         assertTrue(theme.contains("roles.successContainer"))
         assertTrue(theme.contains("roles.surfaceContainer"))
+    }
+
+    @Test fun allSixPixelAccentTextPairsMeetWcagAaInBothModes() {
+        val lightForegrounds = listOf(0xFF22255D.toInt(), 0xFF0C4A60.toInt(), 0xFF701F77.toInt(),
+            0xFF365314.toInt(), 0xFF881C36.toInt(), 0xFF784808.toInt())
+        val lightFills = listOf(rgb(232,234,255), rgb(220,247,255), rgb(251,228,255),
+            rgb(234,250,209), rgb(255,228,232), rgb(255,241,207))
+        val darkForegrounds = listOf(0xFFE1E5FF.toInt(), 0xFFCFF6FF.toInt(), 0xFFFADCFF.toInt(),
+            0xFFE6FACC.toInt(), 0xFFFFDEE4.toInt(), 0xFFFFECBF.toInt())
+        val darkFills = listOf(rgb(37,43,94), rgb(18,57,72), rgb(68,31,76),
+            rgb(42,61,24), rgb(76,31,43), rgb(75,53,21))
+        lightForegrounds.indices.forEach { index ->
+            assertTrue("Light Pixel accent contrast", contrast(lightForegrounds[index], lightFills[index]) >= 4.5)
+            assertTrue("Dark Pixel accent contrast", contrast(darkForegrounds[index], darkFills[index]) >= 4.5)
+        }
+        val semanticLightPairs = listOf(0xFF4F46E5.toInt(), 0xFF4D7C0F.toInt(), 0xFFB45309.toInt(), 0xFFE11D48.toInt())
+        semanticLightPairs.forEach { background ->
+            assertTrue("Semantic Pixel role contrast", contrast(0xFFFFFFFF.toInt(), background) >= 4.5)
+        }
     }
 
     @Test fun nonPixelThemesKeepTheirOriginalDashboardWashAndGlassRoute() {
