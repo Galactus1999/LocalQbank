@@ -349,48 +349,53 @@ def apply(project: Path, repo_root: Path) -> None:
 '''
     if "check(groupMetadata.size == 104)" not in repo_file.read_text(encoding="utf-8"):
         replace_once(repo_file, group_anchor, group_anchor + INTEGRITY_INIT, "catalog integrity gate")
-    replace_region(repo_file, "    private data class GroupEvidence", "    companion object {", REPOSITORY_METHODS,
-                   "ROVEX_PHASE_775_QBANK_PIXEL10_CLASSIFIER_V1", "repository classifier extraction")
-    replace_once(repo_file,
-        '''        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
+    if MARKER not in repo_file.read_text(encoding="utf-8"):
+        replace_region(repo_file, "    private data class GroupEvidence", "    companion object {", REPOSITORY_METHODS,
+                       MARKER, "repository classifier extraction")
+    repo_text = repo_file.read_text(encoding="utf-8")
+    if 'Regex("\\\\band\\\\b")' not in repo_text:
+        replace_once(repo_file,
+            '''        internal fun normalize(value: String) = value.lowercase(Locale.ROOT)
             .replace('&', ' ')
             .replace(Regex("[^a-z0-9]+"), " ")
 ''',
-        '''        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
+            '''        internal fun normalize(value: String) = value.lowercase(Locale.ROOT)
             .replace('&', ' ')
             .replace(Regex("\\\\band\\\\b"), " ")
             .replace(Regex("[^a-z0-9]+"), " ")
 ''', "normalization aliases")
-    replace_once(repo_file, "        private fun containsPhrase(hay: String, term: String): Boolean =",
-                 "        internal fun containsPhrase(hay: String, term: String): Boolean =", "classifier phrase helper visibility")
+    if "internal fun containsPhrase" not in repo_text:
+        replace_once(repo_file, "        private fun containsPhrase(hay: String, term: String): Boolean =",
+                     "        internal fun containsPhrase(hay: String, term: String): Boolean =", "classifier phrase helper visibility")
     copy_payload(repo_root, project, "ExamQBankClassificationEngine.kt", java / "ExamQBankClassificationEngine.kt")
 
     # Restore the 19-subject MBBS track and repair specialty-scoped SS matching.
-    replace_once(activity_file,
-        '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
+    activity_text = activity_file.read_text(encoding="utf-8")
+    if "ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1" not in activity_text:
+        replace_once(activity_file,
+            '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
         val medicalTaxonomy = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) MedicalTaxonomyRepository.get(applicationContext) else null
 ''',
-        '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
+            '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
         if (!catalog.hasRequiredGroups(active)) throw IllegalStateException("The ${active.label} topic catalogue failed its integrity check")
         val medicalTaxonomy = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) MedicalTaxonomyRepository.get(applicationContext) else null
         if (medicalTaxonomy != null && !medicalTaxonomy.hasValidCurriculum()) {
             throw IllegalStateException("The original 19-subject MBBS curriculum catalogue is incomplete or corrupted")
         }
 ''', "selected-track catalogue validation")
-    replace_once(activity_file,
-        '''                val matches = catalog.classify(active, metadata, 10)
+        replace_once(activity_file,
+            '''                val matches = catalog.classify(active, metadata, 10)
                 topicMatches[row.testId] = matches.filter { it.topic.groupId == group.id }.map { it.topic.topic }.toSet()
                 val matchedNodes = matches.filter { it.topic.groupId == group.id }
                 subtopicTopics[row.testId] = matchedNodes.map { it.topic.subtopic to it.topic.topic }
 ''',
-        '''                val matches = catalog.classify(active, metadata, 10, groupId = group.id)
+            '''                val matches = catalog.classify(active, metadata, 10, groupId = group.id)
                 topicMatches[row.testId] = matches.map { it.topic.topic }.toSet()
                 // Subtopic mapping must have direct child evidence; a broad parent topic
                 // label must never populate every child row in the selected specialty.
                 val subtopicMatches = catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)
                 subtopicTopics[row.testId] = subtopicMatches.map { it.topic.subtopic to it.topic.topic }
 ''', "specialty-scoped topic/subtopic assignment")
-
     if "fun hasValidCurriculum()" not in medical_file.read_text(encoding="utf-8"):
         replace_once(medical_file,
             "    fun subjects(): List<String> = nodes.map { it.subject }.distinct()\n",
