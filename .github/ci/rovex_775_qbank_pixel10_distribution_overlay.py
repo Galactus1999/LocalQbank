@@ -355,11 +355,11 @@ def apply(project: Path, repo_root: Path) -> None:
     repo_text = repo_file.read_text(encoding="utf-8")
     if 'Regex("\\\\band\\\\b")' not in repo_text:
         replace_once(repo_file,
-            '''        internal fun normalize(value: String) = value.lowercase(Locale.ROOT)
+            '''        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
             .replace('&', ' ')
             .replace(Regex("[^a-z0-9]+"), " ")
 ''',
-            '''        internal fun normalize(value: String) = value.lowercase(Locale.ROOT)
+            '''        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
             .replace('&', ' ')
             .replace(Regex("\\\\band\\\\b"), " ")
             .replace(Regex("[^a-z0-9]+"), " ")
