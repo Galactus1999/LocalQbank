@@ -89,6 +89,12 @@ class MedicalSubjectDistributionEngineTest {
         assertEquals("Orthopedics", distributor.classify("General Surgery", "Orthopaedics Test", "Marrow")?.subject)
     }
 
+    @Test fun providerLabelDoesNotCreateTopicEvidence() {
+        val assignment = distributor.classify("", "Medicine Test 1", "Cardiology")
+        assertEquals("General Medicine", assignment?.subject)
+        assertTrue(assignment?.topicNames?.isEmpty() == true)
+    }
+
     @Test fun conflictingOrMultipleChildSubjectEvidenceAbstains() {
         assertNull(distributor.classify("General Medicine", "Dermatology and Psychiatry Grand Test", "Marrow"))
         assertNull(distributor.classify("General Medicine", "Dermatology and Surgery Grand Test", "Marrow"))
