@@ -91,7 +91,9 @@ def main() -> None:
     for marker in ("allNineteenCanonicalSubjectNamesResolveToTheirOwnBucket",
                    "genericTestSuffixCannotTurnMedicineIntoCommunityMedicine",
                    "ambiguousMixedTestsRemainUnclassifiedInsteadOfBeingForced",
-                   "specificChildSubjectOverridesBroadOfficialSyllabusUmbrella"):
+                   "specificChildSubjectOverridesBroadOfficialSyllabusUmbrella",
+                   "explicitSourceHierarchySelectsOnlyARecognizedChildSubject",
+                   "providerLabelDoesNotCreateTopicEvidence"):
         assert marker in kotlin_tests
 
     with tempfile.TemporaryDirectory() as temp:
