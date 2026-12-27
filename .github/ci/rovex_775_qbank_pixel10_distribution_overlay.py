@@ -568,16 +568,18 @@ def apply(project: Path, repo_root: Path) -> None:
             replace_once(qbank_contract, old_marker_contract, new_marker_contract,
                          "combined MBBS marker contract follows classifier ownership")
         else:
-            before(qbank_contract,
-                '    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
-                '''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
+            if "combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks" not in qbank_source:
+                insert_anchor = '    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\\n'
+                insert_block = '''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
         val classifier = source("ExamQBankClassificationEngine.kt")
         assertTrue(classifier.contains("hasBothMbbsMarkers"))
         assertTrue(classifier.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
         assertTrue(classifier.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))
     }
 
-''', "combined MBBS marker contract follows classifier ownership")
+'''
+                replace_once(qbank_contract, insert_anchor, insert_block + insert_anchor,
+                             "combined MBBS marker contract follows classifier ownership")
 
     # Bound this semantic-role assertion to forContext() itself. The following
     # Pixel fallback palette intentionally declares stable semantic roles.
