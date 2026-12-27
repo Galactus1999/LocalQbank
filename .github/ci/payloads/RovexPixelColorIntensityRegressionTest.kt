@@ -86,7 +86,8 @@ class RovexPixelColorIntensityRegressionTest {
             assertTrue("Light Pixel accent contrast", contrast(lightForegrounds[index], lightFills[index]) >= 4.5)
             assertTrue("Dark Pixel accent contrast", contrast(darkForegrounds[index], darkFills[index]) >= 4.5)
         }
-        val semanticLightPairs = listOf(0xFF4F46E5.toInt(), 0xFF4D7C0F.toInt(), 0xFFB45309.toInt(), 0xFFE11D48.toInt())
+        val semanticLightPairs = listOf(0xFF4F46E5.toInt(), 0xFF0E7490.toInt(), 0xFFC026D3.toInt(),
+            0xFF4D7C0F.toInt(), 0xFFB45309.toInt(), 0xFFE11D48.toInt())
         semanticLightPairs.forEach { background ->
             assertTrue("Semantic Pixel role contrast", contrast(0xFFFFFFFF.toInt(), background) >= 4.5)
         }
