@@ -233,7 +233,9 @@ class ExamQBankDistributionActivity : Activity() {
                     render()
                 }
             }
-            if (active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) {
+            if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
+                addNote("The 19-subject map is a curriculum-indexed study organizer, not an official subject-wise weightage table. It follows MBBS subject/competency structure; test placement is evidence-based and ambiguous mixed QBanks remain in Imported QBanks.")
+            } else if (active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) {
                 val note = if (active == QBankExamTrack.NEET_SS)
                     "NBEMS defines 15 question-paper groups. Topic/subtopic labels are a curriculum-derived study index, not an official chapter-wise syllabus or weightage. Test matching is metadata-based; ambiguous mixed QBanks stay in Imported QBanks."
                 else "INI-SS is course-oriented, not the NEET-SS 15-group structure. Course availability and feeder eligibility vary by institute/session; verify the current Part-B prospectus. Topic labels are a study index, not official chapter-wise weightage."
