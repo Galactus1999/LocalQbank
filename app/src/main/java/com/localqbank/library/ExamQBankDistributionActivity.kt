@@ -166,6 +166,7 @@ class ExamQBankDistributionActivity : Activity() {
 
     private fun buckets(active: QBankExamTrack): List<Bucket> {
         if (bucketCacheTrack == active && bucketCacheRows === rows) return bucketCache.orEmpty()
+        // ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1
         val computed = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
             val catalog = ExamQBankDistributionRepository.get(applicationContext)
             check(catalog.hasRequiredGroups(active)) {
