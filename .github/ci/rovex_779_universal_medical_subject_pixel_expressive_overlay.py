@@ -288,6 +288,7 @@ def apply(project: Path, repo: Path) -> None:
     et = et.replace("primary = rgb(78,83,194)", "primary = rgb(79,70,229)")
     et = et.replace("secondary = rgb(59,134,157)", "secondary = rgb(8,145,178)")
     et = et.replace("tertiary = rgb(111,143,45)", "tertiary = rgb(192,38,211)")
+    et = et.replace("bg = rgb(7,10,17)", "bg = rgb(8,11,24)")
     expressive.write_text(et, encoding="utf-8")
 
     if MARKER not in activity.read_text(encoding="utf-8") or PALETTE_MARKER not in palette.read_text(encoding="utf-8") or THEME_MARKER not in theme.read_text(encoding="utf-8") or SURFACE_MARKER not in surfaces.read_text(encoding="utf-8"):
