@@ -91,6 +91,13 @@ class MedicalSubjectDistributionEngineTest {
         assertEquals("Orthopedics", distributor.classify("General Surgery", "Orthopaedics Test", "Marrow")?.subject)
     }
 
+    @Test fun explicitSourceHierarchySelectsOnlyARecognizedChildSubject() {
+        assertEquals("Dermatology", distributor.classify("General Medicine / Dermatology", "Test 1", "Marrow")?.subject)
+        assertEquals("Orthopedics", distributor.classify("General Surgery / Orthopedics", "Test 1", "Marrow")?.subject)
+        assertNull(distributor.classify("Medicine / Surgery", "Grand Test", "Marrow"))
+        assertNull(distributor.classify("General Medicine / Dermatology / Psychiatry", "Grand Test", "Marrow"))
+    }
+
     @Test fun providerLabelDoesNotCreateTopicEvidence() {
         val assignment = distributor.classify("", "Medicine Test 1", "Cardiology")
         assertEquals("General Medicine", assignment?.subject)
