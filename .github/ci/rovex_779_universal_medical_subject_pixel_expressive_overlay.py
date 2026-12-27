@@ -109,7 +109,7 @@ THEME = '''    /** Six Pixel 10 expressive containers; each uses a dedicated acc
         return when(get(c)) {
             LIGHT -> when(i%4){0->Color.rgb(235,244,255);1->Color.rgb(224,241,239);2->Color.rgb(255,247,224);else->Color.rgb(232,239,249)}
             MINT -> when(i%4){0->Color.rgb(218,247,237);1->Color.rgb(215,242,248);2->Color.rgb(237,249,220);else->Color.rgb(218,240,231)}
-            else -> when(i%4){0->pastelBlueFill(c);1->pastelPinkFill(c);2->pastelYellowFill(c);else->neutralSlateFill(c)}
+            else -> when(i%4){0->pastelBlueFill(c);1->pastelPinkFill(c);2->pastelYellowFill(c);else->pastelBlueFill(c)}
         }
     }
     fun pastelAccentText(c:Context,index:Int):Int {
