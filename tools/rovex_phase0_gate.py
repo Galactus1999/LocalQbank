@@ -354,6 +354,16 @@ def main():
         die("Phase 775 QBank and Pixel 10 regression failed: " + pixel10_result.stdout + pixel10_result.stderr)
     print(pixel10_result.stdout.strip())
 
+    phase779_test = ROOT / "tools" / "tests" / "test_rovex_779_universal_medical_subject_pixel_expressive_overlay.py"
+    if not phase779_test.is_file():
+        die("Missing Phase 779 universal medical subject distributor and Pixel Expressive regression test.")
+    phase779_result = subprocess.run(
+        [sys.executable, str(phase779_test)], cwd=ROOT, capture_output=True, text=True
+    )
+    if phase779_result.returncode != 0:
+        die("Phase 779 distributor/Pixel regression failed: " + phase779_result.stdout + phase779_result.stderr)
+    print(phase779_result.stdout.strip())
+
     overlay_test = ROOT / "tools" / "tests" / "test_rovex_738_overlay.py"
     if not overlay_test.is_file():
         die("Missing v8.3.735 Home accessibility overlay regression tests.")
