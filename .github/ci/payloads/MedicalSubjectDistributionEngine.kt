@@ -86,9 +86,13 @@ internal class MedicalSubjectDistributionEngine(
         // those into the canonical 19 subjects; a specific test title must beat its umbrella.
         val titleSubjects = evidence.filter { it.field == Field.TITLE && it.score >= 118 }.map { it.subject }.distinct()
         val pathSubjects = evidence.filter { it.field == Field.PATH && it.score >= 142 }.map { it.subject }.distinct()
-        val umbrellaChild = titleSubjects.firstOrNull { child ->
+        val umbrellaChildren = titleSubjects.filter { child ->
             pathSubjects.any { parent -> UMBRELLA_CHILDREN[parent].orEmpty().contains(child) }
         }
+        if (umbrellaChildren.size > 1) return null
+        val umbrellaChild = umbrellaChildren.singleOrNull()
+        val conflictingTitleSubjects = titleSubjects.filter { it != umbrellaChild && it !in pathSubjects }
+        if (conflictingTitleSubjects.isNotEmpty()) return null
         val ranked = scores.entries.sortedByDescending { it.value }
         val winner = umbrellaChild ?: ranked.firstOrNull()?.key ?: return null
         val winnerScore = scores[winner] ?: return null
