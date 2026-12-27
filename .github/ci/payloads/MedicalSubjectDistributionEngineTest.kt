@@ -47,6 +47,8 @@ class MedicalSubjectDistributionEngineTest {
             "Anes Test 1" to "Anesthesiology",
             "Ortho Test 1" to "Orthopedics",
             "Gynae Test 1" to "Obstetrics & Gynecology",
+            "Med-legal Test 1" to "Forensic Medicine",
+            "Orthopaedic Surg Test 1" to "Orthopedics",
             "Medicine" to "General Medicine",
             "Medicine Test 1" to "General Medicine",
             "Internal Medicine Test" to "General Medicine",
