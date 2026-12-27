@@ -70,6 +70,7 @@ class RovexPixelColorIntensityRegressionTest {
         assertTrue(theme.contains("ROVEX_PIXEL_10_EXPRESSIVE_ACCENTS_V779"))
         assertTrue(theme.contains("roles.successContainer"))
         assertTrue(theme.contains("roles.surfaceContainer"))
+        assertTrue(theme.contains("else->pastelBlueFill(c)"))
     }
 
     @Test fun allSixPixelAccentTextPairsMeetWcagAaInBothModes() {
