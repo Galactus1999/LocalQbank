@@ -42,14 +42,14 @@ The previous Pixel theme had four panel tones (Indigo, Frost, Lemongrass, Obsidi
 
 ## External research
 
-- NMC modified CBME Guidelines 2024 (academic curriculum baseline): https://www.nmc.org.in/wp-content/uploads/2026/02/12bCompetencyBasedMedicalEducationCBMECurriculum12092024.pdf
+- NMC modified CBME Guidelines 2024 (academic curriculum baseline): https://www.nmc.org.in/wp-content/uploads/2026/02/12bCompetencyBasedMedicalEducationCBMECurriculum12092024.pdf#page=1
 - NBEMS NEET-PG information and bulletin portal: https://webmail.natboard.edu.in/viewnbeexam?exam=neetpg
 - AIIMS INI-CET prospectus portal: https://www.aiimsexams.ac.in/prospectus/69c8069d80ef498688f01438
-- Marrow public faculty/subject listing: https://www.marrow.com/blog/faculty-list/
-- PrepLadder's 19-subject test programme: https://www.prepladder.com/courses/medical-pg/test-and-explanation
+- Marrow public faculty/subject listing: https://www.marrow.com/pro?source=web_join_pro_footer
+- PrepLadder's 19-subject test programme: https://www.prepladder.com/neet-pg-study-material/preparation-strategy/neet-pg-daywise-pyq-challenge
 - Android Material 3 color roles, tonal palettes, dynamic color and accessible on-colour pairings: https://developer.android.com/develop/ui/compose/designsystems/material3
 
-The 19 subjects are an application navigation taxonomy aligned with common MBBS/NEET-PG preparation practice. They are not represented as an official AIIMS subject-weightage table or a prediction of question counts. No third-party QBank content is copied.
+The NMC CBME curriculum is the academic scope baseline; the 19 buckets are the application navigation taxonomy independently used by NEET-PG preparation providers. The INI-CET prospectus does not supply an official subject-weightage table, and this implementation does not infer one or predict question counts. No third-party QBank content is copied.
 
 ## Verification status
 
