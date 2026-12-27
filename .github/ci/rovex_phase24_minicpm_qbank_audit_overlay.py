@@ -467,100 +467,103 @@ def main(root):
     rep_optional_comment(g,'MiniCPM cache or leak one study context','model cache or leak one study context',"generalize generator cache comment")
     rep_optional_comment(repo,'// reranker, never a prerequisite for MiniCPM5 or another installed generator.','// reranker, never a prerequisite for the admitted Gemma generator.',"correct Ben generator independence comment")
 
-    rep(repo,'        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n','        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n        val hasBothMbbsMarkers = hasNeetPgMarker && hasIniCetMarker\n',"combined NEET-PG and INI-CET marker")
-    rep(repo,'            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.NEET_PG -> (!hasIniCetMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to NEET-PG")
-    rep(repo,'            QBankExamTrack.INI_CET -> !hasNeetPgMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.INI_CET -> (!hasNeetPgMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to INI-CET")
+    # The unified MBBS distributor now owns both-marker handling and subject/topic
+    # classification. Do not apply the legacy MedicalTaxonomy single-winner patch over it.
+    if "ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1" not in q.read_text(encoding="utf-8"):
+        rep(repo,'        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n','        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n        val hasBothMbbsMarkers = hasNeetPgMarker && hasIniCetMarker\n',"combined NEET-PG and INI-CET marker")
+        rep(repo,'            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.NEET_PG -> (!hasIniCetMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to NEET-PG")
+        rep(repo,'            QBankExamTrack.INI_CET -> !hasNeetPgMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.INI_CET -> (!hasNeetPgMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to INI-CET")
 
-    old_block='''                // Require topic/subtopic/deep-topic/alias evidence. Subject-only labels
-                // remain unclassified and are reachable through All eligible imported questions.
-                val ranked = taxonomy.classifySpecific(metadata, 40)
-                val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
-                val nodes = ranked.map { it.node }.filter { it.subject == subject }
-                topicMatches[row.testId] = nodes.map { it.topic }.toSet()
-                subtopicTopics[row.testId] = nodes.flatMap { node ->
-                    (listOf(node.subtopic) + node.deepTopics).filter { it.isNotBlank() }.map { it to node.topic }
-                }
-                subject to row
-'''
-    new_block='''                val metadataSegments = buildList {
-                    add(row.name); add(row.source)
-                    row.path.split(pathSeparator).map(String::trim).filter { it.length >= 3 }.forEach(::add)
-                }.distinct()
-                val candidates = taxonomy.classify(metadata, 20) +
-                    metadataSegments.flatMap { segment -> taxonomy.search(segment, 12) }
-                // Merge by canonical concept using the strongest score and all matched evidence.
-                val ranked = candidates.groupBy { it.node.conceptId }.values.map { variants ->
-                    val best = variants.maxBy { it.score }
-                    best.copy(matchedTerms = variants.flatMap { it.matchedTerms }.distinct())
-                }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
-                if (ranked.isEmpty()) return@mapNotNull null
-                val subjectScores = ranked.groupBy { it.node.subject }.mapValues { (_, matches) ->
-                    val specific = matches.filter(::hasSpecificTopicEvidence)
-                    val evidence = (if (specific.isNotEmpty()) specific else matches)
-                        .sortedByDescending { it.score }.take(3)
-                    val best = evidence.firstOrNull()?.score ?: 0
-                    best + evidence.drop(1).sumOf { it.score / 4 } + if (specific.isNotEmpty()) 24 else 0
-                }.entries.sortedByDescending { it.value }
-                val winner = subjectScores.firstOrNull() ?: return@mapNotNull null
-                val runnerUp = subjectScores.getOrNull(1)
-                if (runnerUp != null && winner.value - runnerUp.value < 18) {
-                    // Mixed packs remain available in the unclassified/imported route.
-                    return@mapNotNull null
-                }
-                val subject = winner.key
-                val nodes = ranked.filter { it.node.subject == subject && hasSpecificTopicEvidence(it) }.map { it.node }
-                topicMatches[row.testId] = nodes.map { it.topic }.toSet()
-                subtopicTopics[row.testId] = ranked.asSequence()
-                    .filter { it.node.subject == subject && hasSpecificSubtopicEvidence(it) }
-                    .flatMap { match ->
-                        (listOf(match.node.subtopic) + match.node.deepTopics).asSequence()
-                            .filter { it.isNotBlank() }.map { it to match.node.topic }
-                    }.distinct().toList()
-                subject to row
-'''
-    rep(q,old_block,new_block,"evidence-specific MBBS topic assignment")
-    before(q,'    private fun buildIndex(active: QBankExamTrack, sourceRows: List<DashboardTestRow>): BuiltIndex {\n',
-'''    /** A subject label alone is insufficient evidence to assign a child topic. */
-    private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean {
-        val node = match.node
-        val terms = (listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases)
-            .map { MedicalTaxonomyRepository.normalize(it) }.filter { it.length >= 2 }.toSet()
-        return match.matchedTerms.map { MedicalTaxonomyRepository.normalize(it) }.any { it in terms }
-    }
+        old_block='''                // Require topic/subtopic/deep-topic/alias evidence. Subject-only labels
+                    // remain unclassified and are reachable through All eligible imported questions.
+                    val ranked = taxonomy.classifySpecific(metadata, 40)
+                    val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
+                    val nodes = ranked.map { it.node }.filter { it.subject == subject }
+                    topicMatches[row.testId] = nodes.map { it.topic }.toSet()
+                    subtopicTopics[row.testId] = nodes.flatMap { node ->
+                        (listOf(node.subtopic) + node.deepTopics).filter { it.isNotBlank() }.map { it to node.topic }
+                    }
+                    subject to row
+    '''
+        new_block='''                val metadataSegments = buildList {
+                        add(row.name); add(row.source)
+                        row.path.split(pathSeparator).map(String::trim).filter { it.length >= 3 }.forEach(::add)
+                    }.distinct()
+                    val candidates = taxonomy.classify(metadata, 20) +
+                        metadataSegments.flatMap { segment -> taxonomy.search(segment, 12) }
+                    // Merge by canonical concept using the strongest score and all matched evidence.
+                    val ranked = candidates.groupBy { it.node.conceptId }.values.map { variants ->
+                        val best = variants.maxBy { it.score }
+                        best.copy(matchedTerms = variants.flatMap { it.matchedTerms }.distinct())
+                    }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
+                    if (ranked.isEmpty()) return@mapNotNull null
+                    val subjectScores = ranked.groupBy { it.node.subject }.mapValues { (_, matches) ->
+                        val specific = matches.filter(::hasSpecificTopicEvidence)
+                        val evidence = (if (specific.isNotEmpty()) specific else matches)
+                            .sortedByDescending { it.score }.take(3)
+                        val best = evidence.firstOrNull()?.score ?: 0
+                        best + evidence.drop(1).sumOf { it.score / 4 } + if (specific.isNotEmpty()) 24 else 0
+                    }.entries.sortedByDescending { it.value }
+                    val winner = subjectScores.firstOrNull() ?: return@mapNotNull null
+                    val runnerUp = subjectScores.getOrNull(1)
+                    if (runnerUp != null && winner.value - runnerUp.value < 18) {
+                        // Mixed packs remain available in the unclassified/imported route.
+                        return@mapNotNull null
+                    }
+                    val subject = winner.key
+                    val nodes = ranked.filter { it.node.subject == subject && hasSpecificTopicEvidence(it) }.map { it.node }
+                    topicMatches[row.testId] = nodes.map { it.topic }.toSet()
+                    subtopicTopics[row.testId] = ranked.asSequence()
+                        .filter { it.node.subject == subject && hasSpecificSubtopicEvidence(it) }
+                        .flatMap { match ->
+                            (listOf(match.node.subtopic) + match.node.deepTopics).asSequence()
+                                .filter { it.isNotBlank() }.map { it to match.node.topic }
+                        }.distinct().toList()
+                    subject to row
+    '''
+        rep(q,old_block,new_block,"evidence-specific MBBS topic assignment")
+        before(q,'    private fun buildIndex(active: QBankExamTrack, sourceRows: List<DashboardTestRow>): BuiltIndex {\n',
+    '''    /** A subject label alone is insufficient evidence to assign a child topic. */
+        private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean {
+            val node = match.node
+            val terms = (listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases)
+                .map { MedicalTaxonomyRepository.normalize(it) }.filter { it.length >= 2 }.toSet()
+            return match.matchedTerms.map { MedicalTaxonomyRepository.normalize(it) }.any { it in terms }
+        }
 
-    /** Subtopic rows require a direct subtopic/deep-topic term, not just a parent topic. */
-    private fun hasSpecificSubtopicEvidence(match: MedicalTaxonomyMatch): Boolean {
-        val node = match.node
-        val terms = (listOf(node.subtopic) + node.deepTopics)
-            .map { MedicalTaxonomyRepository.normalize(it) }.filter { it.length >= 2 }.toSet()
-        return terms.isNotEmpty() && match.matchedTerms.map { MedicalTaxonomyRepository.normalize(it) }.any { it in terms }
-    }
+        /** Subtopic rows require a direct subtopic/deep-topic term, not just a parent topic. */
+        private fun hasSpecificSubtopicEvidence(match: MedicalTaxonomyMatch): Boolean {
+            val node = match.node
+            val terms = (listOf(node.subtopic) + node.deepTopics)
+                .map { MedicalTaxonomyRepository.normalize(it) }.filter { it.length >= 2 }.toSet()
+            return terms.isNotEmpty() && match.matchedTerms.map { MedicalTaxonomyRepository.normalize(it) }.any { it in terms }
+        }
 
-''',"classification evidence helpers")
+    ''',"classification evidence helpers")
 
-    qt=Path(root)/"app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
-    rep(qt,'        assertTrue(activity.contains("taxonomy.classifySpecific(metadata, 40)"))\n','        assertTrue(activity.contains("taxonomy.classify(metadata, 20)"))\n        assertTrue(activity.contains("taxonomy.search(segment, 12)"))\n',"expanded metadata segment search bound")
-    rep(qt,'        assertTrue(activity.contains("ranked.firstOrNull()?.node?.subject"))\n',
-        '        assertTrue(activity.contains("hasSpecificTopicEvidence"))\n        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))\n        assertTrue(activity.contains("subjectScores"))\n        assertTrue(activity.contains("winner.value - runnerUp.value < 18"))\n        assertFalse(activity.contains("ranked.firstOrNull()?.node?.subject"))\n',"QBank contract update")
-    before(qt,'    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
-'''    @Test fun mbbsBroadSubjectLabelsDoNotFabricateChildTopicAssignments() {
-        val activity = source("ExamQBankDistributionActivity.kt")
-        assertTrue(activity.contains("variants.maxBy { it.score }"))
-        assertTrue(activity.contains("hasSpecificTopicEvidence"))
-        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))
-        assertTrue(activity.contains("Mixed packs remain available in the unclassified/imported route"))
-    }
+        qt=Path(root)/"app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
+        rep(qt,'        assertTrue(activity.contains("taxonomy.classifySpecific(metadata, 40)"))\n','        assertTrue(activity.contains("taxonomy.classify(metadata, 20)"))\n        assertTrue(activity.contains("taxonomy.search(segment, 12)"))\n',"expanded metadata segment search bound")
+        rep(qt,'        assertTrue(activity.contains("ranked.firstOrNull()?.node?.subject"))\n',
+            '        assertTrue(activity.contains("hasSpecificTopicEvidence"))\n        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))\n        assertTrue(activity.contains("subjectScores"))\n        assertTrue(activity.contains("winner.value - runnerUp.value < 18"))\n        assertFalse(activity.contains("ranked.firstOrNull()?.node?.subject"))\n',"QBank contract update")
+        before(qt,'    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
+    '''    @Test fun mbbsBroadSubjectLabelsDoNotFabricateChildTopicAssignments() {
+            val activity = source("ExamQBankDistributionActivity.kt")
+            assertTrue(activity.contains("variants.maxBy { it.score }"))
+            assertTrue(activity.contains("hasSpecificTopicEvidence"))
+            assertTrue(activity.contains("hasSpecificSubtopicEvidence"))
+            assertTrue(activity.contains("Mixed packs remain available in the unclassified/imported route"))
+        }
 
-''',"QBank regression test")
-    before(qt,'    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
-'''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
-        val repository = source("ExamQBankDistributionRepository.kt")
-        assertTrue(repository.contains("hasBothMbbsMarkers"))
-        assertTrue(repository.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
-        assertTrue(repository.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))
-    }
+    ''',"QBank regression test")
+        before(qt,'    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
+    '''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
+            val repository = source("ExamQBankDistributionRepository.kt")
+            assertTrue(repository.contains("hasBothMbbsMarkers"))
+            assertTrue(repository.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
+            assertTrue(repository.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))
+        }
 
-''',"dual-labeled MBBS import regression test")
+    ''',"dual-labeled MBBS import regression test")
 
     mt=Path(root)/"app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
     before(mt,'    @Test fun modelLabImportsMiniCpm() {\n',
