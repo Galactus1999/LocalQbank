@@ -89,6 +89,12 @@ class MedicalSubjectDistributionEngineTest {
         assertEquals("Orthopedics", distributor.classify("General Surgery", "Orthopaedics Test", "Marrow")?.subject)
     }
 
+    @Test fun conflictingOrMultipleChildSubjectEvidenceAbstains() {
+        assertNull(distributor.classify("General Medicine", "Dermatology and Psychiatry Grand Test", "Marrow"))
+        assertNull(distributor.classify("General Medicine", "Dermatology and Surgery Grand Test", "Marrow"))
+        assertNull(distributor.classify("General Medicine", "Surgery Test", "Marrow"))
+    }
+
     @Test fun sourceNativePathOutranksGenericTitleAndProvider() {
         assertEquals("Community Medicine / PSM", distributor.classify("INI-CET / PSM / Biostatistics", "Test 1", "Marrow")?.subject)
         assertEquals("General Medicine", distributor.classify("Medicine / Cardiology", "Test 1", "Marrow")?.subject)
