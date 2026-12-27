@@ -469,7 +469,7 @@ def main(root):
 
     # The unified MBBS distributor now owns both-marker handling and subject/topic
     # classification. Do not apply the legacy MedicalTaxonomy single-winner patch over it.
-    if "ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1" not in q.read_text(encoding="utf-8"):
+    if "ExamQBankClassificationEngine" not in repo.read_text(encoding="utf-8"):
         rep(repo,'        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n','        val hasIniCetMarker = containsPhrase(hay, "ini cet") || containsPhrase(hay, "inicet")\n        val hasBothMbbsMarkers = hasNeetPgMarker && hasIniCetMarker\n',"combined NEET-PG and INI-CET marker")
         rep(repo,'            QBankExamTrack.NEET_PG -> !hasIniCetMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.NEET_PG -> (!hasIniCetMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to NEET-PG")
         rep(repo,'            QBankExamTrack.INI_CET -> !hasNeetPgMarker && !hasNeetSsMarker && !hasIniSsMarker\n','            QBankExamTrack.INI_CET -> (!hasNeetPgMarker || hasBothMbbsMarkers) && !hasNeetSsMarker && !hasIniSsMarker\n',"dual-labeled pack visible to INI-CET")
