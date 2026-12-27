@@ -81,7 +81,7 @@ internal class MedicalSubjectDistributionEngine(
         if (evidence.isEmpty()) return null
 
         val scores = evidence.groupBy { it.subject }.mapValues { (_, hits) -> hits.maxOf { it.score } }
-        // NBEMS syllabus groupings place Dermatology/Psychiatry under Medicine and
+        // Some source-native/teaching hierarchies group Dermatology/Psychiatry under Medicine and
         // Orthopaedics/Anaesthesia/Radiodiagnosis under Surgery. Commercial QBanks split
         // those into the canonical 19 subjects; a specific test title must beat its umbrella.
         val titleSubjects = evidence.filter { it.field == Field.TITLE && it.score >= 118 }.map { it.subject }.distinct()
@@ -126,11 +126,13 @@ internal class MedicalSubjectDistributionEngine(
         if (!containsPhrase(segment, alias)) return false
         // Bare "medicine" is a common label for General Medicine, but it must not steal
         // Community Medicine or Forensic Medicine folders.
-        if (subject == "General Medicine" && alias == "medicine" &&
-            listOf("community medicine", "forensic medicine", "nuclear medicine").any { containsPhrase(segment, it) }) return false
-        // Orthopaedics is a separate NEET-PG subject; "orthopaedic surgery" is not General Surgery.
-        if (subject == "General Surgery" && alias == "surgery" &&
-            listOf("orthopedic surgery", "orthopaedic surgery").any { containsPhrase(segment, it) }) return false
+        if (subject == "General Medicine" && alias in setOf("medicine", "med") &&
+            listOf("community medicine", "forensic medicine", "nuclear medicine", "med legal", "medico legal", "medicolegal")
+                .any { containsPhrase(segment, it) }) return false
+        // Orthopaedics is a separate subject; "orthopaedic surg(ery)" is not General Surgery.
+        if (subject == "General Surgery" && alias in setOf("surgery", "surg") &&
+            listOf("orthopedic surgery", "orthopaedic surgery", "orthopedic surg", "orthopaedic surg")
+                .any { containsPhrase(segment, it) }) return false
         return true
     }
 
@@ -167,7 +169,7 @@ internal class MedicalSubjectDistributionEngine(
             "Pharmacology" to listOf("pharmacology", "pharma", "pharm", "pharmaco", "pharmacotherapeutics"),
             "Pathology" to listOf("pathology", "patho", "histopathology", "clinical pathology", "systemic pathology", "morbid anatomy"),
             "Microbiology" to listOf("microbiology", "micro", "bacteriology", "virology", "mycology", "parasitology"),
-            "Forensic Medicine" to listOf("forensic medicine", "forensic", "fmt", "forensic medicine and toxicology", "medical jurisprudence", "medico legal", "medicolegal"),
+            "Forensic Medicine" to listOf("forensic medicine", "forensic", "fmt", "forensic medicine and toxicology", "medical jurisprudence", "med legal", "medico legal", "medicolegal"),
             "Community Medicine / PSM" to listOf("community medicine", "communitymedicine", "psm", "preventive and social medicine", "social and preventive medicine", "preventive social medicine", "public health"),
             "General Medicine" to listOf("general medicine", "gen med", "medicine", "med", "internal medicine", "medicine and allied", "medicine allied", "medical and allied", "respiratory medicine", "pulmonology", "chest medicine", "tb and chest", "tb chest"),
             "Dermatology" to listOf("dermatology", "dermatological", "derm", "dvl", "dermatology venereology leprosy", "skin and venereal diseases", "venereology"),
@@ -176,7 +178,7 @@ internal class MedicalSubjectDistributionEngine(
             "Radiology" to listOf("radiology", "radio", "radiodiagnosis", "radio diagnosis", "radiodiagnostic", "diagnostic radiology"),
             "Anesthesiology" to listOf("anesthesiology", "anaesthesiology", "anaes", "anes", "anesthesia", "anaesthesia", "anesthetics", "anaesthetics", "anesthesia and critical care", "anaesthesia and critical care"),
             "General Surgery" to listOf("general surgery", "gen surg", "surgery", "surg", "surgical sciences", "surgery and allied", "surgery allied", "surgical"),
-            "Orthopedics" to listOf("orthopedics", "orthopaedics", "orthopedic", "ortho", "orthopaedic", "orthopedic surgery", "orthopaedic surgery", "trauma and orthopaedics"),
+            "Orthopedics" to listOf("orthopedics", "orthopaedics", "orthopedic", "ortho", "orthopaedic", "orthopedic surgery", "orthopaedic surgery", "orthopedic surg", "orthopaedic surg", "trauma and orthopaedics"),
             "ENT" to listOf("ent", "otorhinolaryngology", "otolaryngology", "ear nose throat"),
             "Ophthalmology" to listOf("ophthalmology", "ophthalmic", "ophthal", "eye"),
             "Obstetrics & Gynecology" to listOf("obstetrics and gynecology", "obstetrics and gynaecology", "obstetrics", "gynecology", "gynaecology", "gynae", "obg", "obgy", "obgyn", "obs and gynae", "obs gynae")
