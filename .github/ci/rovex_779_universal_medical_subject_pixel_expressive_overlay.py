@@ -66,7 +66,7 @@ PALETTE = '''    /** Pixel 10-inspired Material 3 palette: Indigo, Cyan, Orchid,
     private fun pixel(d: Boolean) = if (!d) roles(
         bg = rgb(247,248,252), surface = rgb(255,255,255), container = rgb(238,241,250), elevated = rgb(255,255,255),
         primary = rgb(79,70,229), onPrimary = Color.WHITE, primaryContainer = rgb(232,231,255), onPrimaryContainer = rgb(33,27,104),
-        secondary = rgb(8,145,178), tertiary = rgb(192,38,211), onSurface = rgb(21,24,39), onVariant = rgb(68,77,97),
+        secondary = rgb(14,116,144), tertiary = rgb(192,38,211), onSurface = rgb(21,24,39), onVariant = rgb(68,77,97),
         outline = rgb(169,178,199), outlineStrong = rgb(99,111,139),
         success = rgb(77,124,15), onSuccess = Color.WHITE, successContainer = rgb(236,252,203), onSuccessContainer = rgb(54,83,20),
         error = rgb(225,29,72), onError = Color.WHITE, errorContainer = rgb(255,228,230), onErrorContainer = rgb(159,18,57),
@@ -262,8 +262,8 @@ def apply(project: Path, repo: Path) -> None:
     surfaces.write_text(s, encoding="utf-8")
 
     profile = java / "RovexThemeProfile.kt"
-    p = profile.read_text(encoding="utf-8").replace("0xFF4E53C2.toInt(), 0xFF3B869D.toInt()",
-                                                    "0xFF4F46E5.toInt(), 0xFF0891B2.toInt()", 1)
+    p = profile.read_text(encoding="utf-8").replace("0xFF4E53C2.toInt(), 0xFF0E7490.toInt()",
+                                                    "0xFF4F46E5.toInt(), 0xFF0E7490.toInt()", 1)
     if "0xFF4F46E5.toInt()" not in p or "0xFF0891B2.toInt()" not in p:
         raise RuntimeError("Pixel profile accent postcondition failed")
     profile.write_text(p, encoding="utf-8")
@@ -286,7 +286,7 @@ def apply(project: Path, repo: Path) -> None:
     expressive = tests / "RovexPixelExpressiveUiRegressionSourceTest.kt"
     et = expressive.read_text(encoding="utf-8")
     et = et.replace("primary = rgb(78,83,194)", "primary = rgb(79,70,229)")
-    et = et.replace("secondary = rgb(59,134,157)", "secondary = rgb(8,145,178)")
+    et = et.replace("secondary = rgb(59,134,157)", "secondary = rgb(14,116,144)")
     et = et.replace("tertiary = rgb(111,143,45)", "tertiary = rgb(192,38,211)")
     et = et.replace("bg = rgb(7,10,17)", "bg = rgb(8,11,24)")
     expressive.write_text(et, encoding="utf-8")
