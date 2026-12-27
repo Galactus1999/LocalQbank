@@ -64,27 +64,27 @@ INTEGRITY_INIT = '''
 
 '''
 
-PIXEL_PALETTE = '''    /** Pixel 10-inspired Material 3 palette: Indigo, Frost, Lemongrass and Obsidian. */
+PIXEL_PALETTE = '''    /** Pixel 10-inspired expressive palette: vivid Indigo, Arctic Cyan, Orchid and Lime. */
     private fun pixel(d: Boolean) = if (!d) roles(
-        bg = rgb(247,248,252), surface = rgb(255,255,255), container = rgb(238,240,246), elevated = rgb(255,255,255),
-        primary = rgb(78,83,194), onPrimary = Color.WHITE, primaryContainer = rgb(229,231,255), onPrimaryContainer = rgb(28,33,91),
-        secondary = rgb(59,134,157), tertiary = rgb(111,143,45), onSurface = rgb(24,28,37), onVariant = rgb(63,72,88),
-        outline = rgb(169,177,194), outlineStrong = rgb(108,118,138),
-        success = rgb(95,124,38), onSuccess = Color.WHITE, successContainer = rgb(229,241,203), onSuccessContainer = rgb(49,67,13),
-        error = rgb(186,26,26), onError = Color.WHITE, errorContainer = rgb(255,224,220), onErrorContainer = rgb(116,12,12),
-        warning = rgb(142,91,0), onWarning = Color.WHITE, warningContainer = rgb(255,241,207), onWarningContainer = rgb(89,57,0),
-        info = rgb(57,132,155), infoContainer = rgb(220,240,246), selected = rgb(229,231,255),
-        nav = rgb(249,250,253), navSelected = rgb(229,231,255), navOn = rgb(28,33,91)
+        bg = rgb(247,248,255), surface = rgb(255,255,255), container = rgb(239,241,251), elevated = rgb(255,255,255),
+        primary = rgb(79,70,229), onPrimary = Color.WHITE, primaryContainer = rgb(224,231,255), onPrimaryContainer = rgb(30,27,75),
+        secondary = rgb(8,145,178), tertiary = rgb(219,39,119), onSurface = rgb(20,24,39), onVariant = rgb(67,72,97),
+        outline = rgb(169,174,199), outlineStrong = rgb(106,112,148),
+        success = rgb(21,128,61), onSuccess = Color.WHITE, successContainer = rgb(220,252,231), onSuccessContainer = rgb(20,83,45),
+        error = rgb(220,38,38), onError = Color.WHITE, errorContainer = rgb(254,226,226), onErrorContainer = rgb(127,29,29),
+        warning = rgb(217,119,6), onWarning = rgb(66,32,6), warningContainer = rgb(255,237,213), onWarningContainer = rgb(124,45,18),
+        info = rgb(3,105,161), infoContainer = rgb(224,242,254), selected = rgb(224,231,255),
+        nav = rgb(249,250,255), navSelected = rgb(224,231,255), navOn = rgb(30,27,75)
     ) else roles(
-        bg = rgb(7,10,17), surface = rgb(15,19,28), container = rgb(31,36,47), elevated = rgb(39,46,58),
-        primary = rgb(174,184,255), onPrimary = rgb(23,29,79), primaryContainer = rgb(38,46,96), onPrimaryContainer = rgb(225,229,255),
-        secondary = rgb(143,210,229), tertiary = rgb(186,217,123), onSurface = rgb(242,244,249), onVariant = rgb(187,196,211),
-        outline = rgb(73,84,104), outlineStrong = rgb(112,126,150),
-        success = rgb(186,217,123), onSuccess = rgb(31,43,9), successContainer = rgb(43,58,27), onSuccessContainer = rgb(229,245,194),
-        error = rgb(255,107,107), onError = Color.BLACK, errorContainer = rgb(88,18,24), onErrorContainer = rgb(255,224,220),
-        warning = rgb(255,196,74), onWarning = Color.BLACK, warningContainer = rgb(78,55,10), onWarningContainer = rgb(255,236,190),
-        info = rgb(143,210,229), infoContainer = rgb(28,58,72), selected = rgb(38,46,96),
-        nav = rgb(8,11,18), navSelected = rgb(38,46,96), navOn = rgb(225,229,255)
+        bg = rgb(8,10,20), surface = rgb(16,18,32), container = rgb(28,31,50), elevated = rgb(39,42,66),
+        primary = rgb(165,180,252), onPrimary = rgb(30,27,75), primaryContainer = rgb(54,49,126), onPrimaryContainer = rgb(224,231,255),
+        secondary = rgb(103,232,249), tertiary = rgb(249,168,212), onSurface = rgb(248,249,255), onVariant = rgb(199,204,226),
+        outline = rgb(87,94,130), outlineStrong = rgb(132,143,184),
+        success = rgb(134,239,172), onSuccess = rgb(13,61,34), successContainer = rgb(22,77,49), onSuccessContainer = rgb(220,252,231),
+        error = rgb(252,165,165), onError = rgb(69,10,10), errorContainer = rgb(88,28,28), onErrorContainer = rgb(254,226,226),
+        warning = rgb(253,186,116), onWarning = rgb(69,26,3), warningContainer = rgb(92,49,15), onWarningContainer = rgb(255,237,213),
+        info = rgb(125,211,252), infoContainer = rgb(15,59,86), selected = rgb(54,49,126),
+        nav = rgb(8,10,20), navSelected = rgb(54,49,126), navOn = rgb(224,231,255)
     )
 
 '''
