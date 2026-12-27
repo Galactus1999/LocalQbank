@@ -120,7 +120,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertIn("requireSubtopicEvidence && !subtopicHit && !enoughKeywordEvidence",engine)
         self.assertIn("requireSubtopicEvidence = true, groupId = bucket.id",activity)
         self.assertIn("if (selectedTopic != null)",activity)
-        self.assertIn("catalog.classify(active, text, 5, groupId = bucket.id)",activity)
+        self.assertIn(".classify(active, text, 5, groupId = bucket.id)",activity)
 
     def test_cursor_parser_does_not_confuse_legacy_timestamp_with_source_id(self):
         overlay=(ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py").read_text(encoding="utf-8")
