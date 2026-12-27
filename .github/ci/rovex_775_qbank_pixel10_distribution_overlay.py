@@ -569,7 +569,7 @@ def apply(project: Path, repo_root: Path) -> None:
                          "combined MBBS marker contract follows classifier ownership")
         else:
             before(qbank_contract,
-                '    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\\n',
+                '    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n',
                 '''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
         val classifier = source("ExamQBankClassificationEngine.kt")
         assertTrue(classifier.contains("hasBothMbbsMarkers"))
