@@ -104,10 +104,10 @@ internal class MedicalSubjectDistributionEngine(
 
         val topicNodes = preparedNodes.filter { prepared ->
             prepared.node.subject.equals(winner, ignoreCase = true) &&
-                prepared.topicTerms.any { term -> (pathSegments + titleSegments + sourceSegments).any { containsPhrase(normalize(it), term) } }
+                prepared.topicTerms.any { term -> (pathSegments + titleSegments).any { containsPhrase(normalize(it), term) } }
         }
         val subtopicPairs = topicNodes.asSequence().filter { prepared ->
-            prepared.subtopicTerms.any { term -> (pathSegments + titleSegments + sourceSegments).any { containsPhrase(normalize(it), term) } }
+            prepared.subtopicTerms.any { term -> (pathSegments + titleSegments).any { containsPhrase(normalize(it), term) } }
         }.flatMap { prepared ->
             (listOf(prepared.node.subtopic) + prepared.node.deepTopics).asSequence()
                 .filter(String::isNotBlank).map { it to prepared.node.topic }
