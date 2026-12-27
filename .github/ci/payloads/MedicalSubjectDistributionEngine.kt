@@ -155,7 +155,7 @@ internal class MedicalSubjectDistributionEngine(
         private const val MINIMUM_SUBJECT_EVIDENCE = 68
         private const val MIN_WINNER_MARGIN = 26
         private val PATH_SEPARATOR = Regex("[/\\\\|›>]+")
-        private val TITLE_SEPARATOR = Regex("\\s*[-–—|:]\\s*")
+        private val TITLE_SEPARATOR = Regex("\\s*[|:]\\s*")
 
         private val UMBRELLA_CHILDREN = mapOf(
             "General Medicine" to setOf("Dermatology", "Psychiatry"),
