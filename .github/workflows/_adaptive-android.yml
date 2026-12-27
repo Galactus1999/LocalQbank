@@ -555,6 +555,24 @@ jobs:
           done
           echo "PASS: Phase 775 catalogue integrity, SS classifier, Pixel 10 theme, and overlay idempotence"
 
+      - name: Apply Phase 778 universal QBank hierarchy preservation
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_778_universal_qbank_hierarchy_overlay.py"
+          test -s "$runner"
+          python3 -m py_compile "$runner" tools/tests/test_rovex_778_universal_qbank_hierarchy.py
+          python3 tools/tests/test_rovex_778_universal_qbank_hierarchy.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            before="$(find "$target/app/src/main/java/com/localqbank/library" "$target/app/src/test/java/com/localqbank/library" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')"
+            python3 "$runner" "$target"
+            after="$(find "$target/app/src/main/java/com/localqbank/library" "$target/app/src/test/java/com/localqbank/library" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')"
+            [[ "$before" == "$after" ]] || { echo "FAIL: Phase 778 overlay is not idempotent for $target"; exit 1; }
+          done
+          echo "PASS: Phase 778 universal hierarchy preservation, set identity and idempotence"
+
       - name: Apply Ben evidence metadata validation
         shell: bash
         run: |
