@@ -155,25 +155,25 @@ internal class MedicalSubjectDistributionEngine(
         )
 
         private val SUBJECT_ALIASES: Map<String, List<String>> = linkedMapOf(
-            "Anatomy" to listOf("anatomy", "gross anatomy", "embryology", "histology", "neuroanatomy", "anatomical sciences"),
-            "Physiology" to listOf("physiology", "human physiology"),
-            "Biochemistry" to listOf("biochemistry", "biochemical sciences", "clinical biochemistry"),
-            "Pharmacology" to listOf("pharmacology", "pharmaco", "pharmacotherapeutics"),
-            "Pathology" to listOf("pathology", "histopathology", "clinical pathology", "systemic pathology", "morbid anatomy"),
-            "Microbiology" to listOf("microbiology", "bacteriology", "virology", "mycology", "parasitology"),
+            "Anatomy" to listOf("anatomy", "anat", "gross anatomy", "embryology", "histology", "neuroanatomy", "anatomical sciences"),
+            "Physiology" to listOf("physiology", "physio", "human physiology"),
+            "Biochemistry" to listOf("biochemistry", "biochem", "biochemical sciences", "clinical biochemistry"),
+            "Pharmacology" to listOf("pharmacology", "pharma", "pharm", "pharmaco", "pharmacotherapeutics"),
+            "Pathology" to listOf("pathology", "patho", "histopathology", "clinical pathology", "systemic pathology", "morbid anatomy"),
+            "Microbiology" to listOf("microbiology", "micro", "bacteriology", "virology", "mycology", "parasitology"),
             "Forensic Medicine" to listOf("forensic medicine", "forensic", "fmt", "forensic medicine and toxicology", "medical jurisprudence", "medico legal", "medicolegal"),
             "Community Medicine / PSM" to listOf("community medicine", "communitymedicine", "psm", "preventive and social medicine", "social and preventive medicine", "preventive social medicine", "public health"),
-            "General Medicine" to listOf("general medicine", "medicine", "internal medicine", "medicine and allied", "medicine allied", "medical and allied", "respiratory medicine", "pulmonology", "chest medicine", "tb and chest", "tb chest"),
-            "Dermatology" to listOf("dermatology", "dermatological", "dvl", "dermatology venereology leprosy", "skin and venereal diseases", "venereology"),
-            "Psychiatry" to listOf("psychiatry", "psychiatric", "mental health", "behavioral sciences", "behavioural sciences"),
-            "Pediatrics" to listOf("pediatrics", "paediatrics", "paediatric", "pediatric", "child health"),
-            "Radiology" to listOf("radiology", "radiodiagnosis", "radio diagnosis", "radiodiagnostic", "diagnostic radiology"),
-            "Anesthesiology" to listOf("anesthesiology", "anaesthesiology", "anesthesia", "anaesthesia", "anesthetics", "anaesthetics", "anesthesia and critical care", "anaesthesia and critical care"),
-            "General Surgery" to listOf("general surgery", "surgery", "surgical sciences", "surgery and allied", "surgery allied", "surgical"),
-            "Orthopedics" to listOf("orthopedics", "orthopaedics", "orthopedic", "orthopaedic", "orthopedic surgery", "orthopaedic surgery", "trauma and orthopaedics"),
+            "General Medicine" to listOf("general medicine", "gen med", "medicine", "med", "internal medicine", "medicine and allied", "medicine allied", "medical and allied", "respiratory medicine", "pulmonology", "chest medicine", "tb and chest", "tb chest"),
+            "Dermatology" to listOf("dermatology", "dermatological", "derm", "dvl", "dermatology venereology leprosy", "skin and venereal diseases", "venereology"),
+            "Psychiatry" to listOf("psychiatry", "psychiatric", "psych", "mental health", "behavioral sciences", "behavioural sciences"),
+            "Pediatrics" to listOf("pediatrics", "paediatrics", "paediatric", "pediatric", "paeds", "peds", "child health"),
+            "Radiology" to listOf("radiology", "radio", "radiodiagnosis", "radio diagnosis", "radiodiagnostic", "diagnostic radiology"),
+            "Anesthesiology" to listOf("anesthesiology", "anaesthesiology", "anaes", "anes", "anesthesia", "anaesthesia", "anesthetics", "anaesthetics", "anesthesia and critical care", "anaesthesia and critical care"),
+            "General Surgery" to listOf("general surgery", "gen surg", "surgery", "surg", "surgical sciences", "surgery and allied", "surgery allied", "surgical"),
+            "Orthopedics" to listOf("orthopedics", "orthopaedics", "orthopedic", "ortho", "orthopaedic", "orthopedic surgery", "orthopaedic surgery", "trauma and orthopaedics"),
             "ENT" to listOf("ent", "otorhinolaryngology", "otolaryngology", "ear nose throat"),
             "Ophthalmology" to listOf("ophthalmology", "ophthalmic", "ophthal", "eye"),
-            "Obstetrics & Gynecology" to listOf("obstetrics and gynecology", "obstetrics and gynaecology", "obstetrics", "gynecology", "gynaecology", "obg", "obgy", "obgyn", "obs and gynae", "obs gynae")
+            "Obstetrics & Gynecology" to listOf("obstetrics and gynecology", "obstetrics and gynaecology", "obstetrics", "gynecology", "gynaecology", "gynae", "obg", "obgy", "obgyn", "obs and gynae", "obs gynae")
         )
     }
 }
