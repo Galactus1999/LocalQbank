@@ -1,0 +1,93 @@
+package com.localqbank.library
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MedicalSubjectDistributionEngineTest {
+    private val subjects = listOf(
+        "Anatomy", "Physiology", "Biochemistry", "Pharmacology", "Pathology", "Microbiology",
+        "Forensic Medicine", "Community Medicine / PSM", "General Medicine", "Dermatology",
+        "Psychiatry", "Pediatrics", "Radiology", "Anesthesiology", "General Surgery",
+        "Orthopedics", "ENT", "Ophthalmology", "Obstetrics & Gynecology"
+    )
+    private val nodes = listOf(
+        MedicalTaxonomyNode("General Medicine", "Cardiology", "Ischemic heart disease", listOf("Acute coronary syndrome"), listOf("cardiology"), "gm.cardio.ihd"),
+        MedicalTaxonomyNode("Community Medicine / PSM", "Biostatistics", "Statistical tests", listOf("Sensitivity and specificity"), listOf("biostatistics"), "psm.bio.tests"),
+        MedicalTaxonomyNode("General Surgery", "Trauma", "Initial trauma management", listOf("ATLS"), listOf("trauma surgery"), "surgery.trauma"),
+        MedicalTaxonomyNode("Radiology", "Chest imaging", "Thoracic radiology", listOf("Chest X-ray"), listOf("chest radiology"), "radio.chest")
+    )
+    private val distributor = MedicalSubjectDistributionEngine(subjects, nodes)
+
+    @Test fun allNineteenCanonicalSubjectNamesResolveToTheirOwnBucket() {
+        subjects.forEach { subject ->
+            assertEquals(subject, distributor.classify(subject, "Test 1", "Marrow")?.subject)
+        }
+    }
+
+    @Test fun commonIndianQbankLabelsResolveWithoutCrossSubjectContamination() {
+        val cases = listOf(
+            "Medicine" to "General Medicine",
+            "Medicine Test 1" to "General Medicine",
+            "Internal Medicine Test" to "General Medicine",
+            "Surgery Test 1" to "General Surgery",
+            "PSM Test 1" to "Community Medicine / PSM",
+            "FMT Test 1" to "Forensic Medicine",
+            "OBG Test 1" to "Obstetrics & Gynecology",
+            "OBGY Test 1" to "Obstetrics & Gynecology",
+            "Paediatrics Test 1" to "Pediatrics",
+            "Radiodiagnosis Test 1" to "Radiology",
+            "Anaesthesia Test 1" to "Anesthesiology",
+            "DVL Test 1" to "Dermatology",
+            "ENT Test 1" to "ENT",
+            "Ophthal Test 1" to "Ophthalmology"
+        )
+        cases.forEach { (label, expected) ->
+            assertEquals("Failed to classify '$label'", expected, distributor.classify("", label, "Marrow")?.subject)
+        }
+    }
+
+    @Test fun genericTestSuffixCannotTurnMedicineIntoCommunityMedicine() {
+        assertEquals("General Medicine", distributor.classify("", "Medicine Test 1", "Imported")?.subject)
+        assertEquals("General Medicine", distributor.classify("", "Medicine Module 02", "PrepLadder")?.subject)
+    }
+
+    @Test fun communityAndForensicMedicineAreProtectedFromBareMedicineAlias() {
+        assertEquals("Community Medicine / PSM", distributor.classify("", "Community Medicine Test", "Marrow")?.subject)
+        assertEquals("Forensic Medicine", distributor.classify("", "Forensic Medicine Test", "Marrow")?.subject)
+    }
+
+    @Test fun ambiguousMixedTestsRemainUnclassifiedInsteadOfBeingForced() {
+        assertNull(distributor.classify("", "Medicine and Surgery Grand Test", "Imported"))
+        assertNull(distributor.classify("", "Grand Test 01", "Marrow"))
+        assertNull(distributor.classify("", "Custom Module", "Imported"))
+    }
+
+    @Test fun specificChildSubjectOverridesBroadOfficialSyllabusUmbrella() {
+        assertEquals("Dermatology", distributor.classify("General Medicine", "Dermatology Test", "Marrow")?.subject)
+        assertEquals("Radiology", distributor.classify("General Surgery", "Radiodiagnosis Test", "Marrow")?.subject)
+        assertEquals("Orthopedics", distributor.classify("General Surgery", "Orthopaedics Test", "Marrow")?.subject)
+    }
+
+    @Test fun sourceNativePathOutranksGenericTitleAndProvider() {
+        assertEquals("Community Medicine / PSM", distributor.classify("INI-CET / PSM / Biostatistics", "Test 1", "Marrow")?.subject)
+        assertEquals("General Medicine", distributor.classify("Medicine / Cardiology", "Test 1", "Marrow")?.subject)
+    }
+
+    @Test fun specificTopicAndSubtopicEvidenceStayInsideWinningSubject() {
+        val assignment = distributor.classify("General Medicine / Cardiology / Ischemic heart disease", "Test 1", "Marrow")
+        assertEquals("General Medicine", assignment?.subject)
+        assertTrue(assignment?.topicNames?.contains("Cardiology") == true)
+        assertTrue(assignment?.subtopicTopics?.contains("Ischemic heart disease" to "Cardiology") == true)
+    }
+
+    @Test fun distributorRequiresExactlyNineteenCanonicalSubjects() {
+        try {
+            MedicalSubjectDistributionEngine(subjects.dropLast(1), nodes)
+            throw AssertionError("Expected a 19-subject contract failure")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("exactly 19"))
+        }
+    }
+}
