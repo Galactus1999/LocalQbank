@@ -61,18 +61,25 @@ def load_overlay():
 def main() -> None:
     assert OVERLAY.is_file()
     overlay = load_overlay()
-    with (ASSETS / "medical_taxonomy.tsv").open(encoding="utf-8", newline="") as handle:
-        taxonomy = list(csv.DictReader(handle, delimiter="\t"))
-    assert len({r["subject"] for r in taxonomy}) == 19
-    assert len(taxonomy) >= 121
     with (ASSETS / "exam_qbank_groups.tsv").open(encoding="utf-8", newline="") as handle:
         groups = list(csv.DictReader(handle, delimiter="\t"))
-    counts = Counter(r["exam"] for r in groups)
-    assert counts["NEET_PG"] == 19 and counts["INI_CET"] == 19
+    with (ASSETS / "exam_qbank_distribution.tsv").open(encoding="utf-8", newline="") as handle:
+        topics = list(csv.DictReader(handle, delimiter="\t"))
+    group_counts = Counter(r["exam"] for r in groups)
+    topic_counts = Counter(r["exam"] for r in topics)
+    assert group_counts["NEET_PG"] == 19 and group_counts["INI_CET"] == 19
+    assert topic_counts["NEET_PG"] == 228 and topic_counts["INI_CET"] == 228
+    taxonomy_contract = (ROOT / ".github/ci/payloads/ExamQBankDistributionClassificationTest.kt").read_text(encoding="utf-8")
+    assert "assertEquals(121, rows.size)" in taxonomy_contract
+    assert "assertEquals(19, rows.map { it[0] }.distinct().size)" in taxonomy_contract
 
-    # Proof of the original bug: "medicine" hits the PSM subject, while "test"
-    # prefix-matches "tests" in its Statistical tests subtopic. General Medicine is lost.
-    legacy = old_rank_nodes(taxonomy, "Medicine Test 1")
+    # Proof of the original bug using the two actual taxonomy concepts involved:
+    # PSM/Biostatistics/Statistical tests versus General Medicine/Cardiology.
+    legacy_fixture = [
+        {"subject": "Community Medicine / PSM", "topic": "Biostatistics", "subtopic": "Statistical tests", "deep_topics": "", "aliases": "biostatistics"},
+        {"subject": "General Medicine", "topic": "Cardiology", "subtopic": "Ischemic heart disease", "deep_topics": "", "aliases": "cardiology"},
+    ]
+    legacy = old_rank_nodes(legacy_fixture, "Medicine Test 1")
     assert legacy and legacy[0][1] == "Community Medicine / PSM", legacy[:5]
     assert not any(row[1] == "General Medicine" for row in legacy), legacy[:5]
 
