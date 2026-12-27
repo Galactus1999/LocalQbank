@@ -41,6 +41,7 @@ def main() -> None:
         assert "if (isQuestion(v)) return" in source
         assert "hierarchy" in source and "structural" in source and "nativeId" in source
         assert "contentFingerprint = digest.digest()" in source and "hasDirectQuestionArray" in source
+        assert len(source.splitlines()) > 15, "native parser must retain physical Kotlin line boundaries"
         web = extractor.read_text(encoding="utf-8")
         assert "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V2" in web
         assert "labels.slice(0,-1)" in web and "cleanPath" in web and "identity" in web
@@ -85,9 +86,11 @@ def main() -> None:
         legacy_web = legacy_extractor.read_text(encoding="utf-8")
         assert "ROVEX_PHASE_778_WEB_FALLBACK_HIERARCHY_V2" in legacy_web
         assert "addTest(section,qs,prefix||'',doc)" in legacy_web
+        assert "\\n function extractValue" not in legacy_web, "legacy WebView splice must insert a real line break"
         legacy_parser_source = legacy_parser.read_text(encoding="utf-8")
         assert "val normalizedPath = t.path.orEmpty()" in legacy_parser_source
         assert "if (seenTest.add(key)) result.add(t)" in legacy_parser_source
+        assert len(legacy_parser_source.splitlines()) > 15, "legacy dedupe fallback must not collapse Kotlin source into escaped one-line text"
         first_legacy = legacy_web
         overlay.apply(legacy_project)
         assert legacy_extractor.read_text(encoding="utf-8") == first_legacy, "Legacy WebView overlay must be idempotent"
