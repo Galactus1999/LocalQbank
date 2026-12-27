@@ -77,6 +77,8 @@ def main() -> None:
     assert 'versionCode = 845' in overlay and 'versionCode = 846' in overlay
     assert 'versionName = "8.3.759"' in overlay and 'versionName = "8.3.760"' in overlay
     assert "Pixel 10-inspired Material 3 palette" in overlay
+    for color in ("rgb(79,70,229)", "rgb(8,145,178)", "rgb(219,39,119)", "rgb(165,180,252)", "rgb(103,232,249)", "rgb(249,168,212)"):
+        assert color in overlay, f"missing vivid Pixel accent: {color}"
     assert "roles.surfaceContainer" in overlay and "setColor(fill)" in overlay
     assert "rovex_pixel10_panels.json" in overlay
     assert "val accent = dashboardAccent(context, variant)\n        val dark = ThemeManager.isDark(context)" in overlay
