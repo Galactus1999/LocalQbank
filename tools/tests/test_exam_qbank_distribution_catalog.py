@@ -95,6 +95,9 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertIn("catalog.classifyGroup(active, metadata)", activity)
         self.assertIn("catalog.groups(active).map { group ->", activity)
         self.assertNotIn("MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)", activity)
+        runtime_test=(ROOT / "app/src/test/java/com/localqbank/library/ExamQBankMbbsDistributionRuntimeTest.kt").read_text(encoding="utf-8")
+        self.assertIn("everyMbbsSubjectCanClassifyARepresentativeImportedSetAndItsChildren", runtime_test)
+        self.assertIn("iniCetRadiodiagnosisRetainsItsIntentionalEmptyFifthColumn", runtime_test)
         self.assertIn("fun classifyGroup(exam: QBankExamTrack, text: String)", engine)
         for exam in ("NEET_PG", "INI_CET"):
             for row in (r for r in self.rows if r["exam"] == exam):
