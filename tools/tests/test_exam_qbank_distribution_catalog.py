@@ -108,6 +108,8 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
     def test_ini_cet_trailing_empty_course_field_is_not_dropped(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
         self.assertEqual(2, repository.count("line.split('\\t', limit = 5)"))
+        overlay=(ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py").read_text(encoding="utf-8")
+        self.assertIn("ExamQBankMbbsDistributionRuntimeTest.kt", overlay)
         self.assertIn("groupMetadata.size == 104", repository)
         self.assertIn("topics.size == 888", repository)
         radiology=next(r for r in self.groups if r["exam"]=="INI_CET" and r["group_id"]=="radiodiagnosis")
