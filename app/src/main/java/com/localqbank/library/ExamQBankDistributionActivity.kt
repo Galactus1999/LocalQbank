@@ -167,18 +167,27 @@ class ExamQBankDistributionActivity : Activity() {
     private fun buckets(active: QBankExamTrack): List<Bucket> {
         if (bucketCacheTrack == active && bucketCacheRows === rows) return bucketCache.orEmpty()
         val computed = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
-            val taxonomy = MedicalTaxonomyRepository.get(applicationContext)
-            val examCatalog = ExamQBankDistributionRepository.get(applicationContext)
+            val catalog = ExamQBankDistributionRepository.get(applicationContext)
+            check(catalog.hasRequiredGroups(active)) {
+                "${active.label} distribution catalogue must contain exactly 19 subjects and 228 topic nodes"
+            }
+            // The selected exam lane is the context for unmarked imported QBanks.
+            // Only explicit contradictory exam markers exclude a set; subject matching
+            // is performed by the same classifier that owns the 19-subject catalogue.
             val classified = rows.mapNotNull { row ->
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
-                if (!examCatalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
-                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
-                subject?.let { it to row }
+                if (!catalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
+                catalog.classifyGroup(active, metadata)?.group?.id?.let { it to row }
             }.groupBy({ it.first }, { it.second })
-            taxonomy.subjects().map { subject ->
-                val nodes = taxonomy.nodesForSubject(subject)
-                val subtitle = if (active == QBankExamTrack.INI_CET) "INI-CET • integrated MBBS curriculum" else "NEET-PG • MBBS broad specialty"
-                Bucket(subject, subject, subtitle, emptyList(), nodes.map { it.topic }.distinct(), classified[subject].orEmpty())
+            catalog.groups(active).map { group ->
+                Bucket(
+                    group.id,
+                    group.name,
+                    if (active == QBankExamTrack.INI_CET) "INI-CET • integrated MBBS curriculum" else "NEET-PG • MBBS broad specialty",
+                    emptyList(),
+                    group.topics.map { it.topic }.distinct(),
+                    classified[group.id].orEmpty()
+                )
             }
         } else {
             val catalog = ExamQBankDistributionRepository.get(applicationContext)
@@ -241,7 +250,7 @@ class ExamQBankDistributionActivity : Activity() {
             addHeading(if (active == QBankExamTrack.NEET_SS) "Super-specialty courses covered" else "Courses / specialties")
             addNote(bucket.courseLabels.joinToString(" • "))
         }
-        if ((active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) && selectedTopic != null) {
+        if (selectedTopic != null) {
             addCard("← Back to group topics", "Return to the topic list") {
                 selectedTopic = null
                 selectedSubtopic = null
@@ -254,9 +263,9 @@ class ExamQBankDistributionActivity : Activity() {
                 .map { it.subtopic }.distinct()
             val rowsBySubtopic = bucket.matchingRows.associate { row ->
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
-                val matched = catalog.classify(active, metadata, 10, requireSubtopicEvidence = true)
-                    .filter { it.topic.groupId == bucket.id && it.topic.topic == selectedTopic }
-                    .map { it.topic.subtopic }.toSet()
+                val matched = catalog.classify(
+                    active, metadata, 10, requireSubtopicEvidence = true, groupId = bucket.id
+                ).filter { it.topic.topic == selectedTopic }.map { it.topic.subtopic }.toSet()
                 row.testId to matched
             }
             subtopicLabels.forEach { subtopic ->
@@ -279,13 +288,9 @@ class ExamQBankDistributionActivity : Activity() {
         }
         val topicMatches = bucket.matchingRows.associate { row ->
             val text = listOf(row.source, row.path, row.name).joinToString(" ")
-            val matchedTopics = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
-                MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)
-                    .filter { it.node.subject == bucket.id }.map { it.node.topic }.toSet()
-            } else {
-                ExamQBankDistributionRepository.get(applicationContext).classify(active, text, 5)
-                    .filter { it.topic.groupId == bucket.id }.map { it.topic.topic }.toSet()
-            }
+            val matchedTopics = ExamQBankDistributionRepository.get(applicationContext)
+                .classify(active, text, 5, groupId = bucket.id)
+                .map { it.topic.topic }.toSet()
             row.testId to matchedTopics
         }
         bucket.topicLabels.forEach { topic ->
@@ -295,7 +300,7 @@ class ExamQBankDistributionActivity : Activity() {
             addCard(topic, "${topicRows.size} tests • $topicSolved/$topicTotal solved") {
                 selectedTopic = topic
                 selectedSubtopic = null
-                if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) showTests(topicRows) else render()
+                render()
             }
         }
         if (bucket.matchingRows.isEmpty()) addNote("No imported tests are currently classified into this group. Import a QBank with specialty/topic names in its file or section metadata; unclassified material remains available under Imported QBanks. Counts reflect conservative test-level metadata matching, not question-level tagging.")
