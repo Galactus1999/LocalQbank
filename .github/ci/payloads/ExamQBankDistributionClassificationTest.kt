@@ -132,11 +132,17 @@ class ExamQBankDistributionClassificationTest {
         val activitySource = File(root.parentFile, "java/com/localqbank/library/ExamQBankDistributionActivity.kt").readText()
         // Normalize whitespace so this contract checks Kotlin semantics rather than formatting.
         val normalizedActivity = activitySource.replace(Regex("\\s+"), " ")
+        // The current indexed projection builds specialty-scoped topic/subtopic maps once;
+        // it no longer performs per-render classify(active, text, 5, ...) calls.
         assertTrue(normalizedActivity.contains("catalog.classifyGroup(active, metadata)"))
-        assertTrue(normalizedActivity.contains("requireSubtopicEvidence = true, groupId = bucket.id"))
-        assertTrue(normalizedActivity.contains("classify(active, text, 5, groupId = bucket.id)"))
-        assertTrue(normalizedActivity.contains("if (selectedTopic != null)"))
-        assertTrue(normalizedActivity.contains("unclassified material remains available under Imported QBanks"))
+        assertTrue(normalizedActivity.contains("catalog.classify(active, metadata, 10, groupId = group.id)"))
+        assertTrue(normalizedActivity.contains("catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)"))
+        assertTrue(normalizedActivity.contains("topicIndex.getOrPut(bucket.id to topic)"))
+        assertTrue(normalizedActivity.contains("subtopicIndex.getOrPut(Triple(bucket.id, topic, subtopic))"))
+        assertTrue(normalizedActivity.contains("taxonomy.classifySpecific(metadata, 40)"))
+        assertTrue(normalizedActivity.contains("selectedTopic != null -> subtopicItems(active)"))
+        assertTrue(normalizedActivity.contains("Mixed / not confidently classified"))
+        assertTrue(normalizedActivity.contains("All eligible imported questions"))
     }
 
     @Test fun correctedIniSsGroupNamesAgreeWithTheirCourseFamilies() {
