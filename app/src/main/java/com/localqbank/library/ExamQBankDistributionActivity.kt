@@ -257,7 +257,7 @@ class ExamQBankDistributionActivity : Activity() {
             addHeading(if (active == QBankExamTrack.NEET_SS) "Super-specialty courses covered" else "Courses / specialties")
             addNote(bucket.courseLabels.joinToString(" • "))
         }
-        if (selectedTopic != null) {
+        if ((active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) && selectedTopic != null) {
             addCard("← Back to group topics", "Return to the topic list") {
                 selectedTopic = null
                 selectedSubtopic = null
@@ -295,9 +295,14 @@ class ExamQBankDistributionActivity : Activity() {
         }
         val topicMatches = bucket.matchingRows.associate { row ->
             val text = listOf(row.source, row.path, row.name).joinToString(" ")
-            val matchedTopics = ExamQBankDistributionRepository.get(applicationContext)
-                .classify(active, text, 5, groupId = bucket.id)
-                .map { it.topic.topic }.toSet()
+            val matchedTopics = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
+                MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)
+                    .filter { it.node.subject == bucket.id }.map { it.node.topic }.toSet()
+            } else {
+                ExamQBankDistributionRepository.get(applicationContext)
+                    .classify(active, text, 5, groupId = bucket.id)
+                    .map { it.topic.topic }.toSet()
+            }
             row.testId to matchedTopics
         }
         bucket.topicLabels.forEach { topic ->
@@ -307,7 +312,7 @@ class ExamQBankDistributionActivity : Activity() {
             addCard(topic, "${topicRows.size} tests • $topicSolved/$topicTotal solved") {
                 selectedTopic = topic
                 selectedSubtopic = null
-                render()
+                if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) showTests(topicRows) else render()
             }
         }
         if (bucket.matchingRows.isEmpty()) addNote("No imported tests are currently classified into this group. Import a QBank with specialty/topic names in its file or section metadata; unclassified material remains available under Imported QBanks. Counts reflect conservative test-level metadata matching, not question-level tagging.")
