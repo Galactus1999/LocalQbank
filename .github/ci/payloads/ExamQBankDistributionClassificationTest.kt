@@ -125,6 +125,7 @@ class ExamQBankDistributionClassificationTest {
         assertTrue(medicalSource.contains("Malformed medical_taxonomy.tsv row"))
         assertTrue(medicalSource.contains("Unable to load the canonical medical curriculum taxonomy"))
         assertTrue(medicalSource.contains("hasValidCurriculum"))
+        assertTrue(medicalSource.contains("it.length >= 2 && it != normalize(node.subject)"))
     }
 
     @Test fun mbbsActivityUsesCanonicalTaxonomyAndKeepsSsClassificationScoped() {
