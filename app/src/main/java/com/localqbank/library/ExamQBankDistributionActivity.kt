@@ -168,34 +168,36 @@ class ExamQBankDistributionActivity : Activity() {
 
     private fun buckets(active: QBankExamTrack): List<Bucket> {
         if (bucketCacheTrack == active && bucketCacheRows === rows) return bucketCache.orEmpty()
-        // ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1
         val computed = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
-            val catalog = ExamQBankDistributionRepository.get(applicationContext)
-            check(catalog.hasRequiredGroups(active)) {
-                "${active.label} distribution catalogue must contain exactly 19 subjects and 228 topic nodes"
+            // Preserve the previously working canonical MBBS distributor. The 19-subject
+            // MedicalTaxonomyRepository owns subject/topic classification; the newer
+            // exam catalogue is supplementary and must not replace its proven aliases/ranker.
+            val taxonomy = MedicalTaxonomyRepository.get(applicationContext)
+            val examCatalog = ExamQBankDistributionRepository.get(applicationContext)
+            check(examCatalog.hasRequiredGroups(active)) {
+                "${active.label} supplementary topic catalogue failed its integrity check"
             }
-            // The selected exam lane is the context for unmarked imported QBanks.
-            // Only explicit contradictory exam markers exclude a set; subject matching
-            // is performed by the same classifier that owns the 19-subject catalogue.
+            check(taxonomy.hasValidCurriculum()) {
+                "The canonical 19-subject MBBS curriculum catalogue is incomplete or corrupted"
+            }
             val classified = rows.mapNotNull { row ->
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
-                if (!catalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
-                catalog.classifyGroup(active, metadata)?.group?.id?.let { it to row }
+                if (!examCatalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
+                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
+                subject?.let { it to row }
             }.groupBy({ it.first }, { it.second })
-            catalog.groups(active).map { group ->
-                Bucket(
-                    group.id,
-                    group.name,
-                    if (active == QBankExamTrack.INI_CET) "INI-CET • integrated MBBS curriculum" else "NEET-PG • MBBS broad specialty",
-                    emptyList(),
-                    group.topics.map { it.topic }.distinct(),
-                    classified[group.id].orEmpty()
-                )
+            taxonomy.subjects().map { subject ->
+                val nodes = taxonomy.nodesForSubject(subject)
+                val subtitle = if (active == QBankExamTrack.INI_CET)
+                    "INI-CET • integrated MBBS curriculum"
+                else "NEET-PG • MBBS broad specialty"
+                Bucket(subject, subject, subtitle, emptyList(), nodes.map { it.topic }.distinct(), classified[subject].orEmpty())
             }
         } else {
             val catalog = ExamQBankDistributionRepository.get(applicationContext)
             val classified = rows.mapNotNull { row ->
-                val groupId = catalog.classifyGroup(active, listOf(row.source, row.path, row.name).joinToString(" "))?.group?.id
+                val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
+                val groupId = catalog.classifyGroup(active, metadata)?.group?.id
                 groupId?.let { it to row }
             }.groupBy({ it.first }, { it.second })
             catalog.groups(active).map { group ->
