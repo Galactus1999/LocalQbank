@@ -500,7 +500,7 @@ def main(root):
                     // Preserve subject-level placement when an imported pack carries only
                     // its specialty label. Do not invent topic/subtopic assignments.
                     fun normalized(value: String) = value.lowercase()
-                        .replace(Regex("[^a-z0-9]+"), " ").replace(Regex("\\s+"), " ").trim()
+                        .replace(Regex("[^a-z0-9]+"), " ").replace(Regex("\\\\s+"), " ").trim()
                     fun hasPhrase(hay: String, term: String) = term.isNotBlank() &&
                         (" $hay ").contains(" $term ")
                     val hay = normalized(metadataSegments.joinToString(" "))
