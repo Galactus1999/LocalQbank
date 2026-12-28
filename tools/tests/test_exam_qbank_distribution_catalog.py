@@ -134,7 +134,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
         self.assertIn("requireSubtopicEvidence && !subtopicHit && !enoughKeywordEvidence",engine)
         self.assertIn("requireSubtopicEvidence = true, groupId = bucket.id",activity)
-        self.assertIn("if (selectedTopic != null)",activity)
+        self.assertIn("if ((active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) && selectedTopic != null)",activity)
         self.assertIn(".classify(active, text, 5, groupId = bucket.id)",activity)
 
     def test_cursor_parser_does_not_confuse_legacy_timestamp_with_source_id(self):
