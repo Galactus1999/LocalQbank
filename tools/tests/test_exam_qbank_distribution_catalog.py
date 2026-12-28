@@ -105,6 +105,11 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertNotIn("catalog.classifyGroup(active, metadata)?.group?.id?.let { it to row }", activity)
         runtime_test=(ROOT / "app/src/test/java/com/localqbank/library/ExamQBankMbbsDistributionRuntimeTest.kt").read_text(encoding="utf-8")
         self.assertIn("everyMbbsSubjectCanClassifyARepresentativeImportedSetAndItsChildren", runtime_test)
+        phase24=(ROOT / ".github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py").read_text(encoding="utf-8")
+        self.assertIn("if (ranked.isEmpty())", phase24)
+        self.assertIn("taxonomy.subjects().mapNotNull { subject ->", phase24)
+        self.assertIn("topicMatches[row.testId] = emptySet()", phase24)
+        self.assertIn("subtopicTopics[row.testId] = emptyList()", phase24)
         self.assertIn("iniCetRadiodiagnosisRetainsItsIntentionalEmptyFifthColumn", runtime_test)
         self.assertIn("fun classifyGroup(exam: QBankExamTrack, text: String)", engine)
         for exam in ("NEET_PG", "INI_CET"):
