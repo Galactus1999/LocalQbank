@@ -135,15 +135,18 @@ class ExamQBankDistributionClassificationTest {
         // source of truth for MBBS subjects and topics. The newer catalogue remains
         // authoritative only for NEET-SS / INI-SS.
         assertTrue(activity.contains("MedicalTaxonomyRepository.get(applicationContext)"))
-        assertTrue(activity.contains("taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject"))
+        assertTrue(activity.contains("taxonomy.classifySpecific(metadata, 40)"))
+        assertTrue(activity.contains("val candidates = taxonomy.subjects().filter { candidate ->"))
+        assertTrue(activity.contains("candidates.maxByOrNull { it.length }"))
+        assertTrue(activity.contains("topicMatches[row.testId] = nodes.map { it.topic }.toSet()"))
+        assertTrue(activity.contains("subtopicTopics[row.testId] = nodes.flatMap"))
         assertTrue(activity.contains("taxonomy.subjects().map { subject ->"))
         assertTrue(activity.contains("taxonomy.nodesForSubject(subject)"))
-        assertTrue(activity.contains("taxonomy.classify(text, 5)"))
-        assertTrue(activity.contains("if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) showTests(topicRows) else render()"))
+        assertTrue(activity.contains("MedicalTaxonomyRepository.get(applicationContext).search(needle, 12)"))
         assertTrue(activity.contains("catalog.classifyGroup(active, metadata)"))
-        assertTrue(activity.contains("catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = bucket.id)"))
-        assertTrue(activity.contains("active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS"))
-        assertTrue(activity.contains("examCatalog.isCompatibleTrack(active, metadata)"))
+        assertTrue(activity.contains("catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)"))
+        assertTrue(activity.contains("catalog.isCompatibleTrack(active, metadata)"))
+        assertTrue(activity.contains("active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET"))
     }
 
     @Test fun correctedIniSsGroupNamesAgreeWithTheirCourseFamilies() {
