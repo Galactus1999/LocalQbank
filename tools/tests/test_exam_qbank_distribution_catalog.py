@@ -96,7 +96,7 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         self.assertIn("taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject", activity)
         self.assertIn("taxonomy.subjects().map { subject ->", activity)
         self.assertIn("taxonomy.nodesForSubject(subject)", activity)
-        self.assertIn("taxonomy.classify(text, 5)", activity)
+        self.assertIn("MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)", activity)
         self.assertIn("catalog.classifyGroup(active, metadata)", activity)  # SS lanes only
         self.assertIn("catalog.groups(active).map { group ->", activity)
         self.assertIn("ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1", activity)
