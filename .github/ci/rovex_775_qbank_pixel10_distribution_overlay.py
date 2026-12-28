@@ -89,7 +89,7 @@ PIXEL_PALETTE = '''    /** Pixel 10-inspired Material 3 palette: vivid Indigo, A
 
 '''
 
-DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each card is a complete, distinct chromatic surface. */
+DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; solid Pixel 10 dashboard panels use six distinct chromatic hues. */
     fun dashboardAccent(context: Context, variant: Int): Int {
         if (ThemeManager.get(context) == ThemeManager.PIXEL) {
             val roles = ThemeManager.colorRoles(context)
