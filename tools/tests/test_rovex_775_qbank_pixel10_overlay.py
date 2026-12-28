@@ -66,7 +66,7 @@ def main() -> None:
         "oneUniqueClinicalKeywordCanClassifyAChildButGenericParentCannot",
         "parentTopicEvidenceDoesNotFanOutIntoChildSubtopics",
         "catalogParsersFailClosedInsteadOfSilentlyDroppingRows",
-        "activityScopesTopicAndSubtopicEvidenceToTheSelectedSpecialty",
+        "mbbsActivityUsesCanonicalTaxonomyAndKeepsSsClassificationScoped",
         "iniCetRadiodiagnosisIsNotDroppedWhenItsCourseFieldIsIntentionallyEmpty",
         "crossListedHeadNeckCourseUsesTheOncologySpecificFamily",
     ):
