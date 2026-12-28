@@ -27,20 +27,21 @@ class RovexPixelColorIntensityRegressionTest {
         assertTrue(surfaces.contains("contrastSafeTint(proposedTertiary)"))
     }
 
-        @Test fun PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels() {
+        @Test fun PixelDashboardUsesSixDistinctWholePanelHuesWithContrastSafeFills() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
-        val accents = surfaces.substringAfter("fun dashboardAccent(").substringBefore("private fun dashboardPanel(")
-        listOf("roles.primary", "roles.info", "roles.success", "roles.outlineStrong").forEach {
+        val accents = surfaces.substringAfter("fun dashboardAccent(").substringBefore("private fun pixelPanelFill(")
+        listOf("roles.primary", "roles.secondary", "roles.tertiary", "roles.info", "roles.success", "roles.warning").forEach {
             assertTrue("Missing Pixel 10 panel accent: $it", accents.contains(it))
         }
+        assertTrue(accents.contains("variant % accents.size"))
         val panel = surfaces.substringAfter("private fun dashboardPanel(").substringBefore("fun homePanel(")
-        listOf("roles.primaryContainer", "roles.infoContainer", "roles.successContainer", "roles.surfaceContainer").forEach {
-            assertTrue("Missing Pixel 10 panel fill: $it", panel.contains(it))
-        }
+        assertTrue(panel.contains("pixelPanelFill(roles.surfaceContainer, accent, roles.onSurface, dark)"))
         assertTrue(panel.contains("setColor(fill)"))
+        assertTrue(panel.contains("setStroke"))
         assertTrue(panel.contains("if (pixel)"))
         assertTrue(panel.indexOf("if (pixel)") < panel.indexOf("val base = glass(context, radiusDp, true)"))
-        assertFalse(panel.substringBefore("val base = glass(context, radiusDp, true)").contains("GradientDrawable.Orientation.TL_BR"))
+        assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(foreground, color) >= 4.6"))
+        assertTrue(surfaces.contains("for (step in 18 downTo 1)"))
         assertTrue(surfaces.contains("homeFeature(context"))
         val home = surfaces.substringAfter("fun homeFeature(").substringBefore("fun apply(")
         assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
