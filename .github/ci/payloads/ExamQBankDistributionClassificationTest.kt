@@ -127,22 +127,23 @@ class ExamQBankDistributionClassificationTest {
         assertTrue(medicalSource.contains("hasValidCurriculum"))
     }
 
-    @Test fun activityScopesTopicAndSubtopicEvidenceToTheSelectedSpecialty() {
+    @Test fun mbbsActivityUsesCanonicalTaxonomyAndKeepsSsClassificationScoped() {
         val root = asset("exam_qbank_groups.tsv").parentFile
-        val activitySource = File(root.parentFile, "java/com/localqbank/library/ExamQBankDistributionActivity.kt").readText()
-        // Normalize whitespace so this contract checks Kotlin semantics rather than formatting.
-        val normalizedActivity = activitySource.replace(Regex("\\s+"), " ")
-        // The current indexed projection builds specialty-scoped topic/subtopic maps once;
-        // it no longer performs per-render classify(active, text, 5, ...) calls.
-        assertTrue(normalizedActivity.contains("catalog.classifyGroup(active, metadata)"))
-        assertTrue(normalizedActivity.contains("catalog.classify(active, metadata, 10, groupId = group.id)"))
-        assertTrue(normalizedActivity.contains("catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)"))
-        assertTrue(normalizedActivity.contains("topicIndex.getOrPut(bucket.id to topic)"))
-        assertTrue(normalizedActivity.contains("subtopicIndex.getOrPut(Triple(bucket.id, topic, subtopic))"))
-        assertTrue(normalizedActivity.contains("taxonomy.classifySpecific(metadata, 40)"))
-        assertTrue(normalizedActivity.contains("selectedTopic != null -> subtopicItems(active)"))
-        assertTrue(normalizedActivity.contains("Mixed / not confidently classified"))
-        assertTrue(normalizedActivity.contains("All eligible imported questions"))
+        val activity = File(root.parentFile, "java/com/localqbank/library/ExamQBankDistributionActivity.kt").readText()
+            .replace(Regex("\\s+"), " ")
+        // The pre-existing 19-subject MedicalTaxonomyRepository is the production
+        // source of truth for MBBS subjects and topics. The newer catalogue remains
+        // authoritative only for NEET-SS / INI-SS.
+        assertTrue(activity.contains("MedicalTaxonomyRepository.get(applicationContext)"))
+        assertTrue(activity.contains("taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject"))
+        assertTrue(activity.contains("taxonomy.subjects().map { subject ->"))
+        assertTrue(activity.contains("taxonomy.nodesForSubject(subject)"))
+        assertTrue(activity.contains("taxonomy.classify(text, 5)"))
+        assertTrue(activity.contains("if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) showTests(topicRows) else render()"))
+        assertTrue(activity.contains("catalog.classifyGroup(active, metadata)"))
+        assertTrue(activity.contains("catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = bucket.id)"))
+        assertTrue(activity.contains("active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS"))
+        assertTrue(activity.contains("examCatalog.isCompatibleTrack(active, metadata)"))
     }
 
     @Test fun correctedIniSsGroupNamesAgreeWithTheirCourseFamilies() {
