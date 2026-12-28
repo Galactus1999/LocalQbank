@@ -496,7 +496,45 @@ def main(root):
                     val best = variants.maxBy { it.score }
                     best.copy(matchedTerms = variants.flatMap { it.matchedTerms }.distinct())
                 }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
-                if (ranked.isEmpty()) return@mapNotNull null
+                if (ranked.isEmpty()) {
+                    // Preserve subject-level placement when an imported pack carries only
+                    // its specialty label. Do not invent topic/subtopic assignments.
+                    fun normalized(value: String) = value.lowercase()
+                        .replace(Regex("[^a-z0-9]+"), " ").replace(Regex("\\s+"), " ").trim()
+                    fun hasPhrase(hay: String, term: String) = term.isNotBlank() &&
+                        (" $hay ").contains(" $term ")
+                    val hay = normalized(metadataSegments.joinToString(" "))
+                    val subjectMatches = taxonomy.subjects().mapNotNull { subject ->
+                        val aliases = buildList {
+                            add(subject)
+                            when {
+                                subject.contains("forensic", true) -> addAll(listOf("FMT", "forensic medicine"))
+                                subject.contains("community", true) -> addAll(listOf("PSM", "preventive and social medicine", "public health"))
+                                subject.contains("medicine", true) -> addAll(listOf("general medicine", "internal medicine"))
+                                subject.contains("paediatric", true) || subject.contains("pediatric", true) -> addAll(listOf("paediatrics", "pediatrics", "child health"))
+                                subject.contains("dermat", true) -> addAll(listOf("DVL", "skin and venereal disease"))
+                                subject.contains("psychiat", true) -> add("mental health")
+                                subject.contains("orthop", true) -> addAll(listOf("orthopaedics", "orthopedics", "ortho"))
+                                subject.equals("ENT", true) -> addAll(listOf("otorhinolaryngology", "ear nose throat"))
+                                subject.contains("ophthalm", true) -> add("eye")
+                                subject.contains("obstetric", true) || subject.contains("gynaec", true) || subject.contains("gynecol", true) -> addAll(listOf("obgyn", "ob gyn", "obstetrics", "gynaecology", "gynecology"))
+                                subject.contains("anaest", true) || subject.contains("anest", true) -> addAll(listOf("anaesthesia", "anesthesia", "anaesthesiology", "anesthesiology"))
+                                subject.contains("radiodiagn", true) || subject.equals("radiology", true) -> addAll(listOf("radiodiagnosis", "radio diagnosis", "radiology", "diagnostic imaging"))
+                                subject.contains("microbio", true) -> addAll(listOf("bacteriology", "virology", "parasitology"))
+                                subject.contains("pathology", true) -> add("histopathology")
+                                subject.contains("surgery", true) -> add("general surgery")
+                            }
+                        }.map(::normalized).distinct()
+                        val score = aliases.filter { it.length >= 3 && hasPhrase(hay, it) }.maxOfOrNull { it.length }
+                        score?.let { subject to it }
+                    }.sortedByDescending { it.second }
+                    val winner = subjectMatches.firstOrNull() ?: return@mapNotNull null
+                    val runnerUp = subjectMatches.getOrNull(1)
+                    if (runnerUp != null && winner.second - runnerUp.second < 4) return@mapNotNull null
+                    topicMatches[row.testId] = emptySet()
+                    subtopicTopics[row.testId] = emptyList()
+                    return@mapNotNull winner.first to row
+                }
                 val subjectScores = ranked.groupBy { it.node.subject }.mapValues { (_, matches) ->
                     val specific = matches.filter(::hasSpecificTopicEvidence)
                     val evidence = (if (specific.isNotEmpty()) specific else matches)
