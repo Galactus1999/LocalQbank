@@ -86,18 +86,23 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         for group in {r["group_id"] for r in self.groups if r["exam"]=="INI_SS"}:
             nodes={(r["topic"],r["subtopic"]) for r in self.rows if r["exam"]=="INI_SS" and r["group_id"]==group}
             self.assertGreaterEqual(len(nodes),3,group)
-    def test_mbbs_catalogue_uses_one_shared_subject_classifier(self):
+    def test_mbbs_runtime_uses_original_taxonomy_and_ss_uses_exam_classifier(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
         engine=(JAVA / "ExamQBankClassificationEngine.kt").read_text(encoding="utf-8")
         activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
         self.assertIn("ExamQBankClassificationEngine(groupsByExam)", repository)
         self.assertIn("fun classifyGroup(exam: QBankExamTrack, text: String)", repository)
-        self.assertIn("catalog.classifyGroup(active, metadata)", activity)
+        self.assertIn("MedicalTaxonomyRepository.get(applicationContext)", activity)
+        self.assertIn("taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject", activity)
+        self.assertIn("taxonomy.subjects().map { subject ->", activity)
+        self.assertIn("taxonomy.nodesForSubject(subject)", activity)
+        self.assertIn("taxonomy.classify(text, 5)", activity)
+        self.assertIn("catalog.classifyGroup(active, metadata)", activity)  # SS lanes only
         self.assertIn("catalog.groups(active).map { group ->", activity)
         self.assertIn("ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1", activity)
         overlay=(ROOT / ".github/ci/rovex_775_qbank_pixel10_distribution_overlay.py").read_text(encoding="utf-8")
         self.assertIn('if "ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1" not in activity_text:', overlay)
-        self.assertNotIn("MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)", activity)
+        self.assertNotIn("catalog.classifyGroup(active, metadata)?.group?.id?.let { it to row }", activity)
         runtime_test=(ROOT / "app/src/test/java/com/localqbank/library/ExamQBankMbbsDistributionRuntimeTest.kt").read_text(encoding="utf-8")
         self.assertIn("everyMbbsSubjectCanClassifyARepresentativeImportedSetAndItsChildren", runtime_test)
         self.assertIn("iniCetRadiodiagnosisRetainsItsIntentionalEmptyFifthColumn", runtime_test)
