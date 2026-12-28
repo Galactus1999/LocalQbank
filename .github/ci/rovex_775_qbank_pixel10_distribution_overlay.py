@@ -436,6 +436,16 @@ def apply(project: Path, repo_root: Path) -> None:
     patch_group_asset(assets / "exam_qbank_groups.tsv")
 
     # Pixel 10 product colours inform the panel palette; warning amber remains only a semantic warning role.
+    replace_once(medical_file,
+        '''                val terms = (listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases)
+                    .map(::normalize).filter { it.length >= 2 }.distinct()
+''',
+        '''                // A subject label repeated as a node alias is not child-level evidence.
+                val terms = (listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases)
+                    .map(::normalize).filter { it.length >= 2 && it != normalize(node.subject) }.distinct()
+''',
+        "exclude subject-only aliases from child evidence")
+
     replace_region(palette_file,
         "    /** Pixel Material 3 Expressive: vivid blue, teal, coral and amber over chromatic surfaces. */",
         "    private fun clinical(d: Boolean)", PIXEL_PALETTE,
