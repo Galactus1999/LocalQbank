@@ -407,6 +407,24 @@ def apply(project: Path, repo_root: Path) -> None:
                 val subtopicMatches = catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)
                 subtopicTopics[row.testId] = subtopicMatches.map { it.topic.subtopic to it.topic.topic }
 ''', "specialty-scoped topic/subtopic assignment")
+    replace_once(activity_file,
+        '''                val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
+''',
+        '''                // Subject-only imports remain visible in their unique MBBS lane.
+                // They receive no topic/subtopic assignments until specific evidence exists.
+                val subject = ranked.firstOrNull()?.node?.subject ?: run {
+                    val normalized = metadata.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), " ").trim()
+                    val candidates = taxonomy.subjects().filter { candidate ->
+                        val key = candidate.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), " ").trim()
+                        key.isNotEmpty() && Regex("(^| )" + Regex.escape(key) + "( |$)").containsMatchIn(normalized)
+                    }
+                    val winner = candidates.maxByOrNull { it.length }
+                    winner?.takeIf { selected -> candidates.count { it.length == selected.length } == 1 }
+                        ?: return@mapNotNull null
+                }
+''',
+        "MBBS subject-only import fallback")
+
     if "fun hasValidCurriculum()" not in medical_file.read_text(encoding="utf-8"):
         replace_once(medical_file,
             "    fun subjects(): List<String> = nodes.map { it.subject }.distinct()\n",
