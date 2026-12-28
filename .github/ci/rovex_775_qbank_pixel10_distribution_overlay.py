@@ -169,7 +169,9 @@ DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each card is a complete,
         return LayerDrawable(arrayOf(base, wash, rim))
     }
 
-''MEDICAL_LOAD = '''    private fun load(context: Context): List<MedicalTaxonomyNode> {
+'''
+
+MEDICAL_LOAD = '''    private fun load(context: Context): List<MedicalTaxonomyNode> {
         val loaded = try {
             context.assets.open("medical_taxonomy.tsv").bufferedReader().useLines { lines ->
                 lines.drop(1).filter(String::isNotBlank).mapIndexed { index, line ->
