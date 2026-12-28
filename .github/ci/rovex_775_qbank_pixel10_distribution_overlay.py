@@ -66,7 +66,7 @@ INTEGRITY_INIT = '''
 
 PIXEL_PALETTE = '''    /** Pixel 10-inspired Material 3 palette: vivid Indigo, Arctic Cyan, Orchid and Lime. */
     private fun pixel(d: Boolean) = if (!d) roles(
-        bg = rgb(247,248,255), surface = rgb(255,255,255), container = rgb(239,241,251), elevated = rgb(255,255,255),
+        bg = rgb(247,248,255), surface = rgb(255,255,255), container = rgb(229,234,255), elevated = rgb(255,255,255),
         primary = rgb(79,70,229), onPrimary = Color.WHITE, primaryContainer = rgb(224,231,255), onPrimaryContainer = rgb(30,27,75),
         secondary = rgb(8,145,178), tertiary = rgb(219,39,119), onSurface = rgb(20,24,39), onVariant = rgb(67,72,97),
         outline = rgb(169,174,199), outlineStrong = rgb(106,112,148),
@@ -76,7 +76,7 @@ PIXEL_PALETTE = '''    /** Pixel 10-inspired Material 3 palette: vivid Indigo, A
         info = rgb(3,105,161), infoContainer = rgb(224,242,254), selected = rgb(224,231,255),
         nav = rgb(249,250,255), navSelected = rgb(224,231,255), navOn = rgb(30,27,75)
     ) else roles(
-        bg = rgb(8,10,20), surface = rgb(16,18,32), container = rgb(28,31,50), elevated = rgb(39,42,66),
+        bg = rgb(8,10,20), surface = rgb(16,18,32), container = rgb(31,37,70), elevated = rgb(39,42,66),
         primary = rgb(165,180,252), onPrimary = rgb(30,27,75), primaryContainer = rgb(54,49,126), onPrimaryContainer = rgb(224,231,255),
         secondary = rgb(103,232,249), tertiary = rgb(249,168,212), onSurface = rgb(248,249,255), onVariant = rgb(199,204,226),
         outline = rgb(87,94,130), outlineStrong = rgb(132,143,184),
@@ -89,23 +89,47 @@ PIXEL_PALETTE = '''    /** Pixel 10-inspired Material 3 palette: vivid Indigo, A
 
 '''
 
-DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each panel uses one solid tonal container, never a multi-hue wash. */
+DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each card is a complete, distinct chromatic surface. */
     fun dashboardAccent(context: Context, variant: Int): Int {
-        val index = ((variant % 4) + 4) % 4
         if (ThemeManager.get(context) == ThemeManager.PIXEL) {
             val roles = ThemeManager.colorRoles(context)
-            return when (index) {
-                0 -> roles.primary       // Indigo
-                1 -> roles.info          // Frost
-                2 -> roles.success       // Lemongrass
-                else -> roles.outlineStrong // Obsidian
-            }
+            val accents = intArrayOf(roles.primary, roles.secondary, roles.tertiary, roles.info, roles.success, roles.warning)
+            return accents[((variant % accents.size) + accents.size) % accents.size]
         }
         val accents = intArrayOf(
             Color.rgb(72, 132, 255), Color.rgb(20, 178, 164), Color.rgb(255, 112, 132),
             Color.rgb(160, 122, 245), Color.rgb(111, 190, 112), Color.rgb(255, 180, 66)
         )
         return accents[((variant % accents.size) + accents.size) % accents.size]
+    }
+
+    /**
+     * Produces a visibly chromatic whole-panel fill while preserving readable foreground contrast.
+     * The bounded search runs only when a panel is bound, never during drawing or animation.
+     */
+    private fun pixelPanelFill(base: Int, accent: Int, foreground: Int, dark: Boolean): Int {
+        fun mix(fraction: Float): Int {
+            val t = fraction.coerceIn(0f, 1f)
+            fun channel(shift: Int): Int {
+                val a = (base ushr shift) and 255
+                val b = (accent ushr shift) and 255
+                return (a + (b - a) * t).toInt().coerceIn(0, 255)
+            }
+            return Color.rgb(channel(16), channel(8), channel(0))
+        }
+        val foregroundLuminance = RovexContrastPolicy.relativeLuminance(foreground)
+        val baseIsLighter = RovexContrastPolicy.relativeLuminance(base) > foregroundLuminance
+        fun readable(color: Int): Boolean {
+            val luminance = RovexContrastPolicy.relativeLuminance(color)
+            val remainsOnTextOppositeSide = if (baseIsLighter) luminance > foregroundLuminance else luminance < foregroundLuminance
+            return remainsOnTextOppositeSide && RovexContrastPolicy.contrastRatio(foreground, color) >= 4.6
+        }
+        // Strongest safe tint first. A 2% decrement is deterministic and bounded (18 samples).
+        for (step in 18 downTo 1) {
+            val candidate = mix(step * if (dark) .045f else .035f)
+            if (readable(candidate)) return candidate
+        }
+        return base
     }
 
     private fun dashboardPanel(context: Context, radiusDp: Float, variant: Int, feature: Boolean): Drawable {
@@ -116,24 +140,11 @@ DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each panel uses one soli
         val accent = dashboardAccent(context, variant)
         val dark = ThemeManager.isDark(context)
         if (pixel) {
-            val index = ((variant % 4) + 4) % 4
-            val fill = when (index) {
-                0 -> roles.primaryContainer       // Indigo
-                1 -> roles.infoContainer          // Frost
-                2 -> roles.successContainer       // Lemongrass
-                else -> roles.surfaceContainer    // Obsidian
-            }
-            val stroke = when (index) {
-                0 -> roles.primary
-                1 -> roles.info
-                2 -> roles.success
-                else -> roles.outlineStrong
-            }
+            val fill = pixelPanelFill(roles.surfaceContainer, accent, roles.onSurface, dark)
             return GradientDrawable().apply {
                 setColor(fill)
                 cornerRadius = radius
-                setStroke((density * if (feature) 1.65f else 1.25f).toInt().coerceAtLeast(1),
-                    Color.argb(if (dark) 190 else 160, Color.red(stroke), Color.green(stroke), Color.blue(stroke)))
+                setStroke((density * if (feature) 1.8f else 1.4f).toInt().coerceAtLeast(1), accent)
             }
         }
         val base = glass(context, radiusDp, true)
@@ -158,9 +169,7 @@ DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each panel uses one soli
         return LayerDrawable(arrayOf(base, wash, rim))
     }
 
-'''
-
-MEDICAL_LOAD = '''    private fun load(context: Context): List<MedicalTaxonomyNode> {
+''MEDICAL_LOAD = '''    private fun load(context: Context): List<MedicalTaxonomyNode> {
         val loaded = try {
             context.assets.open("medical_taxonomy.tsv").bufferedReader().useLines { lines ->
                 lines.drop(1).filter(String::isNotBlank).mapIndexed { index, line ->
