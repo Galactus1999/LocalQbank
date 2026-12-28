@@ -173,8 +173,8 @@ class ExamQBankDistributionActivity : Activity() {
             // MedicalTaxonomyRepository owns subject/topic classification; the newer
             // exam catalogue is supplementary and must not replace its proven aliases/ranker.
             val taxonomy = MedicalTaxonomyRepository.get(applicationContext)
-            val examCatalog = ExamQBankDistributionRepository.get(applicationContext)
-            check(examCatalog.hasRequiredGroups(active)) {
+            val catalog = ExamQBankDistributionRepository.get(applicationContext)
+            check(catalog.hasRequiredGroups(active)) {
                 "${active.label} supplementary topic catalogue failed its integrity check"
             }
             check(taxonomy.hasValidCurriculum()) {
@@ -182,7 +182,7 @@ class ExamQBankDistributionActivity : Activity() {
             }
             val classified = rows.mapNotNull { row ->
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
-                if (!examCatalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
+                if (!catalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
                 val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
                 subject?.let { it to row }
             }.groupBy({ it.first }, { it.second })
