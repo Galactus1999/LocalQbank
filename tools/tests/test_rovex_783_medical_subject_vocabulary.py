@@ -9,13 +9,13 @@ def main():
     with ASSET.open(encoding="utf-8", newline="") as f: rows = list(csv.DictReader(f, delimiter="\t"))
     expected = {"anatomy","physiology","biochemistry","pathology","pharmacology","microbiology","forensic_medicine","community_medicine","medicine","paediatrics","dermatology","psychiatry","surgery","orthopaedics","ent","ophthalmology","obgyn","anaesthesia","radiodiagnosis"}
     assert {r["subject"] for r in rows} == expected
-    assert len(rows) >= 300
+    assert len(rows) >= 700
     assert all(r["term"].strip() and 1 <= int(r["weight"]) <= 120 for r in rows)
     keys = [(r["subject"], r["term"].lower()) for r in rows]
     assert len(keys) == len(set(keys))
     ent = {r["term"] for r in rows if r["subject"] == "ent"}
-    assert {"rhinology","epistaxis","nasal polyposis","larynx","nose"} <= ent
-    assert "MIN_SUBJECT_SCORE" in SOURCE.read_text(encoding="utf-8")
+    assert {"rhinology","epistaxis","nasal polyposis","larynx","nose","throat","vertigo","otorhinolaryngological emergencies"} <= ent
+    assert "MIN_SUBJECT_SCORE = 55" in SOURCE.read_text(encoding="utf-8")
     pipeline = PIPELINE.read_text(encoding="utf-8")
     assert "val mbbsVocabulary = if (medicalTaxonomy != null) MbbsSubjectVocabulary.load(app) else null" in pipeline
     assert "mbbsVocabulary?.classify(metadata).orEmpty()" in pipeline
