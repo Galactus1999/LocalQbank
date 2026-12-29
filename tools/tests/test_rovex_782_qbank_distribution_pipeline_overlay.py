@@ -54,6 +54,7 @@ class ExamQBankDistributionActivity {
             }
         }, onError = { error -> })
     }
+    override fun onResume() {}
     private fun resetIndex() {}
     private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
     private fun hasSpecificSubtopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
@@ -84,7 +85,11 @@ def main():
         result = activity.read_text(encoding="utf-8")
         pipeline = (activity.parent / "QBankDistributionIndexPipeline.kt").read_text(encoding="utf-8")
         assert "QBankDistributionLoadCoordinator.submit(" in result
-        assert "QBankDistributionLoadCoordinator.cancel(distributionRequestId)" in result
+        assert "ownerId = distributionOwnerId" in result
+        assert "QBankDistributionLoadCoordinator.cancel(distributionOwnerId, distributionRequestId)" in result
+        assert "override fun onStart()" in result
+        assert "override fun onStop()" in result
+        assert "if (!screenStarted)" in result
         assert "indexBuilder.build(activeTrack, loaded)" in result
         assert "Executors.newSingleThreadExecutor" not in result
         assert "import java.util.concurrent.ExecutorService" not in result
