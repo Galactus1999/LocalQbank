@@ -23,6 +23,7 @@ internal class MedicalTaxonomyMatcher(nodes: List<MedicalTaxonomyNode>) {
     private val classificationEntries: List<ClassificationEntry>
     private val classificationPostings: Map<String, List<ClassificationEntry>>
     private val searchEntries: List<SearchEntry>
+    private val searchPostings: Map<String, List<SearchEntry>>
     private val maxPhraseWords: Int
 
     init {
@@ -71,6 +72,21 @@ internal class MedicalTaxonomyMatcher(nodes: List<MedicalTaxonomyNode>) {
                 SearchTerm(phrase, weight, phrase.split(' ').filter(String::isNotBlank))
             })
         }
+        // Query-token and prefix postings restrict search to nodes that can cover at least
+        // one query token. Filtering original catalogue order preserves deterministic ties.
+        val searchIndex = LinkedHashMap<String, MutableList<SearchEntry>>()
+        searchEntries.forEach { entry ->
+            entry.terms.flatMap { it.tokens }.distinct().forEach { token ->
+                searchIndex.getOrPut(token) { mutableListOf() }.add(entry)
+                if (token.length >= 4) {
+                    for (length in 4..token.length) {
+                        val prefix = token.substring(0, length)
+                        if (prefix != token) searchIndex.getOrPut(prefix) { mutableListOf() }.add(entry)
+                    }
+                }
+            }
+        }
+        searchPostings = searchIndex.mapValues { it.value.distinct() }
     }
 
     fun classify(text: String, limit: Int = 5): List<MedicalTaxonomyMatch> {
@@ -94,7 +110,9 @@ internal class MedicalTaxonomyMatcher(nodes: List<MedicalTaxonomyNode>) {
         val queryTokens = normalizedQuery.split(' ')
             .filter { it.length >= 2 && it !in STOP_WORDS }.distinct()
         if (queryTokens.isEmpty()) return emptyList()
-        return searchEntries.mapNotNull { entry ->
+        val candidates = LinkedHashSet<SearchEntry>()
+        queryTokens.forEach { token -> searchPostings[token]?.let(candidates::addAll) }
+        return searchEntries.asSequence().filter { it in candidates }.mapNotNull { entry ->
             val terms = entry.terms
             val phraseHits = terms.filter { containsPhrase(normalizedQuery, it.phrase) }
             val covered = queryTokens.filter { token ->
@@ -112,7 +130,7 @@ internal class MedicalTaxonomyMatcher(nodes: List<MedicalTaxonomyNode>) {
                 phraseHits.sumOf { it.weight }.coerceAtMost(90)
             MedicalTaxonomyMatch(entry.node, score, (phraseHits.map { it.phrase } + covered).distinct().take(8))
         }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
-            .distinctBy { it.node.conceptId }.take(limit.coerceIn(1, 40))
+            .distinctBy { it.node.conceptId }.take(limit.coerceIn(1, 40)).toList()
     }
 
     private fun phraseSet(hay: String): Set<String> {
