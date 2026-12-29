@@ -146,8 +146,11 @@ internal class QBankDistributionIndexBuilder(context: Context) {
                     val score = best + evidence.drop(1).sumOf { it.score / 4 } + if (specific.isNotEmpty()) 24 else 0
                     subjectScores[subject] = maxOf(subjectScores[subject] ?: 0, score)
                 }
+                val canonicalSubjects = taxonomy.subjects()
                 lexicalEvidence.forEach { evidence ->
-                    subjectScores[evidence.subject] = maxOf(subjectScores[evidence.subject] ?: 0, evidence.score)
+                    val canonicalSubject = MbbsSubjectVocabulary.resolveSubjectLabel(evidence.subject, canonicalSubjects)
+                        ?: return@forEach
+                    subjectScores[canonicalSubject] = maxOf(subjectScores[canonicalSubject] ?: 0, evidence.score)
                 }
                 val orderedSubjects = subjectScores.entries.sortedWith(
                     compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }
