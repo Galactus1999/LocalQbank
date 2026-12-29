@@ -50,10 +50,11 @@ def descriptor_terms(record: ET.Element) -> set[str]:
     for concept in record.iter():
         if local(concept.tag) != "Concept":
             continue
-        for child in concept:
-            if local(child.tag) != "Term":
+        # Term elements are nested below Concept/TermList, not direct Concept children.
+        for term in concept.iter():
+            if local(term.tag) != "Term":
                 continue
-            for value in child:
+            for value in term:
                 if local(value.tag) == "String" and value.text and value.text.strip():
                     terms.add(value.text.strip())
     return terms
