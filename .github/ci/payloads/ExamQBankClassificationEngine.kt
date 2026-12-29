@@ -64,7 +64,7 @@ internal class ExamQBankClassificationEngine(
     }
 
     private val groupEvidenceByExam: Map<QBankExamTrack, List<GroupEvidence>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        groupsByExam.mapValues { (_, examGroups) -> examGroups.map { group ->
+        groupsByExam.mapValues { (exam, examGroups) -> examGroups.map { group ->
             val weights = LinkedHashMap<String, Int>()
             fun add(term: String, weight: Int) {
                 val normalized = ExamQBankDistributionRepository.normalize(term)
