@@ -270,6 +270,29 @@ def patch(root: Path) -> None:
 
     private fun topicItems(active: QBankExamTrack): List<DistributionItem> {""",
         "add flat subject-owned sub-QBank list")
+    instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+    replace_once(instrumented,
+        "@Test fun neetPgAndIniCetSelectorsBothOpenSubjectAndTopicPathways()",
+        "@Test fun neetPgAndIniCetSelectorsBothOpenSubjectAndFlatSubQBankLists()",
+        "rename MBBS subject navigation runtime regression")
+    replace_once(instrumented,
+        """                    scenario.onActivity { activity ->
+                        val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
+                        assertTrue("topic pathway for " + selected.label, list.adapter!!.itemCount > 3)
+                    }""",
+        """                    scenario.onActivity { activity ->
+                        val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
+                        assertTrue("subject list contains back and heading rows", list.adapter!!.itemCount >= 3)
+                        list.scrollToPosition(1)
+                    }
+                    instrumentation.waitForIdleSync()
+                    scenario.onActivity { activity ->
+                        val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
+                        val headerTag = list.findViewHolderForAdapterPosition(1)?.itemView?.tag?.toString()
+                        assertTrue("opening an MBBS subject shows its flat sub-QBank list for " + selected.label,
+                            headerTag?.startsWith("subject-subqbanks-heading:") == true)
+                    }""",
+        "assert subject opens flat sub-QBank list rather than topic rail")
     explorer_contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
     replace_once(explorer_contract,
         """        assertTrue(activity.contains("worker.execute"))
