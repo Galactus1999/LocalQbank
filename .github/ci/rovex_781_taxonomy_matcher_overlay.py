@@ -79,7 +79,9 @@ internal class MedicalTaxonomyMatcher(nodes: List<MedicalTaxonomyNode>) {
         val phrases = phraseSet(hay)
         val candidates = LinkedHashSet<ClassificationEntry>()
         phrases.forEach { phrase -> classificationPostings[phrase]?.let(candidates::addAll) }
-        return candidates.mapNotNull { entry ->
+        // Filter the original catalogue order after posting lookup so score/path ties remain
+        // byte-for-byte deterministic with the legacy stable sort.
+        return classificationEntries.asSequence().filter { it in candidates }.mapNotNull { entry ->
             val matched = entry.terms.filter { it.phrase in phrases }
             if (matched.isEmpty()) return@mapNotNull null
             MedicalTaxonomyMatch(entry.node, matched.sumOf { it.score }, matched.take(6).map { it.phrase })
