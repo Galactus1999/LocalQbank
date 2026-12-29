@@ -86,6 +86,8 @@ def main():
                     (keyword.length >= 3 || shortClinicalAcronym) && frequency[keyword] == 1
                 }
                 val enoughKeywordEvidence = distinctiveKeywordHits.isNotEmpty() || keywordHits.size >= 2
+                // A single keyword is accepted only when it uniquely identifies one child node
+                // inside the selected specialty. Broad terms cannot fan out across subtopics.
                 if (requireSubtopicEvidence && !subtopicHit && !enoughKeywordEvidence) return@mapNotNull null
                 if (!topicHit && !subtopicHit && !enoughKeywordEvidence) return@mapNotNull null
                 val genericKeywordHits = keywordHits.filterNot { it in distinctiveKeywordHits }
