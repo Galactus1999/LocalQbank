@@ -472,3 +472,240 @@ radiodiagnosis	angiography	90
 anatomy	histology	90
 pathology	histology	90
 pathology	immunology	90
+anatomy	normal human structure	75
+anatomy	organ system anatomy	75
+anatomy	microscopic anatomy	75
+anatomy	anatomical basis of disease	75
+anatomy	clinically relevant anatomy	75
+anatomy	cross sectional imaging anatomy	75
+anatomy	karyotyping	75
+anatomy	congenital anomalies anatomy	75
+anatomy	teratology	75
+anatomy	genetic pattern of organs	75
+physiology	normal human physiology	75
+physiology	cellular physiology	75
+physiology	organ system physiology	75
+physiology	fetal physiology	75
+physiology	neonatal physiology	75
+physiology	childhood physiology	75
+physiology	adolescent physiology	75
+physiology	exercise physiology	75
+physiology	physiological adaptation	75
+physiology	healthy ageing physiology	75
+biochemistry	molecular processes in health and disease	75
+biochemistry	clinical enzymology	75
+biochemistry	nutrition biochemistry	75
+biochemistry	digestion and assimilation	75
+biochemistry	biomolecule metabolism	75
+biochemistry	inherited metabolic disorders	75
+biochemistry	molecular genetics	75
+biochemistry	gene expression	75
+biochemistry	biochemical laboratory tests	75
+biochemistry	water electrolyte balance biochemistry	75
+pathology	disease morphology	75
+pathology	gross morphology	75
+pathology	cellular morphology	75
+pathology	abnormal tissue morphology	75
+pathology	pathological investigation	75
+pathology	blood pathology	75
+pathology	biological sample pathology	75
+pathology	tissue diagnosis	75
+pathology	neoplastic pathology	75
+pharmacology	rational drug therapy	75
+pharmacology	rational prescribing	75
+pharmacology	essential medicines	75
+pharmacology	drug dosage regimen	75
+pharmacology	drug selection	75
+pharmacology	route of drug administration	75
+pharmacology	drug safety monitoring	75
+pharmacology	drug adverse effects	75
+pharmacology	drug interaction monitoring	75
+pharmacology	therapeutic drug monitoring	75
+microbiology	infectious disease microbiology	75
+microbiology	microbial agents	75
+microbiology	host parasite relationship	75
+microbiology	microbial virulence factors	75
+microbiology	microbial transmission	75
+microbiology	laboratory diagnosis of infection	75
+microbiology	antimicrobial resistance	75
+microbiology	antimicrobial stewardship	75
+microbiology	infection prevention and control	75
+microbiology	opportunistic pathogens	75
+forensic_medicine	medico legal examination	75
+forensic_medicine	medicolegal examination	75
+forensic_medicine	unnatural deaths	75
+forensic_medicine	postmortem findings	75
+forensic_medicine	cause of death certification	75
+forensic_medicine	medical certificate of cause of death	75
+forensic_medicine	injury documentation	75
+forensic_medicine	age estimation forensic	75
+forensic_medicine	sexual offence examination	75
+forensic_medicine	intoxication examination	75
+forensic_medicine	poisoning legal aspects	75
+forensic_medicine	professional misconduct	75
+community_medicine	population dynamics	75
+community_medicine	disease burden	75
+community_medicine	health economics	75
+community_medicine	social determinants of health	75
+community_medicine	environmental determinants of health	75
+community_medicine	national health programmes	75
+community_medicine	health programme monitoring	75
+community_medicine	community health problems	75
+community_medicine	epidemiological study designs	75
+community_medicine	epidemic investigation	75
+community_medicine	pandemic preparedness	75
+community_medicine	behaviour change communication	75
+community_medicine	family adoption programme	75
+community_medicine	primary care physician	75
+medicine	pathophysiologic basis of disease	75
+medicine	adult clinical examination	75
+medicine	clinical diagnosis in adults	75
+medicine	medical emergencies	75
+medicine	geriatric medicine	75
+medicine	tropical diseases	75
+medicine	environmental diseases	75
+medicine	nutritional disorders medicine	75
+medicine	laboratory interpretation medicine	75
+medicine	pleural aspiration	75
+medicine	lumbar puncture medicine	75
+medicine	bone marrow aspiration	75
+medicine	liver biopsy medicine	75
+paediatrics	child growth assessment	75
+paediatrics	child development assessment	75
+paediatrics	adolescent health	75
+paediatrics	neonatal care	75
+paediatrics	infant care	75
+paediatrics	newborn care	75
+paediatrics	preterm infant	75
+paediatrics	low birth weight infant	75
+paediatrics	neonatal resuscitation	75
+paediatrics	integrated management of neonatal and childhood illness	75
+paediatrics	imnci	75
+paediatrics	breastfeeding	75
+paediatrics	complementary feeding	75
+paediatrics	oral rehydration solution	75
+paediatrics	childhood malnutrition	75
+paediatrics	pediatric emergencies	75
+paediatrics	paediatric emergencies	75
+dermatology	skin diseases	75
+dermatology	hair diseases	75
+dermatology	nail diseases	75
+dermatology	mucosal diseases dermatology	75
+dermatology	cutaneous drug reactions	75
+dermatology	sexually transmitted infections dermatology	75
+dermatology	syndromic management of sexually transmitted infections	75
+dermatology	hiv dermatology	75
+dermatology	leprosy diagnosis	75
+dermatology	leprosy management	75
+dermatology	mucocutaneous disorders	75
+psychiatry	mental health promotion	75
+psychiatry	mental hygiene	75
+psychiatry	psychotic disorders	75
+psychiatry	stress related disorders	75
+psychiatry	substance abuse disorders	75
+psychiatry	alcohol use disorder	75
+psychiatry	psychiatric diagnosis	75
+psychiatry	mental health across lifespan	75
+psychiatry	psychosocial intervention	75
+surgery	common surgical problems	75
+surgery	surgical emergencies	75
+surgery	intravenous fluid therapy surgery	75
+surgery	blood product transfusion surgery	75
+surgery	surgical asepsis	75
+surgery	surgical sterilization	75
+surgery	surgical prophylaxis	75
+surgery	operative surgery	75
+surgery	preoperative care	75
+surgery	postoperative care	75
+surgery	trauma resuscitation	75
+surgery	basic life support trauma	75
+surgery	burns management	75
+surgery	organ retrieval surgery	75
+surgery	surgical malignancies	75
+orthopaedics	bone injuries	75
+orthopaedics	joint dislocation	75
+orthopaedics	polytrauma orthopaedics	75
+orthopaedics	bone and joint infections	75
+orthopaedics	congenital bone disease	75
+orthopaedics	metabolic bone disease	75
+orthopaedics	neoplastic bone disease	75
+orthopaedics	degenerative bone disease	75
+orthopaedics	inflammatory bone disease	75
+orthopaedics	orthopedic rehabilitation	75
+orthopaedics	orthopaedic rehabilitation	75
+orthopaedics	fracture assessment	75
+orthopaedics	spinal injury	75
+ent	otorhinolaryngological emergencies	75
+ent	otorhinolaryngological disorders	75
+ent	hearing impairment	75
+ent	hearing rehabilitation	75
+ent	ear nose and throat emergencies	75
+ent	nasal disease	75
+ent	ear disease	75
+ent	throat disease	75
+ent	voice disorders	75
+ent	laryngeal disorders	75
+ent	pharyngeal disorders	75
+ent	sinonasal disease	75
+ent	middle ear disease	75
+ent	vestibular disorders	75
+ent	ent surgical procedures	75
+ent	otologic surgery	75
+ophthalmology	eye diseases	75
+ophthalmology	ocular emergencies	75
+ophthalmology	ocular pharmacology	75
+ophthalmology	ocular surgery	75
+ophthalmology	causes of blindness	75
+ophthalmology	visual impairment	75
+ophthalmology	blindness prevention	75
+ophthalmology	eye donation	75
+ophthalmology	eye transplantation	75
+ophthalmology	eye bank	75
+ophthalmology	corneal disease	75
+ophthalmology	retinal disease	75
+ophthalmology	ocular trauma	75
+obgyn	preconception counseling	75
+obgyn	preconceptional care	75
+obgyn	high risk pregnancy	75
+obgyn	normal delivery	75
+obgyn	labor complications	75
+obgyn	labour complications	75
+obgyn	postnatal care	75
+obgyn	postpartum care	75
+obgyn	breastfeeding obstetrics	75
+obgyn	contraceptive counseling	75
+obgyn	pelvic examination	75
+obgyn	pap smear	75
+obgyn	cervical cytology	75
+obgyn	reproductive tract infections	75
+obgyn	genital cancers	75
+obgyn	medical termination of pregnancy	75
+obgyn	mtp act	75
+obgyn	prenatal diagnostic techniques	75
+anaesthesia	local anesthesia	75
+anaesthesia	local anaesthesia	75
+anaesthesia	preoperative evaluation	75
+anaesthesia	preoperative optimization	75
+anaesthesia	perioperative care	75
+anaesthesia	acute pain management	75
+anaesthesia	chronic pain management	75
+anaesthesia	labor analgesia	75
+anaesthesia	labour analgesia	75
+anaesthesia	airway maintenance	75
+anaesthesia	oxygen therapy	75
+anaesthesia	cardiopulmonary resuscitation	75
+anaesthesia	advanced life support	75
+anaesthesia	anesthesia recovery	75
+anaesthesia	anaesthesia recovery	75
+radiodiagnosis	diagnostic imaging modalities	75
+radiodiagnosis	imaging modality selection	75
+radiodiagnosis	radiographic interpretation	75
+radiodiagnosis	plain x ray interpretation	75
+radiodiagnosis	emergency radiology	75
+radiodiagnosis	radiation risk	75
+radiodiagnosis	radiation safety	75
+radiodiagnosis	computed tomography imaging	75
+radiodiagnosis	ultrasound imaging	75
+radiodiagnosis	image interpretation	75
+radiodiagnosis	radiological investigations	75
+radiodiagnosis	image guided diagnosis	75
