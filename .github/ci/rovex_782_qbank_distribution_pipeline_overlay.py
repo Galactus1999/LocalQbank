@@ -253,7 +253,12 @@ def patch(root: Path) -> None:
         assertTrue(pipeline.contains("hasSpecificSubtopicEvidence"))""",
         "move evidence contracts to extracted builder")
 
-    test_payload = Path(__file__).resolve().parent / "payloads/QBankDistributionLoadCoordinatorTest.kt"
+    replace_once(explorer_contract,
+        """        assertTrue(activity.contains("Mixed packs remain available in the unclassified/imported route"))""",
+        """        assertTrue(activity.contains("if (unmatched.isNotEmpty())"))
+        assertTrue(activity.contains("Mixed / not confidently classified"))""",
+        "align mixed-pack contract with current unclassified route")
+\n    test_payload = Path(__file__).resolve().parent / "payloads/QBankDistributionLoadCoordinatorTest.kt"
     if not test_payload.is_file():
         test_payload = root / ".github/ci/payloads/QBankDistributionLoadCoordinatorTest.kt"
     test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
