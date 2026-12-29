@@ -43,7 +43,7 @@ The current MBBS taxonomy asset has 121 canonical rows. Initial lexical coverage
 ## MBBS subject vocabulary expansion (Phase 783)
 
 The NEET-PG/INI-CET subject assignment path now uses a separate offline lexical vocabulary in
-addition to the 121-node curriculum taxonomy. The committed vocabulary contains 733
+addition to the 121-node curriculum taxonomy. The committed vocabulary contains 732
 subject-to-term mappings across all 19 MBBS subjects, including NMC CBME Curriculum 2024
 competency language and clinical synonyms. It uses normalized whole-phrase/token-boundary
 matching; the subject score margin still rejects close cross-subject ties. Lower-frequency
