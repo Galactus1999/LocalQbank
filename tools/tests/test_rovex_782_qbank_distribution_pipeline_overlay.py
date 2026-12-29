@@ -116,6 +116,7 @@ class RovexQBankExplorerAndInteractiveGraphContractTest {
         assertTrue(activity.contains("variants.maxBy { it.score }"))
         assertTrue(activity.contains("hasSpecificTopicEvidence"))
         assertTrue(activity.contains("hasSpecificSubtopicEvidence"))
+        assertTrue(activity.contains("Mixed packs remain available in the unclassified/imported route"))
     }
 }
 ''', encoding="utf-8")
@@ -152,6 +153,9 @@ class RovexQBankExplorerAndInteractiveGraphContractTest {
         assert "QBankDistributionIndexBuilder" in contract_result
         assert "pipeline.contains(\"taxonomy.classify(metadata, 20)\")" in contract_result
         assert "pipeline.contains(\"variants.maxBy { it.score }\")" in contract_result
+        assert "if (unmatched.isNotEmpty())" in contract_result
+        assert "Mixed / not confidently classified" in contract_result
+        assert "Mixed packs remain available" not in contract_result
         assert "worker.execute" not in contract_result
         assert result.count("private data class DistributionItem(") == 1
         assert result.count("private enum class Lens") == 1
