@@ -34,6 +34,17 @@ class ExamQBankDistributionActivity {
         worker.shutdownNow()
         super.onDestroy()
     }
+    override fun onResume() {
+        val persisted: QBankExamTrack? = null
+        if (persisted != null && persisted != track) {
+            track = persisted
+            resetIndex()
+            loadRows()
+        } else if (refreshAfterLibrary) {
+            refreshAfterLibrary = false
+            loadRows()
+        }
+    }
     private fun metadataKey(sourceRows: List<DashboardTestRow>): List<MetadataKey> =
         sourceRows.map { MetadataKey(it.testId) }
     private fun rebindIndex(index: BuiltIndex, latestRows: List<DashboardTestRow>): BuiltIndex = index
@@ -53,17 +64,6 @@ class ExamQBankDistributionActivity {
                 }
             }
         }, onError = { error -> })
-    }
-    override fun onResume() {
-        val persisted: QBankExamTrack? = null
-        if (persisted != null && persisted != track) {
-            track = persisted
-            resetIndex()
-            loadRows()
-        } else if (refreshAfterLibrary) {
-            refreshAfterLibrary = false
-            loadRows()
-        }
     }
     private fun resetIndex() {}
     private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
