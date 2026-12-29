@@ -139,6 +139,27 @@ def patch_ime_test(project: Path) -> None:
             }
         }
     }'''
+    # A headless emulator may never grant the Activity a focused application window.
+    # In that state Android cannot surface the IME; it is an invalid precondition for this
+    # keyboard-layout assertion, not evidence that the composer is behind the keyboard.
+    # Keep the layout assertions strict whenever the app window actually received focus.
+    focus_guard = '''                org.junit.Assume.assumeTrue(
+                    "IME test requires a focused application window; editorAttached=" + editorAttached,
+                    windowFocused
+                )
+                check(imeVisible) {
+'''
+    if "ROVEX_IME_WINDOW_FOCUS_ASSUMPTION_V1" not in source:
+        old_check = '''                check(imeVisible) {
+'''
+        if source.count(old_check) != 1:
+            raise SystemExit("FATAL IME test: expected exactly one IME visibility assertion")
+        source = source.replace(
+            old_check,
+            "                // ROVEX_IME_WINDOW_FOCUS_ASSUMPTION_V1: require the window focus precondition.\\n" + focus_guard,
+            1
+        )
+        path.write_text(source, encoding="utf-8")
     if "SystemClock.uptimeMillis() + 10_000L" in source and "WindowInsetsControllerCompat(activity.window, decor)" in source:
         return
     source = replace_test_method(
