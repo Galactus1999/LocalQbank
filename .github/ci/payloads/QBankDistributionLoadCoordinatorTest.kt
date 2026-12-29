@@ -29,7 +29,7 @@ class QBankDistributionLoadCoordinatorTest {
         assertTrue("initial index did not finish", firstDone.await(5, TimeUnit.SECONDS))
         QBankDistributionLoadCoordinator.submit(
             ownerId = ownerId,
-            cacheKey = { "distribution-progress-rebind-contract" },
+            cacheKey = { _ -> "distribution-progress-rebind-contract" },
             ttlMs = 60_000L,
             rebind = { it, _ -> it + ":fresh-progress" },
             build = { _ -> builds.incrementAndGet(); "unexpected-rebuild" },
@@ -54,7 +54,7 @@ class QBankDistributionLoadCoordinatorTest {
             ownerId = firstOwner,
             cacheKey = { _ -> "distribution-owner-one" },
             ttlMs = 0L,
-            rebind = { it },
+            rebind = { it, _ -> it },
             build = { ensureActive ->
                 firstStarted.countDown()
                 repeat(8) { ensureActive(); Thread.sleep(5L) }
