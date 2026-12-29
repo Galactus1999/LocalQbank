@@ -60,6 +60,19 @@ def main():
         assert "bucket.topics.forEach" not in result
         assert "All QBanks in" in result
         assert (root / "app/src/test/java/com/localqbank/library/QBankSubjectFlatListRegressionTest.kt").is_file()
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        activity = root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt"
+        activity.parent.mkdir(parents=True)
+        alternate = FIXTURE.replace(
+            "${bucket.topics.size} topic areas  •  ${bucket.rows.size} tests • $solved/$total solved",
+            "${bucket.rows.size} tests • $solved/$total solved"
+        )
+        activity.write_text(alternate, encoding="utf-8")
+        MODULE.patch(root)
+        result = activity.read_text(encoding="utf-8")
+        assert "topic areas" not in result
+        assert '"${bucket.rows.size} QBanks • $solved/$total solved"' in result
     print("PASS: Phase 783 subject QBank list contract and idempotence.")
 
 if __name__ == "__main__":
