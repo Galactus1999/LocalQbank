@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Phase 783: show every subject-assigned QBank without topic gating."""
 from pathlib import Path
+import re
 import sys
 
 BASE = Path("app/src/main/java/com/localqbank/library")
@@ -86,16 +87,29 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
         raise SystemExit(f"{label}: expected exactly one anchor, found {source.count(old)}")
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
+def replace_topic_summary(path: Path) -> None:
+    source = path.read_text(encoding="utf-8")
+    start = source.find("    private fun groupItems(")
+    end = source.find("    /** Cross-cutting search", start)
+    if start < 0 or end < 0:
+        raise SystemExit("remove taxonomy coverage from subject summaries: groupItems region missing")
+    block = source[start:end]
+    pattern = r'"[^"\\n]*(?:\\$\\{bucket\\.topics\\.size\\}|\\$\\{bucket\\.rows\\.size\\})[^"\\n]*\\$solved/\\$total solved"'
+    replacement = '"${bucket.rows.size} QBanks • $solved/$total solved"'
+    updated, count = re.subn(pattern, replacement, block, count=1)
+    if count == 0:
+        if "topic areas" in block:
+            raise SystemExit("remove taxonomy coverage from subject summaries: summary format was not recognized")
+        return
+    path.write_text(source[:start] + updated + source[end:], encoding="utf-8")
+
 def patch(root: Path) -> None:
     activity = root / BASE / "ExamQBankDistributionActivity.kt"
     if not activity.is_file():
         raise SystemExit(f"Phase 783: missing Activity source: {activity}")
     replace_region(activity, "    private fun render() {", "    private data class BrowseConcept(", RENDER,
                    "flatten subject selection")
-    replace_once(activity,
-        '"${bucket.topics.size} topic areas  •  ${bucket.rows.size} tests • $solved/$total solved"',
-        '"${bucket.rows.size} QBanks • $solved/$total solved"',
-        "remove taxonomy coverage from subject summaries")
+    replace_topic_summary(activity)
     replace_region(activity, "    private fun testItems(matches: List<DashboardTestRow>): List<DistributionItem> = buildList {",
                    "    private inner class DistributionAdapter(", TEST_ITEMS,
                    "render every QBank directly inside a subject")
