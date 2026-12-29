@@ -711,6 +711,9 @@ internal fun resolveSubjectOnlyMbbsSubject(subjects: List<String>, metadata: Str
         raise RuntimeError("Phase 775 Pixel 10 Lottie asset was not installed")
     if 'versionCode = 846' not in build_file.read_text(encoding="utf-8") or 'versionName = "8.3.760"' not in build_file.read_text(encoding="utf-8"):
         raise RuntimeError("Phase 775 source version did not advance to 8.3.760/846")
+    final_activity = activity_file.read_text(encoding="utf-8")
+    if "resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)" not in final_activity:
+        raise RuntimeError("Phase 775 failed to install the subject-only MBBS fallback in the final activity source")
     print(f"PASS: Phase 775 applied to {project}")
 
 
