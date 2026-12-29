@@ -29,7 +29,7 @@ internal class ExamQBankClassificationEngine(
         "dermatology" to listOf("dermatoses", "dermatopathology", "venereology", "leprosy", "psoriasis", "pemphigus", "eczema", "cutaneous manifestations"),
         "psychiatry" to listOf("psychopharmacology", "psychopathology", "mental status examination", "schizophrenia", "mood disorder", "anxiety disorder", "substance use disorder"),
         "surgery" to listOf("general surgery", "gastrointestinal surgery", "hepatobiliary surgery", "acute abdomen", "surgical abdomen", "wound healing", "hernia repair", "appendicitis"),
-        "orthopaedics" to listOf("orthopedic", "orthopaedic", "fracture fixation", "骨", "arthroplasty", "osteomyelitis", "bone tumour", "clubfoot", "scoliosis", "meniscal injury"),
+        "orthopaedics" to listOf("orthopedic", "orthopaedic", "fracture fixation", "arthroplasty", "osteomyelitis", "bone tumour", "clubfoot", "scoliosis", "meniscal injury"),
         "ent" to listOf(
             "otorhinolaryngology", "otolaryngology", "rhinology", "otology", "laryngology", "neurotology", "audiology",
             "nasal cavity", "nasal septum", "nasal obstruction", "nasal polyposis", "nasal polyp", "paranasal sinus",
@@ -82,7 +82,9 @@ internal class ExamQBankClassificationEngine(
             // and Oncology course in two neighbouring families. The official course title
             // explicitly includes Oncology, so use that full phrase as the family discriminator.
             if (group.id == "head_neck_oncology") add("head neck surgery oncology", 270)
-            mbbsSubjectAliases[group.id].orEmpty().forEach { add(it, 54) }
+            if (exam == QBankExamTrack.NEET_PG || exam == QBankExamTrack.INI_CET) {
+                mbbsSubjectAliases[group.id].orEmpty().forEach { add(it, 54) }
+            }
             group.topics.forEach { node ->
                 add(node.topic, 42)
                 add(node.subtopic, 52)
