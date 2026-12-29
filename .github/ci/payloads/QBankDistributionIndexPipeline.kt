@@ -241,7 +241,7 @@ internal class QBankDistributionIndexBuilder(context: Context) {
 }
 
 /**
- * Process-wide, latest-request-wins scheduler and bounded four-track index cache.
+ * Process-wide, latest-request-wins scheduler and bounded four-entry LRU index cache.
  * A new request interrupts superseded classification; stale results can never publish.
  */
 internal object QBankDistributionLoadCoordinator {
