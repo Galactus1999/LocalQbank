@@ -138,8 +138,9 @@ class ExamQBankDistributionClassificationTest {
     @Test fun activityScopesTopicAndSubtopicEvidenceToTheSelectedSpecialty() {
         val root = asset("exam_qbank_groups.tsv").parentFile
         val activitySource = File(root.parentFile, "java/com/localqbank/library/ExamQBankDistributionActivity.kt").readText()
-        assertTrue(activitySource.contains("catalog.classify(active, metadata, 10, groupId = group.id)"))
-        assertTrue(activitySource.contains("requireSubtopicEvidence = true, groupId = group.id"))
+        val pipelineSource = File(root.parentFile, "java/com/localqbank/library/QBankDistributionIndexPipeline.kt").readText()
+        assertTrue(pipelineSource.contains("catalog.classify(active, metadata, 10, groupId = group.id)"))
+        assertTrue(pipelineSource.contains("requireSubtopicEvidence = true, groupId = group.id"))
         assertTrue(activitySource.contains("Your imported QBanks remain unchanged"))
     }
 
