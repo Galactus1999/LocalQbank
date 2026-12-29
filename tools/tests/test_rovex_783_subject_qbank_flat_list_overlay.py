@@ -28,7 +28,7 @@ class ExamQBankDistributionActivity {
 
     private fun groupItems(active: QBankExamTrack): List<DistributionItem> = buildList {
         buckets.forEach { bucket ->
-            add(DistributionItem("group", bucket.name, "topic areas • tests", 0))
+            add(DistributionItem("group", bucket.name, "${bucket.topics.size} topic areas  •  ${bucket.rows.size} tests • $solved/$total solved", 0))
         }
     }
 
