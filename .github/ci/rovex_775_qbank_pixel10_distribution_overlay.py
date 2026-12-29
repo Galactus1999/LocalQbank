@@ -411,8 +411,8 @@ def apply(project: Path, repo_root: Path) -> None:
     # Older source archives use a ranked result; the current V1 runtime uses classify(..., 1).
     activity_text = activity_file.read_text(encoding="utf-8")
     if "import java.util.Locale" not in activity_text:
-        replace_once(activity_file, "import android.widget.TextView\\n",
-                     "import android.widget.TextView\\nimport java.util.Locale\\n", "MBBS fallback locale import")
+        replace_once(activity_file, "import android.widget.TextView\n",
+                     "import android.widget.TextView\nimport java.util.Locale\n", "MBBS fallback locale import")
     if "internal fun resolveSubjectOnlyMbbsSubject(" not in activity_text:
         subject_fallback = r'''/**
  * Subject-only imported QBanks remain visible in their unique MBBS lane.
