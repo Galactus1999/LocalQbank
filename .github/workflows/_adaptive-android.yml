@@ -364,6 +364,33 @@ jobs:
           done
           echo "PASS: Phase 769 MiniCPM/Orbit/IME/flashcard repairs applied and idempotent"
 
+      - name: Apply Phase 780 quiz rejected-answer recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_780_quiz_rejected_answer_recovery_overlay.py"
+          test_script="tools/tests/test_rovex_780_quiz_rejected_answer_recovery_overlay.py"
+          python3 -m py_compile "$runner" "$test_script"
+          python3 "$test_script"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase780-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase780-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 780 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 780 duplicate-answer recovery applied and idempotent"
+
       - name: Apply Phase 770 flashcard rating recovery (palette-neutral)
         shell: bash
         run: |
@@ -573,6 +600,60 @@ jobs:
           done
           echo "PASS: Phase 778 universal hierarchy preservation, set identity and idempotence"
 
+      - name: Apply Phase 781 precompiled MBBS taxonomy matcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_781_taxonomy_matcher_overlay.py"
+          test_script="tools/tests/test_rovex_781_taxonomy_matcher_overlay.py"
+          python3 -m py_compile "$runner" "$test_script"
+          python3 "$test_script"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase781-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase781-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 781 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 781 taxonomy matcher applied and idempotent"
+
+      - name: Apply Phase 782 QBank distribution loading architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_782_qbank_distribution_pipeline_overlay.py"
+          test_script="tools/tests/test_rovex_782_qbank_distribution_pipeline_overlay.py"
+          python3 -m py_compile "$runner" "$test_script"
+          python3 "$test_script"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase782-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase782-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 782 second-application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 782 distribution pipeline applied and idempotent"
+
       - name: Apply Ben evidence metadata validation
         shell: bash
         run: |
@@ -587,6 +668,25 @@ jobs:
           after="$(find "$ADAPTIVE_PROJECT" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
           [[ "$before" == "$after" ]] || { echo "FAIL: Ben evidence metadata overlay is not idempotent"; exit 1; }
           echo "PASS: Ben evidence metadata validation and overlay idempotence"
+
+      - name: Reconcile QBank distribution contracts after all source overlays
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_782_qbank_distribution_pipeline_overlay.py"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase782-final-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase782-final-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            [[ "$before" == "$after" ]] || { echo "FAIL: final QBank distribution overlay is not idempotent for $target"; exit 1; }
+          done
+          echo "PASS: final QBank distribution contracts and idempotence"
 
       - name: Enforce monotonic CI versionCode
         shell: bash

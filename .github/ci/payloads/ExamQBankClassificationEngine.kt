@@ -51,6 +51,26 @@ internal class ExamQBankClassificationEngine(
         } }
     }
 
+    private data class GroupMatcherIndex(
+        val entries: List<GroupEvidence>,
+        val postings: Map<String, List<GroupEvidence>>,
+        val maxPhraseWords: Int
+    )
+
+    private val groupMatcherByExam: Map<QBankExamTrack, GroupMatcherIndex> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        groupEvidenceByExam.mapValues { (_, entries) ->
+            val postings = LinkedHashMap<String, MutableList<GroupEvidence>>()
+            entries.forEach { evidence ->
+                evidence.terms.forEach { (phrase, _) ->
+                    postings.getOrPut(phrase) { mutableListOf() }.add(evidence)
+                }
+            }
+            val maxWords = entries.asSequence().flatMap { it.terms.asSequence() }
+                .map { it.first.count { c -> c == ' ' } + 1 }.maxOrNull() ?: 1
+            GroupMatcherIndex(entries, postings.mapValues { it.value.toList() }, maxWords)
+        }
+    }
+
     fun isCompatibleTrack(exam: QBankExamTrack, text: String): Boolean {
         val hay = ExamQBankDistributionRepository.normalize(text)
         val hasNeetPgMarker = phrase(hay, "neet pg") || phrase(hay, "neetpg")
@@ -110,14 +130,19 @@ internal class ExamQBankClassificationEngine(
         return ranked.take(limit.coerceIn(1, 10))
     }
 
-    private fun rankedGroups(exam: QBankExamTrack, hay: String): List<Pair<ExamQBankGroup, Int>> =
-        groupEvidenceByExam[exam].orEmpty().mapNotNull { evidence ->
+    private fun rankedGroups(exam: QBankExamTrack, hay: String): List<Pair<ExamQBankGroup, Int>> {
+        val index = groupMatcherByExam[exam] ?: return emptyList()
+        val phrases = phraseSet(hay, index.maxPhraseWords)
+        val candidates = LinkedHashSet<GroupEvidence>()
+        phrases.forEach { phrase -> index.postings[phrase]?.let(candidates::addAll) }
+        return index.entries.asSequence().filter { it in candidates }.mapNotNull { evidence ->
             val score = evidence.terms.asSequence()
-                .filter { (term, _) -> phrase(hay, term) }
+                .filter { (term, _) -> term in phrases }
                 .take(5)
                 .sumOf { it.second }
             if (score < 28) null else evidence.group to score
-        }.sortedWith(compareByDescending<Pair<ExamQBankGroup, Int>> { it.second }.thenBy { it.first.name })
+        }.sortedWith(compareByDescending<Pair<ExamQBankGroup, Int>> { it.second }.thenBy { it.first.name }).toList()
+    }
 
     fun classifyGroup(exam: QBankExamTrack, text: String): ExamQBankGroupMatch? {
         val hay = ExamQBankDistributionRepository.normalize(text)
