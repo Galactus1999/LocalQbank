@@ -86,7 +86,7 @@ internal class MedicalTaxonomyMatcher(nodes: List<MedicalTaxonomyNode>) {
             if (matched.isEmpty()) return@mapNotNull null
             MedicalTaxonomyMatch(entry.node, matched.sumOf { it.score }, matched.take(6).map { it.phrase })
         }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
-            .take(limit.coerceIn(1, 20))
+            .take(limit.coerceIn(1, 20)).toList()
     }
 
     fun search(query: String, limit: Int = 12): List<MedicalTaxonomyMatch> {
