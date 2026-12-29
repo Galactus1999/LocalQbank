@@ -1,0 +1,471 @@
+subject	term	weight
+anatomy	gross anatomy	90
+anatomy	regional anatomy	90
+anatomy	neuroanatomy	90
+anatomy	osteology	90
+anatomy	arthrology	90
+anatomy	myology	90
+anatomy	splanchnology	90
+anatomy	surface anatomy	90
+anatomy	cross sectional anatomy	90
+anatomy	embryology	90
+anatomy	developmental anatomy	90
+anatomy	anatomical relations	90
+anatomy	brachial plexus	90
+anatomy	lumbosacral plexus	90
+anatomy	cranial nerve nuclei	90
+anatomy	dermatome	90
+anatomy	anatomical snuffbox	90
+anatomy	peritoneal reflections	90
+anatomy	scalp layers	90
+anatomy	cavernous sinus anatomy	90
+anatomy	inguinal canal anatomy	90
+physiology	cardiac cycle	90
+physiology	action potential	90
+physiology	resting membrane potential	90
+physiology	nerve muscle physiology	90
+physiology	neuromuscular junction	90
+physiology	oxygen dissociation curve	90
+physiology	lung volumes	90
+physiology	renal clearance	90
+physiology	glomerular filtration rate	90
+physiology	tubular transport	90
+physiology	countercurrent mechanism	90
+physiology	baroreceptor reflex	90
+physiology	autoregulation	90
+physiology	endocrine feedback	90
+physiology	acid base physiology	90
+physiology	cerebrospinal fluid physiology	90
+physiology	gastrointestinal motility	90
+physiology	gastric secretion	90
+physiology	spermatogenesis physiology	90
+biochemistry	glycolysis	90
+biochemistry	gluconeogenesis	90
+biochemistry	citric acid cycle	90
+biochemistry	tca cycle	90
+biochemistry	urea cycle	90
+biochemistry	beta oxidation	90
+biochemistry	fatty acid synthesis	90
+biochemistry	oxidative phosphorylation	90
+biochemistry	electron transport chain	90
+biochemistry	amino acid metabolism	90
+biochemistry	inborn errors of metabolism	90
+biochemistry	porphyria biochemistry	90
+biochemistry	purine metabolism	90
+biochemistry	pyrimidine metabolism	90
+biochemistry	bilirubin metabolism	90
+biochemistry	molecular biology	90
+biochemistry	dna replication	90
+biochemistry	transcription translation	90
+biochemistry	vitamin deficiency biochemistry	90
+biochemistry	lipoprotein metabolism	90
+biochemistry	enzyme kinetics	90
+biochemistry	clinical biochemistry	90
+pathology	histopathology	90
+pathology	cytopathology	90
+pathology	surgical pathology	90
+pathology	haematopathology	90
+pathology	hematopathology	90
+pathology	neoplasia	90
+pathology	tumor pathology	90
+pathology	tumour pathology	90
+pathology	granulomatous inflammation	90
+pathology	amyloidosis pathology	90
+pathology	cell injury	90
+pathology	necrosis	90
+pathology	apoptosis	90
+pathology	dysplasia	90
+pathology	metaplasia	90
+pathology	carcinoma	90
+pathology	sarcoma	90
+pathology	leukemia morphology	90
+pathology	lymphoma pathology	90
+pathology	glomerulonephritis pathology	90
+pathology	vasculitis pathology	90
+pathology	inflammatory pathology	90
+pharmacology	pharmacokinetics	90
+pharmacology	pharmacodynamics	90
+pharmacology	drug receptor	90
+pharmacology	agonist antagonist	90
+pharmacology	therapeutic index	90
+pharmacology	dose response curve	90
+pharmacology	drug metabolism	90
+pharmacology	drug interactions	90
+pharmacology	adverse drug reaction	90
+pharmacology	adverse drug effects	90
+pharmacology	autonomic pharmacology	90
+pharmacology	cholinergic drugs	90
+pharmacology	adrenergic drugs	90
+pharmacology	antimicrobial pharmacology	90
+pharmacology	antibiotic mechanism	90
+pharmacology	bioavailability	90
+pharmacology	first pass metabolism	90
+pharmacology	drug toxicity	90
+pharmacology	clinical pharmacology	90
+pharmacology	pharmacovigilance	90
+pharmacology	fixed dose combination	90
+microbiology	bacteriology	90
+microbiology	virology	90
+microbiology	mycology	90
+microbiology	parasitology	90
+microbiology	medical microbiology	90
+microbiology	culture media	90
+microbiology	gram staining	90
+microbiology	acid fast bacilli	90
+microbiology	afb staining	90
+microbiology	sterilization	90
+microbiology	disinfection	90
+microbiology	bacterial culture	90
+microbiology	viral culture	90
+microbiology	fungal culture	90
+microbiology	serotyping	90
+microbiology	immunology	90
+microbiology	complement system microbiology	90
+microbiology	hypersensitivity reactions	90
+microbiology	opportunistic infection microbiology	90
+microbiology	hospital acquired infection	90
+microbiology	antimicrobial susceptibility testing	90
+microbiology	vaccine microbiology	90
+forensic_medicine	forensic medicine	90
+forensic_medicine	forensic pathology	90
+forensic_medicine	medical jurisprudence	90
+forensic_medicine	medicolegal	90
+forensic_medicine	medico legal	90
+forensic_medicine	postmortem examination	90
+forensic_medicine	post mortem	90
+forensic_medicine	autopsy	90
+forensic_medicine	thanatology	90
+forensic_medicine	time since death	90
+forensic_medicine	age estimation	90
+forensic_medicine	injury certificate	90
+forensic_medicine	wound certificate	90
+forensic_medicine	sexual assault examination	90
+forensic_medicine	identification of remains	90
+forensic_medicine	forensic toxicology	90
+forensic_medicine	poisoning medico legal	90
+forensic_medicine	consent and negligence	90
+forensic_medicine	medical negligence	90
+forensic_medicine	dying declaration	90
+forensic_medicine	forensic odontology	90
+forensic_medicine	asphyxial deaths	90
+community_medicine	community medicine	90
+community_medicine	preventive medicine	90
+community_medicine	social and preventive medicine	90
+community_medicine	epidemiology	90
+community_medicine	biostatistics	90
+community_medicine	demography	90
+community_medicine	incidence and prevalence	90
+community_medicine	screening test	90
+community_medicine	sensitivity specificity	90
+community_medicine	national health programme	90
+community_medicine	national health program	90
+community_medicine	primary health care	90
+community_medicine	health indicators	90
+community_medicine	maternal and child health	90
+community_medicine	immunization schedule	90
+community_medicine	cold chain	90
+community_medicine	outbreak investigation	90
+community_medicine	epidemic curve	90
+community_medicine	levels of prevention	90
+community_medicine	health planning	90
+community_medicine	occupational health	90
+community_medicine	environmental health	90
+community_medicine	family planning programme	90
+medicine	internal medicine	90
+medicine	general medicine	90
+medicine	clinical medicine	90
+medicine	cardiology	90
+medicine	ischemic heart disease	90
+medicine	heart failure	90
+medicine	arrhythmia	90
+medicine	rheumatology	90
+medicine	nephrology	90
+medicine	gastroenterology	90
+medicine	hepatology	90
+medicine	endocrinology	90
+medicine	neurology	90
+medicine	infectious diseases	90
+medicine	respiratory medicine	90
+medicine	pulmonary medicine	90
+medicine	hematology	90
+medicine	haematology	90
+medicine	clinical immunology	90
+medicine	electrolyte disorders	90
+medicine	acid base disorders	90
+medicine	diabetes mellitus	90
+medicine	hypertension	90
+medicine	ecg interpretation	90
+medicine	clinical endocrinology	90
+medicine	connective tissue disease	90
+medicine	tropical medicine	90
+medicine	fever of unknown origin	90
+paediatrics	paediatrics	90
+paediatrics	pediatrics	90
+paediatrics	neonatology	90
+paediatrics	newborn resuscitation	90
+paediatrics	neonatal jaundice	90
+paediatrics	neonatal sepsis	90
+paediatrics	prematurity	90
+paediatrics	low birth weight	90
+paediatrics	apgar score	90
+paediatrics	growth and development	90
+paediatrics	developmental milestones	90
+paediatrics	growth chart	90
+paediatrics	developmental delay	90
+paediatrics	congenital infections	90
+paediatrics	childhood immunization	90
+paediatrics	paediatric nutrition	90
+paediatrics	pediatric nutrition	90
+paediatrics	failure to thrive	90
+paediatrics	congenital heart disease child	90
+paediatrics	neonatal intensive care	90
+paediatrics	child health	90
+paediatrics	pediatric emergency	90
+paediatrics	paediatric emergency	90
+dermatology	dermatology	90
+dermatology	dermatopathology	90
+dermatology	venereology	90
+dermatology	leprosy	90
+dermatology	psoriasis	90
+dermatology	pemphigus	90
+dermatology	bullous skin disease	90
+dermatology	eczema	90
+dermatology	atopic dermatitis	90
+dermatology	lichen planus	90
+dermatology	vitiligo	90
+dermatology	alopecia	90
+dermatology	acne vulgaris	90
+dermatology	cutaneous manifestations	90
+dermatology	skin biopsy	90
+dermatology	dermatoses	90
+dermatology	sexually transmitted dermatoses	90
+dermatology	leprosy reactions	90
+dermatology	pigmentary disorders	90
+dermatology	nail disorders	90
+dermatology	hair disorders	90
+dermatology	urticaria	90
+psychiatry	psychiatry	90
+psychiatry	psychopharmacology	90
+psychiatry	psychopathology	90
+psychiatry	mental status examination	90
+psychiatry	schizophrenia	90
+psychiatry	bipolar disorder	90
+psychiatry	mood disorder	90
+psychiatry	anxiety disorder	90
+psychiatry	obsessive compulsive disorder	90
+psychiatry	substance use disorder	90
+psychiatry	alcohol dependence	90
+psychiatry	delirium	90
+psychiatry	dementia	90
+psychiatry	personality disorder	90
+psychiatry	somatoform disorder	90
+psychiatry	dissociative disorder	90
+psychiatry	sleep disorder psychiatry	90
+psychiatry	suicide risk assessment	90
+psychiatry	psychiatric interview	90
+psychiatry	child psychiatry	90
+psychiatry	psychotherapy	90
+surgery	general surgery	90
+surgery	surgical gastroenterology	90
+surgery	hepatobiliary surgery	90
+surgery	acute abdomen	90
+surgery	surgical abdomen	90
+surgery	appendicitis	90
+surgery	inguinal hernia	90
+surgery	incisional hernia	90
+surgery	wound healing	90
+surgery	wound infection	90
+surgery	surgical wound	90
+surgery	intestinal obstruction	90
+surgery	peritonitis	90
+surgery	surgical jaundice	90
+surgery	breast surgery	90
+surgery	thyroidectomy	90
+surgery	pancreatic surgery	90
+surgery	splenic injury	90
+surgery	burn management	90
+surgery	surgical shock	90
+surgery	preoperative assessment surgery	90
+surgery	postoperative complications	90
+surgery	stoma care	90
+surgery	vascular surgery	90
+orthopaedics	orthopaedics	90
+orthopaedics	orthopedics	90
+orthopaedics	fracture fixation	90
+orthopaedics	fracture management	90
+orthopaedics	bone tumour	90
+orthopaedics	bone tumor	90
+orthopaedics	arthroplasty	90
+orthopaedics	joint replacement	90
+orthopaedics	osteomyelitis	90
+orthopaedics	osteoporosis	90
+orthopaedics	osteoarthritis	90
+orthopaedics	clubfoot	90
+orthopaedics	congenital talipes equinovarus	90
+orthopaedics	scoliosis	90
+orthopaedics	kyphosis	90
+orthopaedics	meniscal injury	90
+orthopaedics	ligament injury	90
+orthopaedics	rotator cuff tear	90
+orthopaedics	compartment syndrome	90
+orthopaedics	nonunion fracture	90
+orthopaedics	malunion fracture	90
+orthopaedics	traction	90
+orthopaedics	external fixation	90
+orthopaedics	spinal deformity	90
+ent	otorhinolaryngology	90
+ent	otolaryngology	90
+ent	rhinology	90
+ent	otology	90
+ent	laryngology	90
+ent	neurotology	90
+ent	audiology	90
+ent	nose	90
+ent	nasal cavity	90
+ent	nasal septum	90
+ent	nasal obstruction	90
+ent	nasal polyposis	90
+ent	nasal polyp	90
+ent	paranasal sinus	90
+ent	rhinosinusitis	90
+ent	sinusitis	90
+ent	rhinitis	90
+ent	epistaxis	90
+ent	rhinorrhea	90
+ent	anosmia	90
+ent	septoplasty	90
+ent	choanal atresia	90
+ent	nasopharynx	90
+ent	otitis media	90
+ent	otitis externa	90
+ent	cholesteatoma	90
+ent	otosclerosis	90
+ent	tympanic membrane	90
+ent	tympanoplasty	90
+ent	mastoidectomy	90
+ent	myringotomy	90
+ent	eustachian tube	90
+ent	hearing loss	90
+ent	audiogram	90
+ent	tinnitus	90
+ent	meniere disease	90
+ent	cochlear implant	90
+ent	pharyngitis	90
+ent	tonsillitis	90
+ent	adenoid hypertrophy	90
+ent	oropharynx	90
+ent	hypopharynx	90
+ent	throat	90
+ent	larynx	90
+ent	laryngitis	90
+ent	vocal cord	90
+ent	vocal fold	90
+ent	hoarseness	90
+ent	dysphonia	90
+ent	laryngoscopy	90
+ent	stridor	90
+ent	tracheostomy	90
+ent	deep neck space infection	90
+ent	head and neck cancer	90
+ent	neck dissection	90
+ophthalmology	ophthalmology	90
+ophthalmology	ophthalmic	90
+ophthalmology	ophthalmoscopy	90
+ophthalmology	retinopathy	90
+ophthalmology	glaucoma	90
+ophthalmology	cataract	90
+ophthalmology	uveitis	90
+ophthalmology	corneal ulcer	90
+ophthalmology	cornea	90
+ophthalmology	retina	90
+ophthalmology	visual acuity	90
+ophthalmology	fundoscopy	90
+ophthalmology	fundus examination	90
+ophthalmology	retinal detachment	90
+ophthalmology	diabetic retinopathy	90
+ophthalmology	macular degeneration	90
+ophthalmology	refractive error	90
+ophthalmology	keratitis	90
+ophthalmology	conjunctivitis	90
+ophthalmology	strabismus	90
+ophthalmology	squint	90
+ophthalmology	intraocular pressure	90
+ophthalmology	visual field defect	90
+obgyn	obstetrics	90
+obgyn	gynaecology	90
+obgyn	gynecology	90
+obgyn	maternal fetal medicine	90
+obgyn	fetal medicine	90
+obgyn	antenatal care	90
+obgyn	intrapartum	90
+obgyn	puerperium	90
+obgyn	postpartum haemorrhage	90
+obgyn	postpartum hemorrhage	90
+obgyn	partograph	90
+obgyn	labour management	90
+obgyn	labor management	90
+obgyn	ectopic pregnancy	90
+obgyn	preeclampsia	90
+obgyn	eclampsia	90
+obgyn	gestational diabetes	90
+obgyn	placenta previa	90
+obgyn	placental abruption	90
+obgyn	menstrual disorder	90
+obgyn	polycystic ovarian syndrome	90
+obgyn	infertility	90
+obgyn	endometriosis	90
+obgyn	uterine fibroid	90
+obgyn	cervical cancer	90
+obgyn	ovarian tumour	90
+obgyn	ovarian tumor	90
+obgyn	contraception	90
+obgyn	menopause	90
+anaesthesia	anaesthesiology	90
+anaesthesia	anesthesiology	90
+anaesthesia	anaesthesia	90
+anaesthesia	anesthesia	90
+anaesthesia	general anaesthesia	90
+anaesthesia	general anesthesia	90
+anaesthesia	regional anaesthesia	90
+anaesthesia	regional anesthesia	90
+anaesthesia	spinal anaesthesia	90
+anaesthesia	spinal anesthesia	90
+anaesthesia	epidural anaesthesia	90
+anaesthesia	airway management anaesthesia	90
+anaesthesia	difficult airway	90
+anaesthesia	neuromuscular blockade	90
+anaesthesia	muscle relaxant reversal	90
+anaesthesia	anaesthesia machine	90
+anaesthesia	anesthesia machine	90
+anaesthesia	perioperative monitoring	90
+anaesthesia	pre anaesthetic evaluation	90
+anaesthesia	preanesthetic assessment	90
+anaesthesia	malignant hyperthermia	90
+anaesthesia	local anaesthetic toxicity	90
+anaesthesia	local anesthetic toxicity	90
+anaesthesia	balanced anaesthesia	90
+anaesthesia	pain management anaesthesia	90
+radiodiagnosis	radiodiagnosis	90
+radiodiagnosis	diagnostic radiology	90
+radiodiagnosis	radiology	90
+radiodiagnosis	radiographic anatomy	90
+radiodiagnosis	x ray	90
+radiodiagnosis	plain radiograph	90
+radiodiagnosis	computed tomography	90
+radiodiagnosis	ct scan	90
+radiodiagnosis	magnetic resonance imaging	90
+radiodiagnosis	mri physics	90
+radiodiagnosis	ultrasonography	90
+radiodiagnosis	sonography	90
+radiodiagnosis	doppler ultrasound	90
+radiodiagnosis	mammography	90
+radiodiagnosis	fluoroscopy	90
+radiodiagnosis	nuclear medicine imaging	90
+radiodiagnosis	radiation protection	90
+radiodiagnosis	contrast media	90
+radiodiagnosis	image guided intervention	90
+radiodiagnosis	interventional radiology	90
+radiodiagnosis	neuroradiology	90
+radiodiagnosis	chest x ray	90
+radiodiagnosis	barium study	90
+radiodiagnosis	angiography	90
