@@ -126,9 +126,9 @@ def patch(root: Path) -> None:
                 resetIndex()
                 distributionRequestId = QBankDistributionLoadCoordinator.submit(
                     ownerId = distributionOwnerId,
-                    cacheKey = { activeTrack to indexBuilder.metadataKey(loaded) },
+                    cacheKey = { ensureActive -> activeTrack to indexBuilder.metadataKey(loaded, ensureActive) },
                     ttlMs = 300_000L,
-                    rebind = { cached -> indexBuilder.rebind(cached, loaded) },
+                    rebind = { cached, ensureActive -> indexBuilder.rebind(cached, loaded, ensureActive) },
                     build = { ensureActive ->
                         indexBuilder.build(activeTrack, loaded, ensureActive)
                     },
