@@ -72,7 +72,17 @@ class ExamQBankDistributionActivity {
     private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
     private fun hasSpecificSubtopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
     private fun buildIndex(active: QBankExamTrack, sourceRows: List<DashboardTestRow>): BuiltIndex = BuiltIndex(emptyList())
-    private fun render() {}
+    private fun render() {
+        val active = track ?: return
+        val items = when {
+            selectedGroup == null -> groupItems(active)
+            selectedTopic != null -> subtopicItems(active)
+            else -> topicItems(active)
+        }
+    }
+    private fun groupItems(active: QBankExamTrack) = emptyList<DistributionItem>()
+    private fun subtopicItems(active: QBankExamTrack) = emptyList<DistributionItem>()
+    private fun topicItems(active: QBankExamTrack) = emptyList<DistributionItem>()
     private fun importedPathFacetItems(bucket: Bucket) = bucket
 }
 '''
@@ -164,6 +174,12 @@ class RovexQBankExplorerAndInteractiveGraphContractTest {
         assert "latestByOwner.remove(ownerId)?.task?.cancel(true)" in pipeline
         assert "fun ensureActive(ownerId: Long, requestId: Long)" in pipeline
         assert "sourceRows.mapNotNull { row ->\n                ensureActive()" in pipeline
+        assert "active in listOf(QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET) && selectedTopic == null -> subjectItems(active)" in result
+        assert "private fun subjectItems(active: QBankExamTrack)" in result
+        assert "Sub-QBanks in \${bucket.name}" in result
+        assert "bucket.rows.distinctBy { it.testId }" in result
+        assert "subject-subqbank:\${bucket.id}:\${row.testId}" in result
+        assert "← All subjects" in result
         test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
         assert test_target.is_file()
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
