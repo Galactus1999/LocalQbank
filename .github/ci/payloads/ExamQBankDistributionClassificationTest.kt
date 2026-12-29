@@ -150,6 +150,29 @@ class ExamQBankDistributionClassificationTest {
         assertTrue(activity.contains("active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET"))
     }
 
+    @Test fun subjectOnlyLabelsRouteToUniqueCanonicalMbbsSubject() {
+        val subjects = listOf(
+            "Forensic Medicine", "Community Medicine", "Medicine", "Paediatrics",
+            "Dermatology", "Psychiatry", "Orthopaedics", "ENT", "Ophthalmology",
+            "Obstetrics and Gynaecology", "Anaesthesiology", "Radiodiagnosis",
+            "Microbiology", "Pathology", "General Surgery"
+        )
+        assertEquals("Forensic Medicine", resolveSubjectOnlyMbbsSubject(subjects, "FMT"))
+        assertEquals("Community Medicine", resolveSubjectOnlyMbbsSubject(subjects, "PSM"))
+        assertEquals("Medicine", resolveSubjectOnlyMbbsSubject(subjects, "General Medicine"))
+        assertEquals("Orthopaedics", resolveSubjectOnlyMbbsSubject(subjects, "Orthopedics"))
+        assertEquals("Obstetrics and Gynaecology", resolveSubjectOnlyMbbsSubject(subjects, "OBGYN"))
+        assertEquals("Anaesthesiology", resolveSubjectOnlyMbbsSubject(subjects, "Anesthesiology"))
+        assertEquals("Radiodiagnosis", resolveSubjectOnlyMbbsSubject(subjects, "Radiology"))
+        assertEquals("Community Medicine", resolveSubjectOnlyMbbsSubject(subjects, "Community Medicine"))
+    }
+
+    @Test fun unrelatedOrAmbiguousMetadataIsNotGuessedIntoAnMbbsSubject() {
+        val subjects = listOf("Medicine", "Community Medicine", "Surgery", "ENT")
+        assertNull(resolveSubjectOnlyMbbsSubject(subjects, "Imported Mock Test"))
+        assertNull(resolveSubjectOnlyMbbsSubject(subjects, "Clinical Grand Test"))
+    }
+
     @Test fun correctedIniSsGroupNamesAgreeWithTheirCourseFamilies() {
         val groups = groupsByExam[QBankExamTrack.INI_SS].orEmpty().associateBy { it.id }
         assertEquals("Forensic & Psychosomatic Psychiatry", groups["psychiatry"]?.name)
