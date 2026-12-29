@@ -58,8 +58,8 @@ class ExamQBankDistributionActivity {
     private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
     private fun hasSpecificSubtopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
     private fun buildIndex(active: QBankExamTrack, sourceRows: List<DashboardTestRow>): BuiltIndex = BuiltIndex(emptyList())
-    private fun importedPathFacetItems(bucket: Bucket) = bucket
     private fun render() {}
+    private fun importedPathFacetItems(bucket: Bucket) = bucket
 }
 '''
 
