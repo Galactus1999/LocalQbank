@@ -94,7 +94,7 @@ def replace_topic_summary(path: Path) -> None:
     if start < 0 or end < 0:
         raise SystemExit("remove taxonomy coverage from subject summaries: groupItems region missing")
     block = source[start:end]
-    pattern = r'"[^"\\n]*(?:\\$\\{bucket\\.topics\\.size\\}|\\$\\{bucket\\.rows\\.size\\})[^"\\n]*\\$solved/\\$total solved"'
+    pattern = r'[^"\n]*(?:\$\{bucket\.topics\.size\}|\$\{bucket\.rows\.size\})[^"\n]*\$solved/\$total solved"'
     replacement = '"${bucket.rows.size} QBanks • $solved/$total solved"'
     updated, count = re.subn(pattern, replacement, block, count=1)
     if count == 0:
