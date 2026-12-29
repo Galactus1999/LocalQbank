@@ -11,7 +11,10 @@ BASE = Path("app/src/main/java/com/localqbank/library")
 
 def replace_once(path: Path, old: str, new: str, label: str) -> None:
     source = path.read_text(encoding="utf-8")
-    if new in source:
+    if new:
+        if new in source:
+            return
+    elif old not in source:
         return
     count = source.count(old)
     if count != 1:
