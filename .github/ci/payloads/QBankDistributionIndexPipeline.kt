@@ -160,17 +160,6 @@ internal class QBankDistributionIndexBuilder(context: Context) {
                 if (runnerUp != null && winner.value - runnerUp.value < 18) return@mapNotNull null
                 val subject = winner.key
                 val nodes = ranked.filter { it.node.subject == subject && hasSpecificTopicEvidence(it) }.map { it.node }
-                    val specific = matches.filter(::hasSpecificTopicEvidence)
-                    val evidence = (if (specific.isNotEmpty()) specific else matches)
-                        .sortedByDescending { it.score }.take(3)
-                    val best = evidence.firstOrNull()?.score ?: 0
-                    best + evidence.drop(1).sumOf { it.score / 4 } + if (specific.isNotEmpty()) 24 else 0
-                }.entries.sortedByDescending { it.value }
-                val winner = subjectScores.firstOrNull() ?: return@mapNotNull null
-                val runnerUp = subjectScores.getOrNull(1)
-                if (runnerUp != null && winner.value - runnerUp.value < 18) return@mapNotNull null
-                val subject = winner.key
-                val nodes = ranked.filter { it.node.subject == subject && hasSpecificTopicEvidence(it) }.map { it.node }
                 topicMatches[row.testId] = nodes.map { it.topic }.toSet()
                 subtopicTopics[row.testId] = ranked.asSequence()
                     .filter { it.node.subject == subject && hasSpecificSubtopicEvidence(it) }
