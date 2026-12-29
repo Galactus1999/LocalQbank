@@ -75,6 +75,27 @@ class ExamQBankDistributionClassificationTest {
         }
     }
 
+    @Test fun mbbsSubjectAliasesClassifyClinicalAnatomyTermsWithoutAnEntMarker() {
+        val cases = listOf(
+            "Rhinology" to "ent",
+            "Epistaxis" to "ent",
+            "Nasal polyposis" to "ent",
+            "Chronic rhinosinusitis" to "ent",
+            "Tympanoplasty" to "ent",
+            "Cholesteatoma" to "ent",
+            "Audiogram and sensorineural hearing loss" to "ent",
+            "Laryngoscopy" to "ent",
+            "Vocal cord paralysis" to "ent",
+            "Pharyngitis" to "ent",
+            "Mastoidectomy" to "ent"
+        )
+        listOf(QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET).forEach { exam ->
+            cases.forEach { (title, expected) ->
+                assertEquals("$exam / $title", expected, engine.classifyGroup(exam, title)?.group?.id)
+            }
+        }
+    }
+
     @Test fun uniqueCourseNamesResolveToTheirOwningSuperSpecialty() {
         listOf(QBankExamTrack.NEET_SS, QBankExamTrack.INI_SS).forEach { exam ->
             val groups = groupsByExam[exam].orEmpty()
