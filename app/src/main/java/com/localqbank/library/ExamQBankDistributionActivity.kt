@@ -169,10 +169,44 @@ class ExamQBankDistributionActivity : Activity() {
         val computed = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
             val taxonomy = MedicalTaxonomyRepository.get(applicationContext)
             val examCatalog = ExamQBankDistributionRepository.get(applicationContext)
+            // Resolve the owning MBBS subject independently of topic classification.
+            // Exact subject path segments take precedence; otherwise use all taxonomy evidence
+            // and reject only genuinely ambiguous subject-level matches.
+            val subjectByNormalizedName = taxonomy.subjects().associateBy {
+                MedicalTaxonomyRepository.normalize(it)
+            }
+            val pathSeparator = Regex("[/\\\\|›>]+")
             val classified = rows.mapNotNull { row ->
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
                 if (!examCatalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
-                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
+                val segments = buildList {
+                    add(row.name)
+                    add(row.source)
+                    row.path.split(pathSeparator).map(String::trim).filter { it.length >= 2 }.forEach(::add)
+                }.distinct()
+                val explicitSubject = segments.asSequence()
+                    .map { MedicalTaxonomyRepository.normalize(it) }
+                    .mapNotNull { subjectByNormalizedName[it] }
+                    .firstOrNull()
+                val subject = explicitSubject ?: run {
+                    val candidates = ArrayList<MedicalTaxonomyMatch>()
+                    candidates.addAll(taxonomy.classify(metadata, 20))
+                    segments.forEach { segment -> candidates.addAll(taxonomy.search(segment, 12)) }
+                    val ranked = candidates.groupBy { it.node.conceptId }.values
+                        .map { variants ->
+                            val best = variants.maxBy { it.score }
+                            best.copy(matchedTerms = variants.flatMap { it.matchedTerms }.distinct())
+                        }
+                    val scores = ranked.groupBy { it.node.subject }.mapValues { (_, matches) ->
+                        val evidence = matches.sortedByDescending { it.score }.take(3)
+                        (evidence.firstOrNull()?.score ?: 0) +
+                            evidence.drop(1).sumOf { it.score / 4 }
+                    }.entries.sortedByDescending { it.value }
+                    val winner = scores.firstOrNull()
+                    val runnerUp = scores.getOrNull(1)
+                    if (winner != null && (runnerUp == null || winner.value - runnerUp.value >= 18))
+                        winner.key else null
+                }
                 subject?.let { it to row }
             }.groupBy({ it.first }, { it.second })
             taxonomy.subjects().map { subject ->
@@ -241,6 +275,12 @@ class ExamQBankDistributionActivity : Activity() {
             addHeading(if (active == QBankExamTrack.NEET_SS) "Super-specialty courses covered" else "Courses / specialties")
             addNote(bucket.courseLabels.joinToString(" • "))
         }
+        // MBBS subject browsing is deliberately flat: every test assigned to this subject
+        // is visible, regardless of whether a predefined topic/subtopic can be inferred.
+        if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
+            showTests(bucket.matchingRows)
+            return
+        }
         if ((active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) && selectedTopic != null) {
             addCard("← Back to group topics", "Return to the topic list") {
                 selectedTopic = null
@@ -303,8 +343,12 @@ class ExamQBankDistributionActivity : Activity() {
 
     private fun showTests(matches: List<DashboardTestRow>) {
         content.removeAllViews()
-        addCard("← Back to topics", "Return to the selected distribution") { selectedSubtopic = null; render() }
-        addHeading(selectedSubtopic ?: selectedTopic ?: "All tests in group")
+        val mbbsTrack = track == QBankExamTrack.NEET_PG || track == QBankExamTrack.INI_CET
+        addCard(if (mbbsTrack) "← Back to subjects" else "← Back to topics", "Return to the selected distribution") {
+            selectedSubtopic = null
+            render()
+        }
+        addHeading(selectedSubtopic ?: selectedTopic ?: if (mbbsTrack) "All sub-QBanks in subject" else "All tests in group")
         if (matches.isEmpty()) {
             addNote("No matching imported tests found. The topic distribution is available, but this installation does not yet contain a matching imported question set.")
             return
