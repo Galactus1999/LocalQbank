@@ -82,7 +82,7 @@ class ExamQBankDistributionActivity {
     }
     private fun groupItems(active: QBankExamTrack) = emptyList<DistributionItem>()
     private fun subtopicItems(active: QBankExamTrack) = emptyList<DistributionItem>()
-    private fun topicItems(active: QBankExamTrack) = emptyList<DistributionItem>()
+    private fun topicItems(active: QBankExamTrack): List<DistributionItem> { return emptyList() }
     private fun importedPathFacetItems(bucket: Bucket) = bucket
 }
 '''
@@ -176,9 +176,9 @@ class RovexQBankExplorerAndInteractiveGraphContractTest {
         assert "sourceRows.mapNotNull { row ->\n                ensureActive()" in pipeline
         assert "active in listOf(QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET) && selectedTopic == null -> subjectItems(active)" in result
         assert "private fun subjectItems(active: QBankExamTrack)" in result
-        assert "Sub-QBanks in \${bucket.name}" in result
+        assert "Sub-QBanks in ${bucket.name}" in result
         assert "bucket.rows.distinctBy { it.testId }" in result
-        assert "subject-subqbank:\${bucket.id}:\${row.testId}" in result
+        assert "subject-subqbank:${bucket.id}:${row.testId}" in result
         assert "← All subjects" in result
         test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
         assert test_target.is_file()
