@@ -149,6 +149,22 @@ def once(path: Path, old: str, new: str, label: str) -> None:
         raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
+def replace_between(path: Path, start: str, end: str, new: str, label: str, required: tuple[str, ...]) -> None:
+    source = path.read_text(encoding="utf-8")
+    if new in source:
+        return
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise SystemExit(f"{label}: bounded method anchors changed; refusing a broad patch")
+    begin = source.index(start)
+    finish = source.index(end, begin + len(start))
+    if finish <= begin:
+        raise SystemExit(f"{label}: invalid method boundaries")
+    old_region = source[begin:finish]
+    missing = [marker for marker in required if marker not in old_region]
+    if missing:
+        raise SystemExit(f"{label}: source semantics changed; missing reviewed guards: {missing}")
+    path.write_text(source[:begin] + new + source[finish:], encoding="utf-8")
+
 def patch(root: Path) -> None:
     repo = root / BASE / "MedicalTaxonomyRepository.kt"
     source = repo.read_text(encoding="utf-8")
@@ -356,7 +372,14 @@ def patch(root: Path) -> None:
         }
         return result
     }'''
-    once(engine, old_engine_classify, new_engine_classify, "replace repeated SS topic classification")
+    replace_between(
+        engine,
+        "    fun classify(\\n        exam: QBankExamTrack,",
+        "\\n    private fun rankedGroups(",
+        new_engine_classify,
+        "replace repeated SS topic classification",
+        ("keywordNodeFrequencyByGroup", "distinctiveKeywordHits", "groupId: String? = null", "competingGroup")
+    )
 
     # The dashboard cache is invalidated after committed answers, but this Activity must
     # also reload its displayed aggregate when the child QuizActivity returns.
