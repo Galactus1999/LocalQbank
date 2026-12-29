@@ -39,6 +39,26 @@ class MbbsSubjectVocabularyTest {
         } }
     }
 
+    @Test fun allVocabularyIdsResolveToTheCanonicalCurriculumLabels() {
+        val labels = listOf(
+            "Anatomy", "Physiology", "Biochemistry", "Pathology", "Pharmacology",
+            "Microbiology", "Forensic Medicine and Toxicology", "Community Medicine",
+            "General Medicine", "Paediatrics", "Dermatology, Venereology and Leprosy",
+            "Psychiatry", "General Surgery", "Orthopaedics", "Otorhinolaryngology",
+            "Ophthalmology", "Obstetrics and Gynaecology", "Anaesthesiology", "Radiodiagnosis"
+        )
+        val ids = listOf(
+            "anatomy", "physiology", "biochemistry", "pathology", "pharmacology",
+            "microbiology", "forensic_medicine", "community_medicine", "medicine",
+            "paediatrics", "dermatology", "psychiatry", "surgery", "orthopaedics",
+            "ent", "ophthalmology", "obgyn", "anaesthesia", "radiodiagnosis"
+        )
+        assertEquals(19, labels.size)
+        ids.zip(labels).forEach { (id, label) ->
+            assertEquals(label, MbbsSubjectVocabulary.resolveSubjectLabel(id, labels))
+        }
+    }
+
     @Test fun genericTitlesDoNotReceiveAnInventedSubject() {
         listOf("", "QBank", "Test 01", "Important Questions", "Mixed Revision", "Mock Test 3")
             .forEach { assertTrue("Unexpected match for '$it'", vocabulary.classify(it).isEmpty()) }
