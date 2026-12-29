@@ -374,8 +374,8 @@ def patch(root: Path) -> None:
     }'''
     replace_between(
         engine,
-        "    fun classify(\\n        exam: QBankExamTrack,",
-        "\\n    private fun rankedGroups(",
+        "    fun classify(\n        exam: QBankExamTrack,",
+        "\n    private fun rankedGroups(",
         new_engine_classify,
         "replace repeated SS topic classification",
         ("keywordNodeFrequencyByGroup", "distinctiveKeywordHits", "groupId: String? = null", "competingGroup")
