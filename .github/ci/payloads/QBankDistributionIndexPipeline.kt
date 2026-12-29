@@ -233,88 +233,108 @@ internal class QBankDistributionIndexBuilder(context: Context) {
  */
 internal object QBankDistributionLoadCoordinator {
     private data class CacheEntry(val value: Any, val createdAtMs: Long)
+    private data class OwnerRequest(val id: Long, val task: FutureTask<Unit>)
     private val scheduleLock = Any()
     private val cacheLock = Any()
     private val sequence = AtomicLong(0L)
+    private val ownerSequence = AtomicLong(0L)
+    private val latestByOwner = HashMap<Long, OwnerRequest>()
     private val cache = LinkedHashMap<Any, CacheEntry>(8, 0.75f, true)
-    private var latestRequestId = 0L
-    private var latestTask: FutureTask<Unit>? = null
     private val executor = ThreadPoolExecutor(
-        1, 1, 15L, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(1)
+        1, 1, 15L, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(8)
     ) { runnable ->
         Thread(runnable, "qbank-distribution-index").apply { isDaemon = true }
     }
 
+    fun newOwnerId(): Long = ownerSequence.incrementAndGet()
+
     fun <T : Any> submit(
+        ownerId: Long,
         cacheKey: () -> Any,
         ttlMs: Long,
         rebind: (T) -> T,
-        build: () -> T,
+        build: (ensureActive: () -> Unit) -> T,
         onResult: (T) -> Unit,
         onError: (Exception) -> Unit
     ): Long {
-        return synchronized(scheduleLock) {
-            val requestId = sequence.incrementAndGet()
-            latestTask?.cancel(true)
-            executor.purge()
-            val task = FutureTask<Unit> {
-                try {
-                    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
-                    ensureActive()
-                    val key = cacheKey()
-                    val cached = synchronized(cacheLock) {
-                        cache[key]?.takeIf { monotonicNowMs() - it.createdAtMs < ttlMs }?.value
-                    }
-                    @Suppress("UNCHECKED_CAST")
-                    val result = if (cached != null) rebind(cached as T) else build()
-                    ensureActive()
-                    if (sequence.get() != requestId) return@FutureTask
-                    synchronized(cacheLock) {
-                        cache[key] = CacheEntry(result, monotonicNowMs())
-                        while (cache.size > 4) {
-                            val eldest = cache.entries.iterator()
-                            if (eldest.hasNext()) { eldest.next(); eldest.remove() } else break
-                        }
-                    }
-                    if (sequence.get() == requestId && !Thread.currentThread().isInterrupted) {
-                        runCatching { onResult(result) }
-                            .onFailure { Log.e("QBankDistribution", "Index result callback failed", it) }
-                    }
-                } catch (_: CancellationException) {
-                    // Superseded work is intentionally silent; the latest request owns the UI.
-                } catch (error: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    if (sequence.get() == requestId) runCatching { onError(error) }
-                } catch (error: Exception) {
-                    if (sequence.get() == requestId && !Thread.currentThread().isInterrupted) {
-                        runCatching { onError(error) }
-                            .onFailure { Log.e("QBankDistribution", "Index error callback failed", it) }
+        require(ownerId > 0L) { "A positive QBank distribution owner ID is required" }
+        val requestId = sequence.incrementAndGet()
+        val task = FutureTask<Unit> {
+            try {
+                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                ensureActive(ownerId, requestId)
+                val key = cacheKey()
+                ensureActive(ownerId, requestId)
+                val cached = synchronized(cacheLock) {
+                    cache[key]?.takeIf { monotonicNowMs() - it.createdAtMs < ttlMs }?.value
+                }
+                @Suppress("UNCHECKED_CAST")
+                val result = if (cached != null) rebind(cached as T) else build {
+                    ensureActive(ownerId, requestId)
+                }
+                ensureActive(ownerId, requestId)
+                synchronized(cacheLock) {
+                    cache[key] = CacheEntry(result, monotonicNowMs())
+                    while (cache.size > 4) {
+                        val eldest = cache.entries.iterator()
+                        if (eldest.hasNext()) { eldest.next(); eldest.remove() } else break
                     }
                 }
+                if (isCurrent(ownerId, requestId)) {
+                    runCatching { onResult(result) }
+                        .onFailure { Log.e("QBankDistribution", "Index result callback failed", it) }
+                }
+            } catch (_: CancellationException) {
+                // Superseded or stopped owners are intentionally silent.
+            } catch (error: InterruptedException) {
+                Thread.currentThread().interrupt()
+                if (isCurrent(ownerId, requestId)) runCatching { onError(error) }
+            } catch (error: Exception) {
+                if (isCurrent(ownerId, requestId) && !Thread.currentThread().isInterrupted) {
+                    runCatching { onError(error) }
+                        .onFailure { Log.e("QBankDistribution", "Index error callback failed", it) }
+                }
+            } finally {
+                synchronized(scheduleLock) {
+                    if (latestByOwner[ownerId]?.id == requestId) latestByOwner.remove(ownerId)
+                }
             }
-            latestRequestId = requestId
-            latestTask = task
+        }
+
+        var rejected: Exception? = null
+        synchronized(scheduleLock) {
+            latestByOwner.remove(ownerId)?.task?.cancel(true)
+            executor.purge()
+            latestByOwner[ownerId] = OwnerRequest(requestId, task)
             try {
                 executor.execute(task)
             } catch (error: Exception) {
-                if (sequence.get() == requestId) runCatching { onError(error) }
+                latestByOwner.remove(ownerId)
+                rejected = error
             }
-            requestId
         }
+        rejected?.let { error -> runCatching { onError(error) } }
+        return requestId
     }
 
-    fun cancel(requestId: Long) = synchronized(scheduleLock) {
-        if (requestId != 0L && latestRequestId == requestId) {
-            sequence.incrementAndGet()
-            latestTask?.cancel(true)
-            latestTask = null
+    fun cancel(ownerId: Long, requestId: Long) = synchronized(scheduleLock) {
+        val current = latestByOwner[ownerId]
+        if (requestId != 0L && current?.id == requestId) {
+            latestByOwner.remove(ownerId)
+            current.task.cancel(true)
             executor.purge()
         }
     }
 
-    fun ensureActive() {
-        if (Thread.currentThread().isInterrupted) throw CancellationException("Superseded QBank distribution build")
+    fun ensureActive(ownerId: Long, requestId: Long) {
+        if (Thread.currentThread().isInterrupted || !isCurrent(ownerId, requestId)) {
+            throw CancellationException("Superseded QBank distribution build")
+        }
     }
+
+    private fun isCurrent(ownerId: Long, requestId: Long): Boolean =
+        synchronized(scheduleLock) { latestByOwner[ownerId]?.id == requestId } &&
+            !Thread.currentThread().isInterrupted
 
     private fun monotonicNowMs(): Long = System.nanoTime() / 1_000_000L
 }
