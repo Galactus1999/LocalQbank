@@ -42,7 +42,9 @@ def replace_region(path: Path, start: str, end: str, replacement: str, label: st
 
 
 def patch(root: Path) -> None:
-    payload = root / PAYLOAD
+    payload = Path(__file__).resolve().parent / "payloads/QBankDistributionIndexPipeline.kt"
+    if not payload.is_file():
+        payload = root / PAYLOAD
     if not payload.is_file():
         raise SystemExit(f"Missing Phase 782 payload: {payload}")
     activity = root / BASE / "ExamQBankDistributionActivity.kt"
@@ -202,7 +204,9 @@ def patch(root: Path) -> None:
     if renamed:
         activity.write_text(activity_source, encoding="utf-8")
 
-    test_payload = root / ".github/ci/payloads/QBankDistributionLoadCoordinatorTest.kt"
+    test_payload = Path(__file__).resolve().parent / "payloads/QBankDistributionLoadCoordinatorTest.kt"
+    if not test_payload.is_file():
+        test_payload = root / ".github/ci/payloads/QBankDistributionLoadCoordinatorTest.kt"
     test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
     if not test_payload.is_file():
         raise SystemExit(f"Missing Phase 782 behavioral test payload: {test_payload}")
