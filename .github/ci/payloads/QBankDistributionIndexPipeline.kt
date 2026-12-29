@@ -113,7 +113,7 @@ internal class QBankDistributionIndexBuilder(context: Context) {
         val grouped: Map<String, List<DashboardTestRow>>
         val built: List<QBankDistributionBucket>
         if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
-            val taxonomy = medicalTaxonomy ?: return QBankDistributionBuiltIndex(emptyList(), emptyMap(), emptyMap(), emptyMap())
+            val taxonomy = medicalTaxonomy ?: return QBankDistributionBuiltIndex(emptyList(), emptyMap(), emptyMap(), emptyMap(), rowsById)
             val assignments = sourceRows.mapNotNull { row ->
                 ensureActive()
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
