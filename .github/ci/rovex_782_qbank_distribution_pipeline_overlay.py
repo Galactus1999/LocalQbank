@@ -111,11 +111,6 @@ def patch(root: Path) -> None:
 """,
         "bind pipeline work to visible Activity lifecycle")
 
-    replace_once(activity,
-        "        if (persisted != null && persisted != track) {\\n            track = persisted\\n",
-        "        if (persisted != null && persisted != track) {\\n            refreshAfterLibrary = false\\n            track = persisted\\n",
-        "avoid duplicate reload when exam-track restoration already triggers a fresh load")
-
     new_methods = """    private fun loadRows() {
         val generation = ++loadGeneration
         val activeTrack = track ?: QBankExamTrack.NEET_PG
