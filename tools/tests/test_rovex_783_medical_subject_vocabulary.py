@@ -17,7 +17,8 @@ def main():
     assert {"rhinology","epistaxis","nasal polyposis","larynx","nose"} <= ent
     assert "MIN_SUBJECT_SCORE" in SOURCE.read_text(encoding="utf-8")
     pipeline = PIPELINE.read_text(encoding="utf-8")
-    assert "MbbsSubjectVocabulary.load(app).classify(metadata)" in pipeline
+    assert "val mbbsVocabulary = if (medicalTaxonomy != null) MbbsSubjectVocabulary.load(app) else null" in pipeline
+    assert "mbbsVocabulary?.classify(metadata).orEmpty()" in pipeline
     assert "val subjectScores = LinkedHashMap<String, Int>()" in pipeline
     print(f"PASS: {len(rows)} curated clinical aliases cover all 19 MBBS subjects.")
 if __name__ == "__main__": main()
