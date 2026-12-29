@@ -64,7 +64,7 @@ def patch(root: Path) -> None:
 
     replace_once(activity,
         "    private var isLoading = false\n",
-        "    private var isLoading = false\n    private var distributionRequestId = 0L\n    private val indexBuilder by lazy { QBankDistributionIndexBuilder(applicationContext) }\n",
+        "    private var isLoading = false\n    private var distributionRequestId = 0L\n    private var screenStarted = false\n    private val distributionOwnerId = QBankDistributionLoadCoordinator.newOwnerId()\n    private val indexBuilder by lazy { QBankDistributionIndexBuilder(applicationContext) }\n",
         "attach process-level distribution pipeline")
 
     replace_once(activity,
@@ -83,33 +83,56 @@ def patch(root: Path) -> None:
 
     replace_once(activity,
         "        worker.shutdownNow()\n",
-        "        QBankDistributionLoadCoordinator.cancel(distributionRequestId)\n",
+        "        QBankDistributionLoadCoordinator.cancel(distributionOwnerId, distributionRequestId)\n",
         "cancel only this Activity's latest index request")
+
+    replace_once(activity,
+        "    override fun onResume() {\n",
+        """    override fun onStart() {
+        super.onStart()
+        screenStarted = true
+    }
+
+    override fun onStop() {
+        screenStarted = false
+        if (isLoading) {
+            refreshAfterLibrary = true
+            QBankDistributionLoadCoordinator.cancel(distributionOwnerId, distributionRequestId)
+            distributionRequestId = 0L
+            isLoading = false
+        }
+        super.onStop()
+    }
+
+    override fun onResume() {
+""",
+        "bind pipeline work to visible Activity lifecycle")
 
     new_methods = """    private fun loadRows() {
         val generation = ++loadGeneration
         val activeTrack = track ?: QBankExamTrack.NEET_PG
-        QBankDistributionLoadCoordinator.cancel(distributionRequestId)
+        QBankDistributionLoadCoordinator.cancel(distributionOwnerId, distributionRequestId)
         distributionRequestId = 0L
         isLoading = true
         status.text = "Loading your exam workspace…"
         AppManagers.qbankLoading.loadDashboardRows(onLoaded = { loaded ->
             runOnUiThread {
                 if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                if (!screenStarted) { refreshAfterLibrary = true; isLoading = false; return@runOnUiThread }
                 rows = loaded
                 resetIndex()
                 distributionRequestId = QBankDistributionLoadCoordinator.submit(
+                    ownerId = distributionOwnerId,
                     cacheKey = { activeTrack to indexBuilder.metadataKey(loaded) },
                     ttlMs = 300_000L,
                     rebind = { cached -> indexBuilder.rebind(cached, loaded) },
-                    build = {
-                        indexBuilder.build(activeTrack, loaded) {
-                            QBankDistributionLoadCoordinator.ensureActive()
-                        }
+                    build = { ensureActive ->
+                        indexBuilder.build(activeTrack, loaded, ensureActive)
                     },
                     onResult = { indexResult ->
                         runOnUiThread {
                             if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                            if (!screenStarted) { refreshAfterLibrary = true; return@runOnUiThread }
                             isLoading = false
                             val currentById = rows.associateBy { it.testId }
                             selectedTests = selectedTests?.mapNotNull { currentById[it.testId] }
@@ -125,6 +148,7 @@ def patch(root: Path) -> None:
                     onError = { error ->
                         runOnUiThread {
                             if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                            if (!screenStarted) { refreshAfterLibrary = true; return@runOnUiThread }
                             isLoading = false
                             ProductionCrashReporter.recordNonFatal(error, "QBANK_DISTRIBUTION_INDEX")
                             status.text = "QBank index could not be prepared. Your imported QBanks remain unchanged."
