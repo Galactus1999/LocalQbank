@@ -121,3 +121,9 @@ radiodiagnosis	Ultrasonography	90
 radiodiagnosis	Magnetic Resonance Imaging	90
 radiodiagnosis	Nuclear Medicine	80
 radiodiagnosis	Angiography	85
+ent	Otolaryngology	95
+ent	Hearing Disorders	85
+ent	Nasal Polyps	90
+ent	Paranasal Sinus Diseases	90
+ent	Vestibular Diseases	85
+ent	Cholesteatoma, Middle Ear	90
