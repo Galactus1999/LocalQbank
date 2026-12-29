@@ -102,6 +102,8 @@ def main():
         assert "if (!screenStarted)" in result
         assert "indexBuilder.build(activeTrack, loaded, ensureActive)" in result
         assert "adapter.submitList(emptyList())" in result
+        assert "indexResult.rowsById" in result
+        assert "rows.associateBy" not in result
         assert "Executors.newSingleThreadExecutor" not in result
         assert "import java.util.concurrent.ExecutorService" not in result
         assert "import java.util.concurrent.Executors" not in result
