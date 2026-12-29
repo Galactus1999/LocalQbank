@@ -79,7 +79,9 @@ def patch(root: Path) -> None:
     replace_region(activity,
         "    private val worker: ExecutorService = Executors.newSingleThreadExecutor",
         "    private data class DistributionItem(",
-        """    private data class DistributionItem(val key: String, val title: String, val subtitle: String, val kind: Int, val count: Int = 0, val unsolved: Int = 0, val click: (() -> Unit)? = null)
+        """    private val density get() = resources.displayMetrics.density
+    private fun dp(value: Int) = (value * density).toInt()
+    private enum class Lens { ALL, AVAILABLE, UNSOLVED }
 """,
         "replace Activity-local worker and single-entry process cache",
         ("cachedDistributionIndex", "DISTRIBUTION_INDEX_TTL_MS", "data class CachedDistributionIndex"),
