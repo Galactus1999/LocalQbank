@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Phase 782: separate QBank taxonomy indexing from UI and enforce latest-wins loading."""
+from pathlib import Path
+import shutil
+import sys
+
+PAYLOAD = ".github/ci/payloads/QBankDistributionIndexPipeline.kt"
+BASE = Path("app/src/main/java/com/localqbank/library")
+
+
+def replace_once(path: Path, old: str, new: str, label: str) -> None:
+    source = path.read_text(encoding="utf-8")
+    if new in source:
+        return
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
+    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+
+def replace_region(path: Path, start: str, end: str, replacement: str, label: str, required=()) -> None:
+    source = path.read_text(encoding="utf-8")
+    if replacement.strip() in source:
+        return
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise SystemExit(f"{label}: expected one bounded region; source changed")
+    begin = source.index(start)
+    finish = source.index(end, begin + len(start))
+    if finish <= begin:
+        raise SystemExit(f"{label}: invalid region")
+    old = source[begin:finish]
+    missing = [marker for marker in required if marker not in old]
+    if missing:
+        raise SystemExit(f"{label}: missing reviewed source markers {missing}")
+    path.write_text(source[:begin] + replacement + source[finish:], encoding="utf-8")
+
+
+def patch(root: Path) -> None:
+    payload = root / PAYLOAD
+    if not payload.is_file():
+        raise SystemExit(f"Missing Phase 782 payload: {payload}")
+    activity = root / BASE / "ExamQBankDistributionActivity.kt"
+    target = root / BASE / "QBankDistributionIndexPipeline.kt"
+    expected = payload.read_text(encoding="utf-8")
+    if target.exists():
+        if target.read_text(encoding="utf-8") != expected:
+            raise SystemExit("Phase 782: pipeline file exists with unexpected content")
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(payload, target)
+
+    source = activity.read_text(encoding="utf-8")
+    if "private data class Bucket(" not in source and "QBankDistributionBucket" not in source:
+        raise SystemExit("Phase 782: distribution Activity does not match the reviewed explorer baseline")
+
+    replace_once(activity,
+        "import java.util.concurrent.ExecutorService\nimport java.util.concurrent.Executors\n",
+        "",
+        "remove Activity-owned executor imports")
+
+    replace_once(activity,
+        "    private var isLoading = false\n",
+        "    private var isLoading = false\n    private var distributionRequestId = 0L\n    private val indexBuilder by lazy { QBankDistributionIndexBuilder(applicationContext) }\n",
+        "attach process-level distribution pipeline")
+
+    replace_once(activity,
+        "    private var buckets: List<Bucket> = emptyList()\n",
+        "    private var buckets: List<QBankDistributionBucket> = emptyList()\n",
+        "use immutable pipeline bucket type")
+
+    replace_region(activity,
+        "    private val worker: ExecutorService = Executors.newSingleThreadExecutor",
+        "    private data class DistributionItem(",
+        """    private data class DistributionItem(val key: String, val title: String, val subtitle: String, val kind: Int, val count: Int = 0, val unsolved: Int = 0, val click: (() -> Unit)? = null)
+""",
+        "replace Activity-local worker and single-entry process cache",
+        ("cachedDistributionIndex", "DISTRIBUTION_INDEX_TTL_MS", "data class CachedDistributionIndex")
+    )
+
+    replace_once(activity,
+        "        worker.shutdownNow()\n",
+        "        QBankDistributionLoadCoordinator.cancel(distributionRequestId)\n",
+        "cancel only this Activity's latest index request")
+
+    new_methods = """    private fun loadRows() {
+        val generation = ++loadGeneration
+        val activeTrack = track ?: QBankExamTrack.NEET_PG
+        QBankDistributionLoadCoordinator.cancel(distributionRequestId)
+        distributionRequestId = 0L
+        isLoading = true
+        status.text = "Loading your exam workspace…"
+        AppManagers.qbankLoading.loadDashboardRows(onLoaded = { loaded ->
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                rows = loaded
+                resetIndex()
+                distributionRequestId = QBankDistributionLoadCoordinator.submit(
+                    cacheKey = { activeTrack to indexBuilder.metadataKey(loaded) },
+                    ttlMs = 300_000L,
+                    rebind = { cached -> indexBuilder.rebind(cached, loaded) },
+                    build = {
+                        indexBuilder.build(activeTrack, loaded) {
+                            QBankDistributionLoadCoordinator.ensureActive()
+                        }
+                    },
+                    onResult = { indexResult ->
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                            isLoading = false
+                            val currentById = rows.associateBy { it.testId }
+                            selectedTests = selectedTests?.mapNotNull { currentById[it.testId] }
+                            buckets = indexResult.buckets
+                            rowsByTopic = indexResult.rowsByTopic
+                            rowsBySubtopic = indexResult.rowsBySubtopic
+                            importedPathFacets = indexResult.importedPathFacets
+                            indexedTrack = track
+                            indexedRows = rows
+                            render()
+                        }
+                    },
+                    onError = { error ->
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                            isLoading = false
+                            ProductionCrashReporter.recordNonFatal(error, "QBANK_DISTRIBUTION_INDEX")
+                            status.text = "QBank index could not be prepared. Your imported QBanks remain unchanged."
+                            adapter.submitList(listOf(DistributionItem(
+                                "index-error", "Unable to build this view",
+                                "Retry loading the distribution, or use Imported QBanks to access your tests.",
+                                2, click = { loadRows() }
+                            )))
+                        }
+                    }
+                )
+            }
+        }, onError = { error ->
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                isLoading = false
+                ProductionCrashReporter.recordNonFatal(error, "QBANK_DASHBOARD_LOAD")
+                status.text = "Could not load your QBank data. Your imported QBanks remain unchanged."
+                adapter.submitList(listOf(DistributionItem(
+                    "load-error", "QBank data unavailable",
+                    "Tap to retry loading your imported question banks.", 2, click = { loadRows() }
+                )))
+            }
+        })
+    }
+
+    private fun resetIndex() {
+        indexedTrack = null
+        indexedRows = null
+        buckets = emptyList()
+        rowsByTopic = emptyMap()
+        rowsBySubtopic = emptyMap()
+        importedPathFacets = emptyMap()
+    }
+
+"""
+    replace_region(activity,
+        "    private fun metadataKey(sourceRows: List<DashboardTestRow>): List<MetadataKey> =",
+        "    private fun render() {",
+        new_methods,
+        "move classification and row rebinding out of Activity",
+        ("private fun rebindIndex", "private fun buildIndex", "private fun hasSpecificTopicEvidence", "private fun hasSpecificSubtopicEvidence")
+    )
+
+    print("PASS: Phase 782 separated index builder, process coordinator, latest-wins cancellation and bounded four-track cache applied.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: rovex_782_qbank_distribution_pipeline_overlay.py PROJECT_DIR")
+    patch(Path(sys.argv[1]).resolve())
