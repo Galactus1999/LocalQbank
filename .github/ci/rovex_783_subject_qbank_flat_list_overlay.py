@@ -116,6 +116,14 @@ def patch(root: Path) -> None:
                    "    private inner class DistributionAdapter(", TEST_ITEMS,
                    "render every QBank directly inside a subject")
 
+    instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+    replace_once(instrumented,
+        'assertTrue("topic pathway for " + selected.label, list.adapter!!.itemCount > 3)',
+        '''assertTrue("subject should open directly to its QBank list for " + selected.label, list.adapter!!.itemCount >= 3)
+                        val heading = list.findViewHolderForAdapterPosition(1)
+                        assertTrue("subject QBank list heading", heading?.itemView?.tag == "tests-heading")''',
+        "update subject drill-down instrumentation contract")
+
     test = root / "app/src/test/java/com/localqbank/library/QBankSubjectFlatListRegressionTest.kt"
     test.parent.mkdir(parents=True, exist_ok=True)
     content = r'''package com.localqbank.library
@@ -140,6 +148,9 @@ class QBankSubjectFlatListRegressionTest {
         assertTrue(tests.contains("All QBanks in"))
         assertFalse(tests.contains("rowsByTopic"))
         assertFalse(tests.contains("rowsBySubtopic"))
+        val instrumented = File("src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt").readText()
+        assertTrue(instrumented.contains("subject should open directly to its QBank list"))
+        assertTrue(instrumented.contains("tests-heading"))
     }
 
     @Test fun subjectSummariesShowQBankCountsRatherThanTaxonomyCoverage() {
