@@ -457,8 +457,23 @@ internal fun resolveSubjectOnlyMbbsSubject(subjects: List<String>, metadata: Str
 }
 
 '''
-        replace_once(activity_file, "class ExamQBankDistributionActivity : Activity() {",
-                     subject_fallback + "class ExamQBankDistributionActivity : Activity() {", "MBBS subject-only resolver")
+        # Source ZIPs are versioned independently from the overlay repository. The
+        # activity may extend Activity, ComponentActivity, or another AndroidX base;
+        # insert by the stable class declaration prefix rather than a stale superclass.
+        import re
+        activity_text = activity_file.read_text(encoding="utf-8")
+        class_match = re.search(r"(?m)^class ExamQBankDistributionActivity\\s*:", activity_text)
+        if class_match is None:
+            raise RuntimeError(
+                "MBBS subject-only resolver: unsupported staged activity declaration; "
+                "expected a top-level ExamQBankDistributionActivity class. "
+                f"Found declaration candidates: "
+                f"{[line.strip() for line in activity_text.splitlines() if 'ExamQBankDistributionActivity' in line][:8]}"
+            )
+        activity_file.write_text(
+            activity_text[:class_match.start()] + subject_fallback + activity_text[class_match.start():],
+            encoding="utf-8"
+        )
     activity_text = activity_file.read_text(encoding="utf-8")
     v1_old = '''                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
                 subject?.let { it to row }
