@@ -51,6 +51,9 @@ def main():
         activity = root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt"
         activity.parent.mkdir(parents=True)
         activity.write_text(FIXTURE, encoding="utf-8")
+        instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+        instrumented.parent.mkdir(parents=True)
+        instrumented.write_text('assertTrue("topic pathway for " + selected.label, list.adapter!!.itemCount > 3)', encoding="utf-8")
         MODULE.patch(root)
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         MODULE.patch(root)
@@ -69,6 +72,9 @@ def main():
         assert "testItems(bucket?.rows.orEmpty(), bucket)" in result
         assert "bucket.topics.forEach" not in result
         assert "All QBanks in" in result
+        instrumented_result = instrumented.read_text(encoding="utf-8")
+        assert "subject should open directly to its QBank list" in instrumented_result
+        assert "topic pathway for" not in instrumented_result
         assert (root / "app/src/test/java/com/localqbank/library/QBankSubjectFlatListRegressionTest.kt").is_file()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -79,6 +85,9 @@ def main():
             "${bucket.rows.size} tests • $solved/$total solved"
         )
         activity.write_text(alternate, encoding="utf-8")
+        instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+        instrumented.parent.mkdir(parents=True)
+        instrumented.write_text('assertTrue("topic pathway for " + selected.label, list.adapter!!.itemCount > 3)', encoding="utf-8")
         MODULE.patch(root)
         result = activity.read_text(encoding="utf-8")
         assert "topic areas" not in result
