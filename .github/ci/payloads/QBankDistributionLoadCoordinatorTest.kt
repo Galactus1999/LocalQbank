@@ -10,6 +10,7 @@ import org.junit.Test
 
 class QBankDistributionLoadCoordinatorTest {
     @Test fun progressRefreshRebindsCachedIndexWithoutReclassification() {
+        val ownerId = QBankDistributionLoadCoordinator.newOwnerId()
         val builds = AtomicInteger()
         val firstDone = CountDownLatch(1)
         val secondDone = CountDownLatch(1)
@@ -17,10 +18,11 @@ class QBankDistributionLoadCoordinatorTest {
         val secondValue = AtomicReference<String>()
         val failure = AtomicReference<Throwable?>()
         QBankDistributionLoadCoordinator.submit(
+            ownerId = ownerId,
             cacheKey = { "distribution-progress-rebind-contract" },
             ttlMs = 60_000L,
             rebind = { it },
-            build = { builds.incrementAndGet(); "metadata-index" },
+            build = { _ -> builds.incrementAndGet(); "metadata-index" },
             onResult = { firstValue.set(it); firstDone.countDown() },
             onError = { failure.set(it); firstDone.countDown() }
         )
@@ -29,7 +31,7 @@ class QBankDistributionLoadCoordinatorTest {
             cacheKey = { "distribution-progress-rebind-contract" },
             ttlMs = 60_000L,
             rebind = { it + ":fresh-progress" },
-            build = { builds.incrementAndGet(); "unexpected-rebuild" },
+            build = { _ -> builds.incrementAndGet(); "unexpected-rebuild" },
             onResult = { secondValue.set(it); secondDone.countDown() },
             onError = { failure.set(it); secondDone.countDown() }
         )
@@ -41,18 +43,20 @@ class QBankDistributionLoadCoordinatorTest {
     }
 
     @Test fun newestRequestSupersedesAndPreventsOldResultPublication() {
+        val ownerId = QBankDistributionLoadCoordinator.newOwnerId()
         val started = CountDownLatch(1)
         val newestDone = CountDownLatch(1)
         val published = java.util.Collections.synchronizedList(mutableListOf<String>())
         val failure = AtomicReference<Throwable?>()
         QBankDistributionLoadCoordinator.submit(
+            ownerId = ownerId,
             cacheKey = { "distribution-cancel-old" },
             ttlMs = 0L,
             rebind = { it },
-            build = {
+            build = { ensureActive ->
                 started.countDown()
                 while (true) {
-                    QBankDistributionLoadCoordinator.ensureActive()
+                    ensureActive()
                     Thread.sleep(5L)
                 }
                 @Suppress("UNREACHABLE_CODE")
@@ -63,10 +67,11 @@ class QBankDistributionLoadCoordinatorTest {
         )
         assertTrue("old request did not start", started.await(5, TimeUnit.SECONDS))
         QBankDistributionLoadCoordinator.submit(
+            ownerId = ownerId,
             cacheKey = { "distribution-cancel-new" },
             ttlMs = 0L,
             rebind = { it },
-            build = { "new" },
+            build = { _ -> "new" },
             onResult = { published.add(it); newestDone.countDown() },
             onError = { failure.set(it); newestDone.countDown() }
         )
