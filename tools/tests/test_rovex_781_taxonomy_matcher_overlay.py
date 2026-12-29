@@ -52,6 +52,58 @@ def main():
     }
     else if (refreshAfterLibrary)
 """, encoding="utf-8")
+        engine_fixture = '''    private val keywordNodeFrequencyByGroup: Map<Pair<QBankExamTrack, String>, Map<String, Int>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val counts = HashMap<Pair<QBankExamTrack, String>, MutableMap<String, Int>>()
+        topics.forEach { node ->
+            node.keywords.map(ExamQBankDistributionRepository::normalize).filter { it.length >= 2 }.distinct().forEach { keyword ->
+                val bucket = counts.getOrPut(node.exam to node.groupId) { HashMap() }
+                bucket[keyword] = (bucket[keyword] ?: 0) + 1
+            }
+        }
+        counts.mapValues { it.value.toMap() }
+    }
+''' + '''    fun classify(
+        exam: QBankExamTrack,
+        text: String,
+        limit: Int = 1,
+        requireSubtopicEvidence: Boolean = false,
+        groupId: String? = null
+    ): List<ExamQBankMatch> {
+        val hay = ExamQBankDistributionRepository.normalize(text)
+        if (hay.length < 2) return emptyList()
+        val ranked = topics.asSequence()
+            .filter { it.exam == exam && (groupId == null || it.groupId == groupId) }
+            .mapNotNull { node ->
+                val topicHit = phrase(hay, ExamQBankDistributionRepository.normalize(node.topic))
+                val subtopicHit = phrase(hay, ExamQBankDistributionRepository.normalize(node.subtopic))
+                val keywordHits = node.keywords.map(ExamQBankDistributionRepository::normalize)
+                    .filter { it.length >= 2 }.distinct().filter { phrase(hay, it) }
+                val frequency = keywordNodeFrequencyByGroup[exam to node.groupId].orEmpty()
+                val distinctiveKeywordHits = keywordHits.filter { keyword ->
+                    val raw = node.keywords.firstOrNull { ExamQBankDistributionRepository.normalize(it) == keyword }.orEmpty()
+                    val letters = raw.filter(Char::isLetter)
+                    val shortClinicalAcronym = letters.length in 2..4 && letters.all(Char::isUpperCase)
+                    (keyword.length >= 3 || shortClinicalAcronym) && frequency[keyword] == 1
+                }
+                val enoughKeywordEvidence = distinctiveKeywordHits.isNotEmpty() || keywordHits.size >= 2
+                if (requireSubtopicEvidence && !subtopicHit && !enoughKeywordEvidence) return@mapNotNull null
+                if (!topicHit && !subtopicHit && !enoughKeywordEvidence) return@mapNotNull null
+                val genericKeywordHits = keywordHits.filterNot { it in distinctiveKeywordHits }
+                val score = (if (subtopicHit) 140 else 0) +
+                    (if (topicHit) 90 else 0) +
+                    distinctiveKeywordHits.sumOf { 72 + it.split(' ').size.coerceAtMost(4) * 5 } +
+                    genericKeywordHits.sumOf { 18 + it.split(' ').size.coerceAtMost(4) * 4 }
+                ExamQBankMatch(node, score)
+            }
+            .sortedWith(compareByDescending<ExamQBankMatch> { it.score }.thenBy { it.topic.path })
+            .distinctBy { Triple(it.topic.groupId, it.topic.topic, it.topic.subtopic) }
+            .toList()
+        val best = ranked.firstOrNull() ?: return emptyList()
+        val competingGroup = ranked.firstOrNull { it.topic.groupId != best.topic.groupId }
+        if (groupId == null && competingGroup != null && best.score - competingGroup.score < 24) return emptyList()
+        return ranked.take(limit.coerceIn(1, 10))
+    }'''
+        (base / "ExamQBankClassificationEngine.kt").write_text(engine_fixture, encoding="utf-8")
         module.patch(root)
         repo = (base / "MedicalTaxonomyRepository.kt").read_text(encoding="utf-8")
         assert "private val matcher: MedicalTaxonomyMatcher" in repo
@@ -60,6 +112,10 @@ def main():
         matcher = (base / "MedicalTaxonomyMatcher.kt").read_text(encoding="utf-8")
         assert "classificationPostings" in matcher
         assert "phraseSet(hay)" in matcher
+        engine = (base / "ExamQBankClassificationEngine.kt").read_text(encoding="utf-8")
+        assert "topicMatcherIndex" in engine
+        assert "phraseSet(hay, index.maxPhraseWords)" in engine
+        assert "evidence.distinctiveKeywords" in engine
         test = root / "app/src/test/java/com/localqbank/library/MedicalTaxonomyMatcherParityTest.kt"
         assert test.is_file()
         before = {p: p.read_bytes() for p in base.parent.parent.rglob("*") if p.is_file()}
