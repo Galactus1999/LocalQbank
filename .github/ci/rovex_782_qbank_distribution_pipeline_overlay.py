@@ -126,6 +126,7 @@ def patch(root: Path) -> None:
                 if (!screenStarted) { refreshAfterLibrary = true; isLoading = false; return@runOnUiThread }
                 rows = loaded
                 resetIndex()
+                adapter.submitList(emptyList())
                 distributionRequestId = QBankDistributionLoadCoordinator.submit(
                     ownerId = distributionOwnerId,
                     cacheKey = { ensureActive -> activeTrack to indexBuilder.metadataKey(loaded, ensureActive) },
