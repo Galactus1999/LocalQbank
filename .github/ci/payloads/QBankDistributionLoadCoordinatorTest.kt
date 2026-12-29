@@ -19,9 +19,9 @@ class QBankDistributionLoadCoordinatorTest {
         val failure = AtomicReference<Throwable?>()
         QBankDistributionLoadCoordinator.submit(
             ownerId = ownerId,
-            cacheKey = { "distribution-progress-rebind-contract" },
+            cacheKey = { _ -> "distribution-progress-rebind-contract" },
             ttlMs = 60_000L,
-            rebind = { it },
+            rebind = { it, _ -> it },
             build = { _ -> builds.incrementAndGet(); "metadata-index" },
             onResult = { firstValue.set(it); firstDone.countDown() },
             onError = { failure.set(it); firstDone.countDown() }
@@ -31,7 +31,7 @@ class QBankDistributionLoadCoordinatorTest {
             ownerId = ownerId,
             cacheKey = { "distribution-progress-rebind-contract" },
             ttlMs = 60_000L,
-            rebind = { it + ":fresh-progress" },
+            rebind = { it, _ -> it + ":fresh-progress" },
             build = { _ -> builds.incrementAndGet(); "unexpected-rebuild" },
             onResult = { secondValue.set(it); secondDone.countDown() },
             onError = { failure.set(it); secondDone.countDown() }
@@ -52,7 +52,7 @@ class QBankDistributionLoadCoordinatorTest {
         val failure = AtomicReference<Throwable?>()
         QBankDistributionLoadCoordinator.submit(
             ownerId = firstOwner,
-            cacheKey = { "distribution-owner-one" },
+            cacheKey = { _ -> "distribution-owner-one" },
             ttlMs = 0L,
             rebind = { it },
             build = { ensureActive ->
@@ -66,7 +66,7 @@ class QBankDistributionLoadCoordinatorTest {
         assertTrue("first owner did not start", firstStarted.await(5, TimeUnit.SECONDS))
         QBankDistributionLoadCoordinator.submit(
             ownerId = secondOwner,
-            cacheKey = { "distribution-owner-two" },
+            cacheKey = { _ -> "distribution-owner-two" },
             ttlMs = 0L,
             rebind = { it },
             build = { _ -> "owner-two" },
@@ -86,7 +86,7 @@ class QBankDistributionLoadCoordinatorTest {
         val failure = AtomicReference<Throwable?>()
         QBankDistributionLoadCoordinator.submit(
             ownerId = ownerId,
-            cacheKey = { "distribution-cancel-old" },
+            cacheKey = { _ -> "distribution-cancel-old" },
             ttlMs = 0L,
             rebind = { it },
             build = { ensureActive ->
@@ -104,7 +104,7 @@ class QBankDistributionLoadCoordinatorTest {
         assertTrue("old request did not start", started.await(5, TimeUnit.SECONDS))
         QBankDistributionLoadCoordinator.submit(
             ownerId = ownerId,
-            cacheKey = { "distribution-cancel-new" },
+            cacheKey = { _ -> "distribution-cancel-new" },
             ttlMs = 0L,
             rebind = { it },
             build = { _ -> "new" },
