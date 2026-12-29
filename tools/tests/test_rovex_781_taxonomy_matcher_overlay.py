@@ -104,7 +104,9 @@ def main():
         val competingGroup = ranked.firstOrNull { it.topic.groupId != best.topic.groupId }
         if (groupId == null && competingGroup != null && best.score - competingGroup.score < 24) return emptyList()
         return ranked.take(limit.coerceIn(1, 10))
-    }'''
+    }
+    private fun rankedGroups(exam: QBankExamTrack, hay: String): List<Pair<ExamQBankGroup, Int>> = emptyList()
+''' 
         (base / "ExamQBankClassificationEngine.kt").write_text(engine_fixture, encoding="utf-8")
         module.patch(root)
         repo = (base / "MedicalTaxonomyRepository.kt").read_text(encoding="utf-8")
