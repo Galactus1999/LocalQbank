@@ -89,6 +89,36 @@ def main():
             (ROOT / ".github/ci/payloads/QBankDistributionIndexPipeline.kt").read_text(encoding="utf-8"),
             encoding="utf-8"
         )
+        contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
+        contract.parent.mkdir(parents=True, exist_ok=True)
+        contract.write_text('''package com.localqbank.library
+class RovexQBankExplorerAndInteractiveGraphContractTest {
+    @Test fun explorerProvidesSearchAndAvailabilityLensesWithoutHidingUnclassifiedTests() {
+        val activity = source("ExamQBankDistributionActivity.kt")
+        assertTrue(activity.contains("worker.execute"))
+        assertTrue(activity.contains("indexedRows !== rows"))
+    }
+    @Test fun mbbsImportedMetadataUsesSpecificTopicEvidence() {
+        val activity = source("ExamQBankDistributionActivity.kt")
+        val taxonomy = source("MedicalTaxonomyRepository.kt")
+        assertTrue(activity.contains("taxonomy.classify(metadata, 20)"))
+        assertTrue(activity.contains("taxonomy.search(segment, 12)"))
+        assertTrue(taxonomy.contains("listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases"))
+        assertTrue(activity.contains("catalog.isCompatibleTrack(active, metadata)"))
+        assertTrue(activity.contains("hasSpecificTopicEvidence"))
+        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))
+        assertTrue(activity.contains("subjectScores"))
+        assertTrue(activity.contains("winner.value - runnerUp.value < 18"))
+        assertFalse(activity.contains("ranked.firstOrNull()?.node?.subject"))
+    }
+    @Test fun mbbsBroadSubjectLabelsDoNotFabricateChildTopicAssignments() {
+        val activity = source("ExamQBankDistributionActivity.kt")
+        assertTrue(activity.contains("variants.maxBy { it.score }"))
+        assertTrue(activity.contains("hasSpecificTopicEvidence"))
+        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))
+    }
+}
+''', encoding="utf-8")
         test_payload = payload_dir / "QBankDistributionLoadCoordinatorTest.kt"
         test_payload.write_text(
             (ROOT / ".github/ci/payloads/QBankDistributionLoadCoordinatorTest.kt").read_text(encoding="utf-8"),
@@ -117,6 +147,12 @@ def main():
         assert "private val density get() = resources.displayMetrics.density" in result
         assert "private enum class Lens { ALL, AVAILABLE, UNSOLVED }" in result
         assert "private fun dp(value: Int)" in result
+        contract_result = contract.read_text(encoding="utf-8")
+        assert "QBankDistributionLoadCoordinator.submit(" in contract_result
+        assert "QBankDistributionIndexBuilder" in contract_result
+        assert "pipeline.contains(\"taxonomy.classify(metadata, 20)\")" in contract_result
+        assert "pipeline.contains(\"variants.maxBy { it.score }\")" in contract_result
+        assert "worker.execute" not in contract_result
         assert result.count("private data class DistributionItem(") == 1
         assert result.count("private enum class Lens") == 1
         assert "LinkedBlockingQueue<Runnable>(8)" in pipeline
