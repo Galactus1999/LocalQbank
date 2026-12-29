@@ -47,8 +47,8 @@ addition to the 121-node curriculum taxonomy. The committed vocabulary contains 
 subject-to-term mappings across all 19 MBBS subjects, including NMC CBME Curriculum 2024
 competency language and clinical synonyms. It uses normalized whole-phrase/token-boundary
 matching; the subject score margin still rejects close cross-subject ties. Lower-frequency
-single clinical terms such as "nose" and "throat" are now eligible evidence rather than being
-silently discarded by a high global threshold.
+explicit clinical aliases such as "nose" and "throat" are now present, and the lower evidence
+floor also admits lower-weight terms such as "vertigo" without removing the cross-subject margin guard.
 
 This expands classification vocabulary, not the 121-node browse taxonomy itself. The 19-subject
 curriculum nodes remain the canonical browse structure. The MeSH import utility under
