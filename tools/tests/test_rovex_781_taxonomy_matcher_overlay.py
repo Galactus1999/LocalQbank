@@ -115,6 +115,8 @@ def main():
         assert "matcher.classify(text, limit)" in repo
         matcher = (base / "MedicalTaxonomyMatcher.kt").read_text(encoding="utf-8")
         assert "classificationPostings" in matcher
+        assert "searchPostings" in matcher
+        assert "queryTokens.forEach" in matcher
         assert "phraseSet(hay)" in matcher
         engine = (base / "ExamQBankClassificationEngine.kt").read_text(encoding="utf-8")
         assert "topicMatcherIndex" in engine
