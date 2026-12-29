@@ -40,6 +40,30 @@ Route membership is currently a conservative, curated lexical projection over th
 
 The current MBBS taxonomy asset has 121 canonical rows. Initial lexical coverage is: body systems 80; anatomy/structure 15; clinical presentation 13; investigations 9; procedures 9; pharmacology 11; mechanisms 19. These facet counts overlap and are not additive. The remaining concepts are not discarded. The facet routes are navigation conveniences, not an official exam blueprint, exhaustive syllabus, or question-availability promise. Broader coverage requires curated clinical review and regression tests, not indiscriminate keyword expansion.
 
+## MBBS subject vocabulary expansion (Phase 783)
+
+The NEET-PG/INI-CET subject assignment path now uses a separate offline lexical vocabulary in
+addition to the 121-node curriculum taxonomy. The committed vocabulary contains 716
+subject-to-term mappings across all 19 MBBS subjects, including NMC CBME Curriculum 2024
+competency language and clinical synonyms. It uses normalized whole-phrase/token-boundary
+matching; the subject score margin still rejects close cross-subject ties. Lower-frequency
+single clinical terms such as "nose" and "throat" are now eligible evidence rather than being
+silently discarded by a high global threshold.
+
+This expands classification vocabulary, not the 121-node browse taxonomy itself. The 19-subject
+curriculum nodes remain the canonical browse structure. The MeSH import utility under
+`tools/medical_taxonomy/` can generate additional offline aliases from the official NLM
+descriptor XML through an explicit reviewed subject crosswalk. The MeSH XML import is a
+build-time data-preparation step, not an app runtime network dependency. Its generated output
+must be reviewed for cross-subject ambiguity and the manifest must retain the MeSH release year,
+descriptor IDs and NLM attribution before replacing the shipped asset.
+
+The distribution index still classifies from imported test name, source and folder path; it does
+not inspect question stems or explanations. A test set whose metadata contains no subject/topic
+evidence cannot be reliably assigned by vocabulary alone and must remain unclassified until
+source-native subject metadata is preserved or the user assigns it. This is a deliberate limit,
+not a reason to guess from unrelated question content.
+
 ## Source and ownership boundaries
 
 - `MedicalTaxonomyRepository`: canonical MBBS concept nodes, IDs, aliases, search ranking, and route projections.
