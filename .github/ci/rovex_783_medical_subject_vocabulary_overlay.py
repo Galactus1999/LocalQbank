@@ -18,7 +18,7 @@ def patch(root: Path) -> None:
     install(payload / "mbbs_subject_vocabulary.tsv", root / "app/src/main/assets/mbbs_subject_vocabulary.tsv", "vocabulary asset")
     install(payload / "MbbsSubjectVocabularyTest.kt", root / "app/src/test/java/com/localqbank/library/MbbsSubjectVocabularyTest.kt", "vocabulary tests")
     pipeline = (root / "app/src/main/java/com/localqbank/library/QBankDistributionIndexPipeline.kt").read_text(encoding="utf-8")
-    required = ("MbbsSubjectVocabulary.load(app).classify(metadata)", "val subjectScores = LinkedHashMap<String, Int>()", "ranked.isEmpty() && lexicalEvidence.isEmpty()")
+    required = ("val mbbsVocabulary = if (medicalTaxonomy != null) MbbsSubjectVocabulary.load(app) else null", "mbbsVocabulary?.classify(metadata).orEmpty()", "val subjectScores = LinkedHashMap<String, Int>()", "ranked.isEmpty() && lexicalEvidence.isEmpty()")
     if not all(token in pipeline for token in required):
         raise SystemExit("Phase 783: vocabulary not wired into the production MBBS subject-assignment path")
     print("PASS: Phase 783 vocabulary installed and production MBBS classifier integration verified.")
