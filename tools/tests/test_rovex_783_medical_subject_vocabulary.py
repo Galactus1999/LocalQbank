@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import csv
+import re
 ROOT = Path(__file__).resolve().parents[2]
 ASSET = ROOT / ".github/ci/payloads/mbbs_subject_vocabulary.tsv"
 SOURCE = ROOT / ".github/ci/payloads/MbbsSubjectVocabulary.kt"
@@ -11,7 +12,7 @@ def main():
     assert {r["subject"] for r in rows} == expected
     assert len(rows) >= 700
     assert all(r["term"].strip() and 1 <= int(r["weight"]) <= 120 for r in rows)
-    keys = [(r["subject"], r["term"].lower()) for r in rows]
+    normalize = lambda value: re.sub(r"\\s+", " ", re.sub(r"[^a-z0-9]+", " ", value.lower().replace("&", " and "))).strip()\n    keys = [(r["subject"], normalize(r["term"])) for r in rows]
     assert len(keys) == len(set(keys))
     ent = {r["term"] for r in rows if r["subject"] == "ent"}
     assert {"rhinology","epistaxis","nasal polyposis","larynx","nose","throat","vertigo","otorhinolaryngological emergencies"} <= ent
