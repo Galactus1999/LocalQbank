@@ -213,7 +213,7 @@ def patch(root: Path) -> None:
     if not test_target.exists():
         shutil.copyfile(test_payload, test_target)
 
-    print("PASS: Phase 782 separated index builder, process coordinator, latest-wins cancellation and bounded four-track cache applied.")
+    print("PASS: Phase 782 separated index builder, process coordinator, latest-wins cancellation and bounded four-entry LRU cache applied.")
 
 
 if __name__ == "__main__":
