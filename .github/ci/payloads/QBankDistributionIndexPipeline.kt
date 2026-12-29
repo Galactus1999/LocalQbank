@@ -29,7 +29,8 @@ internal data class QBankDistributionBuiltIndex(
     val buckets: List<QBankDistributionBucket>,
     val rowsByTopic: Map<Pair<String, String>, List<DashboardTestRow>>,
     val rowsBySubtopic: Map<Triple<String, String, String>, List<DashboardTestRow>>,
-    val importedPathFacets: Map<String, List<Pair<String, List<DashboardTestRow>>>>
+    val importedPathFacets: Map<String, List<Pair<String, List<DashboardTestRow>>>>,
+    val rowsById: Map<String, DashboardTestRow>
 )
 
 internal data class QBankDistributionMetadataKey(
@@ -73,7 +74,8 @@ internal class QBankDistributionIndexBuilder(context: Context) {
             rowsBySubtopic = index.rowsBySubtopic.mapValues { current(it.value) },
             importedPathFacets = index.importedPathFacets.mapValues { (_, facets) ->
                 facets.map { (label, facetRows) -> label to current(facetRows) }
-            }
+            },
+            rowsById = currentById
         )
     }
 
@@ -98,6 +100,8 @@ internal class QBankDistributionIndexBuilder(context: Context) {
     ): QBankDistributionBuiltIndex {
         val topicMatches = LinkedHashMap<String, Set<String>>()
         val subtopicTopics = LinkedHashMap<String, List<Pair<String, String>>>()
+        val rowsById = LinkedHashMap<String, DashboardTestRow>(sourceRows.size)
+        sourceRows.forEach { row -> ensureActive(); rowsById[row.testId] = row }
         val catalog = ExamQBankDistributionRepository.get(app)
         check(catalog.hasRequiredGroups(active)) { "The " + active.label + " topic catalogue failed its integrity check" }
         val medicalTaxonomy = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET)
@@ -235,7 +239,8 @@ internal class QBankDistributionIndexBuilder(context: Context) {
             built,
             topicIndex.mapValues { it.value.toList() },
             subtopicIndex.mapValues { it.value.toList() },
-            pathFacets
+            pathFacets,
+            rowsById
         )
     }
 }
