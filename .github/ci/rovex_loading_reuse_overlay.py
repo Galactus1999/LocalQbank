@@ -636,12 +636,15 @@ class LoadingReuseRegressionSourceTest {
         assertTrue(activity.contains("generation != loadedSourceCatalogGeneration || expired"))
     }
 
-    @Test fun examDistributionReusesTaxonomyIndexButRebindsFreshProgressRows() {
+    @Test fun examDistributionUsesProcessIndexAndRebindsFreshProgressRows() {
         val activity = source("ExamQBankDistributionActivity.kt")
-        assertTrue(activity.contains("cachedDistributionIndex"))
-        assertTrue(activity.contains("it.metadata == key"))
-        assertTrue(activity.contains("rebindIndex(cached.index, loaded)"))
-        assertTrue(activity.contains("currentById[it.testId]"))
+        val pipeline = source("QBankDistributionIndexPipeline.kt")
+        assertTrue(activity.contains("QBankDistributionLoadCoordinator.submit("))
+        assertTrue(activity.contains("QBankDistributionLoadCoordinator.cancel(distributionOwnerId, distributionRequestId)"))
+        assertTrue(activity.contains("indexResult.rowsById[it.testId]"))
+        assertTrue(pipeline.contains("cache[key]"))
+        assertTrue(pipeline.contains("rebind(cached as T, checkActive)"))
+        assertTrue(pipeline.contains("rowsById = currentById"))
     }
 
     @Test fun continueQBankGlassDoesNotPaintTheWhiteSpecularHairline() {
