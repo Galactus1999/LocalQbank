@@ -54,7 +54,8 @@ class ExamQBankDistributionActivity {
             }
         }, onError = { error -> })
     }
-    override fun onResume() {}
+    override fun onResume() {
+    }
     private fun resetIndex() {}
     private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
     private fun hasSpecificSubtopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
