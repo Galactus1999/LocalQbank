@@ -133,8 +133,28 @@ internal class QBankDistributionIndexBuilder(context: Context) {
                     val best = variants.maxBy { it.score }
                     best.copy(matchedTerms = variants.flatMap { it.matchedTerms }.distinct())
                 }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
-                if (ranked.isEmpty()) return@mapNotNull null
-                val subjectScores = ranked.groupBy { it.node.subject }.mapValues { (_, matches) ->
+                val lexicalEvidence = MbbsSubjectVocabulary.load(app).classify(metadata)
+                if (ranked.isEmpty() && lexicalEvidence.isEmpty()) return@mapNotNull null
+                val subjectScores = LinkedHashMap<String, Int>()
+                ranked.groupBy { it.node.subject }.forEach { (subject, matches) ->
+                    val specific = matches.filter(::hasSpecificTopicEvidence)
+                    val evidence = (if (specific.isNotEmpty()) specific else matches)
+                        .sortedByDescending { it.score }.take(3)
+                    val best = evidence.firstOrNull()?.score ?: 0
+                    val score = best + evidence.drop(1).sumOf { it.score / 4 } + if (specific.isNotEmpty()) 24 else 0
+                    subjectScores[subject] = maxOf(subjectScores[subject] ?: 0, score)
+                }
+                lexicalEvidence.forEach { evidence ->
+                    subjectScores[evidence.subject] = maxOf(subjectScores[evidence.subject] ?: 0, evidence.score)
+                }
+                val orderedSubjects = subjectScores.entries.sortedWith(
+                    compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }
+                )
+                val winner = orderedSubjects.firstOrNull() ?: return@mapNotNull null
+                val runnerUp = orderedSubjects.getOrNull(1)
+                if (runnerUp != null && winner.value - runnerUp.value < 18) return@mapNotNull null
+                val subject = winner.key
+                val nodes = ranked.filter { it.node.subject == subject && hasSpecificTopicEvidence(it) }.map { it.node }
                     val specific = matches.filter(::hasSpecificTopicEvidence)
                     val evidence = (if (specific.isNotEmpty()) specific else matches)
                         .sortedByDescending { it.score }.take(3)
