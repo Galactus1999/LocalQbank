@@ -99,10 +99,10 @@ def main():
         assert "private fun buildIndex(" not in result
         assert "private fun rebindIndex(" not in result
         assert "private fun importedPathFacetItems(bucket: QBankDistributionBucket)" in result
-        assert "LinkedBlockingQueue<Runnable>(1)" in pipeline
+        assert "LinkedBlockingQueue<Runnable>(8)" in pipeline
         assert "while (cache.size > 4)" in pipeline
-        assert "latestTask?.cancel(true)" in pipeline
-        assert "fun ensureActive()" in pipeline
+        assert "latestByOwner.remove(ownerId)?.task?.cancel(true)" in pipeline
+        assert "fun ensureActive(ownerId: Long, requestId: Long)" in pipeline
         assert "sourceRows.mapNotNull { row ->\n                ensureActive()" in pipeline
         test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
         assert test_target.is_file()
