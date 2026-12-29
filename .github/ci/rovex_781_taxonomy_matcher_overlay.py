@@ -193,6 +193,31 @@ def patch(root: Path) -> None:
         matcher.classify(text, limit)'''
     once(repo, old_classify, new_classify, "replace repeated taxonomy classification")
 
+    # The dashboard cache is invalidated after committed answers, but this Activity must
+    # also reload its displayed aggregate when the child QuizActivity returns.
+    activity = root / BASE / "ExamQBankDistributionActivity.kt"
+    once(activity,
+        "    private var refreshAfterLibrary = false\n",
+        """    @Volatile private var refreshAfterLibrary = false
+    private val distributionInvalidationListener: () -> Unit = { refreshAfterLibrary = true }
+""",
+        "thread-safe dashboard invalidation flag")
+    once(activity,
+        "    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n",
+        """    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        AppState.registerForReasons(
+            setOf("progress_changed", "import_completed", "qbank_delete_requested", "qbank_deleted",
+                "qbank_metadata_changed", "qbank_content_changed", "qbank_legacy_tombstones_recovered", "backup_restored"),
+            distributionInvalidationListener
+        )
+""",
+        "subscribe to dashboard data invalidation")
+    once(activity,
+        "    override fun onDestroy() {\n        loadGeneration++\n",
+        "    override fun onDestroy() {\n        AppState.unregisterForReasons(distributionInvalidationListener)\n        loadGeneration++\n",
+        "release dashboard invalidation listener")
+
     test = root / "app/src/test/java/com/localqbank/library/MedicalTaxonomyMatcherParityTest.kt"
     test_content = r'''package com.localqbank.library
 
@@ -278,7 +303,29 @@ class MedicalTaxonomyMatcherParityTest {
             raise SystemExit("Phase 781: parity test exists with unexpected content")
     else:
         test.write_text(test_content, encoding="utf-8")
-    print("PASS: Phase 781 precompiled taxonomy matcher and parity tests applied.")
+
+    invalidation_test = root / "app/src/test/java/com/localqbank/library/ExamQBankDistributionInvalidationTest.kt"
+    invalidation_content = """package com.localqbank.library
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+class ExamQBankDistributionInvalidationTest {
+    @Test fun explorerRefreshesProgressAggregatesWhenReturningFromQuiz() {
+        val source = File("src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").readText()
+        assertTrue(source.contains("@Volatile private var refreshAfterLibrary = false"))
+        assertTrue(source.contains("AppState.registerForReasons("))
+        assertTrue(source.contains("\\\"progress_changed\\\""))
+        assertTrue(source.contains("else if (refreshAfterLibrary)"))
+        assertTrue(source.contains("AppState.unregisterForReasons(distributionInvalidationListener)"))
+    }
+}
+"""
+    if invalidation_test.exists():
+        if invalidation_test.read_text(encoding="utf-8") != invalidation_content:
+            raise SystemExit("Phase 781: invalidation test exists with unexpected content")
+    else:
+        invalidation_test.write_text(invalidation_content, encoding="utf-8")
+    print("PASS: Phase 781 precompiled taxonomy matcher and dashboard invalidation repair applied.")
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
