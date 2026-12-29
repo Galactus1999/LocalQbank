@@ -69,7 +69,7 @@ TEST_ITEMS = r'''    private fun testItems(
 
 def replace_region(path: Path, start: str, end: str, replacement: str, label: str) -> None:
     source = path.read_text(encoding="utf-8")
-    if replacement.strip() in source:
+    if replacement in source:
         return
     if source.count(start) != 1 or source.count(end) != 1:
         raise SystemExit(f"{label}: expected exactly one start/end anchor")
@@ -94,6 +94,8 @@ def replace_topic_summary(path: Path) -> None:
     if start < 0 or end < 0:
         raise SystemExit("remove taxonomy coverage from subject summaries: groupItems region missing")
     block = source[start:end]
+    if '"${bucket.rows.size} QBanks • $solved/$total solved"' in block:
+        return
     pattern = r'[^"\n]*(?:\$\{bucket\.topics\.size\}|\$\{bucket\.rows\.size\})[^"\n]*\$solved/\$total solved"'
     replacement = '"${bucket.rows.size} QBanks • $solved/$total solved"'
     updated, count = re.subn(pattern, replacement, block, count=1)
