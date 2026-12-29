@@ -469,3 +469,6 @@ radiodiagnosis	neuroradiology	90
 radiodiagnosis	chest x ray	90
 radiodiagnosis	barium study	90
 radiodiagnosis	angiography	90
+anatomy	histology	90
+pathology	histology	90
+pathology	immunology	90
