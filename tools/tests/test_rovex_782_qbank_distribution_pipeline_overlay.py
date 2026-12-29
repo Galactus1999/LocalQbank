@@ -185,10 +185,10 @@ class RovexQBankExplorerAndInteractiveGraphContractTest {
         instrumented.write_text('''package com.localqbank.library
 class RovexQBankExplorerInstrumentedTest {
     @Test fun neetPgAndIniCetSelectorsBothOpenSubjectAndTopicPathways() {
-        scenario.onActivity { activity ->
-            val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
-            assertTrue("topic pathway for " + selected.label, list.adapter!!.itemCount > 3)
-        }
+                    scenario.onActivity { activity ->
+                        val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
+                        assertTrue("topic pathway for " + selected.label, list.adapter!!.itemCount > 3)
+                    }
     }
 }
 ''', encoding="utf-8")
