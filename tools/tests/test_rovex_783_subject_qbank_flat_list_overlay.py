@@ -3,6 +3,7 @@
 from pathlib import Path
 import importlib.util
 import tempfile
+import difflib
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -54,7 +55,16 @@ def main():
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         MODULE.patch(root)
         after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
-        assert before == after, "Phase 783 is not idempotent"
+        if before != after:
+            for changed in sorted(set(before) | set(after)):
+                if before.get(changed) != after.get(changed):
+                    print("IDEMPOTENCE DIFF:", changed)
+                    print("".join(difflib.unified_diff(
+                        before.get(changed, b"").decode("utf-8").splitlines(True),
+                        after.get(changed, b"").decode("utf-8").splitlines(True),
+                        fromfile="first-application", tofile="second-application"
+                    )))
+            raise AssertionError("Phase 783 is not idempotent")
         result = activity.read_text(encoding="utf-8")
         assert "testItems(bucket?.rows.orEmpty(), bucket)" in result
         assert "bucket.topics.forEach" not in result
