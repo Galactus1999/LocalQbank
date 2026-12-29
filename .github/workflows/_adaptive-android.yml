@@ -660,8 +660,10 @@ jobs:
           set -euo pipefail
           runner=".github/ci/rovex_783_medical_subject_vocabulary_overlay.py"
           test_script="tools/tests/test_rovex_783_medical_subject_vocabulary.py"
-          python3 -m py_compile "$runner" "$test_script"
+          mesh_test="tools/tests/test_mesh_vocabulary_import.py"
+           python3 -m py_compile "$runner" "$test_script" "$mesh_test" ".github/ci/rovex_764_instrumentation_contrast_overlay.py"
           python3 "$test_script"
+           python3 "$mesh_test"
           for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
             test -d "$target"
             python3 "$runner" "$target"
