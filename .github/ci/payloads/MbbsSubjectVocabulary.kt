@@ -40,7 +40,7 @@ internal class MbbsSubjectVocabulary private constructor(
     }
 
     companion object {
-        private const val MIN_SUBJECT_SCORE = 90
+        private const val MIN_SUBJECT_SCORE = 55
         private const val MAX_EVIDENCE_TERMS = 5
         private val NON_ALPHANUMERIC = Regex("[^a-z0-9]+")
         private val WHITESPACE = Regex("\\s+")
