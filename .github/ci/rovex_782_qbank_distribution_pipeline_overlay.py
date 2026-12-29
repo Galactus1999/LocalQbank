@@ -206,6 +206,53 @@ def patch(root: Path) -> None:
     if renamed:
         activity.write_text(activity_source, encoding="utf-8")
 
+    explorer_contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
+    replace_once(explorer_contract,
+        """        assertTrue(activity.contains("worker.execute"))
+        assertTrue(activity.contains("indexedRows !== rows"))""",
+        """        val pipeline = source("QBankDistributionIndexPipeline.kt")
+        assertTrue(activity.contains("QBankDistributionLoadCoordinator.submit("))
+        assertTrue(activity.contains("QBankDistributionLoadCoordinator.cancel(distributionOwnerId, distributionRequestId)"))
+        assertTrue(pipeline.contains("class QBankDistributionIndexBuilder"))
+        assertTrue(pipeline.contains("cache[key]"))""",
+        "update explorer loading contract for process-level pipeline")
+    replace_once(explorer_contract,
+        """        val activity = source("ExamQBankDistributionActivity.kt")
+        val taxonomy = source("MedicalTaxonomyRepository.kt")
+        assertTrue(activity.contains("taxonomy.classify(metadata, 20)"))
+        assertTrue(activity.contains("taxonomy.search(segment, 12)"))
+        assertTrue(taxonomy.contains("listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases"))
+        assertTrue(activity.contains("catalog.isCompatibleTrack(active, metadata)"))
+        assertTrue(activity.contains("hasSpecificTopicEvidence"))
+        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))
+        assertTrue(activity.contains("subjectScores"))
+        assertTrue(activity.contains("winner.value - runnerUp.value < 18"))
+        assertFalse(activity.contains("ranked.firstOrNull()?.node?.subject"))""",
+        """        val activity = source("ExamQBankDistributionActivity.kt")
+        val pipeline = source("QBankDistributionIndexPipeline.kt")
+        val taxonomy = source("MedicalTaxonomyRepository.kt")
+        assertTrue(pipeline.contains("taxonomy.classify(metadata, 20)"))
+        assertTrue(pipeline.contains("taxonomy.search(segment, 12)"))
+        assertTrue(taxonomy.contains("listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases"))
+        assertTrue(pipeline.contains("catalog.isCompatibleTrack(active, metadata)"))
+        assertTrue(pipeline.contains("hasSpecificTopicEvidence"))
+        assertTrue(pipeline.contains("hasSpecificSubtopicEvidence"))
+        assertTrue(pipeline.contains("subjectScores"))
+        assertTrue(pipeline.contains("winner.value - runnerUp.value < 18"))
+        assertFalse(pipeline.contains("ranked.firstOrNull()?.node?.subject"))""",
+        "move MBBS classifier contracts to extracted builder")
+    replace_once(explorer_contract,
+        """        val activity = source("ExamQBankDistributionActivity.kt")
+        assertTrue(activity.contains("variants.maxBy { it.score }"))
+        assertTrue(activity.contains("hasSpecificTopicEvidence"))
+        assertTrue(activity.contains("hasSpecificSubtopicEvidence"))""",
+        """        val activity = source("ExamQBankDistributionActivity.kt")
+        val pipeline = source("QBankDistributionIndexPipeline.kt")
+        assertTrue(pipeline.contains("variants.maxBy { it.score }"))
+        assertTrue(pipeline.contains("hasSpecificTopicEvidence"))
+        assertTrue(pipeline.contains("hasSpecificSubtopicEvidence"))""",
+        "move evidence contracts to extracted builder")
+
     test_payload = Path(__file__).resolve().parent / "payloads/QBankDistributionLoadCoordinatorTest.kt"
     if not test_payload.is_file():
         test_payload = root / ".github/ci/payloads/QBankDistributionLoadCoordinatorTest.kt"
