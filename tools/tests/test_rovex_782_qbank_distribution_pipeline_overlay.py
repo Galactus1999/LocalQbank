@@ -55,6 +55,15 @@ class ExamQBankDistributionActivity {
         }, onError = { error -> })
     }
     override fun onResume() {
+        val persisted: QBankExamTrack? = null
+        if (persisted != null && persisted != track) {
+            track = persisted
+            resetIndex()
+            loadRows()
+        } else if (refreshAfterLibrary) {
+            refreshAfterLibrary = false
+            loadRows()
+        }
     }
     private fun resetIndex() {}
     private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
