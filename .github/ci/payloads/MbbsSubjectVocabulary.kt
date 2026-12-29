@@ -42,6 +42,8 @@ internal class MbbsSubjectVocabulary private constructor(
     companion object {
         private const val MIN_SUBJECT_SCORE = 90
         private const val MAX_EVIDENCE_TERMS = 5
+        private val NON_ALPHANUMERIC = Regex("[^a-z0-9]+")
+        private val WHITESPACE = Regex("\\s+")
         private val SUBJECT_IDS = setOf(
             "anatomy", "physiology", "biochemistry", "pathology", "pharmacology",
             "microbiology", "forensic_medicine", "community_medicine", "medicine",
@@ -83,7 +85,7 @@ internal class MbbsSubjectVocabulary private constructor(
             }
 
         internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
-            .replace("&", " and ").replace(Regex("[^a-z0-9]+"), " ")
-            .trim().replace(Regex("\\s+"), " ")
+            .replace("&", " and ").replace(NON_ALPHANUMERIC, " ")
+            .trim().replace(WHITESPACE, " ")
     }
 }
