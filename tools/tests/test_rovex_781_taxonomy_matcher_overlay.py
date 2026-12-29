@@ -43,6 +43,15 @@ def main():
         base = root / "app/src/main/java/com/localqbank/library"
         base.mkdir(parents=True)
         (base / "MedicalTaxonomyRepository.kt").write_text(OLD, encoding="utf-8")
+        (base / "ExamQBankDistributionActivity.kt").write_text("""    private var refreshAfterLibrary = false
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+    }
+    override fun onDestroy() {
+        loadGeneration++
+    }
+    else if (refreshAfterLibrary)
+""", encoding="utf-8")
         module.patch(root)
         repo = (base / "MedicalTaxonomyRepository.kt").read_text(encoding="utf-8")
         assert "private val matcher: MedicalTaxonomyMatcher" in repo
