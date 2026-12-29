@@ -87,6 +87,10 @@ def main() -> None:
     assert "val accent = dashboardAccent(context, variant)\n        val dark = ThemeManager.isDark(context)" in overlay
     assert "dashboardAccent(context, variant)\nt)" not in overlay, "overlay must not emit a stray Kotlin token"
     assert "combined MBBS marker contract follows classifier ownership" in overlay
+    assert "V1 MBBS subject-only import fallback" in overlay
+    assert "ranked MBBS subject-only import fallback" in overlay
+    assert "resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)" in overlay
+    assert "Phase 775 failed to install the subject-only MBBS fallback" in overlay
     assert 'substringBefore("/** Pixel 10-inspired Material 3 palette")' in overlay
     assert "8.3.760" in overlay and "versionName" in overlay
     assert "gradientMeetsContrastBudget" in overlay
