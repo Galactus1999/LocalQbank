@@ -68,7 +68,7 @@ class QBankDistributionLoadCoordinatorTest {
             ownerId = secondOwner,
             cacheKey = { _ -> "distribution-owner-two" },
             ttlMs = 0L,
-            rebind = { it },
+            rebind = { it, _ -> it },
             build = { _ -> "owner-two" },
             onResult = { published.add(it); bothDone.countDown() },
             onError = { failure.set(it); bothDone.countDown() }
@@ -88,7 +88,7 @@ class QBankDistributionLoadCoordinatorTest {
             ownerId = ownerId,
             cacheKey = { _ -> "distribution-cancel-old" },
             ttlMs = 0L,
-            rebind = { it },
+            rebind = { it, _ -> it },
             build = { ensureActive ->
                 started.countDown()
                 while (true) {
@@ -106,7 +106,7 @@ class QBankDistributionLoadCoordinatorTest {
             ownerId = ownerId,
             cacheKey = { _ -> "distribution-cancel-new" },
             ttlMs = 0L,
-            rebind = { it },
+            rebind = { it, _ -> it },
             build = { _ -> "new" },
             onResult = { published.add(it); newestDone.countDown() },
             onError = { failure.set(it); newestDone.countDown() }
