@@ -272,6 +272,7 @@ class MedicalTaxonomyMatcherParityTest {
     }
 }
 '''
+    test.parent.mkdir(parents=True, exist_ok=True)
     if test.exists():
         if test.read_text(encoding="utf-8") != test_content:
             raise SystemExit("Phase 781: parity test exists with unexpected content")
