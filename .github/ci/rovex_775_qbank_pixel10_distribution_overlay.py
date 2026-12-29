@@ -407,23 +407,79 @@ def apply(project: Path, repo_root: Path) -> None:
                 val subtopicMatches = catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)
                 subtopicTopics[row.testId] = subtopicMatches.map { it.topic.subtopic to it.topic.topic }
 ''', "specialty-scoped topic/subtopic assignment")
-    replace_once(activity_file,
-        '''                val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
-''',
-        '''                // Subject-only imports remain visible in their unique MBBS lane.
-                // They receive no topic/subtopic assignments until specific evidence exists.
-                val subject = ranked.firstOrNull()?.node?.subject ?: run {
-                    val normalized = metadata.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), " ").trim()
-                    val candidates = taxonomy.subjects().filter { candidate ->
-                        val key = candidate.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), " ").trim()
-                        key.isNotEmpty() && Regex("(^| )" + Regex.escape(key) + "( |$)").containsMatchIn(normalized)
-                    }
-                    val winner = candidates.maxByOrNull { it.length }
-                    winner?.takeIf { selected -> candidates.count { it.length == selected.length } == 1 }
-                        ?: return@mapNotNull null
-                }
-''',
-        "MBBS subject-only import fallback")
+    # Keep the tracked runtime and staged source ZIP on the same subject-routing contract.
+    # Older source archives use a ranked result; the current V1 runtime uses classify(..., 1).
+    activity_text = activity_file.read_text(encoding="utf-8")
+    if "import java.util.Locale" not in activity_text:
+        replace_once(activity_file, "import android.widget.TextView\\n",
+                     "import android.widget.TextView\\nimport java.util.Locale\\n", "MBBS fallback locale import")
+    if "internal fun resolveSubjectOnlyMbbsSubject(" not in activity_text:
+        subject_fallback = r'''/**
+ * Subject-only imported QBanks remain visible in their unique MBBS lane.
+ * This returns only a subject; topic/subtopic placement still requires specific taxonomy evidence.
+ */
+internal fun resolveSubjectOnlyMbbsSubject(subjects: List<String>, metadata: String): String? {
+    fun normalize(value: String) = value.lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    val hay = " ${normalize(metadata)} "
+    val ranked = subjects.mapNotNull { subject ->
+        val aliases = buildList {
+            add(subject)
+            when {
+                subject.contains("forensic", true) -> addAll(listOf("FMT", "forensic medicine"))
+                subject.contains("community", true) -> addAll(listOf("PSM", "preventive and social medicine", "public health"))
+                subject.contains("medicine", true) && !subject.contains("forensic", true) -> addAll(listOf("general medicine", "internal medicine"))
+                subject.contains("paediatric", true) || subject.contains("pediatric", true) -> addAll(listOf("paediatrics", "pediatrics", "child health"))
+                subject.contains("dermat", true) -> addAll(listOf("DVL", "skin and venereal disease"))
+                subject.contains("psychiat", true) -> add("mental health")
+                subject.contains("orthop", true) -> addAll(listOf("orthopaedics", "orthopedics", "ortho"))
+                subject.equals("ENT", true) -> addAll(listOf("otorhinolaryngology", "ear nose throat"))
+                subject.contains("ophthalm", true) -> add("eye")
+                subject.contains("obstetric", true) || subject.contains("gynaec", true) || subject.contains("gynecol", true) ->
+                    addAll(listOf("obgyn", "ob gyn", "obstetrics", "gynaecology", "gynecology"))
+                subject.contains("anaest", true) || subject.contains("anest", true) ->
+                    addAll(listOf("anaesthesia", "anesthesia", "anaesthesiology", "anesthesiology"))
+                subject.contains("radiodiagn", true) || subject.equals("radiology", true) ->
+                    addAll(listOf("radiodiagnosis", "radio diagnosis", "radiology", "diagnostic imaging"))
+                subject.contains("microbio", true) -> addAll(listOf("bacteriology", "virology", "parasitology"))
+                subject.contains("pathology", true) -> add("histopathology")
+                subject.contains("surgery", true) -> add("general surgery")
+            }
+        }.map(::normalize).filter { it.length >= 3 }.distinct()
+        val score = aliases.filter { alias -> hay.contains(" $alias ") }.maxOfOrNull { it.length }
+        score?.let { subject to it }
+    }.sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+    val winner = ranked.firstOrNull() ?: return null
+    if (ranked.getOrNull(1)?.second == winner.second) return null
+    return winner.first
+}
+
+'''
+        replace_once(activity_file, "class ExamQBankDistributionActivity : Activity() {",
+                     subject_fallback + "class ExamQBankDistributionActivity : Activity() {", "MBBS subject-only resolver")
+    activity_text = activity_file.read_text(encoding="utf-8")
+    v1_old = '''                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
+                subject?.let { it to row }
+'''
+    v1_new = '''                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
+                    ?: resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)
+                subject?.let { it to row }
+'''
+    ranked_old = '''                val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
+'''
+    ranked_new = '''                val subject = ranked.firstOrNull()?.node?.subject
+                    ?: resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)
+                    ?: return@mapNotNull null
+'''
+    if v1_old in activity_text:
+        replace_once(activity_file, v1_old, v1_new, "V1 MBBS subject-only import fallback")
+    elif ranked_old in activity_text:
+        replace_once(activity_file, ranked_old, ranked_new, "ranked MBBS subject-only import fallback")
+    elif "resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)" not in activity_text:
+        raise RuntimeError("MBBS subject-routing source shape is unknown; refusing a silent no-op")
+
 
     if "fun hasValidCurriculum()" not in medical_file.read_text(encoding="utf-8"):
         replace_once(medical_file,
