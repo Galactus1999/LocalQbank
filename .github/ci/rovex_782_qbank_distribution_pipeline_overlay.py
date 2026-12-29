@@ -206,6 +206,70 @@ def patch(root: Path) -> None:
     if renamed:
         activity.write_text(activity_source, encoding="utf-8")
 
+    # MBBS subjects are the primary browse unit: do not make a topic match a
+    # prerequisite for listing a sub-QBank. Topic routes remain available separately.
+    replace_once(activity,
+        """            selectedGroup == null -> groupItems(active)
+            selectedTopic != null -> subtopicItems(active)
+            else -> topicItems(active)""",
+        """            selectedGroup == null -> groupItems(active)
+            active in listOf(QBankExamTrack.NEET_PG, QBankExamTrack.INI_CET) && selectedTopic == null -> subjectItems(active)
+            selectedTopic != null -> subtopicItems(active)
+            else -> topicItems(active)""",
+        "route MBBS subject selection directly to all subject sub-QBanks")
+    replace_once(activity,
+        "    private fun topicItems(active: QBankExamTrack): List<DistributionItem> {",
+        """    /**
+     * MBBS subject browsing is intentionally subject-first. Every imported test set
+     * assigned to the selected subject is listed directly; topic/subtopic inference
+     * is optional navigation and must never gate access to a sub-QBank.
+     */
+    private fun subjectItems(active: QBankExamTrack): List<DistributionItem> {
+        val bucket = buckets.firstOrNull { it.id == selectedGroup } ?: return emptyList()
+        return buildList {
+            add(DistributionItem("back-subjects", "← All subjects", "Return to the ${active.label} subject list", 0) {
+                selectedGroup = null
+                selectedTopic = null
+                selectedSubtopic = null
+                selectedTests = null
+                render()
+            })
+            add(DistributionItem(
+                "subject-subqbanks-heading:${bucket.id}",
+                "Sub-QBanks in ${bucket.name}",
+                "${bucket.rows.distinctBy { it.testId }.size} imported test sets • no topic classification required",
+                1
+            ))
+            bucket.rows.distinctBy { it.testId }
+                .sortedBy { it.name.lowercase(Locale.ROOT) }
+                .forEach { row ->
+                    add(DistributionItem(
+                        "subject-subqbank:${bucket.id}:${row.testId}",
+                        row.name,
+                        "${row.source} • ${row.total} questions • ${row.solved} solved",
+                        0,
+                        row.total.coerceAtLeast(0),
+                        (row.total - row.solved).coerceAtLeast(0)
+                    ) {
+                        startActivity(Intent(this@ExamQBankDistributionActivity, QuizActivity::class.java)
+                            .putExtra("testId", row.testId)
+                            .putExtra("title", row.name)
+                            .putExtra("position", row.position.coerceAtLeast(0)))
+                    })
+                }
+            if (bucket.rows.isEmpty()) {
+                add(DistributionItem(
+                    "subject-subqbanks-empty:${bucket.id}",
+                    "No imported sub-QBanks classified under this subject",
+                    "Other-exam and unclassified sets remain available through the all-imported route and Imported QBanks.",
+                    2
+                ))
+            }
+        }
+    }
+
+    private fun topicItems(active: QBankExamTrack): List<DistributionItem> {""",
+        "add flat subject-owned sub-QBank list")
     explorer_contract = root / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
     replace_once(explorer_contract,
         """        assertTrue(activity.contains("worker.execute"))
