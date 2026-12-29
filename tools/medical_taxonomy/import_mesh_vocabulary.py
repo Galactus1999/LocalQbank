@@ -34,9 +34,17 @@ def first_text(parent: ET.Element, wanted: str) -> str:
             return node.text.strip()
     return ""
 
+def descriptor_label(record: ET.Element) -> str:
+    for node in record.iter():
+        if local(node.tag) == "DescriptorName":
+            for child in node:
+                if local(child.tag) == "String" and child.text and child.text.strip():
+                    return child.text.strip()
+    return ""
+
 def descriptor_terms(record: ET.Element) -> set[str]:
     terms = set()
-    preferred = first_text(record, "DescriptorName")
+    preferred = descriptor_label(record)
     if preferred:
         terms.add(preferred)
     for concept in record.iter():
@@ -90,7 +98,7 @@ def parse_mesh(path: Path, year: int, crosswalk, base_rows):
             if local(record.tag) != "DescriptorRecord":
                 continue
             descriptor_count += 1
-            label = first_text(record, "DescriptorName")
+            label = descriptor_label(record)
             mapped = crosswalk.get(label.casefold())
             if mapped:
                 uid = first_text(record, "DescriptorUI")
@@ -103,12 +111,7 @@ def parse_mesh(path: Path, year: int, crosswalk, base_rows):
                             matched[subject].add((clean, weight))
                             base_rows[key] = max(base_rows.get(key, 0), weight)
             record.clear()
-    missing = sorted(label for label in crosswalk if not any(
-        normalize(label) == normalize(seed_label)
-        for values in matched.values() for _, seed_label in values
-    ))
-    subjects_with_seed = {subject for subject, _ in base_rows}
-    missing_subjects = EXPECTED_SUBJECTS - subjects_with_seed
+    missing_subjects = EXPECTED_SUBJECTS - set(descriptor_ids)
     if missing_subjects:
         raise SystemExit("No imported MeSH descriptor matched these MBBS subjects: " + ", ".join(sorted(missing_subjects)))
     return descriptor_count, descriptor_ids, matched
