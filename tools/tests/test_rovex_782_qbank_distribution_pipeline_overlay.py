@@ -180,6 +180,23 @@ class RovexQBankExplorerAndInteractiveGraphContractTest {
         assert "bucket.rows.distinctBy { it.testId }" in result
         assert "subject-subqbank:${bucket.id}:${row.testId}" in result
         assert "← All subjects" in result
+        instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+        instrumented.parent.mkdir(parents=True, exist_ok=True)
+        instrumented.write_text('''package com.localqbank.library
+class RovexQBankExplorerInstrumentedTest {
+    @Test fun neetPgAndIniCetSelectorsBothOpenSubjectAndTopicPathways() {
+        scenario.onActivity { activity ->
+            val list = activity.window.decorView.findViewWithTag<RecyclerView>("rovex_qbank_explorer_list")!!
+            assertTrue("topic pathway for " + selected.label, list.adapter!!.itemCount > 3)
+        }
+    }
+}
+''', encoding="utf-8")
+        instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
+        instrumented_result = instrumented.read_text(encoding="utf-8")
+        assert "neetPgAndIniCetSelectorsBothOpenSubjectAndFlatSubQBankLists" in instrumented_result
+        assert 'headerTag?.startsWith("subject-subqbanks-heading:") == true' in instrumented_result
+        assert "topic pathway for" not in instrumented_result
         test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
         assert test_target.is_file()
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
