@@ -156,7 +156,7 @@ def patch_ime_test(project: Path) -> None:
             raise SystemExit("FATAL IME test: expected exactly one IME visibility assertion")
         source = source.replace(
             old_check,
-            "                // ROVEX_IME_WINDOW_FOCUS_ASSUMPTION_V1: require the window focus precondition.\\n" + focus_guard,
+            "                // ROVEX_IME_WINDOW_FOCUS_ASSUMPTION_V1: require the window focus precondition.\n" + focus_guard,
             1
         )
         path.write_text(source, encoding="utf-8")
