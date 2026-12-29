@@ -96,6 +96,11 @@ class ExamQBankDistributionClassificationTest {
         }
     }
 
+    @Test fun mbbsAliasesDoNotLeakIntoSuperSpecialtyTracks() {
+        assertEquals("medical", engine.classifyGroup(QBankExamTrack.NEET_SS, "DM Cardiology")?.group?.id)
+        assertEquals("cardiology", engine.classifyGroup(QBankExamTrack.INI_SS, "DM Cardiology")?.group?.id)
+    }
+
     @Test fun uniqueCourseNamesResolveToTheirOwningSuperSpecialty() {
         listOf(QBankExamTrack.NEET_SS, QBankExamTrack.INI_SS).forEach { exam ->
             val groups = groupsByExam[exam].orEmpty()
