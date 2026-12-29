@@ -109,6 +109,8 @@ internal class QBankDistributionIndexBuilder(context: Context) {
         if (medicalTaxonomy != null) check(medicalTaxonomy.hasValidCurriculum()) {
             "The original 19-subject MBBS curriculum catalogue is incomplete or corrupted"
         }
+        // Load and compile the vocabulary once per index build, never once per imported test.
+        val mbbsVocabulary = if (medicalTaxonomy != null) MbbsSubjectVocabulary.load(app) else null
 
         val grouped: Map<String, List<DashboardTestRow>>
         val built: List<QBankDistributionBucket>
@@ -133,7 +135,7 @@ internal class QBankDistributionIndexBuilder(context: Context) {
                     val best = variants.maxBy { it.score }
                     best.copy(matchedTerms = variants.flatMap { it.matchedTerms }.distinct())
                 }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
-                val lexicalEvidence = MbbsSubjectVocabulary.load(app).classify(metadata)
+                val lexicalEvidence = mbbsVocabulary?.classify(metadata).orEmpty()
                 if (ranked.isEmpty() && lexicalEvidence.isEmpty()) return@mapNotNull null
                 val subjectScores = LinkedHashMap<String, Int>()
                 ranked.groupBy { it.node.subject }.forEach { (subject, matches) ->
