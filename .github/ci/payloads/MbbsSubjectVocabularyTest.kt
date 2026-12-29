@@ -27,7 +27,7 @@ class MbbsSubjectVocabularyTest {
             "psychiatry" to listOf("Psychopathology", "Schizophrenia", "Mental status examination"),
             "surgery" to listOf("Appendicitis", "Inguinal hernia", "Wound healing"),
             "orthopaedics" to listOf("Fracture fixation", "Arthroplasty", "Clubfoot"),
-            "ent" to listOf("Rhinology", "Epistaxis", "Nasal polyposis", "Larynx", "Nose", "Throat", "Vertigo", "Cholesteatoma"),
+            "ent" to listOf("Rhinology", "Epistaxis", "Nasal polyposis", "Larynx", "Nose", "Throat", "Vestibular vertigo", "Cholesteatoma"),
             "ophthalmology" to listOf("Glaucoma", "Retinal detachment", "Fundoscopy"),
             "obgyn" to listOf("Ectopic pregnancy", "Partograph", "Preeclampsia"),
             "anaesthesia" to listOf("Spinal anaesthesia", "Difficult airway", "Malignant hyperthermia"),
