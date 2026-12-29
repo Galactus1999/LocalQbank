@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.Locale
 
 /**
  * Exam-scoped QBank distribution. It is a read-only projection over imported test metadata;
@@ -18,6 +19,49 @@ import android.widget.TextView
  * MBBS subject/topic/subtopic routing; legacy CI overlays must not replace this implementation.
  * imported questions and progress remain owned by QBankDb and their existing repositories.
  */
+/**
+ * Subject-only imported QBanks remain visible in their unique MBBS lane.
+ * This deliberately returns a subject only; topic/subtopic placement still requires
+ * the canonical taxonomy classifier to find specific child-level evidence.
+ */
+internal fun resolveSubjectOnlyMbbsSubject(subjects: List<String>, metadata: String): String? {
+    fun normalize(value: String) = value.lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    val hay = " ${normalize(metadata)} "
+    val ranked = subjects.mapNotNull { subject ->
+        val aliases = buildList {
+            add(subject)
+            when {
+                subject.contains("forensic", true) -> addAll(listOf("FMT", "forensic medicine"))
+                subject.contains("community", true) -> addAll(listOf("PSM", "preventive and social medicine", "public health"))
+                subject.contains("medicine", true) && !subject.contains("forensic", true) -> addAll(listOf("general medicine", "internal medicine"))
+                subject.contains("paediatric", true) || subject.contains("pediatric", true) -> addAll(listOf("paediatrics", "pediatrics", "child health"))
+                subject.contains("dermat", true) -> addAll(listOf("DVL", "skin and venereal disease"))
+                subject.contains("psychiat", true) -> add("mental health")
+                subject.contains("orthop", true) -> addAll(listOf("orthopaedics", "orthopedics", "ortho"))
+                subject.equals("ENT", true) -> addAll(listOf("otorhinolaryngology", "ear nose throat"))
+                subject.contains("ophthalm", true) -> add("eye")
+                subject.contains("obstetric", true) || subject.contains("gynaec", true) || subject.contains("gynecol", true) ->
+                    addAll(listOf("obgyn", "ob gyn", "obstetrics", "gynaecology", "gynecology"))
+                subject.contains("anaest", true) || subject.contains("anest", true) ->
+                    addAll(listOf("anaesthesia", "anesthesia", "anaesthesiology", "anesthesiology"))
+                subject.contains("radiodiagn", true) || subject.equals("radiology", true) ->
+                    addAll(listOf("radiodiagnosis", "radio diagnosis", "radiology", "diagnostic imaging"))
+                subject.contains("microbio", true) -> addAll(listOf("bacteriology", "virology", "parasitology"))
+                subject.contains("pathology", true) -> add("histopathology")
+                subject.contains("surgery", true) -> add("general surgery")
+            }
+        }.map(::normalize).filter { it.length >= 3 }.distinct()
+        val score = aliases.filter { alias -> hay.contains(" $alias ") }.maxOfOrNull { it.length }
+        score?.let { subject to it }
+    }.sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+    val winner = ranked.firstOrNull() ?: return null
+    if (ranked.getOrNull(1)?.second == winner.second) return null
+    return winner.first
+}
+
 class ExamQBankDistributionActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -184,6 +228,7 @@ class ExamQBankDistributionActivity : Activity() {
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
                 if (!catalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
                 val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
+                    ?: resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)
                 subject?.let { it to row }
             }.groupBy({ it.first }, { it.second })
             taxonomy.subjects().map { subject ->
