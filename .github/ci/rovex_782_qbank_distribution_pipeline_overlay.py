@@ -167,7 +167,7 @@ def patch(root: Path) -> None:
     )
 
     activity_source = activity.read_text(encoding="utf-8")
-    activity_source, renamed = re.subn(r"\\bBucket\\b", "QBankDistributionBucket", activity_source)
+    activity_source, renamed = re.subn(r"\bBucket\b", "QBankDistributionBucket", activity_source)
     if renamed:
         activity.write_text(activity_source, encoding="utf-8")
 
