@@ -100,7 +100,7 @@ def main():
         assert "override fun onStart()" in result
         assert "override fun onStop()" in result
         assert "if (!screenStarted)" in result
-        assert "indexBuilder.build(activeTrack, loaded)" in result
+        assert "indexBuilder.build(activeTrack, loaded, ensureActive)" in result
         assert "Executors.newSingleThreadExecutor" not in result
         assert "import java.util.concurrent.ExecutorService" not in result
         assert "import java.util.concurrent.Executors" not in result
