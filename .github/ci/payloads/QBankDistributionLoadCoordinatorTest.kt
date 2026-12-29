@@ -43,6 +43,41 @@ class QBankDistributionLoadCoordinatorTest {
         assertEquals("progress-only refresh must not reclassify metadata", 1, builds.get())
     }
 
+    @Test fun independentVisibleOwnersDoNotCancelEachOther() {
+        val firstOwner = QBankDistributionLoadCoordinator.newOwnerId()
+        val secondOwner = QBankDistributionLoadCoordinator.newOwnerId()
+        val firstStarted = CountDownLatch(1)
+        val bothDone = CountDownLatch(2)
+        val published = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val failure = AtomicReference<Throwable?>()
+        QBankDistributionLoadCoordinator.submit(
+            ownerId = firstOwner,
+            cacheKey = { "distribution-owner-one" },
+            ttlMs = 0L,
+            rebind = { it },
+            build = { ensureActive ->
+                firstStarted.countDown()
+                repeat(8) { ensureActive(); Thread.sleep(5L) }
+                "owner-one"
+            },
+            onResult = { published.add(it); bothDone.countDown() },
+            onError = { failure.set(it); bothDone.countDown() }
+        )
+        assertTrue("first owner did not start", firstStarted.await(5, TimeUnit.SECONDS))
+        QBankDistributionLoadCoordinator.submit(
+            ownerId = secondOwner,
+            cacheKey = { "distribution-owner-two" },
+            ttlMs = 0L,
+            rebind = { it },
+            build = { _ -> "owner-two" },
+            onResult = { published.add(it); bothDone.countDown() },
+            onError = { failure.set(it); bothDone.countDown() }
+        )
+        assertTrue("independent owners did not both finish", bothDone.await(5, TimeUnit.SECONDS))
+        failure.get()?.let { throw AssertionError("pipeline failed", it) }
+        assertEquals(setOf("owner-one", "owner-two"), published.toSet())
+    }
+
     @Test fun newestRequestSupersedesAndPreventsOldResultPublication() {
         val ownerId = QBankDistributionLoadCoordinator.newOwnerId()
         val started = CountDownLatch(1)
