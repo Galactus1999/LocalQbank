@@ -47,13 +47,26 @@ internal class QBankDistributionIndexBuilder(context: Context) {
     private val app = context.applicationContext
     private val pathSeparator = Regex("[/\\\\|›>]+")
 
-    fun metadataKey(rows: List<DashboardTestRow>): List<QBankDistributionMetadataKey> =
-        rows.map { QBankDistributionMetadataKey(it.testId, it.name, it.path, it.source) }
+    fun metadataKey(
+        rows: List<DashboardTestRow>,
+        ensureActive: () -> Unit
+    ): List<QBankDistributionMetadataKey> = buildList {
+        rows.forEach { row ->
+            ensureActive()
+            add(QBankDistributionMetadataKey(row.testId, row.name, row.path, row.source))
+        }
+    }
 
-    fun rebind(index: QBankDistributionBuiltIndex, latestRows: List<DashboardTestRow>): QBankDistributionBuiltIndex {
-        val currentById = latestRows.associateBy { it.testId }
-        fun current(rows: List<DashboardTestRow>): List<DashboardTestRow> =
-            rows.mapNotNull { currentById[it.testId] }
+    fun rebind(
+        index: QBankDistributionBuiltIndex,
+        latestRows: List<DashboardTestRow>,
+        ensureActive: () -> Unit
+    ): QBankDistributionBuiltIndex {
+        val currentById = HashMap<String, DashboardTestRow>(latestRows.size)
+        latestRows.forEach { row -> ensureActive(); currentById[row.testId] = row }
+        fun current(rows: List<DashboardTestRow>): List<DashboardTestRow> = buildList {
+            rows.forEach { row -> ensureActive(); currentById[row.testId]?.let(::add) }
+        }
         return QBankDistributionBuiltIndex(
             buckets = index.buckets.map { bucket -> bucket.copy(rows = current(bucket.rows)) },
             rowsByTopic = index.rowsByTopic.mapValues { current(it.value) },
@@ -250,9 +263,9 @@ internal object QBankDistributionLoadCoordinator {
 
     fun <T : Any> submit(
         ownerId: Long,
-        cacheKey: () -> Any,
+        cacheKey: (ensureActive: () -> Unit) -> Any,
         ttlMs: Long,
-        rebind: (T) -> T,
+        rebind: (T, ensureActive: () -> Unit) -> T,
         build: (ensureActive: () -> Unit) -> T,
         onResult: (T) -> Unit,
         onError: (Exception) -> Unit
@@ -262,16 +275,15 @@ internal object QBankDistributionLoadCoordinator {
         val task = FutureTask<Unit> {
             try {
                 runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
-                ensureActive(ownerId, requestId)
-                val key = cacheKey()
-                ensureActive(ownerId, requestId)
+                val checkActive = { ensureActive(ownerId, requestId) }
+                checkActive()
+                val key = cacheKey(checkActive)
+                checkActive()
                 val cached = synchronized(cacheLock) {
                     cache[key]?.takeIf { monotonicNowMs() - it.createdAtMs < ttlMs }?.value
                 }
                 @Suppress("UNCHECKED_CAST")
-                val result = if (cached != null) rebind(cached as T) else build {
-                    ensureActive(ownerId, requestId)
-                }
+                val result = if (cached != null) rebind(cached as T, checkActive) else build(checkActive)
                 ensureActive(ownerId, requestId)
                 synchronized(cacheLock) {
                     cache[key] = CacheEntry(result, monotonicNowMs())
