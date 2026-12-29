@@ -193,6 +193,171 @@ def patch(root: Path) -> None:
         matcher.classify(text, limit)'''
     once(repo, old_classify, new_classify, "replace repeated taxonomy classification")
 
+    # Apply the same precompiled phrase-posting strategy to the larger 888-node SS catalogue.
+    engine = root / BASE / "ExamQBankClassificationEngine.kt"
+    once(engine,
+        """    private val keywordNodeFrequencyByGroup: Map<Pair<QBankExamTrack, String>, Map<String, Int>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val counts = HashMap<Pair<QBankExamTrack, String>, MutableMap<String, Int>>()
+        topics.forEach { node ->
+            node.keywords.map(ExamQBankDistributionRepository::normalize).filter { it.length >= 2 }.distinct().forEach { keyword ->
+                val bucket = counts.getOrPut(node.exam to node.groupId) { HashMap() }
+                bucket[keyword] = (bucket[keyword] ?: 0) + 1
+            }
+        }
+        counts.mapValues { it.value.toMap() }
+    }
+""",
+        """    private val keywordNodeFrequencyByGroup: Map<Pair<QBankExamTrack, String>, Map<String, Int>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val counts = HashMap<Pair<QBankExamTrack, String>, MutableMap<String, Int>>()
+        topics.forEach { node ->
+            node.keywords.map(ExamQBankDistributionRepository::normalize).filter { it.length >= 2 }.distinct().forEach { keyword ->
+                val bucket = counts.getOrPut(node.exam to node.groupId) { HashMap() }
+                bucket[keyword] = (bucket[keyword] ?: 0) + 1
+            }
+        }
+        counts.mapValues { it.value.toMap() }
+    }
+
+    private data class TopicEvidence(
+        val node: ExamQBankTopic,
+        val topic: String,
+        val subtopic: String,
+        val keywords: List<String>,
+        val distinctiveKeywords: Set<String>
+    )
+    private data class TopicMatcherIndex(
+        val entries: List<TopicEvidence>,
+        val postings: Map<String, List<TopicEvidence>>,
+        val maxPhraseWords: Int
+    )
+    private val topicMatcherIndex: TopicMatcherIndex by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val entries = topics.map { node ->
+            val keywords = node.keywords.map(ExamQBankDistributionRepository::normalize)
+                .filter { it.length >= 2 }.distinct()
+            val frequency = keywordNodeFrequencyByGroup[node.exam to node.groupId].orEmpty()
+            val distinctive = keywords.filter { keyword ->
+                val raw = node.keywords.firstOrNull { ExamQBankDistributionRepository.normalize(it) == keyword }.orEmpty()
+                val letters = raw.filter(Char::isLetter)
+                val shortClinicalAcronym = letters.length in 2..4 && letters.all(Char::isUpperCase)
+                (keyword.length >= 3 || shortClinicalAcronym) && frequency[keyword] == 1
+            }.toSet()
+            TopicEvidence(node, ExamQBankDistributionRepository.normalize(node.topic),
+                ExamQBankDistributionRepository.normalize(node.subtopic), keywords, distinctive)
+        }
+        val postings = LinkedHashMap<String, MutableList<TopicEvidence>>()
+        entries.forEach { entry ->
+            (listOf(entry.topic, entry.subtopic) + entry.keywords).filter { it.isNotBlank() }.distinct().forEach { phrase ->
+                postings.getOrPut(phrase) { mutableListOf() }.add(entry)
+            }
+        }
+        val maxWords = entries.asSequence().flatMap { (listOf(it.topic, it.subtopic) + it.keywords).asSequence() }
+            .filter { it.isNotBlank() }.map { it.count { c -> c == ' ' } + 1 }.maxOrNull() ?: 1
+        TopicMatcherIndex(entries, postings.mapValues { it.value.toList() }, maxWords)
+    }
+""",
+        "precompile SS topic, subtopic and keyword evidence")
+    old_engine_classify = '''    fun classify(
+        exam: QBankExamTrack,
+        text: String,
+        limit: Int = 1,
+        requireSubtopicEvidence: Boolean = false,
+        groupId: String? = null
+    ): List<ExamQBankMatch> {
+        val hay = ExamQBankDistributionRepository.normalize(text)
+        if (hay.length < 2) return emptyList()
+        val ranked = topics.asSequence()
+            .filter { it.exam == exam && (groupId == null || it.groupId == groupId) }
+            .mapNotNull { node ->
+                val topicHit = phrase(hay, ExamQBankDistributionRepository.normalize(node.topic))
+                val subtopicHit = phrase(hay, ExamQBankDistributionRepository.normalize(node.subtopic))
+                val keywordHits = node.keywords.map(ExamQBankDistributionRepository::normalize)
+                    .filter { it.length >= 2 }.distinct().filter { phrase(hay, it) }
+                val frequency = keywordNodeFrequencyByGroup[exam to node.groupId].orEmpty()
+                val distinctiveKeywordHits = keywordHits.filter { keyword ->
+                    val raw = node.keywords.firstOrNull { ExamQBankDistributionRepository.normalize(it) == keyword }.orEmpty()
+                    val letters = raw.filter(Char::isLetter)
+                    val shortClinicalAcronym = letters.length in 2..4 && letters.all(Char::isUpperCase)
+                    (keyword.length >= 3 || shortClinicalAcronym) && frequency[keyword] == 1
+                }
+                val enoughKeywordEvidence = distinctiveKeywordHits.isNotEmpty() || keywordHits.size >= 2
+                // A single keyword is accepted only when it uniquely identifies one child node
+                // inside the selected specialty. Broad terms cannot fan out across subtopics.
+                if (requireSubtopicEvidence && !subtopicHit && !enoughKeywordEvidence) return@mapNotNull null
+                if (!topicHit && !subtopicHit && !enoughKeywordEvidence) return@mapNotNull null
+                val genericKeywordHits = keywordHits.filterNot { it in distinctiveKeywordHits }
+                val score = (if (subtopicHit) 140 else 0) +
+                    (if (topicHit) 90 else 0) +
+                    distinctiveKeywordHits.sumOf { 72 + it.split(' ').size.coerceAtMost(4) * 5 } +
+                    genericKeywordHits.sumOf { 18 + it.split(' ').size.coerceAtMost(4) * 4 }
+                ExamQBankMatch(node, score)
+            }
+            .sortedWith(compareByDescending<ExamQBankMatch> { it.score }.thenBy { it.topic.path })
+            .distinctBy { Triple(it.topic.groupId, it.topic.topic, it.topic.subtopic) }
+            .toList()
+        val best = ranked.firstOrNull() ?: return emptyList()
+        val competingGroup = ranked.firstOrNull { it.topic.groupId != best.topic.groupId }
+        if (groupId == null && competingGroup != null && best.score - competingGroup.score < 24) return emptyList()
+        return ranked.take(limit.coerceIn(1, 10))
+    }'''
+    new_engine_classify = '''    fun classify(
+        exam: QBankExamTrack,
+        text: String,
+        limit: Int = 1,
+        requireSubtopicEvidence: Boolean = false,
+        groupId: String? = null
+    ): List<ExamQBankMatch> {
+        val hay = ExamQBankDistributionRepository.normalize(text)
+        if (hay.length < 2) return emptyList()
+        val index = topicMatcherIndex
+        val phrases = phraseSet(hay, index.maxPhraseWords)
+        val candidates = LinkedHashSet<TopicEvidence>()
+        phrases.forEach { phrase -> index.postings[phrase]?.let(candidates::addAll) }
+        val ranked = index.entries.asSequence()
+            // Keep catalogue order before the stable score/path sort; equal paths retain their
+            // original deterministic order exactly as in the previous full scan.
+            .filter { it in candidates && it.node.exam == exam && (groupId == null || it.node.groupId == groupId) }
+            .mapNotNull { evidence ->
+                val node = evidence.node
+                val topicHit = evidence.topic in phrases
+                val subtopicHit = evidence.subtopic in phrases
+                val keywordHits = evidence.keywords.filter { it in phrases }
+                val distinctiveKeywordHits = keywordHits.filter { it in evidence.distinctiveKeywords }
+                val enoughKeywordEvidence = distinctiveKeywordHits.isNotEmpty() || keywordHits.size >= 2
+                // A single keyword is accepted only when it uniquely identifies one child node
+                // inside the selected specialty. Broad terms cannot fan out across subtopics.
+                if (requireSubtopicEvidence && !subtopicHit && !enoughKeywordEvidence) return@mapNotNull null
+                if (!topicHit && !subtopicHit && !enoughKeywordEvidence) return@mapNotNull null
+                val genericKeywordHits = keywordHits.filterNot { it in distinctiveKeywordHits }
+                val score = (if (subtopicHit) 140 else 0) +
+                    (if (topicHit) 90 else 0) +
+                    distinctiveKeywordHits.sumOf { 72 + it.split(' ').size.coerceAtMost(4) * 5 } +
+                    genericKeywordHits.sumOf { 18 + it.split(' ').size.coerceAtMost(4) * 4 }
+                ExamQBankMatch(node, score)
+            }
+            .sortedWith(compareByDescending<ExamQBankMatch> { it.score }.thenBy { it.topic.path })
+            .distinctBy { Triple(it.topic.groupId, it.topic.topic, it.topic.subtopic) }
+            .toList()
+        val best = ranked.firstOrNull() ?: return emptyList()
+        val competingGroup = ranked.firstOrNull { it.topic.groupId != best.topic.groupId }
+        if (groupId == null && competingGroup != null && best.score - competingGroup.score < 24) return emptyList()
+        return ranked.take(limit.coerceIn(1, 10))
+    }
+
+    private fun phraseSet(hay: String, maxWords: Int): Set<String> {
+        val words = hay.split(' ').filter(String::isNotBlank)
+        val result = HashSet<String>(words.size * 4)
+        for (start in words.indices) {
+            val phrase = StringBuilder()
+            for (end in start until minOf(words.size, start + maxWords)) {
+                if (phrase.isNotEmpty()) phrase.append(' ')
+                phrase.append(words[end])
+                result.add(phrase.toString())
+            }
+        }
+        return result
+    }'''
+    once(engine, old_engine_classify, new_engine_classify, "replace repeated SS topic classification")
+
     # The dashboard cache is invalidated after committed answers, but this Activity must
     # also reload its displayed aggregate when the child QuizActivity returns.
     activity = root / BASE / "ExamQBankDistributionActivity.kt"
