@@ -58,6 +58,7 @@ class ExamQBankDistributionActivity {
     private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
     private fun hasSpecificSubtopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
     private fun buildIndex(active: QBankExamTrack, sourceRows: List<DashboardTestRow>): BuiltIndex = BuiltIndex(emptyList())
+    private fun importedPathFacetItems(bucket: Bucket) = bucket
     private fun render() {}
 }
 '''
@@ -89,6 +90,7 @@ def main():
         assert "cachedDistributionIndex" not in result
         assert "private fun buildIndex(" not in result
         assert "private fun rebindIndex(" not in result
+        assert "private fun importedPathFacetItems(bucket: QBankDistributionBucket)" in result
         assert "LinkedBlockingQueue<Runnable>(1)" in pipeline
         assert "while (cache.size > 4)" in pipeline
         assert "latestTask?.cancel(true)" in pipeline
