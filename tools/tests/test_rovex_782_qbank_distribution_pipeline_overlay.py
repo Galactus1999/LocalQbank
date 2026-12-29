@@ -117,6 +117,8 @@ def main():
         assert "private val density get() = resources.displayMetrics.density" in result
         assert "private enum class Lens { ALL, AVAILABLE, UNSOLVED }" in result
         assert "private fun dp(value: Int)" in result
+        assert result.count("private data class DistributionItem(") == 1
+        assert result.count("private enum class Lens") == 1
         assert "LinkedBlockingQueue<Runnable>(8)" in pipeline
         assert "while (cache.size > 4)" in pipeline
         assert "latestByOwner.remove(ownerId)?.task?.cancel(true)" in pipeline
