@@ -137,8 +137,10 @@ class ExamQBankDistributionClassificationTest {
         // authoritative only for NEET-SS / INI-SS.
         assertTrue(activity.contains("MedicalTaxonomyRepository.get(applicationContext)"))
         assertTrue(activity.contains("taxonomy.classifySpecific(metadata, 40)"))
-        assertTrue(activity.contains("val candidates = taxonomy.subjects().filter { candidate ->"))
-        assertTrue(activity.contains("candidates.maxByOrNull { it.length }"))
+        // Subject-only metadata now uses a conservative canonical-subject resolver;
+        // topic/subtopic indexes are still derived exclusively from specific taxonomy matches.
+        assertTrue(activity.contains("resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)"))
+        assertTrue(activity.contains("val nodes = ranked.map { it.node }.filter { it.subject == subject }"))
         assertTrue(activity.contains("topicMatches[row.testId] = nodes.map { it.topic }.toSet()"))
         assertTrue(activity.contains("subtopicTopics[row.testId] = nodes.flatMap"))
         assertTrue(activity.contains("taxonomy.subjects().map { subject ->"))
