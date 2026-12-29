@@ -87,6 +87,8 @@ def main():
         assert "QBankDistributionLoadCoordinator.cancel(distributionRequestId)" in result
         assert "indexBuilder.build(activeTrack, loaded)" in result
         assert "Executors.newSingleThreadExecutor" not in result
+        assert "import java.util.concurrent.ExecutorService" not in result
+        assert "import java.util.concurrent.Executors" not in result
         assert "cachedDistributionIndex" not in result
         assert "private fun buildIndex(" not in result
         assert "private fun rebindIndex(" not in result
