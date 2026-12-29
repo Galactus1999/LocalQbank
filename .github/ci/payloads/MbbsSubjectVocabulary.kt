@@ -50,6 +50,34 @@ internal class MbbsSubjectVocabulary private constructor(
             "paediatrics", "dermatology", "psychiatry", "surgery", "orthopaedics",
             "ent", "ophthalmology", "obgyn", "anaesthesia", "radiodiagnosis"
         )
+        private val SUBJECT_LABEL_ALIASES = mapOf(
+            "anatomy" to setOf("anatomy"),
+            "physiology" to setOf("physiology"),
+            "biochemistry" to setOf("biochemistry"),
+            "pathology" to setOf("pathology"),
+            "pharmacology" to setOf("pharmacology"),
+            "microbiology" to setOf("microbiology"),
+            "forensic_medicine" to setOf("forensic medicine", "forensic medicine and toxicology", "forensic medicine and toxicology"),
+            "community_medicine" to setOf("community medicine", "social and preventive medicine"),
+            "medicine" to setOf("general medicine", "internal medicine", "medicine"),
+            "paediatrics" to setOf("paediatrics", "pediatrics"),
+            "dermatology" to setOf("dermatology", "dermatology venereology and leprosy"),
+            "psychiatry" to setOf("psychiatry"),
+            "surgery" to setOf("general surgery", "surgery"),
+            "orthopaedics" to setOf("orthopaedics", "orthopedics"),
+            "ent" to setOf("otorhinolaryngology", "otolaryngology", "ent"),
+            "ophthalmology" to setOf("ophthalmology"),
+            "obgyn" to setOf("obstetrics and gynaecology", "obstetrics and gynecology", "obstetrics gynaecology", "obgyn"),
+            "anaesthesia" to setOf("anaesthesiology", "anesthesiology", "anaesthesia", "anesthesia"),
+            "radiodiagnosis" to setOf("radiodiagnosis", "radiology")
+        )
+
+        /** Resolve vocabulary IDs to the exact subject labels already used by the curriculum. */
+        fun resolveSubjectLabel(subjectId: String, canonicalSubjects: List<String>): String? {
+            val aliases = SUBJECT_LABEL_ALIASES[subjectId] ?: return null
+            val matches = canonicalSubjects.filter { normalize(it) in aliases }
+            return matches.singleOrNull()
+        }
 
         fun load(context: Context): MbbsSubjectVocabulary =
             context.applicationContext.assets.open("mbbs_subject_vocabulary.tsv").use(::parse)
