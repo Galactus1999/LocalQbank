@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Phase 782: separate QBank taxonomy indexing from UI and enforce latest-wins loading."""
 from pathlib import Path
+import re
 import shutil
 import sys
 
@@ -164,6 +165,11 @@ def patch(root: Path) -> None:
         "move classification and row rebinding out of Activity",
         ("private fun rebindIndex", "private fun buildIndex", "private fun hasSpecificTopicEvidence", "private fun hasSpecificSubtopicEvidence")
     )
+
+    activity_source = activity.read_text(encoding="utf-8")
+    activity_source, renamed = re.subn(r"\\bBucket\\b", "QBankDistributionBucket", activity_source)
+    if renamed:
+        activity.write_text(activity_source, encoding="utf-8")
 
     test_payload = root / ".github/ci/payloads/QBankDistributionLoadCoordinatorTest.kt"
     test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
