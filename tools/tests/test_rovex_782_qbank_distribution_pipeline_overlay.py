@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Phase 782 structural contract and idempotence test."""
+from pathlib import Path
+import importlib.util
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location(
+    "phase782", ROOT / ".github/ci/rovex_782_qbank_distribution_pipeline_overlay.py"
+)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+ACTIVITY = '''package com.localqbank.library
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+class ExamQBankDistributionActivity {
+    private var isLoading = false
+    private var buckets: List<Bucket> = emptyList()
+    private val worker: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "qbank-distribution-index") }
+    private data class Bucket(val id: String)
+    private data class BuiltIndex(val buckets: List<Bucket>)
+    private data class MetadataKey(val testId: String)
+    private data class CachedDistributionIndex(val metadata: List<MetadataKey>)
+    companion object {
+        private val distributionIndexLock = Any()
+        private var cachedDistributionIndex: CachedDistributionIndex? = null
+        private const val DISTRIBUTION_INDEX_TTL_MS = 300_000L
+    }
+    private data class DistributionItem(val key: String)
+    override fun onDestroy() {
+        AppState.unregisterForReasons(distributionInvalidationListener)
+        loadGeneration++
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+    private fun metadataKey(sourceRows: List<DashboardTestRow>): List<MetadataKey> =
+        sourceRows.map { MetadataKey(it.testId) }
+    private fun rebindIndex(index: BuiltIndex, latestRows: List<DashboardTestRow>): BuiltIndex = index
+    private fun loadRows() {
+        val generation = ++loadGeneration
+        val activeTrack = track ?: QBankExamTrack.NEET_PG
+        isLoading = true
+        status.text = "Loading"
+        AppManagers.qbankLoading.loadDashboardRows(onLoaded = { loaded ->
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
+                rows = loaded
+                resetIndex()
+                worker.execute {
+                    val indexResult = buildIndex(activeTrack, loaded)
+                    runOnUiThread { buckets = indexResult.buckets }
+                }
+            }
+        }, onError = { error -> })
+    }
+    private fun resetIndex() {}
+    private fun hasSpecificTopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
+    private fun hasSpecificSubtopicEvidence(match: MedicalTaxonomyMatch): Boolean = true
+    private fun buildIndex(active: QBankExamTrack, sourceRows: List<DashboardTestRow>): BuiltIndex = BuiltIndex(emptyList())
+    private fun render() {}
+}
+'''
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        activity = root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt"
+        activity.parent.mkdir(parents=True)
+        activity.write_text(ACTIVITY, encoding="utf-8")
+        payload_dir = root / ".github/ci/payloads"
+        payload_dir.mkdir(parents=True)
+        (payload_dir / "QBankDistributionIndexPipeline.kt").write_text(
+            (ROOT / ".github/ci/payloads/QBankDistributionIndexPipeline.kt").read_text(encoding="utf-8"),
+            encoding="utf-8"
+        )
+        test_payload = payload_dir / "QBankDistributionLoadCoordinatorTest.kt"
+        test_payload.write_text(
+            (ROOT / ".github/ci/payloads/QBankDistributionLoadCoordinatorTest.kt").read_text(encoding="utf-8"),
+            encoding="utf-8"
+        )
+        module.patch(root)
+        result = activity.read_text(encoding="utf-8")
+        pipeline = (activity.parent / "QBankDistributionIndexPipeline.kt").read_text(encoding="utf-8")
+        assert "QBankDistributionLoadCoordinator.submit(" in result
+        assert "QBankDistributionLoadCoordinator.cancel(distributionRequestId)" in result
+        assert "indexBuilder.build(activeTrack, loaded)" in result
+        assert "Executors.newSingleThreadExecutor" not in result
+        assert "cachedDistributionIndex" not in result
+        assert "private fun buildIndex(" not in result
+        assert "private fun rebindIndex(" not in result
+        assert "LinkedBlockingQueue<Runnable>(1)" in pipeline
+        assert "while (cache.size > 4)" in pipeline
+        assert "latestTask?.cancel(true)" in pipeline
+        assert "fun ensureActive()" in pipeline
+        assert "sourceRows.mapNotNull { row ->\n                ensureActive()" in pipeline
+        test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
+        assert test_target.is_file()
+        before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        module.patch(root)
+        after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        assert before == after, "Phase 782 is not idempotent"
+    print("PASS: Phase 782 structural contract, cancellation/cache invariants and idempotence.")
+
+if __name__ == "__main__":
+    main()
