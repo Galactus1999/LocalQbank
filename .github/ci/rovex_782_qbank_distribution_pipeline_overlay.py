@@ -140,8 +140,7 @@ def patch(root: Path) -> None:
                             if (isFinishing || isDestroyed || generation != loadGeneration) return@runOnUiThread
                             if (!screenStarted) { refreshAfterLibrary = true; return@runOnUiThread }
                             isLoading = false
-                            val currentById = rows.associateBy { it.testId }
-                            selectedTests = selectedTests?.mapNotNull { currentById[it.testId] }
+                            selectedTests = selectedTests?.mapNotNull { indexResult.rowsById[it.testId] }
                             buckets = indexResult.buckets
                             rowsByTopic = indexResult.rowsByTopic
                             rowsBySubtopic = indexResult.rowsBySubtopic
