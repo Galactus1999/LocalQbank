@@ -165,6 +165,17 @@ def patch(root: Path) -> None:
         ("private fun rebindIndex", "private fun buildIndex", "private fun hasSpecificTopicEvidence", "private fun hasSpecificSubtopicEvidence")
     )
 
+    test_payload = root / ".github/ci/payloads/QBankDistributionLoadCoordinatorTest.kt"
+    test_target = root / "app/src/test/java/com/localqbank/library/QBankDistributionLoadCoordinatorTest.kt"
+    if not test_payload.is_file():
+        raise SystemExit(f"Missing Phase 782 behavioral test payload: {test_payload}")
+    test_target.parent.mkdir(parents=True, exist_ok=True)
+    test_content = test_payload.read_text(encoding="utf-8")
+    if test_target.exists() and test_target.read_text(encoding="utf-8") != test_content:
+        raise SystemExit("Phase 782: coordinator test exists with unexpected content")
+    if not test_target.exists():
+        shutil.copyfile(test_payload, test_target)
+
     print("PASS: Phase 782 separated index builder, process coordinator, latest-wins cancellation and bounded four-track cache applied.")
 
 
