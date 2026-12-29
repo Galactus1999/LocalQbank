@@ -18,6 +18,9 @@ class ExamQBankDistributionActivity {
     private var isLoading = false
     private var buckets: List<Bucket> = emptyList()
     private val worker: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "qbank-distribution-index") }
+    private val density get() = resources.displayMetrics.density
+    private fun dp(value: Int) = (value * density).toInt()
+    private enum class Lens { ALL, AVAILABLE, UNSOLVED }
     private data class Bucket(val id: String)
     private data class BuiltIndex(val buckets: List<Bucket>)
     private data class MetadataKey(val testId: String)
@@ -111,6 +114,9 @@ def main():
         assert "private fun buildIndex(" not in result
         assert "private fun rebindIndex(" not in result
         assert "private fun importedPathFacetItems(bucket: QBankDistributionBucket)" in result
+        assert "private val density get() = resources.displayMetrics.density" in result
+        assert "private enum class Lens { ALL, AVAILABLE, UNSOLVED }" in result
+        assert "private fun dp(value: Int)" in result
         assert "LinkedBlockingQueue<Runnable>(8)" in pipeline
         assert "while (cache.size > 4)" in pipeline
         assert "latestByOwner.remove(ownerId)?.task?.cancel(true)" in pipeline
