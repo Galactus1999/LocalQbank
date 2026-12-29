@@ -11,11 +11,57 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.Locale
 
 /**
  * Exam-scoped QBank distribution. It is a read-only projection over imported test metadata;
+ * ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1: this unified exam-scoped classifier owns
+ * MBBS subject/topic/subtopic routing; legacy CI overlays must not replace this implementation.
  * imported questions and progress remain owned by QBankDb and their existing repositories.
  */
+/**
+ * Subject-only imported QBanks remain visible in their unique MBBS lane.
+ * This deliberately returns a subject only; topic/subtopic placement still requires
+ * the canonical taxonomy classifier to find specific child-level evidence.
+ */
+internal fun resolveSubjectOnlyMbbsSubject(subjects: List<String>, metadata: String): String? {
+    fun normalize(value: String) = value.lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    val hay = " ${normalize(metadata)} "
+    val ranked = subjects.mapNotNull { subject ->
+        val aliases = buildList {
+            add(subject)
+            when {
+                subject.contains("forensic", true) -> addAll(listOf("FMT", "forensic medicine"))
+                subject.contains("community", true) -> addAll(listOf("PSM", "preventive and social medicine", "public health"))
+                subject.contains("medicine", true) && !subject.contains("forensic", true) -> addAll(listOf("general medicine", "internal medicine"))
+                subject.contains("paediatric", true) || subject.contains("pediatric", true) -> addAll(listOf("paediatrics", "pediatrics", "child health"))
+                subject.contains("dermat", true) -> addAll(listOf("DVL", "skin and venereal disease"))
+                subject.contains("psychiat", true) -> add("mental health")
+                subject.contains("orthop", true) -> addAll(listOf("orthopaedics", "orthopedics", "ortho"))
+                subject.equals("ENT", true) -> addAll(listOf("otorhinolaryngology", "ear nose throat"))
+                subject.contains("ophthalm", true) -> add("eye")
+                subject.contains("obstetric", true) || subject.contains("gynaec", true) || subject.contains("gynecol", true) ->
+                    addAll(listOf("obgyn", "ob gyn", "obstetrics", "gynaecology", "gynecology"))
+                subject.contains("anaest", true) || subject.contains("anest", true) ->
+                    addAll(listOf("anaesthesia", "anesthesia", "anaesthesiology", "anesthesiology"))
+                subject.contains("radiodiagn", true) || subject.equals("radiology", true) ->
+                    addAll(listOf("radiodiagnosis", "radio diagnosis", "radiology", "diagnostic imaging"))
+                subject.contains("microbio", true) -> addAll(listOf("bacteriology", "virology", "parasitology"))
+                subject.contains("pathology", true) -> add("histopathology")
+                subject.contains("surgery", true) -> add("general surgery")
+            }
+        }.map(::normalize).filter { it.length >= 3 }.distinct()
+        val score = aliases.filter { alias -> hay.contains(" $alias ") }.maxOfOrNull { it.length }
+        score?.let { subject to it }
+    }.sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+    val winner = ranked.firstOrNull() ?: return null
+    if (ranked.getOrNull(1)?.second == winner.second) return null
+    return winner.first
+}
+
 class ExamQBankDistributionActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -167,23 +213,36 @@ class ExamQBankDistributionActivity : Activity() {
     private fun buckets(active: QBankExamTrack): List<Bucket> {
         if (bucketCacheTrack == active && bucketCacheRows === rows) return bucketCache.orEmpty()
         val computed = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
+            // Preserve the previously working canonical MBBS distributor. The 19-subject
+            // MedicalTaxonomyRepository owns subject/topic classification; the newer
+            // exam catalogue is supplementary and must not replace its proven aliases/ranker.
             val taxonomy = MedicalTaxonomyRepository.get(applicationContext)
-            val examCatalog = ExamQBankDistributionRepository.get(applicationContext)
+            val catalog = ExamQBankDistributionRepository.get(applicationContext)
+            check(catalog.hasRequiredGroups(active)) {
+                "${active.label} supplementary topic catalogue failed its integrity check"
+            }
+            check(taxonomy.hasValidCurriculum()) {
+                "The canonical 19-subject MBBS curriculum catalogue is incomplete or corrupted"
+            }
             val classified = rows.mapNotNull { row ->
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
-                if (!examCatalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
+                if (!catalog.isCompatibleTrack(active, metadata)) return@mapNotNull null
                 val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
+                    ?: resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)
                 subject?.let { it to row }
             }.groupBy({ it.first }, { it.second })
             taxonomy.subjects().map { subject ->
                 val nodes = taxonomy.nodesForSubject(subject)
-                val subtitle = if (active == QBankExamTrack.INI_CET) "INI-CET • integrated MBBS curriculum" else "NEET-PG • MBBS broad specialty"
+                val subtitle = if (active == QBankExamTrack.INI_CET)
+                    "INI-CET • integrated MBBS curriculum"
+                else "NEET-PG • MBBS broad specialty"
                 Bucket(subject, subject, subtitle, emptyList(), nodes.map { it.topic }.distinct(), classified[subject].orEmpty())
             }
         } else {
             val catalog = ExamQBankDistributionRepository.get(applicationContext)
             val classified = rows.mapNotNull { row ->
-                val groupId = catalog.classifyGroup(active, listOf(row.source, row.path, row.name).joinToString(" "))?.group?.id
+                val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
+                val groupId = catalog.classifyGroup(active, metadata)?.group?.id
                 groupId?.let { it to row }
             }.groupBy({ it.first }, { it.second })
             catalog.groups(active).map { group ->
@@ -223,7 +282,9 @@ class ExamQBankDistributionActivity : Activity() {
                     render()
                 }
             }
-            if (active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) {
+            if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
+                addNote("The 19-subject map is a curriculum-indexed study organizer, not an official subject-wise weightage table. It follows MBBS subject/competency structure; test placement is evidence-based and ambiguous mixed QBanks remain in Imported QBanks.")
+            } else if (active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) {
                 val note = if (active == QBankExamTrack.NEET_SS)
                     "NBEMS defines 15 question-paper groups. Topic/subtopic labels are a curriculum-derived study index, not an official chapter-wise syllabus or weightage. Test matching is metadata-based; ambiguous mixed QBanks stay in Imported QBanks."
                 else "INI-SS is course-oriented, not the NEET-SS 15-group structure. Course availability and feeder eligibility vary by institute/session; verify the current Part-B prospectus. Topic labels are a study index, not official chapter-wise weightage."
@@ -254,9 +315,9 @@ class ExamQBankDistributionActivity : Activity() {
                 .map { it.subtopic }.distinct()
             val rowsBySubtopic = bucket.matchingRows.associate { row ->
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
-                val matched = catalog.classify(active, metadata, 10, requireSubtopicEvidence = true)
-                    .filter { it.topic.groupId == bucket.id && it.topic.topic == selectedTopic }
-                    .map { it.topic.subtopic }.toSet()
+                val matched = catalog.classify(
+                    active, metadata, 10, requireSubtopicEvidence = true, groupId = bucket.id
+                ).filter { it.topic.topic == selectedTopic }.map { it.topic.subtopic }.toSet()
                 row.testId to matched
             }
             subtopicLabels.forEach { subtopic ->
@@ -283,8 +344,9 @@ class ExamQBankDistributionActivity : Activity() {
                 MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)
                     .filter { it.node.subject == bucket.id }.map { it.node.topic }.toSet()
             } else {
-                ExamQBankDistributionRepository.get(applicationContext).classify(active, text, 5)
-                    .filter { it.topic.groupId == bucket.id }.map { it.topic.topic }.toSet()
+                ExamQBankDistributionRepository.get(applicationContext)
+                    .classify(active, text, 5, groupId = bucket.id)
+                    .map { it.topic.topic }.toSet()
             }
             row.testId to matchedTopics
         }

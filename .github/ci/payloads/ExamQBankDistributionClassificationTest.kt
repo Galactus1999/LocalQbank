@@ -125,14 +125,54 @@ class ExamQBankDistributionClassificationTest {
         assertTrue(medicalSource.contains("Malformed medical_taxonomy.tsv row"))
         assertTrue(medicalSource.contains("Unable to load the canonical medical curriculum taxonomy"))
         assertTrue(medicalSource.contains("hasValidCurriculum"))
+        assertTrue(medicalSource.contains("it.length >= 2 && it != normalize(node.subject)"))
     }
 
-    @Test fun activityScopesTopicAndSubtopicEvidenceToTheSelectedSpecialty() {
+    @Test fun mbbsActivityUsesCanonicalTaxonomyAndKeepsSsClassificationScoped() {
         val root = asset("exam_qbank_groups.tsv").parentFile
-        val activitySource = File(root.parentFile, "java/com/localqbank/library/ExamQBankDistributionActivity.kt").readText()
-        assertTrue(activitySource.contains("catalog.classify(active, metadata, 10, groupId = group.id)"))
-        assertTrue(activitySource.contains("requireSubtopicEvidence = true, groupId = group.id"))
-        assertTrue(activitySource.contains("Your imported QBanks remain unchanged"))
+        val activity = File(root.parentFile, "java/com/localqbank/library/ExamQBankDistributionActivity.kt").readText()
+            .replace(Regex("\\s+"), " ")
+        // The pre-existing 19-subject MedicalTaxonomyRepository is the production
+        // source of truth for MBBS subjects and topics. The newer catalogue remains
+        // authoritative only for NEET-SS / INI-SS.
+        assertTrue(activity.contains("MedicalTaxonomyRepository.get(applicationContext)"))
+        assertTrue(activity.contains("taxonomy.classifySpecific(metadata, 40)"))
+        // Subject-only metadata now uses a conservative canonical-subject resolver;
+        // topic/subtopic indexes are still derived exclusively from specific taxonomy matches.
+        assertTrue(activity.contains("resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)"))
+        assertTrue(activity.contains("val nodes = ranked.map { it.node }.filter { it.subject == subject }"))
+        assertTrue(activity.contains("topicMatches[row.testId] = nodes.map { it.topic }.toSet()"))
+        assertTrue(activity.contains("subtopicTopics[row.testId] = nodes.flatMap"))
+        assertTrue(activity.contains("taxonomy.subjects().map { subject ->"))
+        assertTrue(activity.contains("taxonomy.nodesForSubject(subject)"))
+        assertTrue(activity.contains("MedicalTaxonomyRepository.get(applicationContext).search(needle, 12)"))
+        assertTrue(activity.contains("catalog.classifyGroup(active, metadata)"))
+        assertTrue(activity.contains("catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)"))
+        assertTrue(activity.contains("catalog.isCompatibleTrack(active, metadata)"))
+        assertTrue(activity.contains("active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET"))
+    }
+
+    @Test fun subjectOnlyLabelsRouteToUniqueCanonicalMbbsSubject() {
+        val subjects = listOf(
+            "Forensic Medicine", "Community Medicine", "Medicine", "Paediatrics",
+            "Dermatology", "Psychiatry", "Orthopaedics", "ENT", "Ophthalmology",
+            "Obstetrics and Gynaecology", "Anaesthesiology", "Radiodiagnosis",
+            "Microbiology", "Pathology", "General Surgery"
+        )
+        assertEquals("Forensic Medicine", resolveSubjectOnlyMbbsSubject(subjects, "FMT"))
+        assertEquals("Community Medicine", resolveSubjectOnlyMbbsSubject(subjects, "PSM"))
+        assertEquals("Medicine", resolveSubjectOnlyMbbsSubject(subjects, "General Medicine"))
+        assertEquals("Orthopaedics", resolveSubjectOnlyMbbsSubject(subjects, "Orthopedics"))
+        assertEquals("Obstetrics and Gynaecology", resolveSubjectOnlyMbbsSubject(subjects, "OBGYN"))
+        assertEquals("Anaesthesiology", resolveSubjectOnlyMbbsSubject(subjects, "Anesthesiology"))
+        assertEquals("Radiodiagnosis", resolveSubjectOnlyMbbsSubject(subjects, "Radiology"))
+        assertEquals("Community Medicine", resolveSubjectOnlyMbbsSubject(subjects, "Community Medicine"))
+    }
+
+    @Test fun unrelatedOrAmbiguousMetadataIsNotGuessedIntoAnMbbsSubject() {
+        val subjects = listOf("Medicine", "Community Medicine", "Surgery", "ENT")
+        assertNull(resolveSubjectOnlyMbbsSubject(subjects, "Imported Mock Test"))
+        assertNull(resolveSubjectOnlyMbbsSubject(subjects, "Clinical Grand Test"))
     }
 
     @Test fun correctedIniSsGroupNamesAgreeWithTheirCourseFamilies() {

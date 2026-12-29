@@ -7,7 +7,7 @@ class RovexGonePixelCubeThemeRegressionTest {
     private fun source(n:String)=File("src/main/java/com/localqbank/library/$n").readText()
     @Test fun pixelPaletteIsSaturatedAndWallpaperColoursAreOptIn(){
         val p=source("RovexPremiumPalette.kt")
-        listOf("rgb(78,83,194)","rgb(59,134,157)","rgb(111,143,45)","rgb(174,184,255)","rgb(143,210,229)","rgb(186,217,123)").forEach{assertTrue(p.contains(it))}
+        listOf("rgb(79,70,229)","rgb(8,145,178)","rgb(219,39,119)","rgb(165,180,252)","rgb(103,232,249)","rgb(249,168,212)").forEach{assertTrue(p.contains(it))}
         assertTrue(source("ThemeManager.kt").contains("dynamic_color_enabled"))
     }
     @Test fun PixelCardsUseThePixel10CubeAnimationAndLifecyclePolicy(){
@@ -20,10 +20,11 @@ class RovexGonePixelCubeThemeRegressionTest {
         val j=File("src/main/res/raw/rovex_pixel10_panels.json").readText()
         assertTrue(j.contains("Rovex Pixel 10 Panels")); assertTrue(j.contains("fr")); assertTrue(j.contains("op")); assertTrue(j.contains("ty")); assertTrue(j.contains("Pixel 10 panel")); assertTrue(j.contains("p")); assertFalse(j.contains("ef")); assertFalse(j.contains("0.2235294117647059")); assertFalse(j.contains("0.3176470588235294"))
     }
-    @Test fun pixelPanelsUseIndigoFrostLemongrassAndObsidianWithoutOrangeAccent() {
+    @Test fun pixelPanelsUseSixDistinctExpressiveHuesAndNoLegacyOrangeAccent() {
         val surfaces=source("RovexVisualSurfaceStyle.kt")
-        val panel=surfaces.substringAfter("fun dashboardAccent(").substringBefore("private fun dashboardPanel(")
-        listOf("roles.primary", "roles.info", "roles.success", "roles.outlineStrong").forEach { assertTrue(panel.contains(it)) }
+        val panel=surfaces.substringAfter("fun dashboardAccent(").substringBefore("private fun pixelPanelFill(")
+        listOf("roles.primary", "roles.secondary", "roles.tertiary", "roles.info", "roles.success", "roles.warning").forEach { assertTrue(panel.contains(it)) }
+        assertTrue(panel.contains("variant % accents.size"))
         val manager=source("ThemeManager.kt")
         val accentFill=manager.substringAfter("fun pastelAccentFill(").substringBefore("fun pastelAccentText(")
         assertTrue(accentFill.contains("else->roles.surfaceContainer"))
@@ -32,6 +33,7 @@ class RovexGonePixelCubeThemeRegressionTest {
         assertTrue(cube.contains("Rovex Pixel 10 Panels"))
         assertFalse(cube.contains("G-ONE"))
     }
+
     @Test fun QBankReadFailuresDoNotPoisonDashboardCache(){
         val q=source("QBankLoadingEngine.kt")
         val dashboard=q.substringAfter("fun loadDashboardRows").substringBefore("private fun <T> registerCallback"); assertTrue(dashboard.contains("val rows = QBankDb(app).let")); assertFalse(dashboard.contains("getOrDefault(emptyList())")); assertTrue(dashboard.contains("publishIfCurrent(epoch)"))

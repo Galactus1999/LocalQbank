@@ -38,9 +38,12 @@ class Phase24AuditOverlayContractTest(unittest.TestCase):
         source = OVERLAY.read_text(encoding="utf-8")
         for marker in ("hasSpecificTopicEvidence", "hasSpecificSubtopicEvidence",
                        "winner.value - runnerUp.value < 18", "variants.maxBy { it.score }",
-                       "hasBothMbbsMarkers"):
+                       "hasBothMbbsMarkers", "if (ranked.isEmpty())",
+                       "taxonomy.subjects().mapNotNull { subject ->",
+                       "topicMatches[row.testId] = emptySet()",
+                       "subtopicTopics[row.testId] = emptyList()",
+                       "preventive and social medicine", "otorhinolaryngology"):
             self.assertIn(marker, source)
-
     def test_replace_helper_is_idempotent_and_fails_closed_on_ambiguity(self):
         import importlib.util
         import tempfile

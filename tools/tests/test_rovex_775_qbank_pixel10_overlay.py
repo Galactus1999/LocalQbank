@@ -66,7 +66,7 @@ def main() -> None:
         "oneUniqueClinicalKeywordCanClassifyAChildButGenericParentCannot",
         "parentTopicEvidenceDoesNotFanOutIntoChildSubtopics",
         "catalogParsersFailClosedInsteadOfSilentlyDroppingRows",
-        "activityScopesTopicAndSubtopicEvidenceToTheSelectedSpecialty",
+        "mbbsActivityUsesCanonicalTaxonomyAndKeepsSsClassificationScoped",
         "iniCetRadiodiagnosisIsNotDroppedWhenItsCourseFieldIsIntentionallyEmpty",
         "crossListedHeadNeckCourseUsesTheOncologySpecificFamily",
     ):
@@ -77,11 +77,22 @@ def main() -> None:
     assert 'versionCode = 845' in overlay and 'versionCode = 846' in overlay
     assert 'versionName = "8.3.759"' in overlay and 'versionName = "8.3.760"' in overlay
     assert "Pixel 10-inspired Material 3 palette" in overlay
+    for color in ("rgb(79,70,229)", "rgb(8,145,178)", "rgb(219,39,119)", "rgb(165,180,252)", "rgb(103,232,249)", "rgb(249,168,212)"):
+        assert color in overlay, f"missing vivid Pixel accent: {color}"
     assert "roles.surfaceContainer" in overlay and "setColor(fill)" in overlay
+    assert "roles.secondary, roles.tertiary, roles.info, roles.success, roles.warning" in overlay
+    assert "pixelPanelFill(roles.surfaceContainer, accent, roles.onSurface, dark)" in overlay
+    assert "contrastRatio(foreground, color) >= 4.6" in overlay
     assert "rovex_pixel10_panels.json" in overlay
     assert "val accent = dashboardAccent(context, variant)\n        val dark = ThemeManager.isDark(context)" in overlay
     assert "dashboardAccent(context, variant)\nt)" not in overlay, "overlay must not emit a stray Kotlin token"
     assert "combined MBBS marker contract follows classifier ownership" in overlay
+    assert "V1 MBBS subject-only import fallback" in overlay
+    assert "ranked MBBS subject-only import fallback" in overlay
+    assert 're.search(r"(?m)^class ExamQBankDistributionActivity\\s*:"' in overlay
+    assert "unsupported staged activity declaration" in overlay
+    assert "resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)" in overlay
+    assert "Phase 775 failed to install the subject-only MBBS fallback" in overlay
     assert 'substringBefore("/** Pixel 10-inspired Material 3 palette")' in overlay
     assert "8.3.760" in overlay and "versionName" in overlay
     assert "gradientMeetsContrastBudget" in overlay
@@ -94,7 +105,7 @@ def main() -> None:
     assert "RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.6" in overlay
     pixel_tests = (PAYLOADS / "RovexPixelColorIntensityRegressionTest.kt").read_text(encoding="utf-8")
     assert "RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.6" in pixel_tests
-    assert "PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels" in pixel_tests
+    assert "PixelDashboardUsesSixDistinctWholePanelHuesWithContrastSafeFills" in pixel_tests
     assert "roles.surfaceContainer" in pixel_tests
     assert "LayerDrawable(arrayOf(base, wash, rim))" in pixel_tests
     assert "pixelGradientContrastIsValidatedBetweenRenderedStops" in pixel_tests

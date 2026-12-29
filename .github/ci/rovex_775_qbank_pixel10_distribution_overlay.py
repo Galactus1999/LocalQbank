@@ -64,48 +64,72 @@ INTEGRITY_INIT = '''
 
 '''
 
-PIXEL_PALETTE = '''    /** Pixel 10-inspired Material 3 palette: Indigo, Frost, Lemongrass and Obsidian. */
+PIXEL_PALETTE = '''    /** Pixel 10-inspired Material 3 palette: vivid Indigo, Arctic Cyan, Orchid and Lime. */
     private fun pixel(d: Boolean) = if (!d) roles(
-        bg = rgb(247,248,252), surface = rgb(255,255,255), container = rgb(238,240,246), elevated = rgb(255,255,255),
-        primary = rgb(78,83,194), onPrimary = Color.WHITE, primaryContainer = rgb(229,231,255), onPrimaryContainer = rgb(28,33,91),
-        secondary = rgb(59,134,157), tertiary = rgb(111,143,45), onSurface = rgb(24,28,37), onVariant = rgb(63,72,88),
-        outline = rgb(169,177,194), outlineStrong = rgb(108,118,138),
-        success = rgb(95,124,38), onSuccess = Color.WHITE, successContainer = rgb(229,241,203), onSuccessContainer = rgb(49,67,13),
-        error = rgb(186,26,26), onError = Color.WHITE, errorContainer = rgb(255,224,220), onErrorContainer = rgb(116,12,12),
-        warning = rgb(142,91,0), onWarning = Color.WHITE, warningContainer = rgb(255,241,207), onWarningContainer = rgb(89,57,0),
-        info = rgb(57,132,155), infoContainer = rgb(220,240,246), selected = rgb(229,231,255),
-        nav = rgb(249,250,253), navSelected = rgb(229,231,255), navOn = rgb(28,33,91)
+        bg = rgb(247,248,255), surface = rgb(255,255,255), container = rgb(229,234,255), elevated = rgb(255,255,255),
+        primary = rgb(79,70,229), onPrimary = Color.WHITE, primaryContainer = rgb(224,231,255), onPrimaryContainer = rgb(30,27,75),
+        secondary = rgb(8,145,178), tertiary = rgb(219,39,119), onSurface = rgb(20,24,39), onVariant = rgb(67,72,97),
+        outline = rgb(169,174,199), outlineStrong = rgb(106,112,148),
+        success = rgb(21,128,61), onSuccess = Color.WHITE, successContainer = rgb(220,252,231), onSuccessContainer = rgb(20,83,45),
+        error = rgb(220,38,38), onError = Color.WHITE, errorContainer = rgb(254,226,226), onErrorContainer = rgb(127,29,29),
+        warning = rgb(217,119,6), onWarning = rgb(66,32,6), warningContainer = rgb(255,237,213), onWarningContainer = rgb(124,45,18),
+        info = rgb(3,105,161), infoContainer = rgb(224,242,254), selected = rgb(224,231,255),
+        nav = rgb(249,250,255), navSelected = rgb(224,231,255), navOn = rgb(30,27,75)
     ) else roles(
-        bg = rgb(7,10,17), surface = rgb(15,19,28), container = rgb(31,36,47), elevated = rgb(39,46,58),
-        primary = rgb(174,184,255), onPrimary = rgb(23,29,79), primaryContainer = rgb(38,46,96), onPrimaryContainer = rgb(225,229,255),
-        secondary = rgb(143,210,229), tertiary = rgb(186,217,123), onSurface = rgb(242,244,249), onVariant = rgb(187,196,211),
-        outline = rgb(73,84,104), outlineStrong = rgb(112,126,150),
-        success = rgb(186,217,123), onSuccess = rgb(31,43,9), successContainer = rgb(43,58,27), onSuccessContainer = rgb(229,245,194),
-        error = rgb(255,107,107), onError = Color.BLACK, errorContainer = rgb(88,18,24), onErrorContainer = rgb(255,224,220),
-        warning = rgb(255,196,74), onWarning = Color.BLACK, warningContainer = rgb(78,55,10), onWarningContainer = rgb(255,236,190),
-        info = rgb(143,210,229), infoContainer = rgb(28,58,72), selected = rgb(38,46,96),
-        nav = rgb(8,11,18), navSelected = rgb(38,46,96), navOn = rgb(225,229,255)
+        bg = rgb(8,10,20), surface = rgb(16,18,32), container = rgb(31,37,70), elevated = rgb(39,42,66),
+        primary = rgb(165,180,252), onPrimary = rgb(30,27,75), primaryContainer = rgb(54,49,126), onPrimaryContainer = rgb(224,231,255),
+        secondary = rgb(103,232,249), tertiary = rgb(249,168,212), onSurface = rgb(248,249,255), onVariant = rgb(199,204,226),
+        outline = rgb(87,94,130), outlineStrong = rgb(132,143,184),
+        success = rgb(134,239,172), onSuccess = rgb(13,61,34), successContainer = rgb(22,77,49), onSuccessContainer = rgb(220,252,231),
+        error = rgb(252,165,165), onError = rgb(69,10,10), errorContainer = rgb(88,28,28), onErrorContainer = rgb(254,226,226),
+        warning = rgb(253,186,116), onWarning = rgb(69,26,3), warningContainer = rgb(92,49,15), onWarningContainer = rgb(255,237,213),
+        info = rgb(125,211,252), infoContainer = rgb(15,59,86), selected = rgb(54,49,126),
+        nav = rgb(8,10,20), navSelected = rgb(54,49,126), navOn = rgb(224,231,255)
     )
 
 '''
 
-DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each panel uses one solid tonal container, never a multi-hue wash. */
+DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; solid Pixel 10 dashboard panels use six distinct chromatic hues. */
     fun dashboardAccent(context: Context, variant: Int): Int {
-        val index = ((variant % 4) + 4) % 4
         if (ThemeManager.get(context) == ThemeManager.PIXEL) {
             val roles = ThemeManager.colorRoles(context)
-            return when (index) {
-                0 -> roles.primary       // Indigo
-                1 -> roles.info          // Frost
-                2 -> roles.success       // Lemongrass
-                else -> roles.outlineStrong // Obsidian
-            }
+            val accents = intArrayOf(roles.primary, roles.secondary, roles.tertiary, roles.info, roles.success, roles.warning)
+            return accents[((variant % accents.size) + accents.size) % accents.size]
         }
         val accents = intArrayOf(
             Color.rgb(72, 132, 255), Color.rgb(20, 178, 164), Color.rgb(255, 112, 132),
             Color.rgb(160, 122, 245), Color.rgb(111, 190, 112), Color.rgb(255, 180, 66)
         )
         return accents[((variant % accents.size) + accents.size) % accents.size]
+    }
+
+    /**
+     * Produces a visibly chromatic whole-panel fill while preserving readable foreground contrast.
+     * The bounded search runs only when a panel is bound, never during drawing or animation.
+     */
+    private fun pixelPanelFill(base: Int, accent: Int, foreground: Int, dark: Boolean): Int {
+        fun mix(fraction: Float): Int {
+            val t = fraction.coerceIn(0f, 1f)
+            fun channel(shift: Int): Int {
+                val a = (base ushr shift) and 255
+                val b = (accent ushr shift) and 255
+                return (a + (b - a) * t).toInt().coerceIn(0, 255)
+            }
+            return Color.rgb(channel(16), channel(8), channel(0))
+        }
+        val foregroundLuminance = RovexContrastPolicy.relativeLuminance(foreground)
+        val baseIsLighter = RovexContrastPolicy.relativeLuminance(base) > foregroundLuminance
+        fun readable(color: Int): Boolean {
+            val luminance = RovexContrastPolicy.relativeLuminance(color)
+            val remainsOnTextOppositeSide = if (baseIsLighter) luminance > foregroundLuminance else luminance < foregroundLuminance
+            return remainsOnTextOppositeSide && RovexContrastPolicy.contrastRatio(foreground, color) >= 4.6
+        }
+        // Strongest safe tint first. A 2% decrement is deterministic and bounded (18 samples).
+        for (step in 18 downTo 1) {
+            val candidate = mix(step * if (dark) .045f else .035f)
+            if (readable(candidate)) return candidate
+        }
+        return base
     }
 
     private fun dashboardPanel(context: Context, radiusDp: Float, variant: Int, feature: Boolean): Drawable {
@@ -116,24 +140,11 @@ DASHBOARD_SURFACES = '''    /** Pixel 10 panel accents; each panel uses one soli
         val accent = dashboardAccent(context, variant)
         val dark = ThemeManager.isDark(context)
         if (pixel) {
-            val index = ((variant % 4) + 4) % 4
-            val fill = when (index) {
-                0 -> roles.primaryContainer       // Indigo
-                1 -> roles.infoContainer          // Frost
-                2 -> roles.successContainer       // Lemongrass
-                else -> roles.surfaceContainer    // Obsidian
-            }
-            val stroke = when (index) {
-                0 -> roles.primary
-                1 -> roles.info
-                2 -> roles.success
-                else -> roles.outlineStrong
-            }
+            val fill = pixelPanelFill(roles.surfaceContainer, accent, roles.onSurface, dark)
             return GradientDrawable().apply {
                 setColor(fill)
                 cornerRadius = radius
-                setStroke((density * if (feature) 1.65f else 1.25f).toInt().coerceAtLeast(1),
-                    Color.argb(if (dark) 190 else 160, Color.red(stroke), Color.green(stroke), Color.blue(stroke)))
+                setStroke((density * if (feature) 1.8f else 1.4f).toInt().coerceAtLeast(1), accent)
             }
         }
         val base = glass(context, radiusDp, true)
@@ -349,47 +360,141 @@ def apply(project: Path, repo_root: Path) -> None:
 '''
     if "check(groupMetadata.size == 104)" not in repo_file.read_text(encoding="utf-8"):
         replace_once(repo_file, group_anchor, group_anchor + INTEGRITY_INIT, "catalog integrity gate")
-    replace_region(repo_file, "    private data class GroupEvidence", "    companion object {", REPOSITORY_METHODS,
-                   "ROVEX_PHASE_775_QBANK_PIXEL10_CLASSIFIER_V1", "repository classifier extraction")
-    replace_once(repo_file,
-        '''        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
+    if MARKER not in repo_file.read_text(encoding="utf-8"):
+        replace_region(repo_file, "    private data class GroupEvidence", "    companion object {", REPOSITORY_METHODS,
+                       MARKER, "repository classifier extraction")
+    repo_text = repo_file.read_text(encoding="utf-8")
+    if 'Regex("\\\\band\\\\b")' not in repo_text:
+        replace_once(repo_file,
+            '''        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
             .replace('&', ' ')
             .replace(Regex("[^a-z0-9]+"), " ")
 ''',
-        '''        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
+            '''        internal fun normalize(value: String): String = value.lowercase(Locale.ROOT)
             .replace('&', ' ')
             .replace(Regex("\\\\band\\\\b"), " ")
             .replace(Regex("[^a-z0-9]+"), " ")
 ''', "normalization aliases")
-    replace_once(repo_file, "        private fun containsPhrase(hay: String, term: String): Boolean =",
-                 "        internal fun containsPhrase(hay: String, term: String): Boolean =", "classifier phrase helper visibility")
+    if "internal fun containsPhrase" not in repo_text:
+        replace_once(repo_file, "        private fun containsPhrase(hay: String, term: String): Boolean =",
+                     "        internal fun containsPhrase(hay: String, term: String): Boolean =", "classifier phrase helper visibility")
     copy_payload(repo_root, project, "ExamQBankClassificationEngine.kt", java / "ExamQBankClassificationEngine.kt")
 
     # Restore the 19-subject MBBS track and repair specialty-scoped SS matching.
-    replace_once(activity_file,
-        '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
+    activity_text = activity_file.read_text(encoding="utf-8")
+    if "ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1" not in activity_text:
+        replace_once(activity_file,
+            '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
         val medicalTaxonomy = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) MedicalTaxonomyRepository.get(applicationContext) else null
 ''',
-        '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
+            '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
         if (!catalog.hasRequiredGroups(active)) throw IllegalStateException("The ${active.label} topic catalogue failed its integrity check")
         val medicalTaxonomy = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) MedicalTaxonomyRepository.get(applicationContext) else null
         if (medicalTaxonomy != null && !medicalTaxonomy.hasValidCurriculum()) {
             throw IllegalStateException("The original 19-subject MBBS curriculum catalogue is incomplete or corrupted")
         }
 ''', "selected-track catalogue validation")
-    replace_once(activity_file,
-        '''                val matches = catalog.classify(active, metadata, 10)
+        replace_once(activity_file,
+            '''                val matches = catalog.classify(active, metadata, 10)
                 topicMatches[row.testId] = matches.filter { it.topic.groupId == group.id }.map { it.topic.topic }.toSet()
                 val matchedNodes = matches.filter { it.topic.groupId == group.id }
                 subtopicTopics[row.testId] = matchedNodes.map { it.topic.subtopic to it.topic.topic }
 ''',
-        '''                val matches = catalog.classify(active, metadata, 10, groupId = group.id)
+            '''                val matches = catalog.classify(active, metadata, 10, groupId = group.id)
                 topicMatches[row.testId] = matches.map { it.topic.topic }.toSet()
                 // Subtopic mapping must have direct child evidence; a broad parent topic
                 // label must never populate every child row in the selected specialty.
                 val subtopicMatches = catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)
                 subtopicTopics[row.testId] = subtopicMatches.map { it.topic.subtopic to it.topic.topic }
 ''', "specialty-scoped topic/subtopic assignment")
+    # Keep the tracked runtime and staged source ZIP on the same subject-routing contract.
+    # Older source archives use a ranked result; the current V1 runtime uses classify(..., 1).
+    activity_text = activity_file.read_text(encoding="utf-8")
+    if "import java.util.Locale" not in activity_text:
+        replace_once(activity_file, "import android.widget.TextView\n",
+                     "import android.widget.TextView\nimport java.util.Locale\n", "MBBS fallback locale import")
+    if "internal fun resolveSubjectOnlyMbbsSubject(" not in activity_text:
+        subject_fallback = r'''/**
+ * Subject-only imported QBanks remain visible in their unique MBBS lane.
+ * This returns only a subject; topic/subtopic placement still requires specific taxonomy evidence.
+ */
+internal fun resolveSubjectOnlyMbbsSubject(subjects: List<String>, metadata: String): String? {
+    fun normalize(value: String) = value.lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    val hay = " ${normalize(metadata)} "
+    val ranked = subjects.mapNotNull { subject ->
+        val aliases = buildList {
+            add(subject)
+            when {
+                subject.contains("forensic", true) -> addAll(listOf("FMT", "forensic medicine"))
+                subject.contains("community", true) -> addAll(listOf("PSM", "preventive and social medicine", "public health"))
+                subject.contains("medicine", true) && !subject.contains("forensic", true) -> addAll(listOf("general medicine", "internal medicine"))
+                subject.contains("paediatric", true) || subject.contains("pediatric", true) -> addAll(listOf("paediatrics", "pediatrics", "child health"))
+                subject.contains("dermat", true) -> addAll(listOf("DVL", "skin and venereal disease"))
+                subject.contains("psychiat", true) -> add("mental health")
+                subject.contains("orthop", true) -> addAll(listOf("orthopaedics", "orthopedics", "ortho"))
+                subject.equals("ENT", true) -> addAll(listOf("otorhinolaryngology", "ear nose throat"))
+                subject.contains("ophthalm", true) -> add("eye")
+                subject.contains("obstetric", true) || subject.contains("gynaec", true) || subject.contains("gynecol", true) ->
+                    addAll(listOf("obgyn", "ob gyn", "obstetrics", "gynaecology", "gynecology"))
+                subject.contains("anaest", true) || subject.contains("anest", true) ->
+                    addAll(listOf("anaesthesia", "anesthesia", "anaesthesiology", "anesthesiology"))
+                subject.contains("radiodiagn", true) || subject.equals("radiology", true) ->
+                    addAll(listOf("radiodiagnosis", "radio diagnosis", "radiology", "diagnostic imaging"))
+                subject.contains("microbio", true) -> addAll(listOf("bacteriology", "virology", "parasitology"))
+                subject.contains("pathology", true) -> add("histopathology")
+                subject.contains("surgery", true) -> add("general surgery")
+            }
+        }.map(::normalize).filter { it.length >= 3 }.distinct()
+        val score = aliases.filter { alias -> hay.contains(" $alias ") }.maxOfOrNull { it.length }
+        score?.let { subject to it }
+    }.sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+    val winner = ranked.firstOrNull() ?: return null
+    if (ranked.getOrNull(1)?.second == winner.second) return null
+    return winner.first
+}
+
+'''
+        # Source ZIPs are versioned independently from the overlay repository. The
+        # activity may extend Activity, ComponentActivity, or another AndroidX base;
+        # insert by the stable class declaration prefix rather than a stale superclass.
+        import re
+        activity_text = activity_file.read_text(encoding="utf-8")
+        class_match = re.search(r"(?m)^class ExamQBankDistributionActivity\s*:", activity_text)
+        if class_match is None:
+            raise RuntimeError(
+                "MBBS subject-only resolver: unsupported staged activity declaration; "
+                "expected a top-level ExamQBankDistributionActivity class. "
+                f"Found declaration candidates: "
+                f"{[line.strip() for line in activity_text.splitlines() if 'ExamQBankDistributionActivity' in line][:8]}"
+            )
+        activity_file.write_text(
+            activity_text[:class_match.start()] + subject_fallback + activity_text[class_match.start():],
+            encoding="utf-8"
+        )
+    activity_text = activity_file.read_text(encoding="utf-8")
+    v1_old = '''                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
+                subject?.let { it to row }
+'''
+    v1_new = '''                val subject = taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject
+                    ?: resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)
+                subject?.let { it to row }
+'''
+    ranked_old = '''                val subject = ranked.firstOrNull()?.node?.subject ?: return@mapNotNull null
+'''
+    ranked_new = '''                val subject = ranked.firstOrNull()?.node?.subject
+                    ?: resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)
+                    ?: return@mapNotNull null
+'''
+    if v1_old in activity_text:
+        replace_once(activity_file, v1_old, v1_new, "V1 MBBS subject-only import fallback")
+    elif ranked_old in activity_text:
+        replace_once(activity_file, ranked_old, ranked_new, "ranked MBBS subject-only import fallback")
+    elif "resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)" not in activity_text:
+        raise RuntimeError("MBBS subject-routing source shape is unknown; refusing a silent no-op")
+
 
     if "fun hasValidCurriculum()" not in medical_file.read_text(encoding="utf-8"):
         replace_once(medical_file,
@@ -402,6 +507,16 @@ def apply(project: Path, repo_root: Path) -> None:
     patch_group_asset(assets / "exam_qbank_groups.tsv")
 
     # Pixel 10 product colours inform the panel palette; warning amber remains only a semantic warning role.
+    replace_once(medical_file,
+        '''                val terms = (listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases)
+                    .map(::normalize).filter { it.length >= 2 }.distinct()
+''',
+        '''                // A subject label repeated as a node alias is not child-level evidence.
+                val terms = (listOf(node.topic, node.subtopic) + node.deepTopics + node.aliases)
+                    .map(::normalize).filter { it.length >= 2 && it != normalize(node.subject) }.distinct()
+''',
+        "exclude subject-only aliases from child evidence")
+
     replace_region(palette_file,
         "    /** Pixel Material 3 Expressive: vivid blue, teal, coral and amber over chromatic surfaces. */",
         "    private fun clinical(d: Boolean)", PIXEL_PALETTE,
@@ -549,18 +664,32 @@ def apply(project: Path, repo_root: Path) -> None:
     # Exam-marker compatibility now belongs to the extracted classifier engine.
     # Keep the repository as a delegating facade and assert the actual owner.
     qbank_contract = tests / "RovexQBankExplorerAndInteractiveGraphContractTest.kt"
-    replace_once(
-        qbank_contract,
-        '''        val repository = source("ExamQBankDistributionRepository.kt")
+    qbank_source = qbank_contract.read_text(encoding="utf-8")
+    old_marker_contract = '''        val repository = source("ExamQBankDistributionRepository.kt")
         assertTrue(repository.contains("hasBothMbbsMarkers"))
         assertTrue(repository.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
-        assertTrue(repository.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))''',
-        '''        val classifier = source("ExamQBankClassificationEngine.kt")
+        assertTrue(repository.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))'''
+    new_marker_contract = '''        val classifier = source("ExamQBankClassificationEngine.kt")
         assertTrue(classifier.contains("hasBothMbbsMarkers"))
         assertTrue(classifier.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
-        assertTrue(classifier.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))''',
-        "combined MBBS marker contract follows classifier ownership",
-    )
+        assertTrue(classifier.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))'''
+    if new_marker_contract not in qbank_source:
+        if old_marker_contract in qbank_source:
+            replace_once(qbank_contract, old_marker_contract, new_marker_contract,
+                         "combined MBBS marker contract follows classifier ownership")
+        else:
+            if "combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks" not in qbank_source:
+                insert_anchor = '    @Test fun graphBoundsSortedSequenceBeforeTakingLastEvents() {\n'
+                insert_block = '''    @Test fun combinedNeetPgAndIniCetImportsRemainVisibleInBothTracks() {
+        val classifier = source("ExamQBankClassificationEngine.kt")
+        assertTrue(classifier.contains("hasBothMbbsMarkers"))
+        assertTrue(classifier.contains("(!hasIniCetMarker || hasBothMbbsMarkers)"))
+        assertTrue(classifier.contains("(!hasNeetPgMarker || hasBothMbbsMarkers)"))
+    }
+
+'''
+                replace_once(qbank_contract, insert_anchor, insert_block + insert_anchor,
+                             "combined MBBS marker contract follows classifier ownership")
 
     # Bound this semantic-role assertion to forContext() itself. The following
     # Pixel fallback palette intentionally declares stable semantic roles.
@@ -597,6 +726,9 @@ def apply(project: Path, repo_root: Path) -> None:
         raise RuntimeError("Phase 775 Pixel 10 Lottie asset was not installed")
     if 'versionCode = 846' not in build_file.read_text(encoding="utf-8") or 'versionName = "8.3.760"' not in build_file.read_text(encoding="utf-8"):
         raise RuntimeError("Phase 775 source version did not advance to 8.3.760/846")
+    final_activity = activity_file.read_text(encoding="utf-8")
+    if "resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)" not in final_activity:
+        raise RuntimeError("Phase 775 failed to install the subject-only MBBS fallback in the final activity source")
     print(f"PASS: Phase 775 applied to {project}")
 
 

@@ -6,7 +6,7 @@ import org.junit.Test
 class RovexPixelExpressiveUiRegressionSourceTest {
  private fun source(n:String):String { val r=File(System.getProperty("user.dir")); return listOf(File(r,"src/main/java/com/localqbank/library/$n"),File(r,"app/src/main/java/com/localqbank/library/$n")).firstOrNull{it.isFile}?.readText()?:error("Missing $n") }
  @Test fun pixelPaletteIsChromaticAndThemeBackgroundRemainsClean(){
-  val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("primary = rgb(78,83,194)"));assertTrue(p.contains("secondary = rgb(59,134,157)"));assertTrue(p.contains("tertiary = rgb(111,143,45)"));assertTrue(p.contains("bg = rgb(7,10,17)"));assertTrue(source("ThemeManager.kt").contains("roles.successContainer"));assertTrue(source("ThemeManager.kt").contains("roles.surfaceContainer"))
+  val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("primary = rgb(79,70,229)"));assertTrue(p.contains("secondary = rgb(8,145,178)"));assertTrue(p.contains("tertiary = rgb(219,39,119)"));assertTrue(p.contains("bg = rgb(8,10,20)"));assertTrue(source("ThemeManager.kt").contains("roles.successContainer"));assertTrue(source("ThemeManager.kt").contains("roles.surfaceContainer"))
   assertTrue(source("ThemeManager.kt").contains("val bitmap = custom ?: return base"));assertFalse(source("ThemeManager.kt").contains("RovexPixelExpressiveDrawable"));assertFalse(source("ThemeManager.kt").contains("RovexBundledVisualAssets"))
  }
  @Test fun quizChromeUsesFloatingControls(){

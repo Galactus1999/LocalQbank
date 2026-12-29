@@ -86,23 +86,61 @@ class ExamQBankDistributionCatalogTest(unittest.TestCase):
         for group in {r["group_id"] for r in self.groups if r["exam"]=="INI_SS"}:
             nodes={(r["topic"],r["subtopic"]) for r in self.rows if r["exam"]=="INI_SS" and r["group_id"]==group}
             self.assertGreaterEqual(len(nodes),3,group)
-    def test_mbbs_catalogue_uses_specific_subject_group_evidence(self):
+    def test_mbbs_runtime_uses_original_taxonomy_and_ss_uses_exam_classifier(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
-        self.assertIn(
-            "add(group.name, if (exam == QBankExamTrack.NEET_PG || exam == QBankExamTrack.INI_CET) 34 else 18)",
-            repository,
-        )
+        engine=(JAVA / "ExamQBankClassificationEngine.kt").read_text(encoding="utf-8")
+        activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("ExamQBankClassificationEngine(groupsByExam)", repository)
+        self.assertIn("fun classifyGroup(exam: QBankExamTrack, text: String)", repository)
+        self.assertIn("MedicalTaxonomyRepository.get(applicationContext)", activity)
+        self.assertIn("taxonomy.classify(metadata, 1).firstOrNull()?.node?.subject", activity)
+        self.assertIn("resolveSubjectOnlyMbbsSubject(taxonomy.subjects(), metadata)", activity)
+        self.assertIn("internal fun resolveSubjectOnlyMbbsSubject(subjects: List<String>, metadata: String)", activity)
+        self.assertIn('listOf("FMT", "forensic medicine")', activity)
+        self.assertIn('listOf("PSM", "preventive and social medicine", "public health")', activity)
+        self.assertIn("ranked.getOrNull(1)?.second == winner.second", activity)
+        self.assertIn("taxonomy.subjects().map { subject ->", activity)
+        self.assertIn("taxonomy.nodesForSubject(subject)", activity)
+        self.assertIn("MedicalTaxonomyRepository.get(applicationContext).classify(text, 5)", activity)
+        self.assertIn("catalog.classifyGroup(active, metadata)", activity)  # SS lanes only
+        self.assertIn("catalog.groups(active).map { group ->", activity)
+        self.assertIn("ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1", activity)
+        overlay=(ROOT / ".github/ci/rovex_775_qbank_pixel10_distribution_overlay.py").read_text(encoding="utf-8")
+        self.assertIn('if "ROVEX_M19_SUBJECT_RUNTIME_DISTRIBUTOR_V1" not in activity_text:', overlay)
+        self.assertNotIn("catalog.classifyGroup(active, metadata)?.group?.id?.let { it to row }", activity)
+        runtime_test=(ROOT / "app/src/test/java/com/localqbank/library/ExamQBankMbbsDistributionRuntimeTest.kt").read_text(encoding="utf-8")
+        self.assertIn("everyMbbsSubjectCanClassifyARepresentativeImportedSetAndItsChildren", runtime_test)
+        phase24=(ROOT / ".github/ci/rovex_phase24_minicpm_qbank_audit_overlay.py").read_text(encoding="utf-8")
+        self.assertIn("if (ranked.isEmpty())", phase24)
+        self.assertIn("taxonomy.subjects().mapNotNull { subject ->", phase24)
+        self.assertIn("topicMatches[row.testId] = emptySet()", phase24)
+        self.assertIn("subtopicTopics[row.testId] = emptyList()", phase24)
+        self.assertIn("iniCetRadiodiagnosisRetainsItsIntentionalEmptyFifthColumn", runtime_test)
+        self.assertIn("fun classifyGroup(exam: QBankExamTrack, text: String)", engine)
         for exam in ("NEET_PG", "INI_CET"):
             for row in (r for r in self.rows if r["exam"] == exam):
                 terms = [term for term in row["keywords"].split("|") if term]
                 self.assertGreaterEqual(len(terms), 2)
                 self.assertFalse(any(term in {"and", "the", "for", "with", "from", "into", "of", "in", "on", "to"} for term in terms))
 
-    def test_subtopic_matching_requires_specific_evidence(self):
+    def test_ini_cet_trailing_empty_course_field_is_not_dropped(self):
         repository=(JAVA / "ExamQBankDistributionRepository.kt").read_text(encoding="utf-8")
+        self.assertEqual(2, repository.count("line.split('\\t', limit = 5)"))
+        overlay=(ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py").read_text(encoding="utf-8")
+        self.assertIn("ExamQBankMbbsDistributionRuntimeTest.kt", overlay)
+        self.assertIn("groupMetadata.size == 104", repository)
+        self.assertIn("topics.size == 888", repository)
+        radiology=next(r for r in self.groups if r["exam"]=="INI_CET" and r["group_id"]=="radiodiagnosis")
+        self.assertEqual("", radiology["super_specialty_courses"])
+        self.assertEqual(12, sum(r["exam"]=="INI_CET" and r["group_id"]=="radiodiagnosis" for r in self.rows))
+
+    def test_subtopic_matching_requires_specific_evidence(self):
+        engine=(JAVA / "ExamQBankClassificationEngine.kt").read_text(encoding="utf-8")
         activity=(JAVA / "ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
-        self.assertIn("requireSubtopicEvidence && !subtopicHit && keywordHits.size < 2",repository)
-        self.assertIn("requireSubtopicEvidence = true",activity)
+        self.assertIn("requireSubtopicEvidence && !subtopicHit && !enoughKeywordEvidence",engine)
+        self.assertIn("requireSubtopicEvidence = true, groupId = bucket.id",activity)
+        self.assertIn("if ((active == QBankExamTrack.NEET_SS || active == QBankExamTrack.INI_SS) && selectedTopic != null)",activity)
+        self.assertIn(".classify(active, text, 5, groupId = bucket.id)",activity)
 
     def test_cursor_parser_does_not_confuse_legacy_timestamp_with_source_id(self):
         overlay=(ROOT / ".github/ci/rovex_746_exam_distribution_overlay.py").read_text(encoding="utf-8")
