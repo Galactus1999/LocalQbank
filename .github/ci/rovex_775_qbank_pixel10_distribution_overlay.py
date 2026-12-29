@@ -462,7 +462,7 @@ internal fun resolveSubjectOnlyMbbsSubject(subjects: List<String>, metadata: Str
         # insert by the stable class declaration prefix rather than a stale superclass.
         import re
         activity_text = activity_file.read_text(encoding="utf-8")
-        class_match = re.search(r"(?m)^class ExamQBankDistributionActivity\\s*:", activity_text)
+        class_match = re.search(r"(?m)^class ExamQBankDistributionActivity\s*:", activity_text)
         if class_match is None:
             raise RuntimeError(
                 "MBBS subject-only resolver: unsupported staged activity declaration; "
