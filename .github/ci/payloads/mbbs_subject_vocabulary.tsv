@@ -314,7 +314,7 @@ orthopaedics	traction	90
 orthopaedics	external fixation	90
 orthopaedics	spinal deformity	90
 ent	otorhinolaryngology	90
-ent	otolaryngology	90
+ent	otolaryngology	95
 ent	rhinology	90
 ent	otology	90
 ent	laryngology	90
@@ -715,7 +715,6 @@ ent	vertigo	65
 ent	vestibular dysfunction	85
 ent	vestibular neuritis	90
 ent	labyrinthitis	90
-ent	otolaryngology	95
 ent	otolaryngologic diseases	95
 ent	otolaryngological diseases	95
 ent	otorhinolaryngologic disease	90
