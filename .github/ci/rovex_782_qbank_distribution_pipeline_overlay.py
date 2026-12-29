@@ -22,10 +22,12 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
 
-def replace_region(path: Path, start: str, end: str, replacement: str, label: str, required=()) -> None:
+def replace_region(path: Path, start: str, end: str, replacement: str, label: str, required=(), applied_marker: str = "") -> None:
     source = path.read_text(encoding="utf-8")
-    if replacement.strip() in source:
-        return
+    if start not in source:
+        if applied_marker and applied_marker in source:
+            return
+        raise SystemExit(f"{label}: source start anchor missing without its applied marker")
     if source.count(start) != 1 or source.count(end) != 1:
         raise SystemExit(f"{label}: expected one bounded region; source changed")
     begin = source.index(start)
@@ -78,7 +80,8 @@ def patch(root: Path) -> None:
         """    private data class DistributionItem(val key: String, val title: String, val subtitle: String, val kind: Int, val count: Int = 0, val unsolved: Int = 0, val click: (() -> Unit)? = null)
 """,
         "replace Activity-local worker and single-entry process cache",
-        ("cachedDistributionIndex", "DISTRIBUTION_INDEX_TTL_MS", "data class CachedDistributionIndex")
+        ("cachedDistributionIndex", "DISTRIBUTION_INDEX_TTL_MS", "data class CachedDistributionIndex"),
+        applied_marker="private val distributionOwnerId = QBankDistributionLoadCoordinator.newOwnerId()"
     )
 
     replace_once(activity,
@@ -190,7 +193,8 @@ def patch(root: Path) -> None:
         "    private fun render() {",
         new_methods,
         "move classification and row rebinding out of Activity",
-        ("private fun rebindIndex", "private fun buildIndex", "private fun hasSpecificTopicEvidence", "private fun hasSpecificSubtopicEvidence")
+        ("private fun rebindIndex", "private fun buildIndex", "private fun hasSpecificTopicEvidence", "private fun hasSpecificSubtopicEvidence"),
+        applied_marker="QBankDistributionLoadCoordinator.submit("
     )
 
     activity_source = activity.read_text(encoding="utf-8")
