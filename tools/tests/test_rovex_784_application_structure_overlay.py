@@ -60,7 +60,8 @@ val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
             'grep -q \'loadDashboardRows\' "$HOME" || fail "Home still owns a direct dashboard database load"\\n',
             encoding="utf-8")
         (root / "tools/verify_phase1_qbank_contention.sh").write_text(
-            "grep -Fq 'loadLibrarySources(forceRefresh = forceRefresh)' \\"$LIB\\" || fail 'QBank library still uses old callback path'\\n",
+            """grep -Fq 'loadLibrarySources(forceRefresh = forceRefresh)' "$LIB" || fail 'QBank library still uses old callback path'
+""",
             encoding="utf-8")
         (root / "tools/verify_defect_regressions.sh").write_text(
             'grep -Fq \'beginProgressMetaTransaction(resumeTestId, nextPosition\' "$PROGRESS" || fail "Answer resume position checkpoint missing"\\n',
