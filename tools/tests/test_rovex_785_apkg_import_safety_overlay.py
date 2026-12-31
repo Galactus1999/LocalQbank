@@ -21,8 +21,8 @@ object ApkgImporter {
         if (declaredSize > 0L) checkFreeSpaceForApkg(context, declaredSize)
         context.contentResolver.openInputStream(uri).use { input ->
             FileOutputStream(temp).use { out ->
-                out.write(buf, 0, r)
-                n += r
+                    out.write(buf, 0, r)
+                    n += r
             }
         }
         checkCancelled(control)
