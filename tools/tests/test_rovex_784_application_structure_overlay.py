@@ -52,8 +52,8 @@ val db = QBankDb(a.applicationContext)
 val stats = try { db.homeStudyStats(todayStart, weekStart, graphStart) } finally { db.close() }
 val goals=MainRepository(a.applicationContext)
 val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
-val goalLoad=MainRepository(a.applicationContext).use { it.dailyGoal() to it.weeklyGoal() }
-val goalSave=MainRepository(a.applicationContext).use { it.setDailyGoal(1);it.setWeeklyGoal(2) }
+                val goals=runCatching { MainRepository(a.applicationContext).use { it.dailyGoal() to it.weeklyGoal() } }.getOrNull()
+                    val ok=runCatching { MainRepository(a.applicationContext).use { it.setDailyGoal(dailyValue);it.setWeeklyGoal(weeklyValue) };true }.getOrDefault(false)
 """, encoding="utf-8")
         (root / "tools").mkdir(exist_ok=True)
         (root / "tools/ruthless_audit.sh").write_text(
