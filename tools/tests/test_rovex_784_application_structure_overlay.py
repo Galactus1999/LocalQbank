@@ -26,6 +26,28 @@ def main():
             '        ManagerContract("RovexOnlineSyncCoordinator", listOf("committed quiz/flashcard events"), listOf("queued online study-event sync"),\n'
             '            listOf("online sync subscription only"), "ignore online failure; preserve local study state", "event callback only; network work remains queued/offline-safe"),\n',
             encoding="utf-8")
+        (base / "QBankLoadingEngine.kt").write_text(
+            "class QBankLoadingEngine {\\n"
+            "    fun loadSectionMetadata(sourceId: Long, onLoaded: (SectionMetadata) -> Unit) {\\n"
+            "}\\n", encoding="utf-8")
+        (base / "StudyCore.kt").write_text(
+            "class StudyStateRepository {\\n    private val answerCommitLock = Any()\\n}\\n", encoding="utf-8")
+        (base / "TestListActivity.kt").write_text(
+            "val summaries = try { val db = QBankDb(applicationContext); try { db.testProgressSummaries(sourceId) } finally { db.close() } } catch (error: Exception) { emptyMap() }\\n"
+            "val ok = try { QBankDb(applicationContext).let { db -> try { db.resetTestProgress(test.id) } finally { db.close() } } } catch (error: Exception) { false }\\n"
+            "val ok=try { QBankDb(applicationContext).let { workerDb -> try { workerDb.updateTestMetadata(test.id,name.text.toString(),series.text.toString()) } finally { workerDb.close() } } } catch (error: Exception) { false }\\n"
+            "if(ok){AppManagers.qbankLoading.invalidate(sourceId);Toast.makeText(this,\\\"Subquestion bank updated\\\"\\n", encoding="utf-8")
+        (base / "BenOrbitOverlay.kt").write_text(
+            "import android.content.Intent\\n"
+            "class BenOrbitOverlay { companion object {\\n"
+            "        private const val OVERLAY_TAG = \\"rovex.orbit.overlay\\"\\n"
+            "        fun attach(activity: Activity) {\\n"
+            "            if (!activity.getSharedPreferences(\\"rovex_orbit\\",0).getBoolean(\\"enabled\\",true)) { detach(activity); return }\\n"
+            "        }\\n    } }\\n", encoding="utf-8")
+        (base / "MiniCpmWorkspaceActivity.kt").write_text(
+            'isChecked=getSharedPreferences("rovex_orbit",MODE_PRIVATE).getBoolean("enabled",true)\\n'
+            'setOnCheckedChangeListener{_,checked->getSharedPreferences("rovex_orbit",MODE_PRIVATE).edit().putBoolean("enabled",checked).apply()}\\n',
+            encoding="utf-8")
         (base / "BenQBankSftDatasetExporter.kt").write_text('''package com.localqbank.library
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,6 +78,11 @@ class BenQBankSftDatasetExporter {
         managers = (base / "AppManagers.kt").read_text()
         contracts = (base / "ManagerContracts.kt").read_text()
         exporter = (base / "BenQBankSftDatasetExporter.kt").read_text()
+        qbank_loader = (base / "QBankLoadingEngine.kt").read_text()
+        study_core = (base / "StudyCore.kt").read_text()
+        test_list = (base / "TestListActivity.kt").read_text()
+        orbit = (base / "BenOrbitOverlay.kt").read_text()
+        mini_cpm = (base / "MiniCpmWorkspaceActivity.kt").read_text()
         assert "AppManagers.qbankDistributionIndex" in activity
         assert "QBankDistributionIndexBuilder(applicationContext)" not in activity
         assert "lateinit var qbankDistributionIndex: QBankDistributionIndexBuilder" in managers
@@ -67,6 +94,17 @@ class BenQBankSftDatasetExporter {
         assert "catch (cancelled: CancellationException)" in exporter
         assert "runCatching { qbank.questionById(row.id) }" not in exporter
         assert "ben_qbank_train.jsonl" not in exporter
+        assert "readSectionProgressSummaries(sourceId)" in test_list
+        assert "AppManagers.studyState.resetTestProgress(test.id)" in test_list
+        assert "AppManagers.qbankLoading.updateTestMetadata(sourceId" in test_list
+        assert "QBankDb(" not in test_list
+        assert "fun resetTestProgress(testId: String)" in study_core
+        assert "fun readSectionProgressSummaries(sourceId: Long)" in qbank_loader
+        assert "fun updateTestMetadata(sourceId: Long" in qbank_loader
+        assert "fun isEnabled(context: Context)" in orbit and "fun setEnabled(context: Context" in orbit
+        assert "BenOrbitOverlay.isEnabled(this)" in mini_cpm
+        assert "BenOrbitOverlay.setEnabled(this,checked)" in mini_cpm
+        assert 'getSharedPreferences("rovex_orbit"' not in mini_cpm
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         module.patch(root)
         after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
