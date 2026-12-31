@@ -146,8 +146,8 @@ class BenQBankSftDatasetExporter {
         assert "fun readSectionProgressSummaries(sourceId: Long)" in qbank_loader
         assert "fun updateTestMetadata(sourceId: Long" in qbank_loader
         assert "fun isEnabled(context: Context)" in orbit and "fun setEnabled(context: Context" in orbit
-        assert "BenOrbitOverlay.isEnabled(this)" in mini_cpm
-        assert "BenOrbitOverlay.setEnabled(this,checked)" in mini_cpm
+        assert "BenOrbitOverlay.isEnabled(this@MiniCpmWorkspaceActivity)" in mini_cpm
+        assert "BenOrbitOverlay.setEnabled(this@MiniCpmWorkspaceActivity,checked)" in mini_cpm
         assert 'getSharedPreferences("rovex_orbit"' not in mini_cpm
         assert "AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)" in home
         assert "QBankDb(" not in home and "MainRepository(" not in home
