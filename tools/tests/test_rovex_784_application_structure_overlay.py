@@ -127,7 +127,7 @@ class BenQBankSftDatasetExporter {
         defect_audit = (root / "tools/verify_defect_regressions.sh").read_text()
         assert "AppManagers.qbankDistributionIndex" in activity
         assert "QBankDistributionIndexBuilder(applicationContext)" not in activity
-        assert "lateinit var qbankDistributionIndex: QBankDistributionIndexBuilder" in managers
+        assert "internal lateinit var qbankDistributionIndex: QBankDistributionIndexBuilder" in managers
         assert "qbankDistributionIndex = QBankDistributionIndexBuilder(app)" in managers
         assert '"QBankDistributionLoadCoordinator"' in contracts
         assert '"QBankWriteCoordinator"' in contracts
