@@ -27,12 +27,12 @@ object ApkgImporter {
         }
         checkCancelled(control)
         check(temp.renameTo(work))
-        input.use { decoded -> FileOutputStream(dbFile).use{out->decoded.copyTo(out,1024*1024)} }
+                    input.use { decoded -> FileOutputStream(dbFile).use{out->decoded.copyTo(out,1024*1024)} }
     }
     private class MediaResolver {
         private var extracted=0
         fun extract() {
-            input.use { decoded -> FileOutputStream(safe).use { output -> decoded.copyTo(output,512*1024) } }
+                        input.use { decoded -> FileOutputStream(safe).use { output -> decoded.copyTo(output,512*1024) } }
         }
     }
     private fun checkFreeSpaceForApkg(context:Context,bytes:Long,zip:ZipFile?=null) {
