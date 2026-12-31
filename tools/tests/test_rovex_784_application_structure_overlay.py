@@ -48,7 +48,7 @@ val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
             'grep -q \'loadDashboardRows\' "$HOME" || fail "Home still owns a direct dashboard database load"\\n',
             encoding="utf-8")
         (root / "tools/verify_defect_regressions.sh").write_text(
-            'grep -Fq \'beginProgressMetaTransaction(resumeTestId, nextPosition\' "$PROGRESS" || fail "Answer resume position checkpoint missing"\\n',
+        assert r"beginProgressMetaTransaction\(resumeTestId,[[:space:]]*nextPosition" in defect_audit
             encoding="utf-8")
         (base / "TestListActivity.kt").write_text("""                val summaries = try {
                     val db = QBankDb(applicationContext)
