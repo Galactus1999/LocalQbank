@@ -708,7 +708,17 @@ jobs:
               exit 1
             fi
           done
-          echo "PASS: Phase 784 AppManagers ownership, manager contracts, cancellable SFT export and idempotence"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            (
+              cd "$target"
+              python3 tools/audit_architecture.py
+              python3 tools/audit_coroutine_cancellation.py
+              bash tools/ruthless_audit.sh
+              bash tools/verify_performance_search_architecture.sh
+              bash tools/verify_defect_regressions.sh
+            )
+          done
+          echo "PASS: Phase 784 AppManagers ownership, manager contracts, cancellable SFT export, architecture/cancellation/security regressions and idempotence"
 
       - name: Apply Ben evidence metadata validation
         shell: bash
