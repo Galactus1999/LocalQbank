@@ -22,7 +22,8 @@ def main():
             encoding="utf-8")
         (base / "AppManagers.kt").write_text(
             "    lateinit var qbankLoading: QBankLoadingEngine\n        private set\n"
-            "        qbankLoading = QBankLoadingEngine(app)\n", encoding="utf-8")
+            "        qbankLoading = QBankLoadingEngine(app)\n"
+            "    fun build():DashboardModel {\n", encoding="utf-8")
         (base / "ManagerContracts.kt").write_text(
             '        ManagerContract("RovexOnlineSyncCoordinator", listOf("committed quiz/flashcard events"), listOf("queued online study-event sync"),\n'
             '            listOf("online sync subscription only"), "ignore online failure; preserve local study state", "event callback only; network work remains queued/offline-safe"),\n',
@@ -35,6 +36,20 @@ def main():
     private val answerCommitLock = Any()
 }
 """, encoding="utf-8")
+        (base / "RovexHomeRevolution.kt").write_text("""val db = QBankDb(a.applicationContext)
+val stats = try { db.homeStudyStats(todayStart, weekStart, graphStart) } finally { db.close() }
+val goals=MainRepository(a.applicationContext)
+val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
+""", encoding="utf-8")
+        (root / "tools").mkdir(exist_ok=True)
+        (root / "tools/ruthless_audit.sh").write_text(
+            'if "for(attempt in 0 until 3)" not in compact:\\n', encoding="utf-8")
+        (root / "tools/verify_performance_search_architecture.sh").write_text(
+            'grep -q \'loadDashboardRows\' "$HOME" || fail "Home still owns a direct dashboard database load"\\n',
+            encoding="utf-8")
+        (root / "tools/verify_defect_regressions.sh").write_text(
+            'grep -Fq \'beginProgressMetaTransaction(resumeTestId, nextPosition\' "$PROGRESS" || fail "Answer resume position checkpoint missing"\\n',
+            encoding="utf-8")
         (base / "TestListActivity.kt").write_text("""val summaries = try {
     val db = QBankDb(applicationContext)
     try { db.testProgressSummaries(sourceId) } finally { db.close() }
@@ -91,6 +106,10 @@ class BenQBankSftDatasetExporter {
         test_list = (base / "TestListActivity.kt").read_text()
         orbit = (base / "BenOrbitOverlay.kt").read_text()
         mini_cpm = (base / "MiniCpmWorkspaceActivity.kt").read_text()
+        home = (base / "RovexHomeRevolution.kt").read_text()
+        ruthless = (root / "tools/ruthless_audit.sh").read_text()
+        performance_audit = (root / "tools/verify_performance_search_architecture.sh").read_text()
+        defect_audit = (root / "tools/verify_defect_regressions.sh").read_text()
         assert "AppManagers.qbankDistributionIndex" in activity
         assert "QBankDistributionIndexBuilder(applicationContext)" not in activity
         assert "lateinit var qbankDistributionIndex: QBankDistributionIndexBuilder" in managers
@@ -113,6 +132,13 @@ class BenQBankSftDatasetExporter {
         assert "BenOrbitOverlay.isEnabled(this)" in mini_cpm
         assert "BenOrbitOverlay.setEnabled(this,checked)" in mini_cpm
         assert 'getSharedPreferences("rovex_orbit"' not in mini_cpm
+        assert "AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)" in home
+        assert "QBankDb(" not in home and "MainRepository(" not in home
+        assert "fun homeProgressSnapshot(todayStart: Long" in managers
+        assert 'for(attemptin0until3)' in ruthless
+        assert "AppManagers.dashboard.homeProgressSnapshot" in performance_audit
+        assert "QBankDb(" not in performance_audit.split('grep -q \'fun homeProgressSnapshot\'')[0]
+        assert "beginProgressMetaTransaction\\\\(resumeTestId,[[:space:]]*nextPosition" in defect_audit
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         module.patch(root)
         after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
