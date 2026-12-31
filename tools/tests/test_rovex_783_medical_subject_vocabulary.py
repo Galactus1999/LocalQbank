@@ -35,7 +35,16 @@ def main():
     assert "val mbbsVocabulary = if (medicalTaxonomy != null) MbbsSubjectVocabulary.load(app) else null" in pipeline
     assert "mbbsVocabulary?.classify(metadata).orEmpty()" in pipeline
     assert "val subjectScores = LinkedHashMap<String, Int>()" in pipeline
-    print(f"PASS: {len(rows)} curated clinical aliases cover all 19 MBBS subjects.")
+    # Canonical curriculum labels are immutable for an index build; never allocate/resolve them per row.
+    canonical_at = pipeline.index("val canonicalSubjects = taxonomy.subjects()")
+    assignments_at = pipeline.index("val assignments = sourceRows.mapNotNull { row ->")
+    assert canonical_at < assignments_at
+    assert "built = canonicalSubjects.map { subject ->" in pipeline
+    assert "val canonicalSubjects = taxonomy.subjects()" not in pipeline[assignments_at:pipeline.index("grouped = assignments.groupBy", assignments_at)]
+    vocabulary = SOURCE.read_text(encoding="utf-8")
+    assert "@Volatile private var cachedVocabulary: MbbsSubjectVocabulary? = null" in vocabulary
+    assert "cachedVocabulary ?: context.applicationContext.assets" in vocabulary
+    print(f"PASS: {len(rows)} curated clinical aliases cover all 19 MBBS subjects; vocabulary and subject labels are reused per process/build.")
 
 if __name__ == "__main__":
     main()
