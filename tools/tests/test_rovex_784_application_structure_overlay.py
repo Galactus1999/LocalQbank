@@ -118,6 +118,7 @@ class BenQBankSftDatasetExporter {
         assert '"QBankDistributionIndexBuilder"' in contracts
         assert "currentCoroutineContext()" in exporter and "coroutineContext.ensureActive()" in exporter
         assert "UUID.randomUUID()" in exporter and "workDir.deleteRecursively()" in exporter
+        assert "try { qbank.close() } finally { workDir.deleteRecursively() }" in exporter
         assert "catch (cancelled: CancellationException)" in exporter
         assert "runCatching { qbank.questionById(row.id) }" not in exporter
         assert "ben_qbank_train.jsonl" not in exporter
