@@ -46,7 +46,7 @@ def main():
     private val answerCommitLock = Any()
 }
 """, encoding="utf-8")
-        (base / "RovexHomeRevolution.kt").write_text("""val counts=runCatching { QBankDb(a.applicationContext).let { db -> try { db.bookmarkCounts() } finally { db.close() } } }
+        (base / "RovexHomeRevolution.kt").write_text("""            val counts=runCatching { QBankDb(a.applicationContext).let { db -> try { db.bookmarkCounts() } finally { db.close() } } }
                 .getOrDefault(emptyMap())
 val db = QBankDb(a.applicationContext)
 val stats = try { db.homeStudyStats(todayStart, weekStart, graphStart) } finally { db.close() }
