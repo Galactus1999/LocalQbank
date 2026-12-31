@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import json
 import re
 import sys
@@ -71,7 +72,7 @@ def read_crosswalk(path: Path):
         weight = int(row["weight"])
         if subject not in EXPECTED_SUBJECTS or not label or not 1 <= weight <= 120:
             raise SystemExit(f"Invalid MeSH crosswalk row: {row}")
-        mapping[label.casefold()].append((subject, weight, label))
+        mapping[normalize(label)].append((subject, weight, label))
     if set(subject for values in mapping.values() for subject, _, _ in values) != EXPECTED_SUBJECTS:
         raise SystemExit("MeSH crosswalk must seed all 19 MBBS subjects")
     return mapping
@@ -82,8 +83,13 @@ def read_base(path: Path | None):
         return rows
     with path.open(encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
-            key = (row["subject"].strip(), normalize(row["term"]))
-            rows[key] = max(rows.get(key, 0), int(row["weight"]))
+            subject = row["subject"].strip()
+            term = normalize(row["term"])
+            weight = int(row["weight"])
+            if subject not in EXPECTED_SUBJECTS or len(term) < 2 or not 1 <= weight <= 120:
+                raise SystemExit(f"Invalid base vocabulary row: {row}")
+            key = (subject, term)
+            rows[key] = max(rows.get(key, 0), weight)
     return rows
 
 def normalize(value: str) -> str:
@@ -100,7 +106,7 @@ def parse_mesh(path: Path, year: int, crosswalk, base_rows):
                 continue
             descriptor_count += 1
             label = descriptor_label(record)
-            mapped = crosswalk.get(label.casefold())
+            mapped = crosswalk.get(normalize(label))
             if mapped:
                 uid = first_text(record, "DescriptorUI")
                 for subject, weight, seed_label in mapped:
@@ -119,13 +125,17 @@ def parse_mesh(path: Path, year: int, crosswalk, base_rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mesh-xml", type=Path, required=True, help="NLM desc2026.xml or desc2026.gz")
+    parser.add_argument("--mesh-xml", type=Path, required=True, help="NLM desc2027.xml or desc2027.gz")
     parser.add_argument("--crosswalk", type=Path, default=Path(__file__).with_name("mesh_subject_seed_crosswalk.tsv"))
     parser.add_argument("--base", type=Path, help="Existing curated subject vocabulary TSV")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--year", type=int, default=2026)
+    parser.add_argument("--year", type=int, default=2027)
     args = parser.parse_args()
+    if args.year < 2000 or args.year > 2100:
+        parser.error("--year must be a valid four-digit MeSH production year")
+    if not args.mesh_xml.is_file():
+        parser.error(f"MeSH XML input does not exist: {args.mesh_xml}")
     crosswalk = read_crosswalk(args.crosswalk)
     base_rows = read_base(args.base)
     descriptor_count, descriptor_ids, matched = parse_mesh(args.mesh_xml, args.year, crosswalk, base_rows)
@@ -139,6 +149,13 @@ def main():
         "source": ATTRIBUTION,
         "source_url": SOURCE_URL.format(year=args.year),
         "mesh_release_year": args.year,
+        "input_filename": args.mesh_xml.name,
+        "input_bytes": args.mesh_xml.stat().st_size,
+        "input_sha256": sha256_file(args.mesh_xml),
+        "crosswalk_filename": args.crosswalk.name,
+        "crosswalk_sha256": sha256_file(args.crosswalk),
+        "base_filename": args.base.name if args.base else None,
+        "base_sha256": sha256_file(args.base) if args.base else None,
         "descriptor_records_scanned": descriptor_count,
         "mapped_descriptor_ids": {key: sorted(value) for key, value in sorted(descriptor_ids.items())},
         "mapped_descriptor_count": sum(len(value) for value in descriptor_ids.values()),
