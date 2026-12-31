@@ -53,7 +53,9 @@ val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
 """, encoding="utf-8")
         (root / "tools").mkdir(exist_ok=True)
         (root / "tools/ruthless_audit.sh").write_text(
-            'if "for(attempt in 0 until 3)" not in compact:\\n', encoding="utf-8")
+            'if "for(attempt in 0 until 3)" not in compact:\\n'
+            "if grep -RIn --include='*.kt' 'runBlocking' \\"$ROOT/app/src/main\\"; then fail=1; fi\\n",
+            encoding="utf-8")
         # The static audit intentionally allows only the dedicated native close barrier.
         (base / "BenLiteRtLmGenerator.kt").write_text(
             "runBlocking(nativeDispatcher)\\n", encoding="utf-8")
