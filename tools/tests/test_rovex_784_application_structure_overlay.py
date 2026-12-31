@@ -46,10 +46,14 @@ def main():
     private val answerCommitLock = Any()
 }
 """, encoding="utf-8")
-        (base / "RovexHomeRevolution.kt").write_text("""val db = QBankDb(a.applicationContext)
+        (base / "RovexHomeRevolution.kt").write_text("""val counts=runCatching { QBankDb(a.applicationContext).let { db -> try { db.bookmarkCounts() } finally { db.close() } } }
+                .getOrDefault(emptyMap())
+val db = QBankDb(a.applicationContext)
 val stats = try { db.homeStudyStats(todayStart, weekStart, graphStart) } finally { db.close() }
 val goals=MainRepository(a.applicationContext)
 val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
+val goalLoad=MainRepository(a.applicationContext).use { it.dailyGoal() to it.weeklyGoal() }
+val goalSave=MainRepository(a.applicationContext).use { it.setDailyGoal(1);it.setWeeklyGoal(2) }
 """, encoding="utf-8")
         (root / "tools").mkdir(exist_ok=True)
         (root / "tools/ruthless_audit.sh").write_text(
@@ -167,6 +171,9 @@ class BenQBankSftDatasetExporter {
         assert "AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)" in home
         assert "QBankDb(" not in home and "MainRepository(" not in home
         assert "fun homeProgressSnapshot(todayStart: Long" in managers
+        assert "fun bookmarkCounts(): Map<String, Int>" in managers
+        assert "fun dailyWeeklyGoals(): Pair<Int, Int>" in managers
+        assert "fun updateStudyGoals(dailyGoal: Int, weeklyGoal: Int)" in managers
         assert 'for(attemptin0until3)' in ruthless
         assert "RUNBLOCKING_ALLOWLIST=PASS" in ruthless
         assert "BenLiteRtLmGenerator.kt" in ruthless
