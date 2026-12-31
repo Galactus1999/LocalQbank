@@ -279,6 +279,12 @@ internal object QBankDistributionLoadCoordinator {
         Thread(runnable, "qbank-distribution-index").apply { isDaemon = true }
     }
 
+    private fun logCallbackFailure(message: String, error: Exception) {
+        // android.util.Log is also a throwing stub in plain local JVM tests.
+        try { Log.e("QBankDistribution", message, error) }
+        catch (_: RuntimeException) { /* Logging must not escape a callback boundary. */ }
+    }
+
     fun newOwnerId(): Long = ownerSequence.incrementAndGet()
 
     fun <T : Any> submit(
@@ -294,8 +300,10 @@ internal object QBankDistributionLoadCoordinator {
         val requestId = sequence.incrementAndGet()
         val task = FutureTask<Unit> {
             try {
+                // Best-effort only: Android's JVM unit-test stubs throw from this API.
+                // A failed priority hint must never prevent index work or its callbacks.
                 try { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
-                catch (error: Exception) { Log.w("QBankDistribution", "Background priority unavailable", error) }
+                catch (_: Exception) { /* Continue at the executor thread's default priority. */ }
                 val checkActive = { ensureActive(ownerId, requestId) }
                 checkActive()
                 val key = cacheKey(checkActive)
@@ -315,7 +323,7 @@ internal object QBankDistributionLoadCoordinator {
                 }
                 if (isCurrent(ownerId, requestId)) {
                     try { onResult(result) }
-                    catch (error: Exception) { Log.e("QBankDistribution", "Index result callback failed", error) }
+                    catch (error: Exception) { logCallbackFailure("Index result callback failed", error) }
                 }
             } catch (_: CancellationException) {
                 // Superseded or stopped owners are intentionally silent.
@@ -323,12 +331,12 @@ internal object QBankDistributionLoadCoordinator {
                 Thread.currentThread().interrupt()
                 if (isCurrent(ownerId, requestId)) {
                     try { onError(error) }
-                    catch (callbackError: Exception) { Log.e("QBankDistribution", "Index interrupted callback failed", callbackError) }
+                    catch (callbackError: Exception) { logCallbackFailure("Index interrupted callback failed", callbackError) }
                 }
             } catch (error: Exception) {
                 if (isCurrent(ownerId, requestId) && !Thread.currentThread().isInterrupted) {
                     try { onError(error) }
-                    catch (callbackError: Exception) { Log.e("QBankDistribution", "Index error callback failed", callbackError) }
+                    catch (callbackError: Exception) { logCallbackFailure("Index error callback failed", callbackError) }
                 }
             } finally {
                 synchronized(scheduleLock) {
@@ -351,7 +359,7 @@ internal object QBankDistributionLoadCoordinator {
         }
         rejected?.let { error ->
             try { onError(error) }
-            catch (callbackError: Exception) { Log.e("QBankDistribution", "Rejected-request callback failed", callbackError) }
+            catch (callbackError: Exception) { logCallbackFailure("Rejected-request callback failed", callbackError) }
         }
         return requestId
     }
