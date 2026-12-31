@@ -27,7 +27,7 @@ def patch(root: Path) -> None:
 
     replace_once(managers,
         "    lateinit var qbankLoading: QBankLoadingEngine\n        private set\n",
-        "    lateinit var qbankLoading: QBankLoadingEngine\n        private set\n    lateinit var qbankDistributionIndex: QBankDistributionIndexBuilder\n        private set\n",
+        "    lateinit var qbankLoading: QBankLoadingEngine\n        private set\n    internal lateinit var qbankDistributionIndex: QBankDistributionIndexBuilder\n        private set\n",
         "register authoritative QBank index builder")
     replace_once(managers,
         "        qbankLoading = QBankLoadingEngine(app)\n",
