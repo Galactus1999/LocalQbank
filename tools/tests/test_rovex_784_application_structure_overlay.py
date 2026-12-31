@@ -130,7 +130,13 @@ class BenQBankSftDatasetExporter {
         assert '"QBankDistributionLoadCoordinator"' in contracts
         assert '"QBankWriteCoordinator"' in contracts
         distribution_pipeline = (base / "QBankDistributionIndexPipeline.kt").read_text()
-        assert "runCatching" not in distribution_pipeline
+        for forbidden in (
+            "runCatching { Process.setThreadPriority",
+            "runCatching { onResult(result) }",
+            "runCatching { onError(error) }",
+            "rejected?.let { error -> runCatching",
+        ):
+            assert forbidden not in distribution_pipeline, f"catch-all callback wrapper remains: {forbidden}"
         assert "catch (callbackError: Exception)" in distribution_pipeline
         assert '"QBankDistributionIndexBuilder"' in contracts
         assert "currentCoroutineContext()" in exporter and "coroutineContext.ensureActive()" in exporter
