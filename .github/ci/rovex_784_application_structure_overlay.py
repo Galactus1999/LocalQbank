@@ -124,6 +124,57 @@ def patch(root: Path) -> None:
         "setOnCheckedChangeListener{_,checked->BenOrbitOverlay.setEnabled(this,checked)}",
         "write Orbit setting through its owner")
 
+    # Home progress is a dashboard projection; keep SQLite/repository access in DashboardManager.
+    replace_once(managers,
+        "    fun build():DashboardModel {",
+        """    data class HomeProgressSnapshot(
+        val stats: QBankDb.HomeStudyStats,
+        val dailyGoal: Int,
+        val weeklyGoal: Int
+    )
+
+    fun homeProgressSnapshot(todayStart: Long, weekStart: Long, graphStart: Long): HomeProgressSnapshot {
+        val app = context.applicationContext
+        val db = QBankDb(app)
+        val stats = try { db.homeStudyStats(todayStart, weekStart, graphStart) } finally { db.close() }
+        val goals = MainRepository(app)
+        val goalValues = try { goals.dailyGoal() to goals.weeklyGoal() } finally { goals.close() }
+        return HomeProgressSnapshot(stats, goalValues.first, goalValues.second)
+    }
+
+    fun build():DashboardModel {""",
+        "move Home progress query into DashboardManager")
+    home = root / BASE / "RovexHomeRevolution.kt"
+    replace_once(home,
+        """                val db = QBankDb(a.applicationContext)
+                val stats = try { db.homeStudyStats(todayStart, weekStart, graphStart) } finally { db.close() }
+                val goals=MainRepository(a.applicationContext)
+                val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()""",
+        """                val home = AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)
+                val stats = home.stats
+                val daily = home.dailyGoal
+                val weekly = home.weeklyGoal""",
+        "route Home progress reads through canonical dashboard owner")
+
+    # Repair false-negative static gates: normalize source whitespace before asserting Kotlin calls.
+    ruthless = root / "tools/ruthless_audit.sh"
+    replace_once(ruthless,
+        'if "for(attempt in 0 until 3)" not in compact:',
+        'if "for(attemptin0until3)" not in compact:',
+        "make bounded retry audit whitespace-consistent")
+    performance_audit = root / "tools/verify_performance_search_architecture.sh"
+    replace_once(performance_audit,
+        "grep -q 'loadDashboardRows' \"$HOME\" || fail \"Home still owns a direct dashboard database load\"",
+        """grep -q 'AppManagers.dashboard.homeProgressSnapshot' "$HOME" || fail "Home bypasses the canonical DashboardManager"
+! grep -q 'QBankDb(' "$HOME" || fail "Home still owns a direct dashboard database load"
+grep -q 'fun homeProgressSnapshot' "$ROOT/app/src/main/java/com/localqbank/library/AppManagers.kt" || fail "DashboardManager Home progress projection missing" """,
+        "verify Home delegates its distinct progress projection to DashboardManager")
+    defect_audit = root / "tools/verify_defect_regressions.sh"
+    replace_once(defect_audit,
+        "grep -Fq 'beginProgressMetaTransaction(resumeTestId, nextPosition' \"$PROGRESS\" || fail \"Answer resume position checkpoint missing\"",
+        "grep -Eq 'beginProgressMetaTransaction\\(resumeTestId,[[:space:]]*nextPosition' \"$PROGRESS\" || fail \"Answer resume position checkpoint missing\"",
+        "make resume checkpoint audit whitespace-tolerant")
+
     replace_once(exporter,
         "import kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.withContext\n",
         "import kotlinx.coroutines.CancellationException\nimport kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.currentCoroutineContext\nimport kotlinx.coroutines.ensureActive\nimport kotlinx.coroutines.withContext\n",
