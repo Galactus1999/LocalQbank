@@ -171,7 +171,8 @@ def patch(root: Path) -> None:
 
     # Home progress is a dashboard projection; keep SQLite/repository access in DashboardManager.
     replace_once(managers,
-        "    fun bookmarkCounts(): Map<String, Int> {
+        "    fun build():DashboardModel {",
+        """    fun bookmarkCounts(): Map<String, Int> {
         val db = QBankDb(context.applicationContext)
         return try { db.bookmarkCounts() } finally { db.close() }
     }
@@ -186,8 +187,7 @@ def patch(root: Path) -> None:
             true
         }
 
-    fun build():DashboardModel {",
-        """    data class HomeProgressSnapshot(
+    data class HomeProgressSnapshot(
         val stats: QBankDb.HomeStudyStats,
         val dailyGoal: Int,
         val weeklyGoal: Int
@@ -202,7 +202,7 @@ def patch(root: Path) -> None:
     }
 
     fun build():DashboardModel {""",
-        "move Home progress query into DashboardManager")
+        "add Home progress, bookmark and goal operations to DashboardManager")
     home = root / BASE / "RovexHomeRevolution.kt"
     replace_once(home,
         "            val counts=runCatching { QBankDb(a.applicationContext).let { db -> try { db.bookmarkCounts() } finally { db.close() } } }\n                .getOrDefault(emptyMap())",
