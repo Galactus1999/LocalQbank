@@ -68,7 +68,7 @@ def patch(root: Path) -> None:
 
     replace_once(activity,
         "    private var isLoading = false\n",
-        "    private var isLoading = false\n    private var distributionRequestId = 0L\n    private var screenStarted = false\n    private val distributionOwnerId = QBankDistributionLoadCoordinator.newOwnerId()\n    private val indexBuilder by lazy { QBankDistributionIndexBuilder(applicationContext) }\n",
+        "    private var isLoading = false\n    private var distributionRequestId = 0L\n    private var screenStarted = false\n    private val distributionOwnerId = QBankDistributionLoadCoordinator.newOwnerId()\n    private val indexBuilder by lazy { AppManagers.qbankDistributionIndex }\n",
         "attach process-level distribution pipeline")
 
     replace_once(activity,
