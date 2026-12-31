@@ -19,8 +19,14 @@ def main():
 object ApkgImporter {
     fun importFile() {
         if (declaredSize > 0L) checkFreeSpaceForApkg(context, declaredSize)
-        out.write(buf, 0, r)
-        n += r
+        context.contentResolver.openInputStream(uri).use { input ->
+            FileOutputStream(temp).use { out ->
+                out.write(buf, 0, r)
+                n += r
+            }
+        }
+        checkCancelled(control)
+        check(temp.renameTo(work))
         input.use { decoded -> FileOutputStream(dbFile).use{out->decoded.copyTo(out,1024*1024)} }
     }
     private class MediaResolver {
@@ -41,7 +47,7 @@ object ApkgImporter {
         module.patch(root)
         result = target.read_text(encoding="utf-8")
         for marker in ("MAX_ARCHIVE_BYTES", "MAX_COLLECTION_DATABASE_BYTES", "MAX_MEDIA_FILE_BYTES",
-                       "MAX_TOTAL_EXTRACTED_MEDIA_BYTES", "copyBounded", "Long.MAX_VALUE - total < size",
+                       "MAX_TOTAL_EXTRACTED_MEDIA_BYTES", "copyBounded", "temp.delete()", "Long.MAX_VALUE - total < size",
                        "Long.MAX_VALUE - total < value"):
             assert marker in result, marker
         kotlin_test = root / "app/src/test/java/com/localqbank/library/ApkgImportSafetyPolicyTest.kt"
