@@ -11,6 +11,7 @@ spec = importlib.util.spec_from_file_location(
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -26,29 +27,36 @@ def main():
             '        ManagerContract("RovexOnlineSyncCoordinator", listOf("committed quiz/flashcard events"), listOf("queued online study-event sync"),\n'
             '            listOf("online sync subscription only"), "ignore online failure; preserve local study state", "event callback only; network work remains queued/offline-safe"),\n',
             encoding="utf-8")
-        (base / "QBankLoadingEngine.kt").write_text(
-            "class QBankLoadingEngine {\\n"
-            "    fun loadSectionMetadata(sourceId: Long, onLoaded: (SectionMetadata) -> Unit) {\\n"
-            "}\\n", encoding="utf-8")
-        (base / "StudyCore.kt").write_text(
-            "class StudyStateRepository {\\n    private val answerCommitLock = Any()\\n}\\n", encoding="utf-8")
-        (base / "TestListActivity.kt").write_text(
-            "val summaries = try { val db = QBankDb(applicationContext); try { db.testProgressSummaries(sourceId) } finally { db.close() } } catch (error: Exception) { emptyMap() }\\n"
-            "val ok = try { QBankDb(applicationContext).let { db -> try { db.resetTestProgress(test.id) } finally { db.close() } } } catch (error: Exception) { false }\\n"
-            "val ok=try { QBankDb(applicationContext).let { workerDb -> try { workerDb.updateTestMetadata(test.id,name.text.toString(),series.text.toString()) } finally { workerDb.close() } } } catch (error: Exception) { false }\\n"
-            "if(ok){AppManagers.qbankLoading.invalidate(sourceId);Toast.makeText(this,\\\"Subquestion bank updated\\\"\\n", encoding="utf-8")
-        (base / "BenOrbitOverlay.kt").write_text(
-            "import android.content.Intent\\n"
-            "class BenOrbitOverlay { companion object {\\n"
-            "        private const val OVERLAY_TAG = \\"rovex.orbit.overlay\\"\\n"
-            "        fun attach(activity: Activity) {\\n"
-            "            if (!activity.getSharedPreferences(\\"rovex_orbit\\",0).getBoolean(\\"enabled\\",true)) { detach(activity); return }\\n"
-            "        }\\n    } }\\n", encoding="utf-8")
-        (base / "MiniCpmWorkspaceActivity.kt").write_text(
-            'isChecked=getSharedPreferences("rovex_orbit",MODE_PRIVATE).getBoolean("enabled",true)\\n'
-            'setOnCheckedChangeListener{_,checked->getSharedPreferences("rovex_orbit",MODE_PRIVATE).edit().putBoolean("enabled",checked).apply()}\\n',
-            encoding="utf-8")
-        (base / "BenQBankSftDatasetExporter.kt").write_text('''package com.localqbank.library
+        (base / "QBankLoadingEngine.kt").write_text("""class QBankLoadingEngine {
+    fun loadSectionMetadata(sourceId: Long, onLoaded: (SectionMetadata) -> Unit) {
+}
+""", encoding="utf-8")
+        (base / "StudyCore.kt").write_text("""class StudyStateRepository {
+    private val answerCommitLock = Any()
+}
+""", encoding="utf-8")
+        (base / "TestListActivity.kt").write_text("""val summaries = try {
+    val db = QBankDb(applicationContext)
+    try { db.testProgressSummaries(sourceId) } finally { db.close() }
+} catch (error: Exception) { emptyMap() }
+val reset = QBankDb(applicationContext).let { db -> try { db.resetTestProgress(test.id) } finally { db.close() } }
+val update = QBankDb(applicationContext).let { workerDb -> try { workerDb.updateTestMetadata(test.id,name.text.toString(),series.text.toString()) } finally { workerDb.close() } }
+if(ok){AppManagers.qbankLoading.invalidate(sourceId);Toast.makeText(this,"Subquestion bank updated"
+""", encoding="utf-8")
+        (base / "BenOrbitOverlay.kt").write_text("""import android.content.Intent
+class BenOrbitOverlay {
+    companion object {
+        private const val OVERLAY_TAG = "rovex.orbit.overlay"
+        fun attach(activity: Activity) {
+            if (!activity.getSharedPreferences("rovex_orbit",0).getBoolean("enabled",true)) { detach(activity); return }
+        }
+    }
+}
+""", encoding="utf-8")
+        (base / "MiniCpmWorkspaceActivity.kt").write_text("""isChecked=getSharedPreferences("rovex_orbit",MODE_PRIVATE).getBoolean("enabled",true)
+setOnCheckedChangeListener{_,checked->getSharedPreferences("rovex_orbit",MODE_PRIVATE).edit().putBoolean("enabled",checked).apply()}
+""", encoding="utf-8")
+        (base / "BenQBankSftDatasetExporter.kt").write_text("""package com.localqbank.library
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.zip.ZipOutputStream
@@ -72,7 +80,7 @@ class BenQBankSftDatasetExporter {
             manifest.delete()
  }
 }
-''', encoding="utf-8")
+""", encoding="utf-8")
         module.patch(root)
         activity = (base / "ExamQBankDistributionActivity.kt").read_text()
         managers = (base / "AppManagers.kt").read_text()
@@ -110,6 +118,7 @@ class BenQBankSftDatasetExporter {
         after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         assert before == after, "Phase 784 overlay is not idempotent"
     print("PASS: Phase 784 ownership, cancellation, concurrent export isolation and idempotence.")
+
 
 if __name__ == "__main__":
     main()
