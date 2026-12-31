@@ -159,7 +159,7 @@ def patch(root: Path) -> None:
         """                    runCatching { onError(error) }
                         .onFailure { Log.e("QBankDistribution", "Index error callback failed", it) }""",
         """                    try { onError(error) }
-                    catch (callbackError: Exception) { Log.e("QBankDistribution", "Index error callback failed", callbackError) }""",
+                    catch (callbackError: Exception) { Log.e("QBankDistribution", "Index worker failure callback failed", callbackError) }""",
         "bound index-error callback exception handling")
     replace_once(distribution_pipeline,
         "        rejected?.let { error -> runCatching { onError(error) } }",
