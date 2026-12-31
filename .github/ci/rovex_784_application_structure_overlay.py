@@ -153,14 +153,13 @@ def patch(root: Path) -> None:
     if "AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)" not in home_source:
         import re
         pattern = re.compile(
-            r"(?m)^[ \\t]*val db = QBankDb\\(a\\.applicationContext\\)\\s*\\n"
-            r"[ \\t]*val stats = try \\{ db\\.homeStudyStats\\(todayStart,\\s*weekStart,\\s*graphStart\\) \\} finally \\{ db\\.close\\(\\) \\}\\s*\\n"
-            r"[ \\t]*val goals=MainRepository\\(a\\.applicationContext\\)\\s*\\n"
-            r"[ \\t]*val daily=goals\\.dailyGoal\\(\\);val weekly=goals\\.weeklyGoal\\(\\);goals\\.close\\(\\)"
+            r"(?m)^[ \t]*val db = QBankDb\(a\.applicationContext\)\s*\n"
+            r"[ \t]*val stats = try \{ db\.homeStudyStats\(todayStart,\s*weekStart,\s*graphStart\) \} finally \{ db\.close\(\) \}\s*\n"
+            r"[ \t]*val goals=MainRepository\(a\.applicationContext\)\s*\n"
+            r"[ \t]*val daily=goals\.dailyGoal\(\);val weekly=goals\.weeklyGoal\(\);goals\.close\(\)"
         )
         match = pattern.search(home_source)
         if match:
-            indent = home_source[match.start():].split("val db", 1)[0].splitlines()[-1] if False else "                "
             home.write_text(home_source[:match.start()] + home_replacement + home_source[match.end():], encoding="utf-8")
         elif "QBankDb(" in home_source or "homeStudyStats(" in home_source:
             raise SystemExit(f"Home progress DB path in {home} no longer matches a reviewed shape; refusing blind replacement")
