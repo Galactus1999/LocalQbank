@@ -116,6 +116,8 @@ internal class QBankDistributionIndexBuilder(context: Context) {
         val built: List<QBankDistributionBucket>
         if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
             val taxonomy = medicalTaxonomy ?: return QBankDistributionBuiltIndex(emptyList(), emptyMap(), emptyMap(), emptyMap(), rowsById)
+            // Reuse the canonical label set for every row and for the final 19-subject projection.
+            val canonicalSubjects = taxonomy.subjects()
             val assignments = sourceRows.mapNotNull { row ->
                 ensureActive()
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
@@ -146,7 +148,6 @@ internal class QBankDistributionIndexBuilder(context: Context) {
                     val score = best + evidence.drop(1).sumOf { it.score / 4 } + if (specific.isNotEmpty()) 24 else 0
                     subjectScores[subject] = maxOf(subjectScores[subject] ?: 0, score)
                 }
-                val canonicalSubjects = taxonomy.subjects()
                 lexicalEvidence.forEach { evidence ->
                     val canonicalSubject = MbbsSubjectVocabulary.resolveSubjectLabel(evidence.subject, canonicalSubjects)
                         ?: return@forEach
@@ -170,7 +171,7 @@ internal class QBankDistributionIndexBuilder(context: Context) {
                 subject to row
             }
             grouped = assignments.groupBy({ it.first }, { it.second })
-            built = taxonomy.subjects().map { subject ->
+            built = canonicalSubjects.map { subject ->
                 ensureActive()
                 val nodes = taxonomy.nodesForSubject(subject)
                 QBankDistributionBucket(
