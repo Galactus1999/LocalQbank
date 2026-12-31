@@ -135,6 +135,40 @@ def patch(root: Path) -> None:
         "setOnCheckedChangeListener{_,checked->BenOrbitOverlay.setEnabled(this,checked)}",
         "write Orbit setting through its owner")
 
+    # Callback guards must not swallow VM/linkage errors via runCatching(Throwable).
+    distribution_pipeline = root / BASE / "QBankDistributionIndexPipeline.kt"
+    replace_once(distribution_pipeline,
+        "                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }",
+        """                try { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                catch (error: Exception) { Log.w("QBankDistribution", "Background priority unavailable", error) }""",
+        "limit thread-priority fallback to recoverable exceptions")
+    replace_once(distribution_pipeline,
+        """                    runCatching { onResult(result) }
+                        .onFailure { Log.e("QBankDistribution", "Index result callback failed", it) }""",
+        """                    try { onResult(result) }
+                    catch (error: Exception) { Log.e("QBankDistribution", "Index result callback failed", error) }""",
+        "avoid swallowing fatal errors from result callbacks")
+    replace_once(distribution_pipeline,
+        "                if (isCurrent(ownerId, requestId)) runCatching { onError(error) }",
+        """                if (isCurrent(ownerId, requestId)) {
+                    try { onError(error) }
+                    catch (callbackError: Exception) { Log.e("QBankDistribution", "Index error callback failed", callbackError) }
+                }""",
+        "bound interrupted-request callback exception handling")
+    replace_once(distribution_pipeline,
+        """                    runCatching { onError(error) }
+                        .onFailure { Log.e("QBankDistribution", "Index error callback failed", it) }""",
+        """                    try { onError(error) }
+                    catch (callbackError: Exception) { Log.e("QBankDistribution", "Index error callback failed", callbackError) }""",
+        "bound index-error callback exception handling")
+    replace_once(distribution_pipeline,
+        "        rejected?.let { error -> runCatching { onError(error) } }",
+        """        rejected?.let { error ->
+            try { onError(error) }
+            catch (callbackError: Exception) { Log.e("QBankDistribution", "Rejected-request callback failed", callbackError) }
+        }""",
+        "bound executor-rejection callback exception handling")
+
     # Home progress is a dashboard projection; keep SQLite/repository access in DashboardManager.
     replace_once(managers,
         "    fun build():DashboardModel {",
