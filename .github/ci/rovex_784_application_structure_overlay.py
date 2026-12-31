@@ -79,8 +79,19 @@ def patch(root: Path) -> None:
     private val answerCommitLock = Any()""",
         "route sub-QBank progress reset through StudyStateRepository")
     replace_once(test_list,
-        "try { db.testProgressSummaries(sourceId) } finally { db.close() }",
-        "AppManagers.qbankLoading.readSectionProgressSummaries(sourceId)",
+        """                val summaries = try {
+                    val db = QBankDb(applicationContext)
+                    try { db.testProgressSummaries(sourceId) } finally { db.close() }
+                } catch (error: Exception) {
+                    android.util.Log.e("TestListActivity", "Progress summary load failed", error)
+                    emptyMap()
+                }""",
+        """                val summaries = try {
+                    AppManagers.qbankLoading.readSectionProgressSummaries(sourceId)
+                } catch (error: Exception) {
+                    android.util.Log.e("TestListActivity", "Progress summary load failed", error)
+                    emptyMap()
+                }""",
         "remove direct Activity database summary read")
     replace_once(test_list,
         "QBankDb(applicationContext).let { db -> try { db.resetTestProgress(test.id) } finally { db.close() } }",
