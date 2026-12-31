@@ -118,6 +118,7 @@ class BenQBankSftDatasetExporter {
         assert "lateinit var qbankDistributionIndex: QBankDistributionIndexBuilder" in managers
         assert "qbankDistributionIndex = QBankDistributionIndexBuilder(app)" in managers
         assert '"QBankDistributionLoadCoordinator"' in contracts
+        assert '"QBankWriteCoordinator"' in contracts
         assert '"QBankDistributionIndexBuilder"' in contracts
         assert "currentCoroutineContext()" in exporter and "coroutineContext.ensureActive()" in exporter
         assert "UUID.randomUUID()" in exporter and "workDir.deleteRecursively()" in exporter
