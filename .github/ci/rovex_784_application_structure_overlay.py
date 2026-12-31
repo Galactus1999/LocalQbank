@@ -218,13 +218,18 @@ def patch(root: Path) -> None:
     replace_once(ruthless,
         "if grep -RIn --include='*.kt' 'runBlocking' \"$ROOT/app/src/main\"; then fail=1; fi",
         """while IFS= read -r match; do
-  if [[ "$match" == *"/BenLiteRtLmGenerator.kt:"* && "$match" == *"runBlocking(nativeDispatcher)"* ]]; then
+  if [[ "$match" == *"/BenLiteRtLmGenerator.kt:"* && ( "$match" == *"import kotlinx.coroutines.runBlocking"* || "$match" == *"runBlocking(nativeDispatcher)"* ) ]]; then
     echo "RUNBLOCKING_ALLOWLIST=PASS (native cleanup is serialized on its dedicated worker)"
   else
     echo "UNSAFE_RUNBLOCKING: $match"
     fail=1
   fi
 done < <(grep -RIn --include='*.kt' 'runBlocking' "$ROOT/app/src/main" || true)
+native_generator="$ROOT/app/src/main/java/com/localqbank/library/BenLiteRtLmGenerator.kt"
+if [[ "$(grep -c 'runBlocking(' "$native_generator")" -ne 1 ]]; then
+  echo "UNSAFE_NATIVE_CLOSE_COUNT: expected exactly one dedicated native close barrier"
+  fail=1
+fi
 native_service="$ROOT/app/src/main/java/com/localqbank/library/BenInferenceProcessService.kt"
 if ! grep -Fq 'CoroutineScope(SupervisorJob() + Dispatchers.Default)' "$native_service" ||
    ! grep -Fq 'scope.launch { singleFlight.withLock { closeRuntimes() } }' "$native_service"; then
