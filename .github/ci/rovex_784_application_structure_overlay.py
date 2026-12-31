@@ -237,6 +237,12 @@ fi""",
 ! grep -q 'QBankDb(' "$HOME" || fail "Home still owns a direct dashboard database load"
 grep -q 'fun homeProgressSnapshot' "$ROOT/app/src/main/java/com/localqbank/library/AppManagers.kt" || fail "DashboardManager Home progress projection missing" """,
         "verify Home delegates its distinct progress projection to DashboardManager")
+    qbank_contention_audit = root / "tools/verify_phase1_qbank_contention.sh"
+    replace_once(qbank_contention_audit,
+        "grep -Fq 'loadLibrarySources(forceRefresh = forceRefresh)' \"$LIB\" || fail 'QBank library still uses old callback path'",
+        "grep -Eq 'loadLibrarySources\\([[:space:]]*forceRefresh[[:space:]]*=[[:space:]]*forceRefresh' \"$LIB\" || fail 'QBank library still uses old callback path'",
+        "make QBank catalog callback audit insensitive to valid multiline formatting")
+
     defect_audit = root / "tools/verify_defect_regressions.sh"
     replace_once(defect_audit,
         "grep -Fq 'beginProgressMetaTransaction(resumeTestId, nextPosition' \"$PROGRESS\" || fail \"Answer resume position checkpoint missing\"",
