@@ -79,8 +79,17 @@ internal class MbbsSubjectVocabulary private constructor(
             return matches.singleOrNull()
         }
 
-        fun load(context: Context): MbbsSubjectVocabulary =
-            context.applicationContext.assets.open("mbbs_subject_vocabulary.tsv").use(::parse)
+        @Volatile private var cachedVocabulary: MbbsSubjectVocabulary? = null
+
+        /** The immutable 732-term index is parsed once per process, not once per screen rebuild. */
+        fun load(context: Context): MbbsSubjectVocabulary {
+            cachedVocabulary?.let { return it }
+            return synchronized(this) {
+                cachedVocabulary ?: context.applicationContext.assets
+                    .open("mbbs_subject_vocabulary.tsv").use(::parse)
+                    .also { cachedVocabulary = it }
+            }
+        }
 
         internal fun parse(input: InputStream): MbbsSubjectVocabulary =
             BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
