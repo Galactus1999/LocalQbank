@@ -59,6 +59,9 @@ val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
         (root / "tools/verify_performance_search_architecture.sh").write_text(
             'grep -q \'loadDashboardRows\' "$HOME" || fail "Home still owns a direct dashboard database load"\\n',
             encoding="utf-8")
+        (root / "tools/verify_phase1_qbank_contention.sh").write_text(
+            "grep -Fq 'loadLibrarySources(forceRefresh = forceRefresh)' \\"$LIB\\" || fail 'QBank library still uses old callback path'\\n",
+            encoding="utf-8")
         (root / "tools/verify_defect_regressions.sh").write_text(
             'grep -Fq \'beginProgressMetaTransaction(resumeTestId, nextPosition\' "$PROGRESS" || fail "Answer resume position checkpoint missing"\\n',
             encoding="utf-8")
@@ -125,6 +128,7 @@ class BenQBankSftDatasetExporter {
         ruthless = (root / "tools/ruthless_audit.sh").read_text()
         performance_audit = (root / "tools/verify_performance_search_architecture.sh").read_text()
         defect_audit = (root / "tools/verify_defect_regressions.sh").read_text()
+        qbank_contention_audit = (root / "tools/verify_phase1_qbank_contention.sh").read_text()
         assert "AppManagers.qbankDistributionIndex" in activity
         assert "QBankDistributionIndexBuilder(applicationContext)" not in activity
         assert "internal lateinit var qbankDistributionIndex: QBankDistributionIndexBuilder" in managers
@@ -161,6 +165,7 @@ class BenQBankSftDatasetExporter {
         assert "AppManagers.dashboard.homeProgressSnapshot" in performance_audit
         assert '! grep -q \'QBankDb(\' "$HOME"' in performance_audit
         assert r"beginProgressMetaTransaction\(resumeTestId,[[:space:]]*nextPosition" in defect_audit
+        assert "loadLibrarySources\\([[:space:]]*forceRefresh" in qbank_contention_audit
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         module.patch(root)
         after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
