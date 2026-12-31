@@ -171,7 +171,22 @@ def patch(root: Path) -> None:
 
     # Home progress is a dashboard projection; keep SQLite/repository access in DashboardManager.
     replace_once(managers,
-        "    fun build():DashboardModel {",
+        "    fun bookmarkCounts(): Map<String, Int> {
+        val db = QBankDb(context.applicationContext)
+        return try { db.bookmarkCounts() } finally { db.close() }
+    }
+
+    fun dailyWeeklyGoals(): Pair<Int, Int> =
+        MainRepository(context.applicationContext).use { it.dailyGoal() to it.weeklyGoal() }
+
+    fun updateStudyGoals(dailyGoal: Int, weeklyGoal: Int): Boolean =
+        MainRepository(context.applicationContext).use {
+            it.setDailyGoal(dailyGoal)
+            it.setWeeklyGoal(weeklyGoal)
+            true
+        }
+
+    fun build():DashboardModel {",
         """    data class HomeProgressSnapshot(
         val stats: QBankDb.HomeStudyStats,
         val dailyGoal: Int,
@@ -182,14 +197,25 @@ def patch(root: Path) -> None:
         val app = context.applicationContext
         val db = QBankDb(app)
         val stats = try { db.homeStudyStats(todayStart, weekStart, graphStart) } finally { db.close() }
-        val goals = MainRepository(app)
-        val goalValues = try { goals.dailyGoal() to goals.weeklyGoal() } finally { goals.close() }
+        val goalValues = dailyWeeklyGoals()
         return HomeProgressSnapshot(stats, goalValues.first, goalValues.second)
     }
 
     fun build():DashboardModel {""",
         "move Home progress query into DashboardManager")
     home = root / BASE / "RovexHomeRevolution.kt"
+    replace_once(home,
+        "                val counts=runCatching { QBankDb(a.applicationContext).let { db -> try { db.bookmarkCounts() } finally { db.close() } } }\n                .getOrDefault(emptyMap())",
+        "                val counts=runCatching { AppManagers.dashboard.bookmarkCounts() }.getOrDefault(emptyMap())",
+        "route Home bookmark and goal persistence through DashboardManager")
+    replace_once(home,
+        "                val goals=runCatching { MainRepository(a.applicationContext).use { it.dailyGoal() to it.weeklyGoal() } }.getOrNull()",
+        "                val goals=runCatching { AppManagers.dashboard.dailyWeeklyGoals() }.getOrNull()",
+        "route Home bookmark and goal persistence through DashboardManager")
+    replace_once(home,
+        "                    val ok=runCatching { MainRepository(a.applicationContext).use { it.setDailyGoal(dailyValue);it.setWeeklyGoal(weeklyValue) };true }.getOrDefault(false)",
+        "                    val ok=runCatching { AppManagers.dashboard.updateStudyGoals(dailyValue,weeklyValue) }.getOrDefault(false)",
+        "route Home bookmark and goal persistence through DashboardManager")
     home_source = home.read_text(encoding="utf-8")
     home_replacement = """                val home = AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)
                 val stats = home.stats
