@@ -137,8 +137,8 @@ class BenQBankSftDatasetExporter {
         assert "fun homeProgressSnapshot(todayStart: Long" in managers
         assert 'for(attemptin0until3)' in ruthless
         assert "AppManagers.dashboard.homeProgressSnapshot" in performance_audit
-        assert "QBankDb(" not in performance_audit.split('grep -q \'fun homeProgressSnapshot\'')[0]
-        assert "beginProgressMetaTransaction\\\\(resumeTestId,[[:space:]]*nextPosition" in defect_audit
+        assert '! grep -q \'QBankDb(\' "$HOME"' in performance_audit
+        assert r"beginProgressMetaTransaction\\(resumeTestId,[[:space:]]*nextPosition" in defect_audit
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         module.patch(root)
         after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
