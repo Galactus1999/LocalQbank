@@ -43,6 +43,9 @@ def main():
  </DescriptorRecord>
 </DescriptorRecordSet>""", encoding="utf-8")
             mapping = module.read_crosswalk(crosswalk)
+            assert module.normalize("Otorhinolaryngologic-Diseases") == "otorhinolaryngologic diseases"
+            assert "otorhinolaryngologic diseases" in mapping
+            assert len(module.sha256_file(xml)) == 64
             rows = {}
             count, ids, matched = module.parse_mesh(xml, 2026, mapping, rows)
             assert count == 2
