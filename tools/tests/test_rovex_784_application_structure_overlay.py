@@ -28,6 +28,16 @@ def main():
             '        ManagerContract("RovexOnlineSyncCoordinator", listOf("committed quiz/flashcard events"), listOf("queued online study-event sync"),\n'
             '            listOf("online sync subscription only"), "ignore online failure; preserve local study state", "event callback only; network work remains queued/offline-safe"),\n',
             encoding="utf-8")
+        (base / "QBankDistributionIndexPipeline.kt").write_text("""class QBankDistributionLoadCoordinator {
+                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                    runCatching { onResult(result) }
+                        .onFailure { Log.e("QBankDistribution", "Index result callback failed", it) }
+                if (isCurrent(ownerId, requestId)) runCatching { onError(error) }
+                    runCatching { onError(error) }
+                        .onFailure { Log.e("QBankDistribution", "Index error callback failed", it) }
+        rejected?.let { error -> runCatching { onError(error) } }
+}
+""", encoding="utf-8")
         (base / "QBankLoadingEngine.kt").write_text("""class QBankLoadingEngine {
     fun loadSectionMetadata(sourceId: Long, onLoaded: (SectionMetadata) -> Unit) {
 }
@@ -119,6 +129,9 @@ class BenQBankSftDatasetExporter {
         assert "qbankDistributionIndex = QBankDistributionIndexBuilder(app)" in managers
         assert '"QBankDistributionLoadCoordinator"' in contracts
         assert '"QBankWriteCoordinator"' in contracts
+        distribution_pipeline = (base / "QBankDistributionIndexPipeline.kt").read_text()
+        assert "runCatching" not in distribution_pipeline
+        assert "catch (callbackError: Exception)" in distribution_pipeline
         assert '"QBankDistributionIndexBuilder"' in contracts
         assert "currentCoroutineContext()" in exporter and "coroutineContext.ensureActive()" in exporter
         assert "UUID.randomUUID()" in exporter and "workDir.deleteRecursively()" in exporter
