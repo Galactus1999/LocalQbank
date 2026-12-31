@@ -49,6 +49,14 @@ internal object ApkgImportSafetyPolicy {
 """
     replace_once(file, imp, policy, "add bounded stream policy")
     replace_once(file,
+        "        context.contentResolver.openInputStream(uri).use { input ->\n",
+        "        try {\n            context.contentResolver.openInputStream(uri).use { input ->\n",
+        "clean partial APKG archive on staging failure")
+    replace_once(file,
+        "        }\n        checkCancelled(control)\n        check(temp.renameTo(work))",
+        "        }\n            checkCancelled(control)\n        } catch (error: Exception) {\n            temp.delete()\n            throw error\n        }\n        check(temp.renameTo(work))",
+        "remove partial APKG on cancellation or copy failure")
+    replace_once(file,
         "        if (declaredSize > 0L) checkFreeSpaceForApkg(context, declaredSize)\n",
         """        require(declaredSize <= 0L || declaredSize <= ApkgImportSafetyPolicy.MAX_ARCHIVE_BYTES) {
             "APKG archive exceeds the configured import safety limit."
