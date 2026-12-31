@@ -39,6 +39,91 @@ def patch(root: Path) -> None:
         '        ManagerContract("RovexOnlineSyncCoordinator", listOf("committed quiz/flashcard events"), listOf("queued online study-event sync"),\n            listOf("online sync subscription only"), "ignore online failure; preserve local study state", "event callback only; network work remains queued/offline-safe"),\n        ManagerContract("QBankDistributionIndexBuilder", listOf("exam track", "imported QBank metadata"), listOf("immutable subject/topic projection"), emptyList(), "fail closed; Imported QBanks remain accessible", "background executor only; metadata/progress projection; no question bodies or writes"),\n        ManagerContract("QBankDistributionLoadCoordinator", listOf("owner/request IDs", "metadata cache key"), listOf("latest distribution index"), listOf("bounded four-entry process cache and per-owner request state"), "cancel superseded work; stale results never publish", "single bounded background worker; callbacks are dispatched to the UI thread"),\n',
         "document QBank distribution ownership and failure policy")
 
+    # Keep persistence access behind the existing QBank loading and study-state owners.
+    qbank_loader = root / BASE / "QBankLoadingEngine.kt"
+    study_core = root / BASE / "StudyCore.kt"
+    test_list = root / BASE / "TestListActivity.kt"
+    replace_once(qbank_loader,
+        "    fun loadSectionMetadata(sourceId: Long, onLoaded: (SectionMetadata) -> Unit) {",
+        """    /** Worker-thread QBank progress summary read; callers must not invoke this on the UI thread. */
+    fun readSectionProgressSummaries(sourceId: Long): Map<String, ProgressSummary> {
+        require(sourceId > 0L) { "Invalid QBank source id" }
+        val db = QBankDb(app)
+        return try { db.testProgressSummaries(sourceId) } finally { db.close() }
+    }
+
+    /** Worker-thread metadata update through the canonical QBank cache owner. */
+    fun updateTestMetadata(sourceId: Long, testId: String, title: String, seriesNumber: String): Boolean {
+        require(sourceId > 0L) { "Invalid QBank source id" }
+        val db = QBankDb(app)
+        val updated = try { db.updateTestMetadata(testId, title, seriesNumber) } finally { db.close() }
+        if (updated) invalidate(sourceId)
+        return updated
+    }
+
+    fun loadSectionMetadata(sourceId: Long, onLoaded: (SectionMetadata) -> Unit) {""",
+        "centralize QBank test metadata and progress reads")
+    replace_once(study_core,
+        "    private val answerCommitLock = Any()",
+        """    /** Reset exactly one sub-QBank through the canonical study-state facade. */
+    fun resetTestProgress(testId: String): Boolean {
+        return try {
+            val db = QBankDb(app)
+            try { db.resetTestProgress(testId) } finally { db.close() }
+        } catch (error: Exception) {
+            ProductionCrashReporter.recordNonFatal(error, "STUDY_TEST_PROGRESS_RESET")
+            false
+        }
+    }
+
+    private val answerCommitLock = Any()""",
+        "route sub-QBank progress reset through StudyStateRepository")
+    replace_once(test_list,
+        "try { db.testProgressSummaries(sourceId) } finally { db.close() }",
+        "AppManagers.qbankLoading.readSectionProgressSummaries(sourceId)",
+        "remove direct Activity database summary read")
+    replace_once(test_list,
+        "QBankDb(applicationContext).let { db -> try { db.resetTestProgress(test.id) } finally { db.close() } }",
+        "AppManagers.studyState.resetTestProgress(test.id)",
+        "remove direct Activity database reset")
+    replace_once(test_list,
+        "QBankDb(applicationContext).let { workerDb -> try { workerDb.updateTestMetadata(test.id,name.text.toString(),series.text.toString()) } finally { workerDb.close() } }",
+        "AppManagers.qbankLoading.updateTestMetadata(sourceId, test.id, name.text.toString(), series.text.toString())",
+        "remove direct Activity database metadata write")
+    replace_once(test_list,
+        "if(ok){AppManagers.qbankLoading.invalidate(sourceId);Toast.makeText(this,\"Subquestion bank updated\"",
+        "if(ok){Toast.makeText(this,\"Subquestion bank updated\"",
+        "avoid duplicate QBank cache invalidation")
+
+    orbit = root / BASE / "BenOrbitOverlay.kt"
+    mini_cpm = root / BASE / "MiniCpmWorkspaceActivity.kt"
+    replace_once(orbit,
+        "import android.content.Intent\n",
+        "import android.content.Context\nimport android.content.Intent\n",
+        "import Orbit preference context")
+    replace_once(orbit,
+        "        private const val OVERLAY_TAG = \"rovex.orbit.overlay\"\n        fun attach(activity: Activity) {\n            if (!activity.getSharedPreferences(\"rovex_orbit\",0).getBoolean(\"enabled\",true)) { detach(activity); return }",
+        """        private const val OVERLAY_TAG = "rovex.orbit.overlay"
+        fun isEnabled(context: Context): Boolean =
+            context.getSharedPreferences("rovex_orbit", Context.MODE_PRIVATE).getBoolean("enabled", true)
+
+        fun setEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("rovex_orbit", Context.MODE_PRIVATE)
+                .edit().putBoolean("enabled", enabled).apply()
+        }
+
+        fun attach(activity: Activity) {
+            if (!isEnabled(activity)) { detach(activity); return }""",
+        "centralize Orbit preference ownership")
+    replace_once(mini_cpm,
+        'isChecked=getSharedPreferences("rovex_orbit",MODE_PRIVATE).getBoolean("enabled",true)',
+        "isChecked=BenOrbitOverlay.isEnabled(this)",
+        "read Orbit setting through its owner")
+    replace_once(mini_cpm,
+        'setOnCheckedChangeListener{_,checked->getSharedPreferences("rovex_orbit",MODE_PRIVATE).edit().putBoolean("enabled",checked).apply()}',
+        "setOnCheckedChangeListener{_,checked->BenOrbitOverlay.setEnabled(this,checked)}",
+        "write Orbit setting through its owner")
+
     replace_once(exporter,
         "import kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.withContext\n",
         "import kotlinx.coroutines.CancellationException\nimport kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.currentCoroutineContext\nimport kotlinx.coroutines.ensureActive\nimport kotlinx.coroutines.withContext\n",
