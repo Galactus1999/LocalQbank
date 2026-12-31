@@ -250,9 +250,8 @@ grep -q 'fun homeProgressSnapshot' "$ROOT/app/src/main/java/com/localqbank/libra
             train.delete()
             validation.delete()
             manifest.delete()""",
-        """            qbank.close()
-            workDir.deleteRecursively()""",
-        "clean only the current export workspace")
+        """            try { qbank.close() } finally { workDir.deleteRecursively() }""",
+        "guarantee export workspace cleanup even if DB close fails")
 
     print("PASS: Phase 784 centralizes index ownership, registers coordinator contracts, and hardens SFT export cancellation/concurrency.")
 
