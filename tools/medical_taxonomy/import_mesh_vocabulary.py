@@ -95,6 +95,13 @@ def read_base(path: Path | None):
 def normalize(value: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", value.casefold())).strip()
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
 def parse_mesh(path: Path, year: int, crosswalk, base_rows):
     opener = gzip.open if path.suffix == ".gz" else open
     matched = defaultdict(set)
