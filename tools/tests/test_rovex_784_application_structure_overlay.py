@@ -54,6 +54,12 @@ val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
         (root / "tools").mkdir(exist_ok=True)
         (root / "tools/ruthless_audit.sh").write_text(
             'if "for(attempt in 0 until 3)" not in compact:\\n', encoding="utf-8")
+        # The static audit intentionally allows only the dedicated native close barrier.
+        (base / "BenLiteRtLmGenerator.kt").write_text(
+            "runBlocking(nativeDispatcher)\\n", encoding="utf-8")
+        (base / "BenInferenceProcessService.kt").write_text(
+            "CoroutineScope(SupervisorJob() + Dispatchers.Default)\\n"
+            "scope.launch { singleFlight.withLock { closeRuntimes() } }\\n", encoding="utf-8")
         (root / "tools/verify_performance_search_architecture.sh").write_text(
             'grep -q \'loadDashboardRows\' "$HOME" || fail "Home still owns a direct dashboard database load"\\n',
             encoding="utf-8")
@@ -160,6 +166,8 @@ class BenQBankSftDatasetExporter {
         assert "QBankDb(" not in home and "MainRepository(" not in home
         assert "fun homeProgressSnapshot(todayStart: Long" in managers
         assert 'for(attemptin0until3)' in ruthless
+        assert "RUNBLOCKING_ALLOWLIST=PASS" in ruthless
+        assert "BenLiteRtLmGenerator.kt" in ruthless
         assert "AppManagers.dashboard.homeProgressSnapshot" in performance_audit
         assert '! grep -q \'QBankDb(\' "$HOME"' in performance_audit
         assert r"beginProgressMetaTransaction\(resumeTestId,[[:space:]]*nextPosition" in defect_audit
