@@ -11,7 +11,7 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
         return
     count = source.count(old)
     if count != 1:
-        raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
+        raise SystemExit(f"{label} in {path}: expected exactly one anchor, found {count}")
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
 def patch(root: Path) -> None:
@@ -145,16 +145,25 @@ def patch(root: Path) -> None:
     fun build():DashboardModel {""",
         "move Home progress query into DashboardManager")
     home = root / BASE / "RovexHomeRevolution.kt"
-    replace_once(home,
-        """                val db = QBankDb(a.applicationContext)
-                val stats = try { db.homeStudyStats(todayStart, weekStart, graphStart) } finally { db.close() }
-                val goals=MainRepository(a.applicationContext)
-                val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()""",
-        """                val home = AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)
+    home_source = home.read_text(encoding="utf-8")
+    home_replacement = """                val home = AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)
                 val stats = home.stats
                 val daily = home.dailyGoal
-                val weekly = home.weeklyGoal""",
-        "route Home progress reads through canonical dashboard owner")
+                val weekly = home.weeklyGoal"""
+    if "AppManagers.dashboard.homeProgressSnapshot(todayStart, weekStart, graphStart)" not in home_source:
+        import re
+        pattern = re.compile(
+            r"(?m)^[ \\t]*val db = QBankDb\\(a\\.applicationContext\\)\\s*\\n"
+            r"[ \\t]*val stats = try \\{ db\\.homeStudyStats\\(todayStart,\\s*weekStart,\\s*graphStart\\) \\} finally \\{ db\\.close\\(\\) \\}\\s*\\n"
+            r"[ \\t]*val goals=MainRepository\\(a\\.applicationContext\\)\\s*\\n"
+            r"[ \\t]*val daily=goals\\.dailyGoal\\(\\);val weekly=goals\\.weeklyGoal\\(\\);goals\\.close\\(\\)"
+        )
+        match = pattern.search(home_source)
+        if match:
+            indent = home_source[match.start():].split("val db", 1)[0].splitlines()[-1] if False else "                "
+            home.write_text(home_source[:match.start()] + home_replacement + home_source[match.end():], encoding="utf-8")
+        elif "QBankDb(" in home_source or "homeStudyStats(" in home_source:
+            raise SystemExit(f"Home progress DB path in {home} no longer matches a reviewed shape; refusing blind replacement")
 
     # Repair false-negative static gates: normalize source whitespace before asserting Kotlin calls.
     ruthless = root / "tools/ruthless_audit.sh"
