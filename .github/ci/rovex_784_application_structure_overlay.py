@@ -205,8 +205,8 @@ def patch(root: Path) -> None:
         "move Home progress query into DashboardManager")
     home = root / BASE / "RovexHomeRevolution.kt"
     replace_once(home,
-        "                val counts=runCatching { QBankDb(a.applicationContext).let { db -> try { db.bookmarkCounts() } finally { db.close() } } }\n                .getOrDefault(emptyMap())",
-        "                val counts=runCatching { AppManagers.dashboard.bookmarkCounts() }.getOrDefault(emptyMap())",
+        "            val counts=runCatching { QBankDb(a.applicationContext).let { db -> try { db.bookmarkCounts() } finally { db.close() } } }\n                .getOrDefault(emptyMap())",
+        "            val counts=runCatching { AppManagers.dashboard.bookmarkCounts() }.getOrDefault(emptyMap())",
         "route Home bookmark and goal persistence through DashboardManager")
     replace_once(home,
         "                val goals=runCatching { MainRepository(a.applicationContext).use { it.dailyGoal() to it.weeklyGoal() } }.getOrNull()",
