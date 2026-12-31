@@ -50,10 +50,13 @@ val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
         (root / "tools/verify_defect_regressions.sh").write_text(
             'grep -Fq \'beginProgressMetaTransaction(resumeTestId, nextPosition\' "$PROGRESS" || fail "Answer resume position checkpoint missing"\\n',
             encoding="utf-8")
-        (base / "TestListActivity.kt").write_text("""val summaries = try {
-    val db = QBankDb(applicationContext)
-    try { db.testProgressSummaries(sourceId) } finally { db.close() }
-} catch (error: Exception) { emptyMap() }
+        (base / "TestListActivity.kt").write_text("""                val summaries = try {
+                    val db = QBankDb(applicationContext)
+                    try { db.testProgressSummaries(sourceId) } finally { db.close() }
+                } catch (error: Exception) {
+                    android.util.Log.e("TestListActivity", "Progress summary load failed", error)
+                    emptyMap()
+                }
 val reset = QBankDb(applicationContext).let { db -> try { db.resetTestProgress(test.id) } finally { db.close() } }
 val update = QBankDb(applicationContext).let { workerDb -> try { workerDb.updateTestMetadata(test.id,name.text.toString(),series.text.toString()) } finally { workerDb.close() } }
 if(ok){AppManagers.qbankLoading.invalidate(sourceId);Toast.makeText(this,"Subquestion bank updated"
