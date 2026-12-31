@@ -135,6 +135,17 @@ def patch(root: Path) -> None:
         "setOnCheckedChangeListener{_,checked->BenOrbitOverlay.setEnabled(this,checked)}",
         "write Orbit setting through its owner")
 
+    # Inside Switch.apply / its listener, bare 'this' is the Switch, not an Android Context.
+    # The Orbit API deliberately accepts Context, so bind both calls to the owning Activity.
+    replace_once(mini_cpm,
+        "BenOrbitOverlay.isEnabled(this)",
+        "BenOrbitOverlay.isEnabled(this@MiniCpmWorkspaceActivity)",
+        "pass Activity context to Orbit preference reader")
+    replace_once(mini_cpm,
+        "BenOrbitOverlay.setEnabled(this,checked)",
+        "BenOrbitOverlay.setEnabled(this@MiniCpmWorkspaceActivity,checked)",
+        "pass Activity context to Orbit preference writer")
+
     # Home progress is a dashboard projection; keep SQLite/repository access in DashboardManager.
     replace_once(managers,
         "    fun build():DashboardModel {",
