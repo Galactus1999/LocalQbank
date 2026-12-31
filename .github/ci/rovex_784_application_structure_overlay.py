@@ -215,6 +215,23 @@ def patch(root: Path) -> None:
         'if "for(attempt in 0 until 3)" not in compact:',
         'if "for(attemptin0until3)" not in compact:',
         "make bounded retry audit whitespace-consistent")
+    replace_once(ruthless,
+        "if grep -RIn --include='*.kt' 'runBlocking' \"$ROOT/app/src/main\"; then fail=1; fi",
+        """while IFS= read -r match; do
+  if [[ "$match" == *"/BenLiteRtLmGenerator.kt:"* && "$match" == *"runBlocking(nativeDispatcher)"* ]]; then
+    echo "RUNBLOCKING_ALLOWLIST=PASS (native cleanup is serialized on its dedicated worker)"
+  else
+    echo "UNSAFE_RUNBLOCKING: $match"
+    fail=1
+  fi
+done < <(grep -RIn --include='*.kt' 'runBlocking' "$ROOT/app/src/main" || true)
+native_service="$ROOT/app/src/main/java/com/localqbank/library/BenInferenceProcessService.kt"
+if ! grep -Fq 'CoroutineScope(SupervisorJob() + Dispatchers.Default)' "$native_service" ||
+   ! grep -Fq 'scope.launch { singleFlight.withLock { closeRuntimes() } }' "$native_service"; then
+  echo "UNSAFE_NATIVE_CLOSE_CONTEXT: expected worker-confined close call"
+  fail=1
+fi""",
+        "allow only the verified worker-confined native runtime close barrier")
     performance_audit = root / "tools/verify_performance_search_architecture.sh"
     replace_once(performance_audit,
         "grep -q 'loadDashboardRows' \"$HOME\" || fail \"Home still owns a direct dashboard database load\"",
