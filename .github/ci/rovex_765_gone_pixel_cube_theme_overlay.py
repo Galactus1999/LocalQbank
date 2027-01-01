@@ -253,6 +253,20 @@ def patch(root):
         val card = when (ThemeManager.get(c)) {
             ThemeManager.LIGHT -> 0.15f
             ThemeManager.PIXEL -> 0.18f""","Pixel motion visibility")
+    home_text = home.read_text(encoding="utf-8")
+    for old_asset, new_asset in (
+        ("rovex_pixel10_panels_v2", "rovex_pixel_gone_cube_panels_v1"),
+        ("R.raw.rovex_pixel10_panels", "R.raw.rovex_gone_cube_panels"),
+        ("pixel:pixel10-panels:v2", "pixel:gone-cube-panels:v1"),
+    ):
+        old_count, new_count = home_text.count(old_asset), home_text.count(new_asset)
+        if old_count == 2 and new_count == 0:
+            home_text = home_text.replace(old_asset, new_asset)
+        elif old_count == 0 and new_count == 2:
+            pass
+        else:
+            raise SystemExit(f"FATAL G-ONE Pixel animation migration is ambiguous: {old_asset} old={old_count} new={new_count}")
+    home.write_text(home_text, encoding="utf-8")
     once(home,"""            val first = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accent(c) else RovexColorFlowTextView.colorOne(c)
             val second = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
             setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second)
