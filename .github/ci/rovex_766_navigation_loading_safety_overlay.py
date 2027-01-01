@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verified runner for the chunked, source-controlled Phase 766 overlay payload."""
 from pathlib import Path
+import ast
 import base64
 import gzip
 import hashlib
@@ -101,6 +102,42 @@ if pre_dashboard_test.is_file():
     if wrapped_test in pre_test and payload_test not in pre_test:
         pre_test = pre_test.replace(wrapped_test, payload_test, 1)
         pre_dashboard_test.write_text(pre_test, encoding="utf-8")
+
+# The v8.3.761 distribution screen already implements the Phase 766 failure/retry
+# contract, but with newer wording/formatting than the historical exact-text anchor.
+# Verify the actual behavior and omit only that obsolete migration call; do not
+# weaken the payload's other source transformations or the idempotence audit.
+distribution_dashboard = pre_target / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt"
+if distribution_dashboard.is_file():
+    distribution_text = distribution_dashboard.read_text(encoding="utf-8")
+    distribution_retry_contract = (
+        'onError = { error ->' in distribution_text
+        and 'generation != loadGeneration' in distribution_text
+        and 'ProductionCrashReporter.recordNonFatal(error, "QBANK_DASHBOARD_LOAD")' in distribution_text
+        and 'status.text = "Could not load your QBank data.' in distribution_text
+        and 'click = { loadRows() }' in distribution_text
+        and 'isLoading = false' in distribution_text
+    )
+    if distribution_retry_contract:
+        tree = ast.parse(source)
+        parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        matching_calls = [
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "replace_once"
+            and any(isinstance(arg, ast.Constant) and arg.value == "render QBank dashboard failure and retry affordance" for arg in node.args)
+        ]
+        if len(matching_calls) != 1:
+            raise SystemExit(f"Phase 766 expected one dashboard retry migration call; found {len(matching_calls)}")
+        call = matching_calls[0]
+        statement = parents.get(call)
+        if not isinstance(statement, ast.Expr) or statement.value is not call:
+            raise SystemExit("Phase 766 dashboard retry migration is not a standalone statement")
+        source_lines = source.splitlines(keepends=True)
+        del source_lines[statement.lineno - 1:statement.end_lineno]
+        source = "".join(source_lines)
+        print("PASS: verified existing QBank distribution failure/retry contract; skipped obsolete exact-text migration")
 
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(source, f"{__file__}<verified-payload>", "exec"), scope)
