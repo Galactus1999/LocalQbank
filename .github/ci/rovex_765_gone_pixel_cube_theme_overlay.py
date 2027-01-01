@@ -376,7 +376,11 @@ def patch(root):
     # Phase 762 renamed this test while replacing its original visual contract.
     # Normalize by method boundary, not by requiring one historical body to survive.
     new_signature = '    @Test fun pixelSurfacesUseContrastSafeChromaticMaterialOnlyForProminentPanels() {'
-    if new_signature not in s:
+    if s.count(new_signature) > 1:
+        raise SystemExit("FATAL Pixel surface regression method is duplicated")
+    if new_signature in s:
+        start = s.index(new_signature)
+    else:
         legacy_signatures = (
             '    @Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested() {',
             '    @Test fun allPixelSurfacesUseBoldChromaticMaterial() {',
@@ -386,15 +390,15 @@ def patch(root):
         if len(starts) != 1:
             raise SystemExit("FATAL Pixel surface regression method boundary is missing or ambiguous")
         start = starts[0]
-        end = s.find("\n    @Test", start + 1)
-        if end < 0:
-            end = s.rfind("\n}")
-        if end <= start:
-            raise SystemExit("FATAL Pixel surface regression method end boundary is invalid")
+    end = s.find("\n    @Test", start + 1)
+    if end < 0:
+        end = s.rfind("\n}")
+    if end <= start:
+        raise SystemExit("FATAL Pixel surface regression method end boundary is invalid")
+    current_method = s[start:end].strip()
+    if current_method != new.strip():
         s = s[:start] + new + "\n" + s[end:]
         reg.write_text(s, encoding="utf-8")
-    elif s.count(new_signature) != 1 or new.strip() not in s:
-        raise SystemExit("FATAL contrast-safe Pixel surface regression contract drifted")
     # Keep the generated source test aligned with the deliberate G-ONE palette change.
     # This is a stale expectation, not a reason to roll back the requested red/yellow palette.
     profile_test=root/T/"RovexThemeProfileTest.kt"
