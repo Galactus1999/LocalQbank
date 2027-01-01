@@ -174,6 +174,50 @@ if section_dashboard.is_file():
         source = "".join(source_lines)
         print("PASS: verified Exception-only flashcard summary recovery and unavailable sentinel; skipped obsolete migration")
 
+# Source progress reset runs on a worker. Kotlin runCatching catches Throwable,
+# which can turn VM-fatal Errors into an ordinary "reset failed" result. Narrow
+# recovery to Exception and preserve interruption instead of swallowing it.
+reset_activity = pre_target / "app/src/main/java/com/localqbank/library/MainQBankLibraryActivity.kt"
+if reset_activity.is_file():
+    reset_text = reset_activity.read_text(encoding="utf-8")
+    old_reset = "val ok = runCatching { MainRepository(applicationContext).use { it.resetSourceProgress(source.id) } }.getOrDefault(false)"
+    new_reset = """val ok = try {
+                        MainRepository(applicationContext).use { it.resetSourceProgress(source.id) }
+                    } catch (error: Exception) {
+                        if (error is InterruptedException) Thread.currentThread().interrupt()
+                        android.util.Log.e("MainQBankLibraryActivity", "Source progress reset failed", error)
+                        ProductionCrashReporter.recordNonFatal(error, "QBANK_SOURCE_PROGRESS_RESET")
+                        false
+                    }"""
+    if old_reset in reset_text:
+        if reset_text.count(old_reset) != 1:
+            raise SystemExit("Phase 766 source progress reset anchor is ambiguous")
+        reset_text = reset_text.replace(old_reset, new_reset, 1)
+        reset_activity.write_text(reset_text, encoding="utf-8")
+    elif new_reset not in reset_text:
+        raise SystemExit("Phase 766 source progress reset implementation is neither the old nor verified safe form")
+
+    if new_reset in reset_text:
+        tree = ast.parse(source)
+        parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        matching_calls = [
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "replace_once"
+            and any(isinstance(arg, ast.Constant) and arg.value == "do not swallow fatal progress reset errors" for arg in node.args)
+        ]
+        if len(matching_calls) != 1:
+            raise SystemExit(f"Phase 766 expected one progress-reset migration call; found {len(matching_calls)}")
+        call = matching_calls[0]
+        statement = parents.get(call)
+        if not isinstance(statement, ast.Expr) or statement.value is not call:
+            raise SystemExit("Phase 766 progress-reset migration is not a standalone statement")
+        source_lines = source.splitlines(keepends=True)
+        del source_lines[statement.lineno - 1:statement.end_lineno]
+        source = "".join(source_lines)
+        print("PASS: source progress reset now catches Exception only and preserves interruption; skipped obsolete exact-text migration")
+
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(source, f"{__file__}<verified-payload>", "exec"), scope)
 
