@@ -34,6 +34,10 @@ if actual != EXPECTED_SOURCE_SHA256:
 source = source_bytes.decode("utf-8")
 source_lines = source.splitlines()
 for index, line in enumerate(source_lines):
+    if "render QBank dashboard failure and retry affordance" in line:
+        print("PHASE766_DASHBOARD_PATCH_CONTEXT:")
+        print("\\n".join(source_lines[max(0, index - 12):min(len(source_lines), index + 10)]))
+for index, line in enumerate(source_lines):
     if "increment release version code" in line:
         print("PHASE766_VERSION_GUARD_CONTEXT:")
         print("\\n".join(source_lines[max(0, index - 5):min(len(source_lines), index + 7)]))
