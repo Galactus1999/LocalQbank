@@ -26,7 +26,8 @@ except Exception as error:
     raise SystemExit(f"Phase 766 overlay payload is unreadable: {error}")
 
 # Emit the exact source-level version contract when the payload carries a version guard.
-source_lines = source.decode("utf-8").splitlines()
+source = source.decode("utf-8")
+source_lines = source.splitlines()
 for index, line in enumerate(source_lines):
     if "increment release version code" in line:
         print("PHASE766_VERSION_GUARD_CONTEXT:")
