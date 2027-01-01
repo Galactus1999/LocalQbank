@@ -622,6 +622,25 @@ def normalize_context_regression_tests(project: Path) -> None:
         if portable.count(old_budget) != 1 or new_budget in portable:
             fail("MiniCPM prompt-budget source contract is ambiguous")
         portable = portable.replace(old_budget, new_budget, 1)
+    elif 'MAX_PROMPT_CHARS = MiniCpmContextBudget.MAX_PROMPT_CHARS' in portable:
+        if portable.count('MAX_PROMPT_CHARS = MiniCpmContextBudget.MAX_PROMPT_CHARS') != 1:
+            fail("MiniCPM policy-owned prompt assertion is duplicated")
+        for old_value, new_value in (
+            ('MAX_PROMPT_CHARS = 640', 'MAX_PROMPT_CHARS = 384'),
+            ('MAX_OUTPUT_TOKENS = 256', 'MAX_OUTPUT_TOKENS = 96'),
+        ):
+            if old_value in portable:
+                if portable.count(old_value) != 1 or new_value in portable:
+                    fail("MiniCPM inherited portable budget assertion is ambiguous: " + old_value)
+                portable = portable.replace(old_value, new_value, 1)
+            elif portable.count(new_value) != 1:
+                fail("MiniCPM inherited portable budget assertion is missing: " + new_value)
+        if new_budget.splitlines()[-1] not in portable:
+            portable = portable.replace(
+                'MAX_PROMPT_CHARS = MiniCpmContextBudget.MAX_PROMPT_CHARS"))',
+                'MAX_PROMPT_CHARS = MiniCpmContextBudget.MAX_PROMPT_CHARS"))\\n        assertTrue(source("java/com/localqbank/library/MiniCpmContextBudget.kt").contains("MAX_PROMPT_CHARS = 384"))',
+                1,
+            )
     elif portable.count(new_budget) != 1:
         fail("MiniCPM prompt-budget source contract is missing or duplicated")
     for old_value, new_value in (
