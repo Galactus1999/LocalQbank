@@ -172,7 +172,24 @@ private class FlashcardGestureWebView(
         }
     }
 '''
-    replace_once(activity, old_action, new_action, "success-only flashcard DB completion")
+    # The 8.3.761 source already has a stricter success-only DB action gate
+    # (including single-flight protection and restoring controls on failure).
+    # Recognize that implementation semantically instead of requiring the older
+    # exact method body from the historical overlay payload.
+    activity_text = activity.read_text(encoding="utf-8")
+    existing_success_gate = (
+        "private fun runCardDb(block: (FlashcardDb) -> Boolean" in activity_text
+        and "val actionSucceeded = try" in activity_text
+        and "workerDb != null && block(workerDb)" in activity_text
+        and "if (actionSucceeded)" in activity_text
+        and "if (onDone != null) onDone.invoke()" in activity_text
+        and "cardActionInFlight = false" in activity_text
+        and "Your current card has been kept" in activity_text
+    )
+    if existing_success_gate:
+        print("PASS: existing flashcard DB action already gates completion on persisted success")
+    else:
+        replace_once(activity, old_action, new_action, "success-only flashcard DB completion")
 
     replace_once(
         activity,
