@@ -59,17 +59,46 @@ def cube_json():
           "ao":0,"shapes":shapes,"ip":0,"op":240,"st":0,"bm":0})
     return {"v":"5.7.4","fr":30,"ip":0,"op":240,"w":1080,"h":600,"nm":"Rovex G-ONE Cube Panels","ddd":0,"assets":[],"layers":layers,"markers":[],"props":{}}
 
+def is_downstream_version(gradle_text):
+    import re
+    match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle_text)
+    return bool(match and int(match.group(1)) >= 842)
+
+def sync_downstream_version_contracts(root, gradle_text):
+    import re
+    match = re.search(r'\bversionName\s*=\s*"([^"]+)"', gradle_text)
+    code_match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle_text)
+    if not match or not code_match:
+        raise SystemExit("FATAL Phase765: selected downstream version is missing")
+    code, name = int(code_match.group(1)), match.group(1)
+    if code < 842:
+        return
+    for filename in ("RovexPhase22HomeAndStudyToolsContractTest.kt",
+                     "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+        path = root/T/filename
+        text = path.read_text(encoding="utf-8")
+        floor = re.search(r"versionCode\s*>=\s*(\d+)", text)
+        if not floor or code < int(floor.group(1)):
+            raise SystemExit(f"FATAL Phase765: {filename} monotonic version floor is invalid")
+        pattern = re.compile(r'(versionName\s*=\s*[^\n]*?)(\d+\.\d+\.\d+)')
+        text, count = pattern.subn(lambda m: m.group(1)+name, text, count=1)
+        if count != 1 or name not in text:
+            raise SystemExit(f"FATAL Phase765: {filename} versionName assertion is missing")
+        path.write_text(text, encoding="utf-8")
+
+
 def patch(root):
     grad=root/"app/build.gradle.kts"; g=grad.read_text(encoding="utf-8")
     if 'versionCode = 839' in g and 'versionName = "8.3.753"' in g:
         g=g.replace("versionCode = 839","versionCode = 840",1).replace('versionName = "8.3.753"','versionName = "8.3.754"',1)
         grad.write_text(g,encoding="utf-8")
-    elif not (('versionCode = 840' in g and 'versionName = "8.3.754"' in g) or ('versionCode = 841' in g and 'versionName = "8.3.755"' in g)):
-        raise SystemExit("FATAL expected v8.3.753/code839, v8.3.754/code840, or v8.3.755/code841 baseline")
+    elif not (('versionCode = 840' in g and 'versionName = "8.3.754"' in g) or ('versionCode = 841' in g and 'versionName = "8.3.755"' in g) or is_downstream_version(g)):
+        raise SystemExit("FATAL expected Phase 30/31 baseline or a monotonic downstream source")
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         p=root/T/n; s=p.read_text(encoding="utf-8")
-        s=s.replace("versionCode = 839","versionCode = 840").replace(r'versionName = \"8.3.753\"',r'versionName = \"8.3.754\"')
+        s=s.replace("versionCode = 839","versionCode = 840").replace(r'versionName = \\"8.3.753\\"',r'versionName = \\"8.3.754\\"')
         p.write_text(s,encoding="utf-8")
+    sync_downstream_version_contracts(root, g)
 
     pal=root/B/"RovexPremiumPalette.kt"
     region(pal,"    private fun pixel(d: Boolean) = if (!d) roles(","    private fun clinical(d: Boolean)",'''    /** G-ONE Pixel: cinematic cyan, violet and electric-lime cube accents over neutral surfaces. */
@@ -437,11 +466,12 @@ class RovexGonePixelCubeThemeRegressionTest {
     if 'versionCode = 840' in gs and 'versionName = "8.3.754"' in gs:
         gs=gs.replace('versionCode = 840','versionCode = 841',1).replace('versionName = "8.3.754"','versionName = "8.3.755"',1)
         gradle.write_text(gs,encoding="utf-8")
-    elif not ('versionCode = 841' in gs and 'versionName = "8.3.755"' in gs):
-        raise SystemExit("FATAL Phase 766 expected v8.3.754/code840")
+    elif not ('versionCode = 841' in gs and 'versionName = "8.3.755"' in gs) and not is_downstream_version(gs):
+        raise SystemExit("FATAL Phase 766 expected Phase 31 baseline or a monotonic downstream source")
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
-        p=root/T/n; t=p.read_text(encoding="utf-8").replace("versionCode = 840","versionCode = 841").replace(r'versionName = \"8.3.754\"',r'versionName = \"8.3.755\"')
+        p=root/T/n; t=p.read_text(encoding="utf-8").replace("versionCode = 840","versionCode = 841").replace(r'versionName = \\"8.3.754\\"',r'versionName = \\"8.3.755\\"')
         p.write_text(t,encoding="utf-8")
+    sync_downstream_version_contracts(root, gs)
 
     # Pixel motion cards stay within the requested low-opacity band.
     home=root/B/"RovexHomeRevolution.kt"
