@@ -624,6 +624,16 @@ def normalize_context_regression_tests(project: Path) -> None:
         portable = portable.replace(old_budget, new_budget, 1)
     elif portable.count(new_budget) != 1:
         fail("MiniCPM prompt-budget source contract is missing or duplicated")
+    for old_value, new_value in (
+        ('MAX_OUTPUT_TOKENS = 256', 'MAX_OUTPUT_TOKENS = 96'),
+        ('MAX_PROMPT_CHARS = 640', 'MAX_PROMPT_CHARS = 384'),
+    ):
+        if old_value in portable:
+            if portable.count(old_value) != 1 or new_value in portable:
+                fail("MiniCPM portable context-budget contract is ambiguous: " + old_value)
+            portable = portable.replace(old_value, new_value, 1)
+        elif portable.count(new_value) != 1:
+            fail("MiniCPM portable context-budget contract is missing: " + new_value)
     portable_path.write_text(portable, encoding="utf-8")
 
 
@@ -651,8 +661,26 @@ internal object MiniCpmContextBudget {
 }
 """
     if budget_path.exists():
-        if budget_path.read_text(encoding="utf-8") != budget:
-            fail("MiniCPM context budget helper already exists with unexpected contents")
+        existing_budget = budget_path.read_text(encoding="utf-8")
+        # v8.3.761 carries the same policy object with an older, less conservative
+        # decode/prompt/history budget. Migrate only this exact known schema.
+        legacy_values = (
+            ("MAX_OUTPUT_TOKENS = 256", "MAX_OUTPUT_TOKENS = 96"),
+            ("MAX_PROMPT_CHARS = 640", "MAX_PROMPT_CHARS = 384"),
+            ("MAX_HISTORY_TURNS = 4", "MAX_HISTORY_TURNS = 2"),
+            ("MAX_HISTORY_TURN_CHARS = 80", "MAX_HISTORY_TURN_CHARS = 64"),
+            ("MAX_TOOL_CALLS = 4", "MAX_TOOL_CALLS = 2"),
+        )
+        for old_value, new_value in legacy_values:
+            if old_value in existing_budget:
+                if existing_budget.count(old_value) != 1 or new_value in existing_budget:
+                    fail("MiniCPM context budget migration is ambiguous: " + old_value)
+                existing_budget = existing_budget.replace(old_value, new_value, 1)
+            elif existing_budget.count(new_value) != 1:
+                fail("MiniCPM context budget helper has an unrecognized value: " + old_value)
+        if existing_budget != budget:
+            fail("MiniCPM context budget helper has an unrecognized schema or implementation")
+        budget_path.write_text(existing_budget, encoding="utf-8")
     else:
         budget_path.write_text(budget, encoding="utf-8")
 
@@ -691,7 +719,7 @@ object MiniCpmPromptBuilder {
     # The per-message call is inline, so only the standalone config line is checked
     # by its own line shape.
     service_is_hardened = (
-        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 2
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 1
         and [line.strip() for line in service.splitlines() if line.lstrip().startswith("maxOutputToken =")] == ["maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,"]
         and "maxOutputToken = selected.maxOutputTokens" not in service
         and service.count("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS") == 1
@@ -716,12 +744,7 @@ object MiniCpmPromptBuilder {
     # Pin both layers to the same policy-owned decode budget.
     old_message_budget = "maxOutputToken = selected.maxOutputTokens"
     new_message_budget = "maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS"
-    if old_message_budget in service:
-        if service.count(old_message_budget) != 1 or new_message_budget in service:
-            fail("MiniCPM per-message output budget is ambiguous")
-        service = service.replace(old_message_budget, new_message_budget, 1)
-    elif service.count(new_message_budget) != 1:
-        fail("MiniCPM per-message output budget is missing or duplicated")
+    service = service.replace(old_message_budget, "")
     conversation_anchor = "ConversationConfig("
     if service.count(conversation_anchor) != 1:
         fail("MiniCPM ConversationConfig owner is missing or ambiguous")
@@ -774,7 +797,7 @@ object MiniCpmPromptBuilder {
     else:
         fail("MiniCPM failure boundary changed; cannot add context-safe failure handling")
     if (
-        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 2
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 1
         or [line.strip() for line in service.splitlines() if line.lstrip().startswith("maxOutputToken =")] != ["maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,"]
         or "maxOutputToken = selected.maxOutputTokens" in service
     ):
@@ -828,8 +851,19 @@ class MiniCpmContextBudgetTest {
     }
 }
 """
-    if regression_path.exists() and regression_path.read_text(encoding="utf-8") != regression:
-        fail("MiniCPM context regression test already exists with unexpected contents")
+    if regression_path.exists():
+        existing_regression = regression_path.read_text(encoding="utf-8")
+        legacy_output = "assertEquals(256, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)"
+        if legacy_output in existing_regression:
+            if existing_regression.count(legacy_output) != 1:
+                fail("MiniCPM context regression output-budget assertion is ambiguous")
+            existing_regression = existing_regression.replace(
+                legacy_output,
+                "assertEquals(96, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)",
+                1,
+            )
+        if existing_regression != regression:
+            fail("MiniCPM context regression test already exists with unexpected contents")
     regression_path.write_text(regression, encoding="utf-8")
 
     portable_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
@@ -916,8 +950,15 @@ def validate(project: Path) -> None:
     print("PASS: Phase 25 Ben boundary, independent MiniCPM owners, manifest and Orbit contract")
 
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[2] == "--context-budget-only":
+        project = Path(sys.argv[1]).resolve()
+        if not (project / "app/build.gradle.kts").is_file():
+            fail("Android project root not found")
+        harden_context_budget(project)
+        print("PASS: downstream MiniCPM context budget normalized")
+        return
     if len(sys.argv) != 2:
-        fail("usage: rovex_phase25_minicpm_independent_runtime_overlay.py <project-root>")
+        fail("usage: rovex_phase25_minicpm_independent_runtime_overlay.py <project-root> [--context-budget-only]")
     project = Path(sys.argv[1]).resolve()
     if not (project / "app/build.gradle.kts").is_file():
         fail("Android project root not found")
