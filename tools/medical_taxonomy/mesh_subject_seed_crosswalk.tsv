@@ -1,0 +1,129 @@
+subject	mesh_descriptor	weight
+anatomy	Anatomy	85
+anatomy	Anatomy, Regional	80
+anatomy	Anatomy, Cross-Sectional	80
+anatomy	Neuroanatomy	85
+anatomy	Embryology	80
+physiology	Physiology	85
+physiology	Physiological Phenomena	85
+physiology	Cardiovascular Physiological Phenomena	80
+physiology	Respiratory Physiological Phenomena	80
+physiology	Renal Physiological Phenomena	80
+biochemistry	Biochemistry	85
+biochemistry	Metabolism	75
+biochemistry	Carbohydrate Metabolism	85
+biochemistry	Lipid Metabolism	85
+biochemistry	Amino Acid Metabolism	85
+pathology	Pathology	85
+pathology	Pathologic Processes	85
+pathology	Inflammation	75
+pathology	Neoplasms	75
+pathology	Necrosis	80
+pharmacology	Pharmacology	85
+pharmacology	Pharmacokinetics	90
+pharmacology	Pharmacodynamics	90
+pharmacology	Drug Interactions	85
+pharmacology	Drug Toxicity	85
+microbiology	Microbiology	85
+microbiology	Bacteriology	90
+microbiology	Virology	90
+microbiology	Mycology	90
+microbiology	Parasitology	90
+microbiology	Immunology	75
+forensic_medicine	Forensic Medicine	90
+forensic_medicine	Forensic Pathology	90
+forensic_medicine	Forensic Toxicology	90
+forensic_medicine	Autopsy	85
+forensic_medicine	Wounds and Injuries	80
+forensic_medicine	Poisoning	75
+community_medicine	Public Health	90
+community_medicine	Epidemiology	90
+community_medicine	Preventive Medicine	90
+community_medicine	Demography	85
+community_medicine	Health Education	80
+community_medicine	Environmental Health	85
+medicine	Internal Medicine	90
+medicine	Cardiology	80
+medicine	Neurology	80
+medicine	Gastroenterology	80
+medicine	Nephrology	80
+medicine	Endocrinology	80
+medicine	Pulmonary Medicine	80
+medicine	Rheumatology	80
+paediatrics	Pediatrics	95
+paediatrics	Neonatology	95
+paediatrics	Child Development	85
+paediatrics	Infant	70
+paediatrics	Adolescent	70
+paediatrics	Child Nutrition	85
+dermatology	Dermatology	95
+dermatology	Skin Diseases	90
+dermatology	Hair Diseases	85
+dermatology	Nail Diseases	85
+dermatology	Leprosy	90
+dermatology	Sexually Transmitted Diseases	80
+psychiatry	Psychiatry	95
+psychiatry	Mental Disorders	90
+psychiatry	Schizophrenia	90
+psychiatry	Mood Disorders	85
+psychiatry	Anxiety Disorders	85
+psychiatry	Substance-Related Disorders	85
+surgery	General Surgery	95
+surgery	Surgical Procedures, Operative	90
+surgery	Wound Healing	85
+surgery	Hernia	80
+surgery	Appendicitis	80
+surgery	Burns	75
+orthopaedics	Orthopedics	95
+orthopaedics	Fractures, Bone	90
+orthopaedics	Bone Diseases	85
+orthopaedics	Joint Diseases	85
+orthopaedics	Spinal Diseases	85
+orthopaedics	Osteoarthritis	80
+orthopaedics	Osteomyelitis	80
+ent	Otorhinolaryngologic Diseases	95
+ent	Ear Diseases	90
+ent	Nose Diseases	90
+ent	Laryngeal Diseases	90
+ent	Pharyngeal Diseases	90
+ent	Hearing Loss	85
+ent	Vertigo	75
+ent	Sinusitis	85
+ent	Tonsillitis	85
+ent	Epistaxis	90
+ophthalmology	Ophthalmology	95
+ophthalmology	Eye Diseases	95
+ophthalmology	Cataract	85
+ophthalmology	Glaucoma	85
+ophthalmology	Retinal Diseases	85
+ophthalmology	Corneal Diseases	85
+ophthalmology	Blindness	80
+obgyn	Obstetrics	95
+obgyn	Gynecology	95
+obgyn	Pregnancy	80
+obgyn	Labor, Obstetric	90
+obgyn	Puerperium	85
+obgyn	Reproductive Tract Infections	85
+obgyn	Infertility	80
+obgyn	Contraception	80
+obgyn	Menstrual Disorders	85
+anaesthesia	Anesthesia	95
+anaesthesia	Analgesia	85
+anaesthesia	Pain Management	90
+anaesthesia	Airway Management	85
+anaesthesia	Anesthetics	90
+anaesthesia	Anesthesia Recovery Period	85
+radiodiagnosis	Diagnostic Imaging	95
+radiodiagnosis	Radiology	90
+radiodiagnosis	Radiography	85
+radiodiagnosis	Tomography	85
+radiodiagnosis	Ultrasonography	90
+radiodiagnosis	Magnetic Resonance Imaging	90
+radiodiagnosis	Nuclear Medicine	80
+radiodiagnosis	Angiography	85
+ent	Otolaryngology	95
+ent	Hearing Disorders	85
+ent	Nasal Polyps	90
+ent	Paranasal Sinus Diseases	90
+ent	Vestibular Diseases	85
+ent	Cholesteatoma, Middle Ear	90

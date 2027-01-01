@@ -183,6 +183,12 @@ class RovexQBankExplorerInstrumentedTest {
         assert result.count("private enum class Lens") == 1
         assert "LinkedBlockingQueue<Runnable>(8)" in pipeline
         assert "while (cache.size > 4)" in pipeline
+        assert "runCatching { Process.setThreadPriority" not in pipeline
+        assert "runCatching { onResult(result) }" not in pipeline
+        assert "runCatching { onError(error) }" not in pipeline
+        assert "rejected?.let { error -> runCatching" not in pipeline
+        assert "catch (callbackError: Exception)" in pipeline
+        assert "catch (error: Exception)" in pipeline
         assert "latestByOwner.remove(ownerId)?.task?.cancel(true)" in pipeline
         assert "fun ensureActive(ownerId: Long, requestId: Long)" in pipeline
         assert "sourceRows.mapNotNull { row ->\n                ensureActive()" in pipeline

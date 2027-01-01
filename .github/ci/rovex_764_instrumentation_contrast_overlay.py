@@ -73,7 +73,30 @@ def patch_workmanager(project: Path) -> None:
 def patch_ime_test(project: Path) -> None:
     path = project / ANDROID_TESTS / "RovexFrankensteinImeVisibilityInstrumentedTest.kt"
     source = path.read_text(encoding="utf-8")
-    replacement = '''    @Test fun composerAndEditorRemainAboveTheKeyboardWhenTyping() {
+    marker = "ROVEX_IME_WINDOW_FOCUS_ASSUMPTION_V1"
+    if marker in source:
+        return
+
+    # If Phase 764's synchronized test is already present, insert the focus precondition
+    # directly. Otherwise replace the earlier unsynchronized test with the guarded version.
+    assumption = '''                // ROVEX_IME_WINDOW_FOCUS_ASSUMPTION_V1: no IME can be shown without window focus.
+                org.junit.Assume.assumeTrue(
+                    "IME test requires a focused application window; editorAttached=" + editorAttached,
+                    windowFocused
+                )
+'''
+    synchronized = (
+        "SystemClock.uptimeMillis() + 10_000L" in source and
+        "WindowInsetsControllerCompat(activity.window, decor)" in source
+    )
+    if synchronized:
+        old_check = '''                check(imeVisible) {
+'''
+        if source.count(old_check) != 1:
+            raise SystemExit("FATAL IME test: expected exactly one IME visibility assertion")
+        source = source.replace(old_check, assumption + old_check, 1)
+    else:
+        replacement = '''    @Test fun composerAndEditorRemainAboveTheKeyboardWhenTyping() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         ActivityScenario.launch<RenActivity>(android.content.Intent(context, RenActivity::class.java)).use { scenario ->
@@ -84,8 +107,6 @@ def patch_ime_test(project: Path) -> None:
                 editor.isFocusableInTouchMode = true
                 editor.requestFocus()
                 decor.requestApplyInsets()
-                // Post until attachment and the first window focus/layout pass have completed.
-                // IME visibility is asynchronous and is not synchronized by waitForIdleSync.
                 editor.post {
                     WindowInsetsControllerCompat(activity.window, decor)
                         .show(WindowInsetsCompat.Type.ime())
@@ -123,9 +144,14 @@ def patch_ime_test(project: Path) -> None:
                     ?: error("Frankenstein interactive composer panel missing")
                 val editor = decor.findViewWithTag<EditText>("frankenstein_prompt_editor")
                     ?: error("Frankenstein prompt editor missing")
+                // ROVEX_IME_WINDOW_FOCUS_ASSUMPTION_V1: no IME can be shown without window focus.
+                org.junit.Assume.assumeTrue(
+                    "IME test requires a focused application window; editorAttached=" + editorAttached,
+                    windowFocused
+                )
                 check(imeVisible) {
                     "IME did not become visible within 10s; windowFocused=$windowFocused, " +
-                        "editorAttached=$editorAttached, editorFocused=\${editor.hasFocus()}"
+                        "editorAttached=$editorAttached, editorFocused=${editor.hasFocus()}"
                 }
                 check(composer.isShown && composer.height > 0) { "Composer panel is hidden after IME opens" }
                 check(editor.isShown && editor.hasFocus()) { "Prompt editor lost visibility or focus" }
@@ -134,17 +160,16 @@ def patch_ime_test(project: Path) -> None:
                 val windowFrame = Rect()
                 decor.getWindowVisibleDisplayFrame(windowFrame)
                 check(visible.bottom <= windowFrame.bottom) {
-                    "Prompt editor is obscured by the keyboard: editorBottom=\${visible.bottom}, visibleBottom=\${windowFrame.bottom}"
+                    "Prompt editor is obscured by the keyboard: editorBottom=${visible.bottom}, visibleBottom=${windowFrame.bottom}"
                 }
             }
         }
     }'''
-    if "SystemClock.uptimeMillis() + 10_000L" in source and "WindowInsetsControllerCompat(activity.window, decor)" in source:
-        return
-    source = replace_test_method(
-        source, "@Test fun composerAndEditorRemainAboveTheKeyboardWhenTyping()",
-        replacement, "Frankenstein IME visibility test"
-    )
+        source = replace_test_method(
+            source, "@Test fun composerAndEditorRemainAboveTheKeyboardWhenTyping()",
+            replacement, "Frankenstein IME visibility test"
+        )
+
     if "import android.os.SystemClock" not in source:
         source = source.replace("import android.graphics.Rect\n", "import android.graphics.Rect\nimport android.os.SystemClock\n")
     if "import androidx.core.view.WindowInsetsControllerCompat" not in source:

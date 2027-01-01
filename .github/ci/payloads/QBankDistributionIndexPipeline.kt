@@ -109,11 +109,15 @@ internal class QBankDistributionIndexBuilder(context: Context) {
         if (medicalTaxonomy != null) check(medicalTaxonomy.hasValidCurriculum()) {
             "The original 19-subject MBBS curriculum catalogue is incomplete or corrupted"
         }
+        // Load and compile the vocabulary once per index build, never once per imported test.
+        val mbbsVocabulary = if (medicalTaxonomy != null) MbbsSubjectVocabulary.load(app) else null
 
         val grouped: Map<String, List<DashboardTestRow>>
         val built: List<QBankDistributionBucket>
         if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
             val taxonomy = medicalTaxonomy ?: return QBankDistributionBuiltIndex(emptyList(), emptyMap(), emptyMap(), emptyMap(), rowsById)
+            // Reuse the canonical label set for every row and for the final 19-subject projection.
+            val canonicalSubjects = taxonomy.subjects()
             val assignments = sourceRows.mapNotNull { row ->
                 ensureActive()
                 val metadata = listOf(row.source, row.path, row.name).joinToString(" ")
@@ -133,16 +137,27 @@ internal class QBankDistributionIndexBuilder(context: Context) {
                     val best = variants.maxBy { it.score }
                     best.copy(matchedTerms = variants.flatMap { it.matchedTerms }.distinct())
                 }.sortedWith(compareByDescending<MedicalTaxonomyMatch> { it.score }.thenBy { it.node.path })
-                if (ranked.isEmpty()) return@mapNotNull null
-                val subjectScores = ranked.groupBy { it.node.subject }.mapValues { (_, matches) ->
+                val lexicalEvidence = mbbsVocabulary?.classify(metadata).orEmpty()
+                if (ranked.isEmpty() && lexicalEvidence.isEmpty()) return@mapNotNull null
+                val subjectScores = LinkedHashMap<String, Int>()
+                ranked.groupBy { it.node.subject }.forEach { (subject, matches) ->
                     val specific = matches.filter(::hasSpecificTopicEvidence)
                     val evidence = (if (specific.isNotEmpty()) specific else matches)
                         .sortedByDescending { it.score }.take(3)
                     val best = evidence.firstOrNull()?.score ?: 0
-                    best + evidence.drop(1).sumOf { it.score / 4 } + if (specific.isNotEmpty()) 24 else 0
-                }.entries.sortedByDescending { it.value }
-                val winner = subjectScores.firstOrNull() ?: return@mapNotNull null
-                val runnerUp = subjectScores.getOrNull(1)
+                    val score = best + evidence.drop(1).sumOf { it.score / 4 } + if (specific.isNotEmpty()) 24 else 0
+                    subjectScores[subject] = maxOf(subjectScores[subject] ?: 0, score)
+                }
+                lexicalEvidence.forEach { evidence ->
+                    val canonicalSubject = MbbsSubjectVocabulary.resolveSubjectLabel(evidence.subject, canonicalSubjects)
+                        ?: return@forEach
+                    subjectScores[canonicalSubject] = maxOf(subjectScores[canonicalSubject] ?: 0, evidence.score)
+                }
+                val orderedSubjects = subjectScores.entries.sortedWith(
+                    compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }
+                )
+                val winner = orderedSubjects.firstOrNull() ?: return@mapNotNull null
+                val runnerUp = orderedSubjects.getOrNull(1)
                 if (runnerUp != null && winner.value - runnerUp.value < 18) return@mapNotNull null
                 val subject = winner.key
                 val nodes = ranked.filter { it.node.subject == subject && hasSpecificTopicEvidence(it) }.map { it.node }
@@ -156,7 +171,7 @@ internal class QBankDistributionIndexBuilder(context: Context) {
                 subject to row
             }
             grouped = assignments.groupBy({ it.first }, { it.second })
-            built = taxonomy.subjects().map { subject ->
+            built = canonicalSubjects.map { subject ->
                 ensureActive()
                 val nodes = taxonomy.nodesForSubject(subject)
                 QBankDistributionBucket(
@@ -264,6 +279,12 @@ internal object QBankDistributionLoadCoordinator {
         Thread(runnable, "qbank-distribution-index").apply { isDaemon = true }
     }
 
+    private fun logCallbackFailure(message: String, error: Exception) {
+        // android.util.Log is also a throwing stub in plain local JVM tests.
+        try { Log.e("QBankDistribution", message, error) }
+        catch (_: RuntimeException) { /* Logging must not escape a callback boundary. */ }
+    }
+
     fun newOwnerId(): Long = ownerSequence.incrementAndGet()
 
     fun <T : Any> submit(
@@ -279,7 +300,10 @@ internal object QBankDistributionLoadCoordinator {
         val requestId = sequence.incrementAndGet()
         val task = FutureTask<Unit> {
             try {
-                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                // Best-effort only: Android's JVM unit-test stubs throw from this API.
+                // A failed priority hint must never prevent index work or its callbacks.
+                try { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                catch (_: Exception) { /* Continue at the executor thread's default priority. */ }
                 val checkActive = { ensureActive(ownerId, requestId) }
                 checkActive()
                 val key = cacheKey(checkActive)
@@ -298,18 +322,21 @@ internal object QBankDistributionLoadCoordinator {
                     }
                 }
                 if (isCurrent(ownerId, requestId)) {
-                    runCatching { onResult(result) }
-                        .onFailure { Log.e("QBankDistribution", "Index result callback failed", it) }
+                    try { onResult(result) }
+                    catch (error: Exception) { logCallbackFailure("Index result callback failed", error) }
                 }
             } catch (_: CancellationException) {
                 // Superseded or stopped owners are intentionally silent.
             } catch (error: InterruptedException) {
                 Thread.currentThread().interrupt()
-                if (isCurrent(ownerId, requestId)) runCatching { onError(error) }
+                if (isCurrent(ownerId, requestId)) {
+                    try { onError(error) }
+                    catch (callbackError: Exception) { logCallbackFailure("Index interrupted callback failed", callbackError) }
+                }
             } catch (error: Exception) {
                 if (isCurrent(ownerId, requestId) && !Thread.currentThread().isInterrupted) {
-                    runCatching { onError(error) }
-                        .onFailure { Log.e("QBankDistribution", "Index error callback failed", it) }
+                    try { onError(error) }
+                    catch (callbackError: Exception) { logCallbackFailure("Index error callback failed", callbackError) }
                 }
             } finally {
                 synchronized(scheduleLock) {
@@ -330,7 +357,10 @@ internal object QBankDistributionLoadCoordinator {
                 rejected = error
             }
         }
-        rejected?.let { error -> runCatching { onError(error) } }
+        rejected?.let { error ->
+            try { onError(error) }
+            catch (callbackError: Exception) { logCallbackFailure("Rejected-request callback failed", callbackError) }
+        }
         return requestId
     }
 

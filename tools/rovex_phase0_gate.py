@@ -326,6 +326,14 @@ def artifact_contract_audit():
     print("PHASE0 ARTIFACT CONTRACT: PASS (validated source ZIP, release APK, and checksum are uploaded)")
 
 def main():
+    mesh_import_test = ROOT / "tools" / "tests" / "test_mesh_vocabulary_import.py"
+    if not mesh_import_test.is_file():
+        die("Missing MeSH vocabulary importer regression test.")
+    mesh_result = subprocess.run([sys.executable, str(mesh_import_test)], cwd=ROOT, capture_output=True, text=True)
+    if mesh_result.returncode != 0:
+        die("MeSH vocabulary importer regression failed: " + mesh_result.stdout + mesh_result.stderr)
+    print(mesh_result.stdout.strip())
+
     qbank_cursor_test = ROOT / "tools" / "tests" / "test_phase0_qbank_missing_source_cursor_overlay.py"
     if not qbank_cursor_test.is_file():
         die("Missing QBank missing-source cursor cleanup overlay regression test.")
