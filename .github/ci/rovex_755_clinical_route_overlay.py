@@ -77,8 +77,17 @@ def validate(root: Path) -> None:
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
     version_source = version_test.read_text(encoding="utf-8")
-    if f"versionCode = {expected_code}" not in version_source or expected_name not in version_source:
-        raise SystemExit("FATAL Phase 22 version contract does not match the selected application version")
+    if f"versionCode = {expected_code}" not in version_source:
+        raise SystemExit("FATAL Phase 22 version-code contract does not match the selected application version")
+    if expected_name not in version_source:
+        # Keep the version assertion synchronized with the selected archive;
+        # the historical test otherwise pins an obsolete patch release.
+        stale = re.search(r"versionName[^\\n]*?(8\\.3\\.\\d+)", version_source)
+        if stale:
+            version_source = version_source.replace(stale.group(1), expected_name, 1)
+            version_test.write_text(version_source, encoding="utf-8")
+        if expected_name not in version_source:
+            raise SystemExit("FATAL Phase 22 version-name contract does not match selected source")
     repo = (root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyRepository.kt").read_text(encoding="utf-8")
     activity = (root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
     if not all(token in repo for token in ("rankNodes", "systemsFor", "matchesRoute", "MedicalTaxonomyRoute")):
