@@ -65,6 +65,22 @@ assertTrue(gradle.contains("versionName = \"8.3.743\""))
             with self.assertRaises(SystemExit):
                 MODULE.update_phase22_version_contract(root)
 
+    def test_downstream_archive_version_contract_is_reconciled_idempotently(self):
+        source = r'''assertTrue(gradle.contains("versionCode = 830"))
+assertTrue(gradle.contains("versionName = \\"8.3.744\\""))
+'''
+        once = MODULE.synchronize_phase22_version_contract(source, "847", "8.3.761")
+        twice = MODULE.synchronize_phase22_version_contract(once, "847", "8.3.761")
+        self.assertEqual(once, twice)
+        self.assertIn("versionCode = 847", once)
+        self.assertIn("8.3.761", once)
+        self.assertNotIn("versionCode = 830", once)
+        self.assertNotIn("8.3.744", once)
+
+    def test_unrecognized_phase22_version_assertion_fails_closed(self):
+        with self.assertRaises(SystemExit):
+            MODULE.synchronize_phase22_version_contract('assertTrue(gradle.contains("unrelated"))', "847", "8.3.761")
+
     def test_wrong_version_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
