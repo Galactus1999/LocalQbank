@@ -781,6 +781,29 @@ jobs:
           done
           echo "PASS: final QBank distribution contracts and idempotence"
 
+      - name: Apply Phase 783 direct subject QBank listing
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_783_subject_qbank_flat_list_overlay.py"
+          test_script="tools/tests/test_rovex_783_subject_qbank_flat_list_overlay.py"
+          python3 -m py_compile "$runner" "$test_script"
+          python3 "$test_script"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase783-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase783-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            [[ "$before" == "$after" ]] || { echo "FAIL: Phase 783 is not idempotent for $target"; diff -u "$before_manifest" "$after_manifest" || true; exit 1; }
+          done
+          echo "PASS: Phase 783 direct subject QBank listing and idempotence"
+
       - name: Enforce monotonic CI versionCode
         shell: bash
         run: |
