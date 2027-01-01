@@ -21,20 +21,22 @@ EXPECTED_SOURCE_SHA256 = "0e764348cb24cd5d11d062a97c4347d90a2665e02d7d08ddd4ef0b
 try:
     encoded = b"".join(part.read_bytes().strip() for part in PARTS)
     compressed = base64.b64decode(encoded, validate=True)
-    source = gzip.decompress(compressed)
+    source_bytes = gzip.decompress(compressed)
 except Exception as error:
     raise SystemExit(f"Phase 766 overlay payload is unreadable: {error}")
 
-# Emit the exact source-level version contract when the payload carries a version guard.
-source = source.decode("utf-8")
+# Verify the immutable compressed-payload contents before decoding for source edits.
+actual = hashlib.sha256(source_bytes).hexdigest()
+if actual != EXPECTED_SOURCE_SHA256:
+    raise SystemExit(f"Phase 766 overlay source checksum mismatch: {actual}")
+
+# Source transformations below are text operations; decode exactly once after hashing.
+source = source_bytes.decode("utf-8")
 source_lines = source.splitlines()
 for index, line in enumerate(source_lines):
     if "increment release version code" in line:
         print("PHASE766_VERSION_GUARD_CONTEXT:")
         print("\\n".join(source_lines[max(0, index - 5):min(len(source_lines), index + 7)]))
-actual = hashlib.sha256(source).hexdigest()
-if actual != EXPECTED_SOURCE_SHA256:
-    raise SystemExit(f"Phase 766 overlay source checksum mismatch: {actual}")
 
 # The v8.3.761 source archive already carries a later release version contract.
 # Phase 766's historical 8.3.755 -> 8.3.756 bump is obsolete here: the single
