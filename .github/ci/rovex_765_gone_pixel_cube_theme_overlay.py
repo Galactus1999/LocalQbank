@@ -230,16 +230,16 @@ def patch(root):
         if old_count > 1 or new_count > 1:
             raise SystemExit("FATAL Pixel accent regression method duplicated")
         if old_count + new_count == 0:
-            class_end = test_source.rfind("\\n}")
+            class_end = test_source.rfind("\n}")
             if class_end < 0:
                 raise SystemExit("FATAL Pixel accent regression class boundary is missing")
-            test_source = test_source[:class_end] + "\\n" + wheel_contract + test_source[class_end:]
+            test_source = test_source[:class_end] + "\n" + wheel_contract + test_source[class_end:]
             intensity_test.write_text(test_source, encoding="utf-8")
         else:
             signature = new_wheel_signature if new_count == 1 else wheel_signature
             start = test_source.index(signature)
-            end = test_source.find("\\n    @Test", start + 1)
-            if end < 0: end = test_source.rfind("\\n}")
+            end = test_source.find("\n    @Test", start + 1)
+            if end < 0: end = test_source.rfind("\n}")
             if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
             current_method = test_source[start:end].strip()
             if current_method != wheel_contract.strip():
