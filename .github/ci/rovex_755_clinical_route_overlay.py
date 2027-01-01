@@ -64,21 +64,30 @@ def add_concept_ids(asset: Path) -> None:
 
 
 def synchronize_phase22_version_contract(source: str, expected_code: str, expected_name: str) -> str:
-    """Reconcile the selected archive's version with the embedded Phase 22 contract.
+    """Reconcile the selected archive with the Phase 22 version contract.
 
-    Downstream source archives may already contain this overlay's functional changes
-    while carrying a newer app version. Reconcile both assertions before validation.
+    Phase 22 intentionally uses a minimum-version floor (versionCode >= N), not
+    an exact versionCode pin. Preserve that floor and verify the selected archive
+    satisfies it. Only the patch-specific versionName assertion is synchronized.
+    Older baseline fixtures may still use an exact versionCode assertion.
     """
-    code_pattern = re.compile(r"(versionCode\s*=\s*)\d+")
-    source, code_count = code_pattern.subn(lambda match: match.group(1) + expected_code, source, count=1)
-    if code_count != 1:
-        raise SystemExit("FATAL Phase 22 version-code assertion is missing or unrecognized")
-    name_pattern = re.compile(r"(versionName\s*=\s*.*?)(\d+\.\d+\.\d+)")
+    floor_match = re.search(r"versionCode\s*>=\s*(\d+)", source)
+    exact_match = re.search(r"versionCode\s*=\s*(\d+)", source)
+    if floor_match:
+        minimum_code = int(floor_match.group(1))
+        if int(expected_code) < minimum_code:
+            raise SystemExit(
+                f"FATAL selected versionCode {expected_code} is below Phase 22 minimum {minimum_code}"
+            )
+    elif exact_match:
+        source = source[:exact_match.start(1)] + expected_code + source[exact_match.end(1):]
+    else:
+        raise SystemExit("FATAL Phase 22 version-code contract is missing or unrecognized")
+
+    name_pattern = re.compile(r'(versionName\s*=\s*.*?)(\d+\.\d+\.\d+)')
     source, name_count = name_pattern.subn(lambda match: match.group(1) + expected_name, source, count=1)
-    if name_count != 1:
+    if name_count != 1 or expected_name not in source:
         raise SystemExit("FATAL Phase 22 version-name assertion is missing or unrecognized")
-    if f"versionCode = {expected_code}" not in source or expected_name not in source:
-        raise SystemExit("FATAL Phase 22 version contract synchronization failed")
     return source
 
 
