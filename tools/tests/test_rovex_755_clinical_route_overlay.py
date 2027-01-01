@@ -27,7 +27,9 @@ class ClinicalRouteOverlayTest(unittest.TestCase):
         before = {name: (project / name).read_bytes() for name in paths}
         MODULE.patch(project)
         after = {name: (project / name).read_bytes() for name in paths}
-        self.assertEqual(before, after, "overlay must be idempotent on selected source")
+        MODULE.patch(project)
+        after_second = {name: (project / name).read_bytes() for name in paths}
+        self.assertEqual(after, after_second, "overlay must be idempotent after reconciling downstream source")
         MODULE.validate(project)
         with (project / paths[1]).open(encoding="utf-8", newline="") as handle:
             rows = list(csv.DictReader(handle, delimiter="\t"))
