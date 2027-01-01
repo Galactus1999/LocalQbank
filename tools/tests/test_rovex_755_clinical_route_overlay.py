@@ -65,17 +65,32 @@ assertTrue(gradle.contains("versionName = \"8.3.743\""))
             with self.assertRaises(SystemExit):
                 MODULE.update_phase22_version_contract(root)
 
-    def test_downstream_archive_version_contract_is_reconciled_idempotently(self):
-        source = r'''assertTrue(gradle.contains("versionCode = 830"))
-assertTrue(gradle.contains("versionName = \\"8.3.744\\""))
+    def test_downstream_archive_version_contract_preserves_minimum_version_floor(self):
+        source = r'''assertTrue(versionCode >= 842)
+assertTrue(gradle.contains("versionName = \\"8.3.760\\""))
 '''
-        once = MODULE.synchronize_phase22_version_contract(source, "847", "8.3.761")
-        twice = MODULE.synchronize_phase22_version_contract(once, "847", "8.3.761")
+        once = MODULE.synchronize_phase22_version_contract(source, "2911", "8.3.761")
+        twice = MODULE.synchronize_phase22_version_contract(once, "2911", "8.3.761")
         self.assertEqual(once, twice)
-        self.assertIn("versionCode = 847", once)
+        self.assertIn("versionCode >= 842", once)
         self.assertIn("8.3.761", once)
-        self.assertNotIn("versionCode = 830", once)
-        self.assertNotIn("8.3.744", once)
+        self.assertNotIn("8.3.760", once)
+
+    def test_selected_version_below_phase22_floor_fails_closed(self):
+        source = r'''assertTrue(versionCode >= 842)
+assertTrue(gradle.contains("versionName = \\"8.3.760\\""))
+'''
+        with self.assertRaises(SystemExit):
+            MODULE.synchronize_phase22_version_contract(source, "841", "8.3.761")
+
+    def test_exact_version_contract_is_updated_for_legacy_baseline(self):
+        source = r'''assertTrue(gradle.contains("versionCode = 829"))
+assertTrue(gradle.contains("versionName = \\"8.3.743\\""))
+'''
+        updated = MODULE.synchronize_phase22_version_contract(source, "830", "8.3.744")
+        self.assertIn("versionCode = 830", updated)
+        self.assertIn("8.3.744", updated)
+        self.assertNotIn("versionCode = 829", updated)
 
     def test_unrecognized_phase22_version_assertion_fails_closed(self):
         with self.assertRaises(SystemExit):
