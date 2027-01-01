@@ -44,7 +44,31 @@ pre_target = Path(sys.argv[1])
 gradle_file = pre_target / "app/build.gradle.kts"
 gradle_text = gradle_file.read_text(encoding="utf-8")
 code_match = re.search(r"(?m)^\s*versionCode\s*=\s*(\d+)\s*$", gradle_text)
-name_match = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*# When CI applies this overlay a second time, restore its exact generated guard before
+name_match = re.search(r'versionName\s*=\s*["]([^"]+)["]', gradle_text)
+if not code_match or not name_match:
+    raise SystemExit("Phase 766 cannot identify the source release version contract")
+source_version_code = int(code_match.group(1))
+source_version_name = name_match.group(1)
+if source_version_code >= 842 and source_version_name == "8.3.761":
+    obsolete_calls = (
+        '    replace_once(gradle, "versionCode = 841", "versionCode = 842", "increment release version code")',
+        '    replace_once(gradle, \'versionName = "8.3.755"\', \'versionName = "8.3.756"\', "increment release version name")',
+    )
+    for obsolete_call in obsolete_calls:
+        if source.count(obsolete_call) != 1:
+            raise SystemExit("Phase 766 historical release-version call is missing or ambiguous")
+        source = source.replace(obsolete_call, "    # Release version is assigned once by tools/ci/set_ci_version.py.", 1)
+    obsolete_contract_loop = '''    for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+        contract = root / TESTS / contract_name
+        replace_once(contract, 'versionCode = 841', 'versionCode = 842', f"{contract_name} version code")
+        replace_once(contract, r'versionName = \\"8.3.755\\"', r'versionName = \\"8.3.756\\"', f"{contract_name} version name")
+'''
+    if source.count(obsolete_contract_loop) != 1:
+        raise SystemExit("Phase 766 historical release-version test migration is missing or ambiguous")
+    source = source.replace(obsolete_contract_loop, "    # Existing v8.3.761 source-contract tests already validate the current baseline.\n", 1)
+    print(f"PASS: retained source release versionCode={source_version_code}, versionName={source_version_name}; CI owns the run-number bump")
+
+# When CI applies this overlay a second time, restore its exact generated guard before
 # executing the payload. The payload's own idempotence check must still run unchanged.
 pre_target = Path(sys.argv[1])
 pre_dashboard = pre_target / "app/src/main/java/com/localqbank/library/RovexSectionDashboardActivity.kt"
