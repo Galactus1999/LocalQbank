@@ -639,6 +639,34 @@ def normalize_context_regression_tests(project: Path) -> None:
     portable_path.write_text(portable, encoding="utf-8")
 
 
+def normalize_downstream_version_contract(project: Path) -> None:
+    """Keep minimum-version contracts aligned with a later selected source archive."""
+    import re
+    gradle = (project / "app/build.gradle.kts").read_text(encoding="utf-8")
+    code_match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle)
+    name_match = re.search(r'\bversionName\s*=\s*"([^"]+)"', gradle)
+    if not code_match or not name_match:
+        fail("downstream application version is missing")
+    code = int(code_match.group(1))
+    name = name_match.group(1)
+    if code < 842:
+        return
+    for filename in (
+        "RovexPhase22HomeAndStudyToolsContractTest.kt",
+        "RovexQBankExplorerAndInteractiveGraphContractTest.kt",
+    ):
+        path = project / "app/src/test/java/com/localqbank/library" / filename
+        source = path.read_text(encoding="utf-8")
+        floor = re.search(r"versionCode\s*>=\s*(\d+)", source)
+        if not floor or code < int(floor.group(1)):
+            fail(filename + " does not preserve a satisfied monotonic versionCode floor")
+        pattern = re.compile(r'(versionName\s*=\s*[^\\n]*?)(\\d+\\.\\d+\\.\\d+)')
+        source, count = pattern.subn(lambda match: match.group(1) + name, source, count=1)
+        if count != 1 or name not in source:
+            fail(filename + " versionName assertion is missing or ambiguous")
+        path.write_text(source, encoding="utf-8")
+
+
 def harden_context_budget(project: Path) -> None:
     """Bound MiniCPM prefill/decode use below bundle capacity and add regression proof."""
     base = project / "app/src/main/java/com/localqbank/library"
@@ -956,8 +984,9 @@ def main() -> None:
         project = Path(sys.argv[1]).resolve()
         if not (project / "app/build.gradle.kts").is_file():
             fail("Android project root not found")
+        normalize_downstream_version_contract(project)
         harden_context_budget(project)
-        print("PASS: downstream MiniCPM context budget normalized")
+        print("PASS: downstream MiniCPM version and context contracts normalized")
         return
     if len(sys.argv) != 2:
         fail("usage: rovex_phase25_minicpm_independent_runtime_overlay.py <project-root> [--context-budget-only]")
