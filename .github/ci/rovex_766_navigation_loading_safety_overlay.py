@@ -218,6 +218,50 @@ if reset_activity.is_file():
         source = "".join(source_lines)
         print("PASS: source progress reset now catches Exception only and preserves interruption; skipped obsolete exact-text migration")
 
+# Metadata edits are background work. Restrict recovery to Exception, preserve
+# thread interruption, and report the failure instead of letting it escape the
+# executor or swallowing VM-fatal Errors.
+metadata_activity = pre_target / "app/src/main/java/com/localqbank/library/MainQBankLibraryActivity.kt"
+if metadata_activity.is_file():
+    metadata_text = metadata_activity.read_text(encoding="utf-8")
+    old_metadata = "val ok = MainRepository(applicationContext).use { it.updateSourceMetadata(source.id, newName, seriesValue) }"
+    new_metadata = """val ok = try {
+                        MainRepository(applicationContext).use { it.updateSourceMetadata(source.id, newName, seriesValue) }
+                    } catch (error: Exception) {
+                        if (error is InterruptedException) Thread.currentThread().interrupt()
+                        android.util.Log.e("MainQBankLibraryActivity", "QBank metadata update failed", error)
+                        ProductionCrashReporter.recordNonFatal(error, "QBANK_SOURCE_METADATA_UPDATE")
+                        false
+                    }"""
+    if old_metadata in metadata_text:
+        if metadata_text.count(old_metadata) != 1:
+            raise SystemExit("Phase 766 QBank metadata update anchor is ambiguous")
+        metadata_text = metadata_text.replace(old_metadata, new_metadata, 1)
+        metadata_activity.write_text(metadata_text, encoding="utf-8")
+    elif new_metadata not in metadata_text:
+        raise SystemExit("Phase 766 QBank metadata update is neither the old nor verified safe implementation")
+
+    if new_metadata in metadata_text:
+        tree = ast.parse(source)
+        parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        matching_calls = [
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "replace_once"
+            and any(isinstance(arg, ast.Constant) and arg.value == "do not swallow fatal metadata update errors" for arg in node.args)
+        ]
+        if len(matching_calls) != 1:
+            raise SystemExit(f"Phase 766 expected one metadata-update migration call; found {len(matching_calls)}")
+        call = matching_calls[0]
+        statement = parents.get(call)
+        if not isinstance(statement, ast.Expr) or statement.value is not call:
+            raise SystemExit("Phase 766 metadata-update migration is not a standalone statement")
+        source_lines = source.splitlines(keepends=True)
+        del source_lines[statement.lineno - 1:statement.end_lineno]
+        source = "".join(source_lines)
+        print("PASS: QBank metadata update catches Exception only, preserves interruption, and records nonfatal failure")
+
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(source, f"{__file__}<verified-payload>", "exec"), scope)
 
