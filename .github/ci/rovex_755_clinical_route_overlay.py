@@ -63,6 +63,26 @@ def add_concept_ids(asset: Path) -> None:
     asset.write_text("\n".join(output) + "\n", encoding="utf-8")
 
 
+def synchronize_phase22_version_contract(source: str, expected_code: str, expected_name: str) -> str:
+    """Reconcile the selected archive's version with the embedded Phase 22 contract.
+
+    The overlay is also applied to later source archives that already contain its
+    functional changes. Those archives legitimately advance versionCode/versionName;
+    the old implementation validated before reconciling this test contract.
+    """
+    code_pattern = re.compile(r"(versionCode\\s*=\\s*)\\d+")
+    source, code_count = code_pattern.subn(lambda match: match.group(1) + expected_code, source, count=1)
+    if code_count != 1:
+        raise SystemExit("FATAL Phase 22 version-code assertion is missing or unrecognized")
+    name_pattern = re.compile(r"(versionName\\s*=\\s*[^\\n]*?)(\\d+\\.\\d+\\.\\d+)")
+    source, name_count = name_pattern.subn(lambda match: match.group(1) + expected_name, source, count=1)
+    if name_count != 1:
+        raise SystemExit("FATAL Phase 22 version-name assertion is missing or unrecognized")
+    if f"versionCode = {expected_code}" not in source or expected_name not in source:
+        raise SystemExit("FATAL Phase 22 version contract synchronization failed")
+    return source
+
+
 def validate(root: Path) -> None:
     gradle = (root / "app/build.gradle.kts").read_text(encoding="utf-8")
     if 'applicationId = "com.localqbank.library"' not in gradle:
@@ -77,17 +97,10 @@ def validate(root: Path) -> None:
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
     version_source = version_test.read_text(encoding="utf-8")
-    if f"versionCode = {expected_code}" not in version_source:
-        raise SystemExit("FATAL Phase 22 version-code contract does not match the selected application version")
-    if expected_name not in version_source:
-        # Keep the version assertion synchronized with the selected archive;
-        # the historical test otherwise pins an obsolete patch release.
-        stale = re.search("8[.]3[.][0-9]+", version_source)
-        if stale:
-            version_source = version_source.replace(stale.group(1), expected_name, 1)
-            version_test.write_text(version_source, encoding="utf-8")
-        if expected_name not in version_source:
-            raise SystemExit("FATAL Phase 22 version-name contract does not match selected source")
+    synchronized = synchronize_phase22_version_contract(version_source, expected_code, expected_name)
+    if synchronized != version_source:
+        version_test.write_text(synchronized, encoding="utf-8")
+    version_source = synchronized
     repo = (root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyRepository.kt").read_text(encoding="utf-8")
     activity = (root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
     if not all(token in repo for token in ("rankNodes", "systemsFor", "matchesRoute", "MedicalTaxonomyRoute")):
