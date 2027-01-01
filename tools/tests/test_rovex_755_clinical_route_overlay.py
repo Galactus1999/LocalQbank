@@ -27,7 +27,9 @@ class ClinicalRouteOverlayTest(unittest.TestCase):
         before = {name: (project / name).read_bytes() for name in paths}
         MODULE.patch(project)
         after = {name: (project / name).read_bytes() for name in paths}
-        self.assertEqual(before, after, "overlay must be idempotent on selected source")
+        MODULE.patch(project)
+        after_second = {name: (project / name).read_bytes() for name in paths}
+        self.assertEqual(after, after_second, "overlay must be idempotent after reconciling downstream source")
         MODULE.validate(project)
         with (project / paths[1]).open(encoding="utf-8", newline="") as handle:
             rows = list(csv.DictReader(handle, delimiter="\t"))
@@ -62,6 +64,37 @@ assertTrue(gradle.contains("versionName = \"8.3.743\""))
             version_test.write_text('assertTrue(gradle.contains("versionCode = 700"))', encoding="utf-8")
             with self.assertRaises(SystemExit):
                 MODULE.update_phase22_version_contract(root)
+
+    def test_downstream_archive_version_contract_preserves_minimum_version_floor(self):
+        source = r'''assertTrue(versionCode >= 842)
+assertTrue(gradle.contains("versionName = \\"8.3.760\\""))
+'''
+        once = MODULE.synchronize_phase22_version_contract(source, "2911", "8.3.761")
+        twice = MODULE.synchronize_phase22_version_contract(once, "2911", "8.3.761")
+        self.assertEqual(once, twice)
+        self.assertIn("versionCode >= 842", once)
+        self.assertIn("8.3.761", once)
+        self.assertNotIn("8.3.760", once)
+
+    def test_selected_version_below_phase22_floor_fails_closed(self):
+        source = r'''assertTrue(versionCode >= 842)
+assertTrue(gradle.contains("versionName = \\"8.3.760\\""))
+'''
+        with self.assertRaises(SystemExit):
+            MODULE.synchronize_phase22_version_contract(source, "841", "8.3.761")
+
+    def test_exact_version_contract_is_updated_for_legacy_baseline(self):
+        source = r'''assertTrue(gradle.contains("versionCode = 829"))
+assertTrue(gradle.contains("versionName = \\"8.3.743\\""))
+'''
+        updated = MODULE.synchronize_phase22_version_contract(source, "830", "8.3.744")
+        self.assertIn("versionCode = 830", updated)
+        self.assertIn("8.3.744", updated)
+        self.assertNotIn("versionCode = 829", updated)
+
+    def test_unrecognized_phase22_version_assertion_fails_closed(self):
+        with self.assertRaises(SystemExit):
+            MODULE.synchronize_phase22_version_contract('assertTrue(gradle.contains("unrelated"))', "847", "8.3.761")
 
     def test_wrong_version_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed Phase 26 source and architecture contract checks."""
 from __future__ import annotations
-import base64,gzip,hashlib,sys
+import base64,gzip,hashlib,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 SHA="38c4c87a499a0bdeb1f9feb34129ddcdb5a517dcd009046fd2d0c9dec1d59c4d"
@@ -33,16 +33,25 @@ def main():
     check("＋ CREATE CUSTOM QUESTION SET" in library and "MiniCpmCustomQuestionSetActivity" in library,"QBank library entry missing")
     check('android:name=".MiniCpmCustomQuestionSetActivity"' in manifest and 'android:exported="false"' in manifest,"Activity registration missing or exported")
     check("val batchLimit = if (totalQuestions <= 500) totalQuestions else 250" in writer,"writer transaction bound changed")
-    phase26_version = "versionCode = 838" in gradle and 'versionName = "8.3.752"' in gradle
-    phase30_downstream = "versionCode = 839" in gradle and 'versionName = "8.3.753"' in gradle
-    check(phase26_version or phase30_downstream,"version must be Phase 26 or validated Phase 30 downstream")
-    expected_code = "838" if phase26_version else "839"
+    code_match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle)
+    name_match = re.search(r'\bversionName\s*=\s*"([^"]+)"', gradle)
+    check(code_match is not None and name_match is not None, "selected application version is missing")
+    expected_code = int(code_match.group(1))
+    expected_name = name_match.group(1)
     for contract_name, label in (
         ("RovexPhase22HomeAndStudyToolsContractTest.kt", "Phase22"),
         ("RovexQBankExplorerAndInteractiveGraphContractTest.kt", "QBank"),
     ):
         contract = (p/"app/src/test/java/com/localqbank/library"/contract_name).read_text(encoding="utf-8")
-        check(f"versionCode = {expected_code}" in contract, label+" version contract stale")
+        if expected_code >= 842:
+            check(re.search(r"versionCode\s*>=\s*842", contract) is not None and expected_name in contract,
+                  label + " monotonic version floor or selected versionName stale")
+        else:
+            phase26_version = expected_code == 838 and expected_name == "8.3.752"
+            phase30_downstream = expected_code == 839 and expected_name == "8.3.753"
+            check(phase26_version or phase30_downstream,
+                  "legacy source must be Phase 26 or validated Phase 30 downstream")
+            check(f"versionCode = {expected_code}" in contract, label + " version contract stale")
     check("generatedSetCommitsAsIndependentSourceAndPreservesImportedSource" in (p/"app/src/androidTest/java/com/localqbank/library/MiniCpmCustomQuestionSetPersistenceInstrumentedTest.kt").read_text(encoding="utf-8"),"persistence instrumentation missing")
     check("?: error(" in (p/"app/src/androidTest/java/com/localqbank/library/MiniCpmCustomQuestionSetPersistenceInstrumentedTest.kt").read_text(encoding="utf-8"),"instrumentation assertion typing regression")
     check("rejectsWrongOptionCountAndMultipleCorrectAnswers" in (p/"app/src/test/java/com/localqbank/library/MiniCpmCustomQuestionSetParserTest.kt").read_text(encoding="utf-8"),"parser negative tests missing")

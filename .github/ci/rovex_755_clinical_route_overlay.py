@@ -63,42 +63,52 @@ def add_concept_ids(asset: Path) -> None:
     asset.write_text("\n".join(output) + "\n", encoding="utf-8")
 
 
+def synchronize_phase22_version_contract(source: str, expected_code: str, expected_name: str) -> str:
+    """Reconcile the selected archive with the Phase 22 version contract.
+
+    Phase 22 intentionally uses a minimum-version floor (versionCode >= N), not
+    an exact versionCode pin. Preserve that floor and verify the selected archive
+    satisfies it. Only the patch-specific versionName assertion is synchronized.
+    Older baseline fixtures may still use an exact versionCode assertion.
+    """
+    floor_match = re.search(r"versionCode\s*>=\s*(\d+)", source)
+    exact_match = re.search(r"versionCode\s*=\s*(\d+)", source)
+    if floor_match:
+        minimum_code = int(floor_match.group(1))
+        if int(expected_code) < minimum_code:
+            raise SystemExit(
+                f"FATAL selected versionCode {expected_code} is below Phase 22 minimum {minimum_code}"
+            )
+    elif exact_match:
+        source = source[:exact_match.start(1)] + expected_code + source[exact_match.end(1):]
+    else:
+        raise SystemExit("FATAL Phase 22 version-code contract is missing or unrecognized")
+
+    name_pattern = re.compile(r'(versionName\s*=\s*.*?)(\d+\.\d+\.\d+)')
+    source, name_count = name_pattern.subn(lambda match: match.group(1) + expected_name, source, count=1)
+    if name_count != 1 or expected_name not in source:
+        raise SystemExit("FATAL Phase 22 version-name assertion is missing or unrecognized")
+    return source
+
+
 def validate(root: Path) -> None:
     gradle = (root / "app/build.gradle.kts").read_text(encoding="utf-8")
     if 'applicationId = "com.localqbank.library"' not in gradle:
         raise SystemExit("FATAL application identity changed")
-    if 'versionCode = 830' in gradle and 'versionName = "8.3.744"' in gradle:
-        expected_code, expected_name = "830", r'versionName = \"8.3.744\"'
-    elif 'versionCode = 831' in gradle and 'versionName = "8.3.745"' in gradle:
-        expected_code, expected_name = "831", r'versionName = \"8.3.745\"'
-    elif 'versionCode = 832' in gradle and 'versionName = "8.3.746"' in gradle:
-        expected_code, expected_name = "832", r'versionName = \"8.3.746\"'
-    elif 'versionCode = 833' in gradle and 'versionName = "8.3.747"' in gradle:
-        expected_code, expected_name = "833", r'versionName = \"8.3.747\"'
-    elif 'versionCode = 834' in gradle and 'versionName = "8.3.748"' in gradle:
-        expected_code, expected_name = "834", r'versionName = \"8.3.748\"'
-    elif 'versionCode = 835' in gradle and 'versionName = "8.3.749"' in gradle:
-        expected_code, expected_name = "835", r'versionName = \"8.3.749\"'
-    elif 'versionCode = 836' in gradle and 'versionName = "8.3.750"' in gradle:
-        expected_code, expected_name = "836", r'versionName = \"8.3.750\"'
-    elif 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle:
-        # Phase 25 is a validated downstream transformation. Its independent
-        # MiniCPM runtime must retain the shared Phase 22 version assertion.
-        expected_code, expected_name = "837", r'versionName = \"8.3.751\"'
-    elif 'versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle:
-        # Phase 26 adds a custom-set workflow without changing this overlay's taxonomy contract.
-        expected_code, expected_name = "838", r'versionName = \"8.3.752\"'
-    elif 'versionCode = 839' in gradle and 'versionName = "8.3.753"' in gradle:
-        # Phase 30 changes screen snapshot reuse; the clinical taxonomy contract is unchanged.
-        expected_code, expected_name = "839", r'versionName = \"8.3.753\"'
-    else:
-        raise SystemExit("FATAL clinical route overlay accepts only validated downstream v8.3.744 through v8.3.753")
+    code_match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle)
+    name_match = re.search(r'\bversionName\s*=\s*"([^"]+)"', gradle)
+    if not code_match or not name_match:
+        raise SystemExit("FATAL authoritative application version is missing")
+    expected_code = code_match.group(1)
+    expected_name = name_match.group(1)
     version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
     version_source = version_test.read_text(encoding="utf-8")
-    if f"versionCode = {expected_code}" not in version_source or expected_name not in version_source:
-        raise SystemExit("FATAL Phase 22 version contract does not match the selected application version")
+    synchronized = synchronize_phase22_version_contract(version_source, expected_code, expected_name)
+    if synchronized != version_source:
+        version_test.write_text(synchronized, encoding="utf-8")
+    version_source = synchronized
     repo = (root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyRepository.kt").read_text(encoding="utf-8")
     activity = (root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt").read_text(encoding="utf-8")
     if not all(token in repo for token in ("rankNodes", "systemsFor", "matchesRoute", "MedicalTaxonomyRoute")):
@@ -121,10 +131,18 @@ def validate(root: Path) -> None:
 def patch(root: Path) -> None:
     gradle = root / "app/build.gradle.kts"
     gradle_text = gradle.read_text(encoding="utf-8")
-    if ('versionCode = 830' in gradle_text and 'versionName = "8.3.744"' in gradle_text) or ('versionCode = 831' in gradle_text and 'versionName = "8.3.745"' in gradle_text) or ('versionCode = 832' in gradle_text and 'versionName = "8.3.746"' in gradle_text) or ('versionCode = 833' in gradle_text and 'versionName = "8.3.747"' in gradle_text) or ('versionCode = 834' in gradle_text and 'versionName = "8.3.748"' in gradle_text) or ('versionCode = 835' in gradle_text and 'versionName = "8.3.749"' in gradle_text) or ('versionCode = 836' in gradle_text and 'versionName = "8.3.750"' in gradle_text) or ('versionCode = 837' in gradle_text and 'versionName = "8.3.751"' in gradle_text) or ('versionCode = 838' in gradle_text and 'versionName = "8.3.752"' in gradle_text) or ('versionCode = 839' in gradle_text and 'versionName = "8.3.753"' in gradle_text):
-        validate(root)
-        print("PASS: v8.3.755 clinical route overlay already applied; downstream version preserved")
-        return
+    # Idempotence is semantic: downstream releases may already contain this overlay.
+    repository = root / "app/src/main/java/com/localqbank/library/MedicalTaxonomyRepository.kt"
+    activity = root / "app/src/main/java/com/localqbank/library/ExamQBankDistributionActivity.kt"
+    if repository.is_file() and activity.is_file():
+        repo_text = repository.read_text(encoding="utf-8")
+        activity_text = activity.read_text(encoding="utf-8")
+        markers = ("rankNodes", "systemsFor", "matchesRoute", "MedicalTaxonomyRoute")
+        activity_markers = ("routeItems(active)", "route-concept:", "selectedBrowseSystem")
+        if all(x in repo_text for x in markers) and all(x in activity_text for x in activity_markers):
+            validate(root)
+            print("PASS: clinical route overlay already applied; current downstream version preserved")
+            return
     if not ('versionCode = 829' in gradle_text and 'versionName = "8.3.743"' in gradle_text):
         raise SystemExit("FATAL baseline mismatch; expected v8.3.743/code 829 or validated downstream v8.3.744–v8.3.752")
 

@@ -331,6 +331,23 @@ PY
   fi
 
 fi
+
+# Later source archives can already contain the independent MiniCPM runtime while
+# retaining the older 256-token decode/640-character prompt policy. Keep the
+# policy migration active for those archives too; the full Phase 25 overlay above
+# remains exclusive to its original v8.3.735 source chain.
+if [[ "$(basename "$candidate")" != "Rovex_v8.3.735_Material_You_Dynamic_Theme_Source.zip" && \
+      -f "$project/app/src/main/java/com/localqbank/library/MiniCpmInferenceService.kt" && \
+      -f "$project/app/src/main/java/com/localqbank/library/MiniCpmContextBudget.kt" ]]; then
+  python3 -m py_compile "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py"
+  python3 "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py" "$project" --context-budget-only
+  phase25_budget_after="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+  python3 "$ROOT/.github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py" "$project" --context-budget-only
+  phase25_budget_repeat="$(find "$project" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
+  [[ "$phase25_budget_after" == "$phase25_budget_repeat" ]] || fail "Downstream MiniCPM context-budget migration is not idempotent"
+  log "PASS: downstream MiniCPM context-budget migration and idempotence"
+fi
+
 [[ -d "$project" ]] || fail "Resolved project directory does not exist: $project"
 # ZIP archives and cross-platform packagers may strip the Unix executable bit.
 # Normalize the launcher before CI invokes it as ./gradlew.

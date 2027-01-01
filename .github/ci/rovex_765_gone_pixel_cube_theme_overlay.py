@@ -59,17 +59,46 @@ def cube_json():
           "ao":0,"shapes":shapes,"ip":0,"op":240,"st":0,"bm":0})
     return {"v":"5.7.4","fr":30,"ip":0,"op":240,"w":1080,"h":600,"nm":"Rovex G-ONE Cube Panels","ddd":0,"assets":[],"layers":layers,"markers":[],"props":{}}
 
+def is_downstream_version(gradle_text):
+    import re
+    match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle_text)
+    return bool(match and int(match.group(1)) >= 842)
+
+def sync_downstream_version_contracts(root, gradle_text):
+    import re
+    match = re.search(r'\bversionName\s*=\s*"([^"]+)"', gradle_text)
+    code_match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle_text)
+    if not match or not code_match:
+        raise SystemExit("FATAL Phase765: selected downstream version is missing")
+    code, name = int(code_match.group(1)), match.group(1)
+    if code < 842:
+        return
+    for filename in ("RovexPhase22HomeAndStudyToolsContractTest.kt",
+                     "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
+        path = root/T/filename
+        text = path.read_text(encoding="utf-8")
+        floor = re.search(r"versionCode\s*>=\s*(\d+)", text)
+        if not floor or code < int(floor.group(1)):
+            raise SystemExit(f"FATAL Phase765: {filename} monotonic version floor is invalid")
+        pattern = re.compile(r'(versionName\s*=\s*[^\n]*?)(\d+\.\d+\.\d+)')
+        text, count = pattern.subn(lambda m: m.group(1)+name, text, count=1)
+        if count != 1 or name not in text:
+            raise SystemExit(f"FATAL Phase765: {filename} versionName assertion is missing")
+        path.write_text(text, encoding="utf-8")
+
+
 def patch(root):
     grad=root/"app/build.gradle.kts"; g=grad.read_text(encoding="utf-8")
     if 'versionCode = 839' in g and 'versionName = "8.3.753"' in g:
         g=g.replace("versionCode = 839","versionCode = 840",1).replace('versionName = "8.3.753"','versionName = "8.3.754"',1)
         grad.write_text(g,encoding="utf-8")
-    elif not (('versionCode = 840' in g and 'versionName = "8.3.754"' in g) or ('versionCode = 841' in g and 'versionName = "8.3.755"' in g)):
-        raise SystemExit("FATAL expected v8.3.753/code839, v8.3.754/code840, or v8.3.755/code841 baseline")
+    elif not (('versionCode = 840' in g and 'versionName = "8.3.754"' in g) or ('versionCode = 841' in g and 'versionName = "8.3.755"' in g) or is_downstream_version(g)):
+        raise SystemExit("FATAL expected Phase 30/31 baseline or a monotonic downstream source")
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         p=root/T/n; s=p.read_text(encoding="utf-8")
-        s=s.replace("versionCode = 839","versionCode = 840").replace(r'versionName = \"8.3.753\"',r'versionName = \"8.3.754\"')
+        s=s.replace("versionCode = 839","versionCode = 840").replace(r'versionName = \\"8.3.753\\"',r'versionName = \\"8.3.754\\"')
         p.write_text(s,encoding="utf-8")
+    sync_downstream_version_contracts(root, g)
 
     pal=root/B/"RovexPremiumPalette.kt"
     region(pal,"    private fun pixel(d: Boolean) = if (!d) roles(","    private fun clinical(d: Boolean)",'''    /** G-ONE Pixel: cinematic cyan, violet and electric-lime cube accents over neutral surfaces. */
@@ -198,17 +227,24 @@ def patch(root):
         new_wheel_signature = "@Test fun PixelDashboardUsesTheFourColourGOneAccentPalette()"
         old_count = test_source.count(wheel_signature)
         new_count = test_source.count(new_wheel_signature)
-        if old_count > 1 or new_count > 1 or old_count + new_count != 1:
-            raise SystemExit("FATAL Pixel accent regression method missing or duplicated")
-        signature = new_wheel_signature if new_count == 1 else wheel_signature
-        start = test_source.index(signature)
-        end = test_source.find("\n    @Test", start + 1)
-        if end < 0: end = test_source.rfind("\n}")
-        if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
-        current_method = test_source[start:end].strip()
-        if current_method != wheel_contract.strip():
-            test_source = test_source[:start] + wheel_contract + test_source[end:]
+        if old_count > 1 or new_count > 1:
+            raise SystemExit("FATAL Pixel accent regression method duplicated")
+        if old_count + new_count == 0:
+            class_end = test_source.rfind("\n}")
+            if class_end < 0:
+                raise SystemExit("FATAL Pixel accent regression class boundary is missing")
+            test_source = test_source[:class_end] + "\n" + wheel_contract + test_source[class_end:]
             intensity_test.write_text(test_source, encoding="utf-8")
+        else:
+            signature = new_wheel_signature if new_count == 1 else wheel_signature
+            start = test_source.index(signature)
+            end = test_source.find("\n    @Test", start + 1)
+            if end < 0: end = test_source.rfind("\n}")
+            if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
+            current_method = test_source[start:end].strip()
+            if current_method != wheel_contract.strip():
+                test_source = test_source[:start] + wheel_contract + test_source[end:]
+                intensity_test.write_text(test_source, encoding="utf-8")
 
     home=root/B/"RovexHomeRevolution.kt"
     once(home,"""        val card = when (ThemeManager.get(c)) {
@@ -217,6 +253,22 @@ def patch(root):
         val card = when (ThemeManager.get(c)) {
             ThemeManager.LIGHT -> 0.15f
             ThemeManager.PIXEL -> 0.18f""","Pixel motion visibility")
+    home_text = home.read_text(encoding="utf-8")
+    for old_asset, new_asset in (
+        ("rovex_pixel10_panels_v2", "rovex_pixel_gone_cube_panels_v1"),
+        ("R.raw.rovex_pixel10_panels", "R.raw.rovex_gone_cube_panels"),
+        ("pixel:pixel10-panels:v2", "pixel:gone-cube-panels:v1"),
+    ):
+        old_count, new_count = home_text.count(old_asset), home_text.count(new_asset)
+        if old_count == 2 and new_count == 0:
+            home_text = home_text.replace(old_asset, new_asset)
+        elif old_count == 0 and new_count in (0, 2):
+            # Older baseline archives still use the legacy gradient anchor below;
+            # later archives have both Pixel animation sites already migrated.
+            pass
+        else:
+            raise SystemExit(f"FATAL G-ONE Pixel animation migration is ambiguous: {old_asset} old={old_count} new={new_count}")
+    home.write_text(home_text, encoding="utf-8")
     once(home,"""            val first = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accent(c) else RovexColorFlowTextView.colorOne(c)
             val second = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
             setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second)
@@ -254,11 +306,17 @@ def patch(root):
             }""","stable Pixel animation selection")
 
     qeng=root/B/"QBankLoadingEngine.kt"
-    once(qeng,"""                    val rows = runCatching {
+    old_dashboard_query = """                    val rows = runCatching {
                         QBankDb(app).let { db -> try { db.dashboardTestRows() } finally { db.close() } }
-                    }.getOrDefault(emptyList())""","""                    // A transient SQLite error must not become a successful empty 120-second cache entry.
+                    }.getOrDefault(emptyList())"""
+    safe_dashboard_query = "val rows = QBankDb(app).let { db -> try { db.dashboardTestRows() } finally { db.close() } }"
+    qeng_text = qeng.read_text(encoding="utf-8")
+    if old_dashboard_query in qeng_text:
+        once(qeng, old_dashboard_query,"""                    // A transient SQLite error must not become a successful empty 120-second cache entry.
                     // The outer catch completes current callbacks while leaving the dashboard cache empty.
                     val rows = QBankDb(app).let { db -> try { db.dashboardTestRows() } finally { db.close() } }""","do not cache transient database errors as empty results")
+    elif qeng_text.count(safe_dashboard_query) != 1 or ".getOrDefault(emptyList())" in qeng_text:
+        raise SystemExit("FATAL QBank dashboard transient-error handling is missing or ambiguous")
     lib=root/B/"MainQBankLibraryActivity.kt"
     once(lib,"""        sourceLoadInFlight = true
         list.removeAllViews()""","""        sourceLoadInFlight = true
@@ -318,7 +376,11 @@ def patch(root):
     # Phase 762 renamed this test while replacing its original visual contract.
     # Normalize by method boundary, not by requiring one historical body to survive.
     new_signature = '    @Test fun pixelSurfacesUseContrastSafeChromaticMaterialOnlyForProminentPanels() {'
-    if new_signature not in s:
+    if s.count(new_signature) > 1:
+        raise SystemExit("FATAL Pixel surface regression method is duplicated")
+    if new_signature in s:
+        start = s.index(new_signature)
+    else:
         legacy_signatures = (
             '    @Test fun prominentPixelSurfacesUseSharedChromaticMaterialOnlyWhenRequested() {',
             '    @Test fun allPixelSurfacesUseBoldChromaticMaterial() {',
@@ -328,47 +390,54 @@ def patch(root):
         if len(starts) != 1:
             raise SystemExit("FATAL Pixel surface regression method boundary is missing or ambiguous")
         start = starts[0]
-        end = s.find("\n    @Test", start + 1)
-        if end < 0:
-            end = s.rfind("\n}")
-        if end <= start:
-            raise SystemExit("FATAL Pixel surface regression method end boundary is invalid")
+    end = s.find("\n    @Test", start + 1)
+    if end < 0:
+        end = s.rfind("\n}")
+    if end <= start:
+        raise SystemExit("FATAL Pixel surface regression method end boundary is invalid")
+    current_method = s[start:end].strip()
+    if current_method != new.strip():
         s = s[:start] + new + "\n" + s[end:]
         reg.write_text(s, encoding="utf-8")
-    elif s.count(new_signature) != 1 or new.strip() not in s:
-        raise SystemExit("FATAL contrast-safe Pixel surface regression contract drifted")
     # Keep the generated source test aligned with the deliberate G-ONE palette change.
     # This is a stale expectation, not a reason to roll back the requested red/yellow palette.
     profile_test=root/T/"RovexThemeProfileTest.kt"
     profile_source=profile_test.read_text(encoding="utf-8")
-    expected_old_primary="assertEquals(0xFF2368EB.toInt(), pixel.primary)"
     expected_new_primary="assertEquals(0xFF00697D.toInt(), pixel.primary)"
-    expected_old_secondary="assertEquals(0xFF008B91.toInt(), pixel.secondary)"
     expected_new_secondary="assertEquals(0xFF7441C2.toInt(), pixel.secondary)"
-    for old_value,new_value,label in (
-        (expected_old_primary,expected_new_primary,"Pixel primary"),
-        (expected_old_secondary,expected_new_secondary,"Pixel secondary")
-    ):
+    accepted_old_assertions = (
+        ("assertEquals(0xFF2368EB.toInt(), pixel.primary)", expected_new_primary, "Pixel primary"),
+        ("assertEquals(0xFF4E53C2.toInt(), pixel.primary)", expected_new_primary, "Pixel primary"),
+        ("assertEquals(0xFF008B91.toInt(), pixel.secondary)", expected_new_secondary, "Pixel secondary"),
+        ("assertEquals(0xFF3B869D.toInt(), pixel.secondary)", expected_new_secondary, "Pixel secondary"),
+    )
+    for old_value,new_value,label in accepted_old_assertions:
         if old_value in profile_source:
-            if profile_source.count(old_value)!=1:
+            if profile_source.count(old_value)!=1 or new_value in profile_source:
                 raise SystemExit(f"FATAL ambiguous stale {label} assertion")
             profile_source=profile_source.replace(old_value,new_value,1)
-        elif new_value not in profile_source:
-            raise SystemExit(f"FATAL unexpected {label} regression contract")
+    if expected_new_primary not in profile_source or expected_new_secondary not in profile_source:
+        raise SystemExit("FATAL unsupported Pixel palette regression contract")
     profile_test.write_text(profile_source,encoding="utf-8")
 
     # RovexThemeProfile also feeds accent selection outside the dashboard material.
     # Keep its Pixel identity consistent with the authoritative palette roles.
     theme_profile=root/B/"RovexThemeProfile.kt"
     profile=theme_profile.read_text(encoding="utf-8")
-    old_profile='0xFF1A73E8.toInt(), 0xFF137C8B.toInt()'
     new_profile='0xFF00697D.toInt(), 0xFF7441C2.toInt()'
-    if old_profile in profile:
-        if profile.count(old_profile)!=1:
-            raise SystemExit("FATAL ambiguous Pixel theme-profile accent pair")
-        profile=profile.replace(old_profile,new_profile,1)
+    old_profiles=(
+        '0xFF1A73E8.toInt(), 0xFF137C8B.toInt()',
+        '0xFF4E53C2.toInt(), 0xFF3B869D.toInt()',
+    )
+    matched_profiles=[value for value in old_profiles if value in profile]
+    if len(matched_profiles)>1 or (matched_profiles and new_profile in profile):
+        raise SystemExit("FATAL ambiguous Pixel theme-profile accent pair")
+    if matched_profiles:
+        if profile.count(matched_profiles[0])!=1:
+            raise SystemExit("FATAL duplicated Pixel theme-profile accent pair")
+        profile=profile.replace(matched_profiles[0],new_profile,1)
     elif new_profile not in profile:
-        raise SystemExit("FATAL unexpected Pixel theme-profile accent pair")
+        raise SystemExit("FATAL unsupported Pixel theme-profile accent pair")
     profile=profile.replace('"Pixel Expressive"','"G-ONE Pixel"',1)
     theme_profile.write_text(profile,encoding="utf-8")
 
@@ -437,11 +506,12 @@ class RovexGonePixelCubeThemeRegressionTest {
     if 'versionCode = 840' in gs and 'versionName = "8.3.754"' in gs:
         gs=gs.replace('versionCode = 840','versionCode = 841',1).replace('versionName = "8.3.754"','versionName = "8.3.755"',1)
         gradle.write_text(gs,encoding="utf-8")
-    elif not ('versionCode = 841' in gs and 'versionName = "8.3.755"' in gs):
-        raise SystemExit("FATAL Phase 766 expected v8.3.754/code840")
+    elif not ('versionCode = 841' in gs and 'versionName = "8.3.755"' in gs) and not is_downstream_version(gs):
+        raise SystemExit("FATAL Phase 766 expected Phase 31 baseline or a monotonic downstream source")
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
-        p=root/T/n; t=p.read_text(encoding="utf-8").replace("versionCode = 840","versionCode = 841").replace(r'versionName = \"8.3.754\"',r'versionName = \"8.3.755\"')
+        p=root/T/n; t=p.read_text(encoding="utf-8").replace("versionCode = 840","versionCode = 841").replace(r'versionName = \\"8.3.754\\"',r'versionName = \\"8.3.755\\"')
         p.write_text(t,encoding="utf-8")
+    sync_downstream_version_contracts(root, gs)
 
     # Pixel motion cards stay within the requested low-opacity band.
     home=root/B/"RovexHomeRevolution.kt"
@@ -495,11 +565,35 @@ class RovexGonePixelCubeThemeRegressionTest {
     patch_once(home,'            ThemeManager.PANDORA -> 0.14f\n',"","remove Pandora card opacity")
     patch_once(home,'            ThemeManager.PANDORA -> 0.34f\n',"","remove Pandora header opacity")
     settings=root/B/"SettingsScreen.kt"
+    # The selected v8.3.761 baseline had already retired Pandora and renamed the
+    # Pixel option to Pixel 10. Normalize that known intermediate state before
+    # applying the later G-ONE theme-label migration.
+    settings_text=settings.read_text(encoding="utf-8")
+    settings_migrations=(
+        ('root.addView(category("Themes","Pixel 10, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})',
+         'root.addView(category("Themes","G-ONE Pixel, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})'),
+        ('SettingHit("Themes","Pixel 10, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}',
+         'SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}'),
+        ('val labels=arrayOf("Pixel 10","Light","Mint","AMOLED")',
+         'val labels=arrayOf("G-ONE Pixel","Light","Mint","AMOLED")'),
+        ('val descriptions=arrayOf("Pixel 10-inspired panels in Indigo, Frost, Lemongrass and Obsidian","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',
+         'val descriptions=arrayOf("G-ONE pixel-cube panels with cyan, violet and electric-lime accents","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")'),
+        ('val themes=linkedMapOf(ThemeManager.PIXEL to "Pixel 10",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")',
+         'val themes=linkedMapOf(ThemeManager.PIXEL to "G-ONE Pixel",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")'),
+    )
+    for old_text,new_text in settings_migrations:
+        if old_text in settings_text:
+            if settings_text.count(old_text)!=1 or new_text in settings_text:
+                raise SystemExit("FATAL ambiguous Pixel 10 theme-label migration")
+            settings_text=settings_text.replace(old_text,new_text,1)
+        elif new_text not in settings_text:
+            raise SystemExit("FATAL unsupported Pixel theme-label baseline")
+    settings.write_text(settings_text,encoding="utf-8")
     patch_once(settings,'root.addView(category("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","●",roleTint(5)){showThemeDialog()})','root.addView(category("Themes","G-ONE Pixel, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})',"theme category")
     patch_once(settings,'SettingHit("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}','SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}',"theme search text")
     patch_once(settings,'val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"theme dialog choices")
     patch_once(settings,'val labels=arrayOf("Pixel • Material 3 Expressive","Light","Mint","AMOLED","Pandora • Living World")','val labels=arrayOf("G-ONE Pixel","Light","Mint","AMOLED")',"theme dialog labels")
-    patch_once(settings,'val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("G-ONE pixel-cube panels with a restrained red, yellow, orange and sky-blue palette","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',"theme descriptions")
+    patch_once(settings,'val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("G-ONE pixel-cube panels with cyan, violet and electric-lime accents","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',"theme descriptions")
     patch_once(settings,'val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"wallpaper theme targets")
     patch_once(settings,'val labels=arrayOf("Pixel","Light","Mint","AMOLED","Pandora")','val labels=arrayOf("Pixel","Light","Mint","AMOLED")',"wallpaper labels")
     patch_once(settings,'else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED || key == ThemeManager.PANDORA)','else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED)',"remove Pandora palette lookup")
