@@ -139,6 +139,41 @@ if distribution_dashboard.is_file():
         source = "".join(source_lines)
         print("PASS: verified existing QBank distribution failure/retry contract; skipped obsolete exact-text migration")
 
+# The current section dashboard already uses an Exception-only recovery path.
+# This is the intended Phase 766 behavior: do not convert fatal Errors into a
+# successful zero-count summary; record recoverable failures and retain an
+# explicit unavailable sentinel for rendering.
+section_dashboard = pre_target / "app/src/main/java/com/localqbank/library/RovexSectionDashboardActivity.kt"
+if section_dashboard.is_file():
+    section_text = section_dashboard.read_text(encoding="utf-8")
+    section_error_contract = (
+        "catch (error: Exception)" in section_text
+        and 'ProductionCrashReporter.recordNonFatal(error, "SECTION_FLASHCARD_SUMMARY_LOAD")' in section_text
+        and "s.cards=cards ?: Triple(-2,-2,-2)" in section_text
+        and "loadingCards=false" in section_text
+        and "token==sectionGeneration" in section_text
+    )
+    if section_error_contract:
+        tree = ast.parse(source)
+        parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        matching_calls = [
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "replace_once"
+            and any(isinstance(arg, ast.Constant) and arg.value == "do not swallow fatal progress summary errors" for arg in node.args)
+        ]
+        if len(matching_calls) != 1:
+            raise SystemExit(f"Phase 766 expected one progress-summary migration call; found {len(matching_calls)}")
+        call = matching_calls[0]
+        statement = parents.get(call)
+        if not isinstance(statement, ast.Expr) or statement.value is not call:
+            raise SystemExit("Phase 766 progress-summary migration is not a standalone statement")
+        source_lines = source.splitlines(keepends=True)
+        del source_lines[statement.lineno - 1:statement.end_lineno]
+        source = "".join(source_lines)
+        print("PASS: verified Exception-only flashcard summary recovery and unavailable sentinel; skipped obsolete migration")
+
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(source, f"{__file__}<verified-payload>", "exec"), scope)
 
