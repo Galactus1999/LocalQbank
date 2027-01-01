@@ -262,7 +262,9 @@ def patch(root):
         old_count, new_count = home_text.count(old_asset), home_text.count(new_asset)
         if old_count == 2 and new_count == 0:
             home_text = home_text.replace(old_asset, new_asset)
-        elif old_count == 0 and new_count == 2:
+        elif old_count == 0 and new_count in (0, 2):
+            # Older baseline archives still use the legacy gradient anchor below;
+            # later archives have both Pixel animation sites already migrated.
             pass
         else:
             raise SystemExit(f"FATAL G-ONE Pixel animation migration is ambiguous: {old_asset} old={old_count} new={new_count}")
