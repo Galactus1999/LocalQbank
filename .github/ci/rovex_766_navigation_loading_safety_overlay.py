@@ -24,6 +24,12 @@ try:
 except Exception as error:
     raise SystemExit(f"Phase 766 overlay payload is unreadable: {error}")
 
+# Emit the exact source-level version contract when the payload carries a version guard.
+source_lines = source.decode("utf-8").splitlines()
+for index, line in enumerate(source_lines):
+    if "increment release version code" in line:
+        print("PHASE766_VERSION_GUARD_CONTEXT:")
+        print("\\n".join(source_lines[max(0, index - 5):min(len(source_lines), index + 7)]))
 actual = hashlib.sha256(source).hexdigest()
 if actual != EXPECTED_SOURCE_SHA256:
     raise SystemExit(f"Phase 766 overlay source checksum mismatch: {actual}")
