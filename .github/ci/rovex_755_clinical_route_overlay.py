@@ -66,15 +66,14 @@ def add_concept_ids(asset: Path) -> None:
 def synchronize_phase22_version_contract(source: str, expected_code: str, expected_name: str) -> str:
     """Reconcile the selected archive's version with the embedded Phase 22 contract.
 
-    The overlay is also applied to later source archives that already contain its
-    functional changes. Those archives legitimately advance versionCode/versionName;
-    the old implementation validated before reconciling this test contract.
+    Downstream source archives may already contain this overlay's functional changes
+    while carrying a newer app version. Reconcile both assertions before validation.
     """
-    code_pattern = re.compile(r"(versionCode\\s*=\\s*)\\d+")
+    code_pattern = re.compile(r"(versionCode\s*=\s*)\d+")
     source, code_count = code_pattern.subn(lambda match: match.group(1) + expected_code, source, count=1)
     if code_count != 1:
         raise SystemExit("FATAL Phase 22 version-code assertion is missing or unrecognized")
-    name_pattern = re.compile(r"(versionName\\s*=\\s*[^\\n]*?)(\\d+\\.\\d+\\.\\d+)")
+    name_pattern = re.compile(r"(versionName\s*=\s*.*?)(\d+\.\d+\.\d+)")
     source, name_count = name_pattern.subn(lambda match: match.group(1) + expected_name, source, count=1)
     if name_count != 1:
         raise SystemExit("FATAL Phase 22 version-name assertion is missing or unrecognized")
