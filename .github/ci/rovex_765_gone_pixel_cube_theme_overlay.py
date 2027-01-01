@@ -403,34 +403,41 @@ def patch(root):
     # This is a stale expectation, not a reason to roll back the requested red/yellow palette.
     profile_test=root/T/"RovexThemeProfileTest.kt"
     profile_source=profile_test.read_text(encoding="utf-8")
-    expected_old_primary="assertEquals(0xFF2368EB.toInt(), pixel.primary)"
     expected_new_primary="assertEquals(0xFF00697D.toInt(), pixel.primary)"
-    expected_old_secondary="assertEquals(0xFF008B91.toInt(), pixel.secondary)"
     expected_new_secondary="assertEquals(0xFF7441C2.toInt(), pixel.secondary)"
-    for old_value,new_value,label in (
-        (expected_old_primary,expected_new_primary,"Pixel primary"),
-        (expected_old_secondary,expected_new_secondary,"Pixel secondary")
-    ):
+    accepted_old_assertions = (
+        ("assertEquals(0xFF2368EB.toInt(), pixel.primary)", expected_new_primary, "Pixel primary"),
+        ("assertEquals(0xFF4E53C2.toInt(), pixel.primary)", expected_new_primary, "Pixel primary"),
+        ("assertEquals(0xFF008B91.toInt(), pixel.secondary)", expected_new_secondary, "Pixel secondary"),
+        ("assertEquals(0xFF3B869D.toInt(), pixel.secondary)", expected_new_secondary, "Pixel secondary"),
+    )
+    for old_value,new_value,label in accepted_old_assertions:
         if old_value in profile_source:
-            if profile_source.count(old_value)!=1:
+            if profile_source.count(old_value)!=1 or new_value in profile_source:
                 raise SystemExit(f"FATAL ambiguous stale {label} assertion")
             profile_source=profile_source.replace(old_value,new_value,1)
-        elif new_value not in profile_source:
-            raise SystemExit(f"FATAL unexpected {label} regression contract")
+    if expected_new_primary not in profile_source or expected_new_secondary not in profile_source:
+        raise SystemExit("FATAL unsupported Pixel palette regression contract")
     profile_test.write_text(profile_source,encoding="utf-8")
 
     # RovexThemeProfile also feeds accent selection outside the dashboard material.
     # Keep its Pixel identity consistent with the authoritative palette roles.
     theme_profile=root/B/"RovexThemeProfile.kt"
     profile=theme_profile.read_text(encoding="utf-8")
-    old_profile='0xFF1A73E8.toInt(), 0xFF137C8B.toInt()'
     new_profile='0xFF00697D.toInt(), 0xFF7441C2.toInt()'
-    if old_profile in profile:
-        if profile.count(old_profile)!=1:
-            raise SystemExit("FATAL ambiguous Pixel theme-profile accent pair")
-        profile=profile.replace(old_profile,new_profile,1)
+    old_profiles=(
+        '0xFF1A73E8.toInt(), 0xFF137C8B.toInt()',
+        '0xFF4E53C2.toInt(), 0xFF3B869D.toInt()',
+    )
+    matched_profiles=[value for value in old_profiles if value in profile]
+    if len(matched_profiles)>1 or (matched_profiles and new_profile in profile):
+        raise SystemExit("FATAL ambiguous Pixel theme-profile accent pair")
+    if matched_profiles:
+        if profile.count(matched_profiles[0])!=1:
+            raise SystemExit("FATAL duplicated Pixel theme-profile accent pair")
+        profile=profile.replace(matched_profiles[0],new_profile,1)
     elif new_profile not in profile:
-        raise SystemExit("FATAL unexpected Pixel theme-profile accent pair")
+        raise SystemExit("FATAL unsupported Pixel theme-profile accent pair")
     profile=profile.replace('"Pixel Expressive"','"G-ONE Pixel"',1)
     theme_profile.write_text(profile,encoding="utf-8")
 
