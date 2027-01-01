@@ -72,7 +72,7 @@ def validate(root: Path) -> None:
     if not code_match or not name_match:
         raise SystemExit("FATAL authoritative application version is missing")
     expected_code = code_match.group(1)
-    expected_name = 'versionName = "' + name_match.group(1) + '"'
+    expected_name = r'versionName = \\"' + name_match.group(1) + r'\\"'
     version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
