@@ -565,11 +565,35 @@ class RovexGonePixelCubeThemeRegressionTest {
     patch_once(home,'            ThemeManager.PANDORA -> 0.14f\n',"","remove Pandora card opacity")
     patch_once(home,'            ThemeManager.PANDORA -> 0.34f\n',"","remove Pandora header opacity")
     settings=root/B/"SettingsScreen.kt"
+    # The selected v8.3.761 baseline had already retired Pandora and renamed the
+    # Pixel option to Pixel 10. Normalize that known intermediate state before
+    # applying the later G-ONE theme-label migration.
+    settings_text=settings.read_text(encoding="utf-8")
+    settings_migrations=(
+        ('root.addView(category("Themes","Pixel 10, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})',
+         'root.addView(category("Themes","G-ONE Pixel, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})'),
+        ('SettingHit("Themes","Pixel 10, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}',
+         'SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}'),
+        ('val labels=arrayOf("Pixel 10","Light","Mint","AMOLED")',
+         'val labels=arrayOf("G-ONE Pixel","Light","Mint","AMOLED")'),
+        ('val descriptions=arrayOf("Pixel 10-inspired panels in Indigo, Frost, Lemongrass and Obsidian","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',
+         'val descriptions=arrayOf("G-ONE pixel-cube panels with cyan, violet and electric-lime accents","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")'),
+        ('val themes=linkedMapOf(ThemeManager.PIXEL to "Pixel 10",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")',
+         'val themes=linkedMapOf(ThemeManager.PIXEL to "G-ONE Pixel",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")'),
+    )
+    for old_text,new_text in settings_migrations:
+        if old_text in settings_text:
+            if settings_text.count(old_text)!=1 or new_text in settings_text:
+                raise SystemExit("FATAL ambiguous Pixel 10 theme-label migration")
+            settings_text=settings_text.replace(old_text,new_text,1)
+        elif new_text not in settings_text:
+            raise SystemExit("FATAL unsupported Pixel theme-label baseline")
+    settings.write_text(settings_text,encoding="utf-8")
     patch_once(settings,'root.addView(category("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","●",roleTint(5)){showThemeDialog()})','root.addView(category("Themes","G-ONE Pixel, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})',"theme category")
     patch_once(settings,'SettingHit("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}','SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}',"theme search text")
     patch_once(settings,'val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"theme dialog choices")
     patch_once(settings,'val labels=arrayOf("Pixel • Material 3 Expressive","Light","Mint","AMOLED","Pandora • Living World")','val labels=arrayOf("G-ONE Pixel","Light","Mint","AMOLED")',"theme dialog labels")
-    patch_once(settings,'val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("G-ONE pixel-cube panels with a restrained red, yellow, orange and sky-blue palette","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',"theme descriptions")
+    patch_once(settings,'val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("G-ONE pixel-cube panels with cyan, violet and electric-lime accents","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',"theme descriptions")
     patch_once(settings,'val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"wallpaper theme targets")
     patch_once(settings,'val labels=arrayOf("Pixel","Light","Mint","AMOLED","Pandora")','val labels=arrayOf("Pixel","Light","Mint","AMOLED")',"wallpaper labels")
     patch_once(settings,'else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED || key == ThemeManager.PANDORA)','else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED)',"remove Pandora palette lookup")
