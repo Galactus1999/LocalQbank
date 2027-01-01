@@ -178,7 +178,7 @@ if source_version_code >= 842 and source_version_name == "8.3.761":
     obsolete_contract_loop = '''    for contract_name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         contract = root / TESTS / contract_name
         replace_once(contract, 'versionCode = 841', 'versionCode = 842', f"{contract_name} version code")
-        replace_once(contract, r'versionName = \"8.3.755\"', r'versionName = \"8.3.756\"', f"{contract_name} version name")
+        replace_once(contract, r'versionName = \\"8.3.755\\"', r'versionName = \\"8.3.756\\"', f"{contract_name} version name")
 '''
     if source.count(obsolete_contract_loop) != 1:
         raise SystemExit("Phase 766 historical release-version test migration is missing or ambiguous")
