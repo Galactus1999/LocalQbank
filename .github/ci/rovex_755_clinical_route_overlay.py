@@ -67,12 +67,12 @@ def validate(root: Path) -> None:
     gradle = (root / "app/build.gradle.kts").read_text(encoding="utf-8")
     if 'applicationId = "com.localqbank.library"' not in gradle:
         raise SystemExit("FATAL application identity changed")
-    code_match = re.search(r"\\bversionCode\\s*=\\s*(\\d+)\\b", gradle)
-    name_match = re.search(r'\\bversionName\\s*=\\s*"([^"]+)"', gradle)
+    code_match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle)
+    name_match = re.search(r'\bversionName\s*=\s*"([^"]+)"', gradle)
     if not code_match or not name_match:
         raise SystemExit("FATAL authoritative application version is missing")
     expected_code = code_match.group(1)
-    expected_name = r'versionName = \\"' + name_match.group(1) + r'\\"'
+    expected_name = 'versionName = "' + name_match.group(1) + '"'
     version_test = root / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     if not version_test.is_file():
         raise SystemExit("FATAL Phase 22 version contract is missing")
