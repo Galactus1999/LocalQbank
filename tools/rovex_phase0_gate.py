@@ -220,7 +220,7 @@ def db_construction_diff(current: Path, baseline: Path):
     Architectural review must be based on call-site context and a real source diff,
     not absolute or stale per-file constructor budgets.
     """
-    pattern = re.compile(r"\\bQBankDb\\s*\\(")
+    pattern = re.compile(r"\bQBankDb\s*\(")
     current_project = find_project(current)
     sites = []
     for path in current_project.rglob("*.kt"):
