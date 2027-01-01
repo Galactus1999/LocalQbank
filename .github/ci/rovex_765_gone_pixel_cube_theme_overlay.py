@@ -304,11 +304,17 @@ def patch(root):
             }""","stable Pixel animation selection")
 
     qeng=root/B/"QBankLoadingEngine.kt"
-    once(qeng,"""                    val rows = runCatching {
+    old_dashboard_query = """                    val rows = runCatching {
                         QBankDb(app).let { db -> try { db.dashboardTestRows() } finally { db.close() } }
-                    }.getOrDefault(emptyList())""","""                    // A transient SQLite error must not become a successful empty 120-second cache entry.
+                    }.getOrDefault(emptyList())"""
+    safe_dashboard_query = "val rows = QBankDb(app).let { db -> try { db.dashboardTestRows() } finally { db.close() } }"
+    qeng_text = qeng.read_text(encoding="utf-8")
+    if old_dashboard_query in qeng_text:
+        once(qeng, old_dashboard_query,"""                    // A transient SQLite error must not become a successful empty 120-second cache entry.
                     // The outer catch completes current callbacks while leaving the dashboard cache empty.
                     val rows = QBankDb(app).let { db -> try { db.dashboardTestRows() } finally { db.close() } }""","do not cache transient database errors as empty results")
+    elif qeng_text.count(safe_dashboard_query) != 1 or ".getOrDefault(emptyList())" in qeng_text:
+        raise SystemExit("FATAL QBank dashboard transient-error handling is missing or ambiguous")
     lib=root/B/"MainQBankLibraryActivity.kt"
     once(lib,"""        sourceLoadInFlight = true
         list.removeAllViews()""","""        sourceLoadInFlight = true
