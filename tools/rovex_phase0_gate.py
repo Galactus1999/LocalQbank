@@ -213,7 +213,7 @@ def throwable_audit(current: Path, baseline: Path):
 
 def db_construction_diff(current: Path, baseline: Path):
     """Reject newly added production QBankDb call sites relative to the prior source archive."""
-    pattern = re.compile(r"\\bQBankDb\\s*\\(")
+    pattern = re.compile(r"\bQBankDb\s*\(")
     current_project = find_project(current)
     baseline_project = find_project(baseline) if baseline.exists() else None
     if baseline_project is None:
