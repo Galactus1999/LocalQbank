@@ -660,7 +660,7 @@ def normalize_downstream_version_contract(project: Path) -> None:
         floor = re.search(r"versionCode\s*>=\s*(\d+)", source)
         if not floor or code < int(floor.group(1)):
             fail(filename + " does not preserve a satisfied monotonic versionCode floor")
-        pattern = re.compile(r'(versionName\s*=\s*[^\\n]*?)(\\d+\\.\\d+\\.\\d+)')
+        pattern = re.compile(r'(versionName\s*=\s*[^\n]*?)(\d+\.\d+\.\d+)')
         source, count = pattern.subn(lambda match: match.group(1) + name, source, count=1)
         if count != 1 or name not in source:
             fail(filename + " versionName assertion is missing or ambiguous")
