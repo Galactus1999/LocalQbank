@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import gzip
 import hashlib
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -107,19 +108,29 @@ def main() -> None:
         check(mini_workspace.index(import_line) < mini_workspace.index("class MiniCpmWorkspaceActivity"), f"{import_name} import must precede the class declaration")
     workspace_header = mini_workspace.split("class MiniCpmWorkspaceActivity", 1)[0]
     check(r"\n" not in workspace_header, "generated workspace import header contains literal backslash-n text")
-    phase25_version = 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle
-    phase26_downstream_version = 'versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle
-    phase30_downstream_version = 'versionCode = 839' in gradle and 'versionName = "8.3.753"' in gradle
-    check(phase25_version or phase26_downstream_version or phase30_downstream_version,
-          "version must be Phase 25 or a validated Phase 26/30 downstream")
-    expected_code = "837" if phase25_version else ("838" if phase26_downstream_version else "839")
-    expected_name = (r'versionName = \"8.3.751\"' if phase25_version else
-                     (r'versionName = \"8.3.752\"' if phase26_downstream_version else r'versionName = \"8.3.753\"'))
-    expected_label = "8.3.751" if phase25_version else ("8.3.752" if phase26_downstream_version else "8.3.753")
+    code_match = re.search(r"\bversionCode\s*=\s*(\d+)\b", gradle)
+    name_match = re.search(r'\bversionName\s*=\s*"([^"]+)"', gradle)
+    check(code_match is not None and name_match is not None, "selected application version is missing")
+    expected_code = int(code_match.group(1))
+    expected_label = name_match.group(1)
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
-    check(f"versionCode = {expected_code}" in version_contract and expected_name in version_contract, "Phase 22 version contract not synchronized")
     qbank_contract = (project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8")
-    check(f"versionCode = {expected_code}" in qbank_contract and expected_label in qbank_contract, "QBank UI version contract not synchronized")
+    if expected_code >= 842:
+        check(re.search(r"versionCode\s*>=\s*842", version_contract) is not None and expected_label in version_contract,
+              "Phase 22 monotonic version floor or selected versionName is not synchronized")
+        check(re.search(r"versionCode\s*>=\s*842", qbank_contract) is not None and expected_label in qbank_contract,
+              "QBank UI monotonic version floor or selected versionName is not synchronized")
+    else:
+        phase25_version = expected_code == 837 and expected_label == "8.3.751"
+        phase26_downstream_version = expected_code == 838 and expected_label == "8.3.752"
+        phase30_downstream_version = expected_code == 839 and expected_label == "8.3.753"
+        check(phase25_version or phase26_downstream_version or phase30_downstream_version,
+              "legacy source must be Phase 25 or a validated Phase 26/30 downstream")
+        expected_name = f'versionName = \\"{expected_label}\\"'
+        check(f"versionCode = {expected_code}" in version_contract and expected_name in version_contract,
+              "Phase 22 legacy version contract not synchronized")
+        check(f"versionCode = {expected_code}" in qbank_contract and expected_label in qbank_contract,
+              "QBank UI legacy version contract not synchronized")
     ben_memory_test = (project / "app/src/test/java/com/localqbank/library/BenSlmPeakMemoryAdmissionRegressionTest.kt").read_text(encoding="utf-8")
     check("estimatedRuntimeMb = 700" in ben_memory_test and "estimatedRuntimeMb = 1500" in ben_memory_test and 'assertFalse(registry.contains("minicpm5_1b"))' in ben_memory_test, "Ben memory test must assert Gemma-only budgets and ownership")
     check("minicpm5_1b" not in registry and "MiniCpm" not in registry, "Ben registry still owns MiniCPM")
