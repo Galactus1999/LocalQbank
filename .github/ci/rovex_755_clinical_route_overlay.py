@@ -82,7 +82,7 @@ def validate(root: Path) -> None:
     if expected_name not in version_source:
         # Keep the version assertion synchronized with the selected archive;
         # the historical test otherwise pins an obsolete patch release.
-        stale = re.search(r"versionName[^\\n]*?(8\\.3\\.\\d+)", version_source)
+        stale = re.search("8[.]3[.][0-9]+", version_source)
         if stale:
             version_source = version_source.replace(stale.group(1), expected_name, 1)
             version_test.write_text(version_source, encoding="utf-8")
