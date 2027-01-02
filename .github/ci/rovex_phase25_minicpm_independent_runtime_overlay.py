@@ -882,18 +882,26 @@ def validate(project: Path) -> None:
     for marker in required:
         if not any(marker in p.read_text(encoding="utf-8") for p in base.glob("MiniCpm*.kt")):
             fail("missing independent component: " + marker)
-    if 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle:
-        expected_code, expected_name, expected_label = "837", r'versionName = \"8.3.751\"', "8.3.751"
+    current_release = is_current_release(gradle)
+    if current_release:
+        expected_code, expected_name, expected_label = None, r'versionName = \\"8.3.762\\"', "8.3.762"
+    elif 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle:
+        expected_code, expected_name, expected_label = "837", r'versionName = \\"8.3.751\\"', "8.3.751"
     elif 'versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle:
-        # Phase 26 is a validated downstream feature over the Phase 25 runtime.
-        expected_code, expected_name, expected_label = "838", r'versionName = \"8.3.752\"', "8.3.752"
+        expected_code, expected_name, expected_label = "838", r'versionName = \\"8.3.752\\"', "8.3.752"
     else:
-        fail("application version is neither Phase 25 (8.3.751/837) nor validated Phase 26 (8.3.752/838)")
+        fail("application version is neither Phase 25/26 nor the audited current monotonic source release")
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
-    if f"versionCode = {expected_code}" not in version_contract or expected_name not in version_contract:
+    if current_release:
+        if not has_current_version_contract(version_contract):
+            fail("Phase 22 current monotonic version contract does not match the selected application release")
+    elif f"versionCode = {expected_code}" not in version_contract or expected_name not in version_contract:
         fail("Phase 22 version contract does not match the selected downstream application version")
     qbank_contract = (project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt").read_text(encoding="utf-8")
-    if f"versionCode = {expected_code}" not in qbank_contract or expected_label not in qbank_contract:
+    if current_release:
+        if not has_current_version_contract(qbank_contract):
+            fail("QBank UI current monotonic version contract does not match the selected application release")
+    elif f"versionCode = {expected_code}" not in qbank_contract or expected_label not in qbank_contract:
         fail("QBank UI version contract does not match the selected downstream application version")
     ben_memory_test = (project / "app/src/test/java/com/localqbank/library/BenSlmPeakMemoryAdmissionRegressionTest.kt").read_text(encoding="utf-8")
     if "estimatedRuntimeMb = 700" not in ben_memory_test or "estimatedRuntimeMb = 1500" not in ben_memory_test or 'assertFalse(registry.contains("minicpm5_1b"))' not in ben_memory_test:
