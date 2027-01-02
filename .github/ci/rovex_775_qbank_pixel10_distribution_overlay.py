@@ -398,7 +398,7 @@ def apply(project: Path, repo_root: Path) -> None:
             if activity_source.count(group_catalog_anchor) != 1:
                 raise RuntimeError("selected-track catalogue validation: neither historical nor current groupItems source anchor found")
             activity_file.write_text(activity_source.replace(group_catalog_anchor, group_catalog_replacement, 1), encoding="utf-8")
-    pipeline_file = base / "QBankDistributionIndexPipeline.kt"
+    pipeline_file = java / "QBankDistributionIndexPipeline.kt"
     pipeline_source = pipeline_file.read_text(encoding="utf-8") if pipeline_file.is_file() else ""
     pipeline_owns_scoped_mapping = (
         "catalog.classify(active, metadata, 10, groupId = group.id)" in pipeline_source
