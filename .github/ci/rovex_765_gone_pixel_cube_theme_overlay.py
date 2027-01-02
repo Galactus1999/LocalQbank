@@ -406,26 +406,6 @@ def patch(root):
         reg.write_text(s, encoding="utf-8")
     elif s.count(new_signature) != 1 or new.strip() not in s:
         raise SystemExit("FATAL contrast-safe Pixel surface regression contract drifted")
-    # Keep the generated source test aligned with the deliberate G-ONE palette change.
-    # This is a stale expectation, not a reason to roll back the cyan/violet/lime Pixel palette.
-    profile_test=root/T/"RovexThemeProfileTest.kt"
-    profile_source=profile_test.read_text(encoding="utf-8")
-    expected_old_primary="assertEquals(0xFF2368EB.toInt(), pixel.primary)"
-    expected_new_primary="assertEquals(0xFF00697D.toInt(), pixel.primary)"
-    expected_old_secondary="assertEquals(0xFF008B91.toInt(), pixel.secondary)"
-    expected_new_secondary="assertEquals(0xFF7441C2.toInt(), pixel.secondary)"
-    for old_value,new_value,label in (
-        (expected_old_primary,expected_new_primary,"Pixel primary"),
-        (expected_old_secondary,expected_new_secondary,"Pixel secondary")
-    ):
-        if old_value in profile_source:
-            if profile_source.count(old_value)!=1:
-                raise SystemExit(f"FATAL ambiguous stale {label} assertion")
-            profile_source=profile_source.replace(old_value,new_value,1)
-        elif new_value not in profile_source:
-            raise SystemExit(f"FATAL unexpected {label} regression contract")
-    profile_test.write_text(profile_source,encoding="utf-8")
-
     # RovexThemeProfile also feeds accent selection outside the dashboard material.
     # Keep its Pixel identity consistent with the authoritative palette roles.
     theme_profile=root/B/"RovexThemeProfile.kt"
