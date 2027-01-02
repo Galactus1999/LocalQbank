@@ -116,7 +116,9 @@ def patch(root: Path) -> None:
         '\\n                        val menu = activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_filters_selector")\\n                        assertTrue("unified browse and filters menu reachable", menu != null && menu.isClickable && menu.isFocusable && menu.minimumHeight >= 48)',
         ins
     )
-    if count != 1:
+    if count == 0 and "rovex_browse_filters_selector" in ins:
+        pass
+    elif count != 1:
         raise SystemExit(f"Phase 787 QBank instrumentation: expected one obsolete triple-selector assertion block, found {count}")
     instrumented.write_text(ins, encoding="utf-8")
 
