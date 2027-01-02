@@ -166,8 +166,16 @@ print("PHASE766_INPUT_GRADLE_VERSION:", current_code, current_name)
 # monotonically increasing workflow run number before Phase 766. Rebase every
 # payload version literal onto that already-selected release instead of trying
 # to increment an obsolete historical baseline (which caused the current CI failure).
-decoded_source = re.sub(r"versionCode = \d+", f"versionCode = {current_code}", decoded_source)
-decoded_source = re.sub(r'versionName = "[^"]+"', f'versionName = "{current_name}"', decoded_source)
+payload_lines = []
+for line in decoded_source.splitlines():
+    # Rebase only the stale Gradle increment. Keep the intentional Kotlin
+    # source-contract migration from code 841 to 842 and 8.3.755 to 8.3.756.
+    if "replace_once(gradle," in line and "versionCode" in line:
+        line = re.sub(r"versionCode = \\d+", f"versionCode = {current_code}", line)
+    elif "replace_once(gradle," in line and "versionName" in line:
+        line = re.sub(r'versionName = "[^"]+"', f'versionName = "{current_name}"', line)
+    payload_lines.append(line)
+decoded_source = "\\n".join(payload_lines) + ("\\n" if decoded_source.endswith("\\n") else "")
 
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
