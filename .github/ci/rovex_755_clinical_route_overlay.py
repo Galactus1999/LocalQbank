@@ -103,7 +103,7 @@ def validate(root: Path) -> None:
     if "globalSearch = false" in activity:
         raise SystemExit("FATAL globalSearch is derived inside render(); clear query state instead")
     with (root / "app/src/main/assets/medical_taxonomy.tsv").open(encoding="utf-8", newline="") as handle:
-        rows = list(csv.DictReader(handle, delimiter="\\t"))
+        rows = list(csv.DictReader(handle, delimiter="\t"))
     ids = [row.get("concept_id", "").strip() for row in rows]
     if not ids or any(not value for value in ids) or len(ids) != len(set(ids)):
         raise SystemExit("FATAL medical taxonomy concept IDs are blank or duplicated")
