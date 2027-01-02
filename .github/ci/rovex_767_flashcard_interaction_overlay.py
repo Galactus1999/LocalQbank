@@ -172,7 +172,17 @@ private class FlashcardGestureWebView(
         }
     }
 '''
-    replace_once(activity, old_action, new_action, "success-only flashcard DB completion")
+    current_action = activity.read_text(encoding="utf-8")
+    if (
+        "private fun runCardDb(block: (FlashcardDb) -> Boolean" in current_action
+        and "val actionSucceeded = try" in current_action
+        and "if (actionSucceeded)" in current_action
+        and "Your current card has been kept" in current_action
+    ):
+        # The source already has success-only completion plus in-flight control locking.
+        pass
+    else:
+        replace_once(activity, old_action, new_action, "success-only flashcard DB completion")
 
     replace_once(
         activity,
