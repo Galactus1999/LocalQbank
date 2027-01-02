@@ -196,6 +196,9 @@ payload_lines[helper_index + 1:helper_index + 1] = [
     helper_indent + '    if label == "do not swallow fatal progress summary errors" and path.name == "TestListActivity.kt" and "Progress summary unavailable. Tap to retry." in path.read_text(encoding="utf-8"): return',
     helper_indent + '    if label == "do not swallow fatal progress reset errors" and path.name == "MainQBankLibraryActivity.kt" and "QBank progress reset failed" in path.read_text(encoding="utf-8"): return',
     helper_indent + '    if label == "do not swallow fatal progress reset errors" and path.name == "TestListActivity.kt" and "Sub-QBank progress reset failed" in path.read_text(encoding="utf-8"): return',
+    helper_indent + '    if label == "do not swallow fatal metadata update errors" and path.name == "MainQBankLibraryActivity.kt" and "QBank metadata update failed" in path.read_text(encoding="utf-8"): return',
+    helper_indent + '    if label == "do not swallow fatal metadata update errors" and path.name == "MainViewModel.kt" and "Source metadata update failed" in path.read_text(encoding="utf-8"): return',
+    helper_indent + '    if label == "do not swallow fatal metadata update errors" and path.name == "TestListActivity.kt" and "Sub-QBank metadata update failed" in path.read_text(encoding="utf-8"): return',
 ]
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
@@ -296,6 +299,35 @@ if "Sub-QBank progress reset failed" not in test_reset_source:
         raise SystemExit("Phase 766 sub-QBank reset failure UI anchor is ambiguous")
     test_reset_source = test_reset_source.replace(test_reset_toast_old, test_reset_toast_new, 1)
     test_reset_activity.write_text(test_reset_source, encoding="utf-8")
+
+# Preserve diagnostic evidence for metadata write failures in every UI entry point.
+source_activity = pre_target / "app/src/main/java/com/localqbank/library/MainQBankLibraryActivity.kt"
+source_text = source_activity.read_text(encoding="utf-8")
+source_old = "val ok = MainRepository(applicationContext).use { it.updateSourceMetadata(source.id, newName, seriesValue) }"
+source_new = """val ok = try {
+                        MainRepository(applicationContext).use { it.updateSourceMetadata(source.id, newName, seriesValue) }
+                    } catch (error: Exception) {
+                        android.util.Log.e("MainQBankLibraryActivity", "QBank metadata update failed", error)
+                        false
+                    }"""
+if "QBank metadata update failed" not in source_text:
+    if source_text.count(source_old) != 1:
+        raise SystemExit("Phase 766 source metadata path is neither the audited direct write nor the logged error path")
+    source_activity.write_text(source_text.replace(source_old, source_new, 1), encoding="utf-8")
+
+view_model = pre_target / "app/src/main/java/com/localqbank/library/MainViewModel.kt"
+view_model_source = view_model.read_text(encoding="utf-8")
+view_model_old = "val ok = runCatching { repository.updateSourceMetadata(sourceId, name, series) }.getOrDefault(false)"
+view_model_new = """val ok = try {
+                repository.updateSourceMetadata(sourceId, name, series)
+            } catch (error: Exception) {
+                android.util.Log.e("MainViewModel", "Source metadata update failed", error)
+                false
+            }"""
+if "Source metadata update failed" not in view_model_source:
+    if view_model_source.count(view_model_old) != 1:
+        raise SystemExit("Phase 766 ViewModel metadata path is neither the audited runCatching block nor the logged error path")
+    view_model.write_text(view_model_source.replace(view_model_old, view_model_new, 1), encoding="utf-8")
 
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
