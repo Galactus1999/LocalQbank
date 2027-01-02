@@ -217,6 +217,20 @@ def db_construction_diff(current: Path, baseline: Path):
     if not manifest.is_file():
         die("Missing QBankDb approved-site manifest.")
 
+    # QBankDb is a compatibility facade, not a SQLite owner. Guard this
+    # architectural invariant separately from the reviewed call-site counts.
+    project = find_project(current)
+    facade = read_text(project / "app/src/main/java/com/localqbank/library/QBankDb.kt")
+    provider = read_text(project / "app/src/main/java/com/localqbank/library/QBankDatabaseProvider.kt")
+    if not facade or "get() = qBankDatabaseProvider.get(appContext)" not in facade:
+        die("QBankDb facade no longer resolves operations through QBankDatabaseProvider.")
+    if "fun close(){ /* shared process-scoped database */ }" not in facade:
+        die("QBankDb facade close() no longer preserves provider-owned database lifecycle.")
+    if "internal object QBankDatabaseProvider" not in provider or "helper ?: Helper(appContext)" not in provider:
+        die("Shared QBankDatabaseProvider singleton ownership contract is missing.")
+    if "@Volatile private var helper: Helper? = null" not in provider:
+        die("QBankDatabaseProvider helper is not the expected process-scoped singleton.")
+
     approved = {}
     for raw in manifest.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
@@ -245,7 +259,7 @@ def db_construction_diff(current: Path, baseline: Path):
             unexpected.append(f"{rel}: approved {limit}, current {count}")
 
     if unexpected:
-        die("Unapproved production QBankDb construction detected: " + "; ".join(unexpected))
+        die("Unapproved production QBankDb facade instantiation detected: " + "; ".join(unexpected))
 
 def test_presence_audit(project: Path):
     tests = []
