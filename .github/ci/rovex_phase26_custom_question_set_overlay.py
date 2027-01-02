@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phase 26: add MiniCPM custom sets and harden request lifecycle over the existing QBank schema."""
 from __future__ import annotations
-import base64, gzip, hashlib, subprocess, sys
+import base64, gzip, hashlib, re, subprocess, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PATCHES = [
@@ -26,9 +26,11 @@ def main():
     if source.is_file() and activity.is_file():
         gradle_text = gradle.read_text(encoding="utf-8")
         controller_text = controller.read_text(encoding="utf-8") if controller.is_file() else ""
-        if ("versionCode = 838" in gradle_text and 'versionName = "8.3.752"' in gradle_text
+        current_code = re.search(r"versionCode\\s*=\\s*(\\d+)", gradle_text)
+        current_release = bool(current_code and int(current_code.group(1)) >= 842 and 'versionName = "8.3.762"' in gradle_text)
+        if ((("versionCode = 838" in gradle_text and 'versionName = "8.3.752"' in gradle_text) or current_release)
                 and "failPendingRequests" in controller_text and pending_test.is_file()):
-            print("PASS: Phase 26 custom-set and MiniCPM IPC overlays already applied")
+            print("PASS: Phase 26 custom-set and MiniCPM IPC overlays already applied for selected source version")
             return
         fail("partial Phase 26 state detected; refusing to reapply or conceal drift")
     if source.exists() or activity.exists():
