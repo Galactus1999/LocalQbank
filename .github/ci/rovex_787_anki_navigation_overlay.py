@@ -166,7 +166,8 @@ def patch(root: Path) -> None:
         return TextView(this).apply{
             text=label;textSize=12f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER
             setPadding(dp(14),0,dp(14),0)
-            minWidth=dp(112);minHeight=dp(48)
+            minWidth=dp(112)
+            setMinimumHeight(dp(48))
             isClickable=true;isFocusable=true
             tag="rovex_flashcard_filter_"+filter
             contentDescription="$label decks"
@@ -280,8 +281,11 @@ class RovexPhase787FlashcardNavigationInstrumentedTest {
      assertTrue("$key filter must be clickable",chip.isClickable)
      assertTrue("$key filter must be keyboard/TalkBack focusable",chip.isFocusable)
      assertTrue("$key filter must have a descriptive accessibility label",!chip.contentDescription.isNullOrBlank())
-     assertTrue("$key filter touch target must be at least 48dp",chip.minimumHeight >= (48*activity.resources.displayMetrics.density).toInt())
-     assertTrue("filter child must have fixed nonzero width inside horizontal scrolling row",chip.layoutParams.width > 0)
+     val minTouchTargetPx=(48*activity.resources.displayMetrics.density).toInt()
+     assertTrue("$key filter minimum height must be at least 48dp",chip.minimumHeight >= minTouchTargetPx)
+     assertTrue("$key filter measured touch height must be at least 48dp",chip.height >= minTouchTargetPx)
+     assertTrue("$key filter measured touch width must be at least 48dp",chip.width >= minTouchTargetPx)
+     assertTrue("filter child must have fixed nonzero width inside horizontal scrolling row",chip.layoutParams.width >= minTouchTargetPx)
     }
     val all=row.getChildAt(0) as TextView
     val manual=row.getChildAt(1) as TextView
