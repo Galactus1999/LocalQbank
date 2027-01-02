@@ -123,8 +123,10 @@ def patch(root: Path) -> None:
             "import android.content.Context\\nimport android.content.Intent\\n",
             "import Orbit preference context")
         replace_once(orbit,
-            "        private const val OVERLAY_TAG = \\"rovex.orbit.overlay\\"\\n        fun attach(activity: Activity) {\\n            if (!activity.getSharedPreferences(\\"rovex_orbit\\",0).getBoolean(\\"enabled\\",true)) { detach(activity); return }",
-            """        private const val OVERLAY_TAG = "rovex.orbit.overlay"
+            '''        private const val OVERLAY_TAG = "rovex.orbit.overlay"
+        fun attach(activity: Activity) {
+            if (!activity.getSharedPreferences("rovex_orbit",0).getBoolean("enabled",true)) { detach(activity); return }''',
+            '''        private const val OVERLAY_TAG = "rovex.orbit.overlay"
         fun isEnabled(context: Context): Boolean =
             context.getSharedPreferences("rovex_orbit", Context.MODE_PRIVATE).getBoolean("enabled", true)
 
@@ -134,7 +136,7 @@ def patch(root: Path) -> None:
         }
 
         fun attach(activity: Activity) {
-            if (!isEnabled(activity)) { detach(activity); return }""",
+            if (!isEnabled(activity)) { detach(activity); return }''',
             "centralize Orbit preference ownership")
     else:
         legacy_orbit_gate = '            if (!activity.getSharedPreferences("rovex_orbit",0).getBoolean("enabled",true)) { detach(activity); return }\\n'
