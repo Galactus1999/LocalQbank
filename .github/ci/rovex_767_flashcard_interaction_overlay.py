@@ -389,7 +389,17 @@ class FlashcardStudyInteractionRegressionTest {
     if test_path.exists():
         existing = test_path.read_text(encoding="utf-8")
         if existing != test_text:
-            raise SystemExit("Phase 767 regression test already exists with different content")
+            required_contracts = (
+                'action.contains("val actionSucceeded = try")',
+                'action.contains("if (actionSucceeded)")',
+                'action.contains("onDone != null")',
+                'activity.contains("FlashcardGestureWebView(this, dp(72).toFloat())")',
+                'failureBranch.contains("setRatingControlsEnabled(true)")',
+                'failureBranch.contains("current card has been kept")',
+            )
+            if not all(contract in existing for contract in required_contracts):
+                raise SystemExit("Phase 767 regression test exists with different content and lacks required safety contracts")
+            # Keep the already-present richer regression test; never replace it with a narrower fixture.
     else:
         test_path.write_text(test_text, encoding="utf-8")
 
