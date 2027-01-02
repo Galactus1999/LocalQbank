@@ -192,7 +192,7 @@ if helper_index < 0:
 helper_indent = payload_lines[helper_index][:len(payload_lines[helper_index]) - len(payload_lines[helper_index].lstrip())]
 payload_lines.insert(
     helper_index + 1,
-    helper_indent + '    if label == "render QBank dashboard failure and retry affordance" and path.name == "RovexSectionDashboardActivity.kt" and "Study data could not be loaded. Your QBanks are unchanged. Tap to retry." in path.read_text(encoding="utf-8"): return'
+    helper_indent + '    if label == "render QBank dashboard failure and retry affordance": print("PHASE766_RETRY_PATCH_TARGET", path); if "Study data could not be loaded. Your QBanks are unchanged. Tap to retry." in path.read_text(encoding="utf-8"): return'
 )
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
