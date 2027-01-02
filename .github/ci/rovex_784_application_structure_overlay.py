@@ -119,8 +119,11 @@ def patch(root: Path) -> None:
     mini_cpm_source = mini_cpm.read_text(encoding="utf-8")
     if "fun isEnabled(context: Context): Boolean" not in orbit_source or "fun setEnabled(context: Context, enabled: Boolean)" not in orbit_source:
         replace_once(orbit,
-            "import android.content.Intent\\n",
-            "import android.content.Context\\nimport android.content.Intent\\n",
+            """import android.content.Intent
+""",
+            """import android.content.Context
+import android.content.Intent
+""",
             "import Orbit preference context")
         replace_once(orbit,
             '''        private const val OVERLAY_TAG = "rovex.orbit.overlay"
@@ -139,7 +142,8 @@ def patch(root: Path) -> None:
             if (!isEnabled(activity)) { detach(activity); return }''',
             "centralize Orbit preference ownership")
     else:
-        legacy_orbit_gate = '            if (!activity.getSharedPreferences("rovex_orbit",0).getBoolean("enabled",true)) { detach(activity); return }\\n'
+        legacy_orbit_gate = """            if (!activity.getSharedPreferences("rovex_orbit",0).getBoolean("enabled",true)) { detach(activity); return }
+"""
         if legacy_orbit_gate in orbit_source:
             orbit.write_text(orbit_source.replace(legacy_orbit_gate, "", 1), encoding="utf-8")
             orbit_source = orbit.read_text(encoding="utf-8")
