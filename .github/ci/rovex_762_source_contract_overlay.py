@@ -77,6 +77,7 @@ def patch(root: Path) -> None:
         fail(f"unexpected source baseline {pair}; expected v8.3.761/2911 or v8.3.762 with a lower workflow run number")
     if f"versionCode = {TARGET_CODE}" not in gradle or 'versionName = "8.3.762"' not in gradle:
         fail("workflow-specific version update did not produce the expected pair")
+    gradle_path.write_text(gradle, encoding="utf-8")
     validate(root)
     print("PASS: v8.3.762 version and both executable source contracts updated")
 
