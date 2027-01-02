@@ -757,9 +757,14 @@ object MiniCpmPromptBuilder {
         and "MiniCpmContextBudget.isPrefillCapacityFailure(detail)" in service
         and "prefill_capacity_exhausted" in service
         and "MiniCpmContextBudget.userFacingFailure(detail)" in service
-        and "MiniCPM session initialized." not in service
     )
     if service_is_hardened:
+        if "MiniCPM session initialized." in service:
+            initial_pattern = r'^\s*initialMessages\s*=\s*listOf\(LiteRtMessage\.user\("MiniCPM session initialized\."\),\s*LiteRtMessage\.model\("Ready\."\)\),\s*\n'
+            service, removed = re.subn(initial_pattern, "", service, count=1, flags=re.MULTILINE)
+            if removed != 1:
+                fail("MiniCPM initial greeting could not be removed without changing the existing single decode cap")
+            service_path.write_text(service, encoding="utf-8")
         return
 
     # Replace any existing values and inject exactly one bounded value into each config.
