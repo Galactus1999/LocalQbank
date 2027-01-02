@@ -346,8 +346,14 @@ grep -q 'fun homeProgressSnapshot' "$ROOT/app/src/main/java/com/localqbank/libra
     defect_audit = root / "tools/verify_defect_regressions.sh"
     if defect_audit.is_file():
         audit_source = defect_audit.read_text(encoding="utf-8")
-        old_search_lifecycle = """grep -Fq 'override fun onDestroy(){executor.close();super.onDestroy()}' "$SEARCH" || fail "Search executor is not lifecycle-closed on destroy" """
-        new_search_lifecycle = """grep -Eq 'override fun onDestroy\\(\\)\\{[^}]*executor\\.close\\(\\)[^}]*super\\.onDestroy\\(\\)' "$SEARCH" || fail "Search executor is not lifecycle-closed on destroy" """
+        old_search_lifecycle = (
+            'grep -Fq \'override fun onDestroy(){executor.close();super.onDestroy()}\' "$SEARCH" || fail "Search executor is not lifecycle-closed on destroy"'
+            "\\n"
+        )
+        new_search_lifecycle = (
+            'grep -Eq \'override fun onDestroy\\\\(\\\\)\\\\{[^}]*executor\\\\.close\\\\(\\\\)[^}]*super\\\\.onDestroy\\\\(\\\\)\' "$SEARCH" || fail "Search executor is not lifecycle-closed on destroy"'
+            "\\n"
+        )
         if old_search_lifecycle in audit_source:
             defect_audit.write_text(audit_source.replace(old_search_lifecycle, new_search_lifecycle, 1), encoding="utf-8")
         elif new_search_lifecycle not in audit_source:
