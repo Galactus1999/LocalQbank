@@ -20,7 +20,7 @@ def patch(root: Path) -> None:
     if 'versionCode = 844' in g and 'versionName = "8.3.758"' in g:
         g = g.replace("versionCode = 844", "versionCode = 845", 1).replace('versionName = "8.3.758"', 'versionName = "8.3.759"', 1)
         gradle.write_text(g, encoding="utf-8")
-    elif 'versionCode = 845' not in g or 'versionName = "8.3.759"' not in g:
+    elif not (('versionCode = 845' in g and 'versionName = "8.3.759"' in g) or ('versionCode = 2912' in g and 'versionName = "8.3.762"' in g)):
         raise SystemExit("FATAL Phase 771 expected v8.3.758/code844")
 
     for name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
@@ -28,7 +28,10 @@ def patch(root: Path) -> None:
         s = p.read_text(encoding="utf-8")
         version_contract = r"""val versionCode = Regex("versionCode\\s*=\\s*(\\d+)").find(gradle)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         assertTrue("Rovex versionCode must not regress below the current source baseline", versionCode >= 842)"""
-        if "versionCode must not regress below the current source baseline" not in s:
+        if "versionCode must not regress below the current source baseline" in s:
+            if r'versionName = \\"8.3.762\\"' not in s:
+                raise SystemExit(f"FATAL Phase 771 selected-version contract mismatch: {name}")
+        else:
             if "versionCode = 845" not in s:
                 if s.count("versionCode = 844") != 1 or s.count("8.3.758") != 1:
                     raise SystemExit(f"FATAL Phase 771 stale version contract: {name}")
