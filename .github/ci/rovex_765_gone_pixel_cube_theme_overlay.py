@@ -430,23 +430,51 @@ def patch(root):
     # Keep its Pixel identity consistent with the authoritative palette roles.
     theme_profile=root/B/"RovexThemeProfile.kt"
     profile=theme_profile.read_text(encoding="utf-8")
-    old_profile='0xFF1A73E8.toInt(), 0xFF137C8B.toInt()'
     new_profile='0xFF00697D.toInt(), 0xFF7441C2.toInt()'
-    if old_profile in profile:
-        if profile.count(old_profile)!=1:
-            raise SystemExit("FATAL ambiguous Pixel theme-profile accent pair")
-        profile=profile.replace(old_profile,new_profile,1)
-    elif new_profile not in profile:
-        raise SystemExit("FATAL unexpected Pixel theme-profile accent pair")
-    profile=profile.replace('"Pixel Expressive"','"G-ONE Pixel"',1)
-    theme_profile.write_text(profile,encoding="utf-8")
+    old_profiles=[
+        '0xFF1A73E8.toInt(), 0xFF137C8B.toInt()',
+        '0xFF4E53C2.toInt(), 0xFF3B869D.toInt()',
+        '0xFF2368EB.toInt(), 0xFF008B91.toInt()'
+    ]
+    patch_any(theme_profile, old_profiles, new_profile, "Pixel theme-profile accents")
+    profile=theme_profile.read_text(encoding="utf-8")
+    if '"G-ONE Pixel"' not in profile:
+        labels=['"Pixel Expressive"','"Pixel 10"']
+        matches=[label for label in labels if profile.count(label)==1]
+        if len(matches)!=1:
+            raise SystemExit("FATAL Pixel theme-profile label is neither a known source label nor G-ONE")
+        theme_profile.write_text(profile.replace(matches[0], '"G-ONE Pixel"', 1), encoding="utf-8")
+
+    profile_test=root/T/"RovexThemeProfileTest.kt"
+    patch_any(profile_test, [
+        "assertEquals(0xFF2368EB.toInt(), pixel.primary)",
+        "assertEquals(0xFF4E53C2.toInt(), pixel.primary)"
+    ], "assertEquals(0xFF00697D.toInt(), pixel.primary)", "Pixel primary profile assertion")
+    patch_any(profile_test, [
+        "assertEquals(0xFF008B91.toInt(), pixel.secondary)",
+        "assertEquals(0xFF3B869D.toInt(), pixel.secondary)"
+    ], "assertEquals(0xFF7441C2.toInt(), pixel.secondary)", "Pixel secondary profile assertion")
 
     exp=root/T/"RovexPixelExpressiveUiRegressionSourceTest.kt"
     if exp.exists():
-        s=exp.read_text(encoding="utf-8").replace("tertiary = rgb(213,82,102)","tertiary = rgb(125,255,101)").replace("tertiary = rgb(255,143,160)","tertiary = rgb(125,255,101)")
-        s=s.replace('val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("tertiary = rgb(125,255,101)"));assertTrue(p.contains("tertiary = rgb(125,255,101)"));assertTrue(p.contains("bg = rgb(15,27,48)"))',
-                    'val p=source("RovexPremiumPalette.kt");assertTrue(p.contains("primary = rgb(0,217,245)"));assertTrue(p.contains("secondary = rgb(190,107,255)"));assertTrue(p.contains("tertiary = rgb(125,255,101)"));assertTrue(p.contains("bg = rgb(5,8,14)"))')
-        exp.write_text(s,encoding="utf-8")
+        expressive = exp.read_text(encoding="utf-8")
+        replacements = (
+            ("primary = rgb(78,83,194)", "primary = rgb(0,217,245)"),
+            ("secondary = rgb(59,134,157)", "secondary = rgb(190,107,255)"),
+            ("tertiary = rgb(111,143,45)", "tertiary = rgb(125,255,101)"),
+            ("primary = rgb(174,184,255)", "primary = rgb(0,217,245)"),
+            ("secondary = rgb(143,210,229)", "secondary = rgb(190,107,255)"),
+            ("tertiary = rgb(186,217,123)", "tertiary = rgb(125,255,101)"),
+            ("bg = rgb(7,10,17)", "bg = rgb(5,8,14)"),
+            ("bg = rgb(15,27,48)", "bg = rgb(5,8,14)")
+        )
+        for old_value, new_value in replacements:
+            if old_value in expressive:
+                expressive = expressive.replace(old_value, new_value)
+        required = ("primary = rgb(0,217,245)", "secondary = rgb(190,107,255)", "tertiary = rgb(125,255,101)")
+        if not all(value in expressive for value in required):
+            raise SystemExit("FATAL Pixel expressive palette regression source is neither a known old contract nor the G-ONE contract")
+        exp.write_text(expressive, encoding="utf-8")
     test=root/T/"RovexGonePixelCubeThemeRegressionTest.kt"
     test.write_text("""package com.localqbank.library
 import java.io.File
