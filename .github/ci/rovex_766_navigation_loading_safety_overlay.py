@@ -184,6 +184,17 @@ for line in decoded_source.splitlines():
         line = re.sub(r'versionName = "[^"]+"', f'versionName = "{current_name}"', line)
     payload_lines.append(line)
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
+# Phase 757/765 source already renders a durable dashboard load-error/retry
+# state. Phase 766 historical replacement is redundant on this source baseline.
+helper_index = next((i for i, line in enumerate(payload_lines) if line.lstrip().startswith("def replace_once(")), -1)
+if helper_index < 0:
+    raise SystemExit("Phase 766 payload replace_once helper was not found")
+helper_indent = payload_lines[helper_index][:len(payload_lines[helper_index]) - len(payload_lines[helper_index].lstrip())]
+payload_lines.insert(
+    helper_index + 1,
+    helper_indent + '    if label == "render QBank dashboard failure and retry affordance" and path.name == "RovexSectionDashboardActivity.kt" and "Study data could not be loaded. Your QBanks are unchanged. Tap to retry." in path.read_text(encoding="utf-8"): return'
+)
+decoded_source = "\\n".join(payload_lines) + ("\\n" if decoded_source.endswith("\\n") else "")
 
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
