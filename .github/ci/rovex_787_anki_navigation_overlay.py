@@ -111,15 +111,21 @@ def patch(root: Path) -> None:
 
     instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
     ins = instrumented.read_text(encoding="utf-8")
-    ins, count = re.subn(
-        r'\s*val exam = activity\.window\.decorView\.findViewWithTag<android\.widget\.TextView>\("rovex_exam_selector"\)\n\s*val filter = activity\.window\.decorView\.findViewWithTag<android\.widget\.TextView>\("rovex_question_filter_selector"\)\n\s*val browse = activity\.window\.decorView\.findViewWithTag<android\.widget\.TextView>\("rovex_browse_selector"\)\n\s*assertTrue\("exam popup reachable", exam != null\)\n\s*assertTrue\("question popup reachable", filter != null\)\n\s*assertTrue\("browse popup reachable", browse != null\)',
-        '\n                        val menu = activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_filters_selector")\n                        assertTrue("unified browse and filters menu reachable", menu != null && menu.isClickable && menu.isFocusable && menu.minimumHeight >= 48)',
-        ins
-    )
-    if count == 0 and "rovex_browse_filters_selector" in ins:
-        pass
-    elif count != 1:
-        raise SystemExit(f"Phase 787 QBank instrumentation: expected one obsolete triple-selector assertion block, found {count}")
+    if "rovex_browse_filters_selector" not in ins:
+        ins = ins.replace(
+            'val exam = activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_exam_selector")',
+            'val menu = activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_filters_selector")'
+        )
+        ins = ins.replace('val filter = activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_question_filter_selector")', "")
+        ins = ins.replace('val browse = activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_selector")', "")
+        ins = ins.replace(
+            'assertTrue("exam popup reachable", exam != null)',
+            'assertTrue("unified browse and filters menu reachable", menu != null && menu.isClickable && menu.isFocusable && menu.minimumHeight >= 48)'
+        )
+        ins = ins.replace('assertTrue("question popup reachable", filter != null)', "")
+        ins = ins.replace('assertTrue("browse popup reachable", browse != null)', "")
+    elif "unified browse and filters menu reachable" not in ins:
+        raise SystemExit("Phase 787 QBank instrumentation: partial or invalid unified-menu conversion")
     instrumented.write_text(ins, encoding="utf-8")
 
     flash = root / BASE / "FlashcardActivity.kt"
