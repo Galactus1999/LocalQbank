@@ -98,6 +98,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$GITHUB_RUN_NUMBER"
+          echo "Applying source versionCode for workflow run $GITHUB_RUN_NUMBER"
           python3 -m py_compile \
             .github/ci/rovex_762_source_contract_overlay.py \
             .github/ci/rovex_765_gone_pixel_cube_theme_overlay.py \
