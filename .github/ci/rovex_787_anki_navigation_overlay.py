@@ -80,7 +80,8 @@ def patch(root):
  cs=cs.replace('assertTrue(activity.contains("showExamSelector()"))','assertTrue(activity.contains("showBrowseAndFilters()"))')
  cs=cs.replace('assertTrue(activity.contains("showQuestionFilter()"))','')
  cs=cs.replace('assertTrue(activity.contains("showBrowseSelector()"))','')
- cs=cs.replace('assertFalse(activity.contains("FilterChip("))','assertFalse(activity.contains("FilterChip("))\n        assertTrue(activity.contains("Choose exam"))\n        assertTrue(activity.contains("Question availability"))\n        assertTrue(activity.contains("Browse by subject / topic"))')
+ if "Question availability" not in cs:
+  cs=cs.replace('assertFalse(activity.contains("FilterChip("))','assertFalse(activity.contains("FilterChip("))\n        assertTrue(activity.contains("Choose exam"))\n        assertTrue(activity.contains("Question availability"))\n        assertTrue(activity.contains("Browse by subject / topic"))')
  c.write_text(cs,encoding="utf-8")
  i=root/"app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
  ins=i.read_text(encoding="utf-8")
