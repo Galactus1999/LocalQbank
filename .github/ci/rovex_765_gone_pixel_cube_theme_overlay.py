@@ -254,12 +254,17 @@ def patch(root):
             raise SystemExit("FATAL Pixel accent regression contract is missing; refusing to replace an unknown Pixel test")
 
     home=root/B/"RovexHomeRevolution.kt"
-    once(home,"""        val card = when (ThemeManager.get(c)) {
-            ThemeManager.LIGHT -> 0.15f
-            ThemeManager.PIXEL -> 0.12f""","""        if (background && ThemeManager.get(c) == ThemeManager.PIXEL) return 0.18f
-        val card = when (ThemeManager.get(c)) {
-            ThemeManager.LIGHT -> 0.15f
-            ThemeManager.PIXEL -> 0.18f""","Pixel motion visibility")
+    home_alpha_source = home.read_text(encoding="utf-8")
+    if not (
+        "if (background && ThemeManager.get(c) == ThemeManager.PIXEL) return 0.18f" in home_alpha_source
+        and "ThemeManager.PIXEL -> 0.12f" in home_alpha_source
+    ):
+        once(home,"""        val card = when (ThemeManager.get(c)) {
+                ThemeManager.LIGHT -> 0.15f
+                ThemeManager.PIXEL -> 0.12f""","""        if (background && ThemeManager.get(c) == ThemeManager.PIXEL) return 0.18f
+            val card = when (ThemeManager.get(c)) {
+                ThemeManager.LIGHT -> 0.15f
+                ThemeManager.PIXEL -> 0.18f""","Pixel motion visibility")
     once(home,"""            val first = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accent(c) else RovexColorFlowTextView.colorOne(c)
             val second = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
             setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second)
