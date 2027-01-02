@@ -64,7 +64,11 @@ val daily=goals.dailyGoal();val weekly=goals.weeklyGoal();goals.close()
 """,
             encoding="utf-8")
         (root / "tools/verify_defect_regressions.sh").write_text(
-            'grep -Fq \'beginProgressMetaTransaction(resumeTestId, nextPosition\' "$PROGRESS" || fail "Answer resume position checkpoint missing"\\n',
+            'grep -Fq \'beginProgressMetaTransaction(resumeTestId, nextPosition\' "$PROGRESS" || fail "Answer resume position checkpoint missing"\n'
+            'grep -Fq \'override fun onDestroy(){executor.close();super.onDestroy()}\' "$SEARCH" || fail "Search executor is not lifecycle-closed on destroy"\n',
+            encoding="utf-8")
+        (base / "SearchActivity.kt").write_text(
+            "override fun onDestroy(){startupScope.cancel();executor.close();super.onDestroy()}\n",
             encoding="utf-8")
         (base / "TestListActivity.kt").write_text("""                val summaries = try {
                     val db = QBankDb(applicationContext)
@@ -166,6 +170,7 @@ class BenQBankSftDatasetExporter {
         assert "AppManagers.dashboard.homeProgressSnapshot" in performance_audit
         assert '! grep -q \'QBankDb(\' "$HOME"' in performance_audit
         assert r"beginProgressMetaTransaction\(resumeTestId,[[:space:]]*nextPosition" in defect_audit
+        assert r"grep -Eq 'override fun onDestroy\(\)\{[^}]*executor\.close\(\)[^}]*super\.onDestroy\(\)'" in defect_audit
         assert "loadLibrarySources\\([[:space:]]*forceRefresh" in qbank_contention_audit
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         module.patch(root)
