@@ -160,7 +160,7 @@ def patch(root: Path) -> None:
 
     sub_once(
         flash,
-        r'^[ \t]*private fun filterChip\(filter\s*:\s*String\)\s*:\s*TextView\s*\{.*?^[ \t]*\}[ \t]*(?=\n[ \t]*private fun updateDeckFilterVisuals)',
+        r'^[ \t]*private fun filterChip\(filter\s*:\s*String\)\s*:\s*TextView\s*\{.*?(?=^[ \t]*private fun updateDeckFilterVisuals)',
         '''    private fun filterChip(filter:String):TextView{
         val label=when(filter){"ALL"->"All decks";"MANUAL"->"Created here";else->"Imported"}
         return TextView(this).apply{
