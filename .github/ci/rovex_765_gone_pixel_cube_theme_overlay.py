@@ -64,7 +64,7 @@ def patch(root):
     if 'versionCode = 839' in g and 'versionName = "8.3.753"' in g:
         g=g.replace("versionCode = 839","versionCode = 840",1).replace('versionName = "8.3.753"','versionName = "8.3.754"',1)
         grad.write_text(g,encoding="utf-8")
-    elif not (('versionCode = 840' in g and 'versionName = "8.3.754"' in g) or ('versionCode = 841' in g and 'versionName = "8.3.755"' in g)):
+    elif not (('versionCode = 840' in g and 'versionName = "8.3.754"' in g) or ('versionCode = 841' in g and 'versionName = "8.3.755"' in g) or ('versionCode = 2912' in g and 'versionName = "8.3.762"' in g)):
         raise SystemExit("FATAL expected v8.3.753/code839, v8.3.754/code840, or v8.3.755/code841 baseline")
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         p=root/T/n; s=p.read_text(encoding="utf-8")
@@ -437,7 +437,7 @@ class RovexGonePixelCubeThemeRegressionTest {
     if 'versionCode = 840' in gs and 'versionName = "8.3.754"' in gs:
         gs=gs.replace('versionCode = 840','versionCode = 841',1).replace('versionName = "8.3.754"','versionName = "8.3.755"',1)
         gradle.write_text(gs,encoding="utf-8")
-    elif not ('versionCode = 841' in gs and 'versionName = "8.3.755"' in gs):
+    elif not (('versionCode = 841' in gs and 'versionName = "8.3.755"' in gs) or ('versionCode = 2912' in gs and 'versionName = "8.3.762"' in gs)):
         raise SystemExit("FATAL Phase 766 expected v8.3.754/code840")
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         p=root/T/n; t=p.read_text(encoding="utf-8").replace("versionCode = 840","versionCode = 841").replace(r'versionName = \"8.3.754\"',r'versionName = \"8.3.755\"')
