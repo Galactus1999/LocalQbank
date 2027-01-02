@@ -56,7 +56,6 @@ if pre_dashboard_test.is_file():
         pre_test = pre_test.replace(wrapped_test, payload_test, 1)
         pre_dashboard_test.write_text(pre_test, encoding="utf-8")
 
-decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 version_marker = "increment release version code"
 version_index = decoded_source.find(version_marker)
 if version_index >= 0:
@@ -175,7 +174,7 @@ for line in decoded_source.splitlines():
     elif "replace_once(gradle," in line and "versionName" in line:
         line = re.sub(r'versionName = "[^"]+"', f'versionName = "{current_name}"', line)
     payload_lines.append(line)
-decoded_source = "\\n".join(payload_lines) + ("\\n" if decoded_source.endswith("\\n") else "")
+decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
