@@ -56,7 +56,7 @@ if pre_dashboard_test.is_file():
         pre_test = pre_test.replace(wrapped_test, payload_test, 1)
         pre_dashboard_test.write_text(pre_test, encoding="utf-8")
 
-decoded_source = source.decode("utf-8")
+decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 version_marker = "increment release version code"
 version_index = decoded_source.find(version_marker)
 if version_index >= 0:
@@ -171,7 +171,7 @@ for line in decoded_source.splitlines():
     # Rebase only the stale Gradle increment. Keep the intentional Kotlin
     # source-contract migration from code 841 to 842 and 8.3.755 to 8.3.756.
     if "replace_once(gradle," in line and "versionCode" in line:
-        line = re.sub(r"versionCode = \\d+", f"versionCode = {current_code}", line)
+        line = re.sub(r"versionCode = \d+", f"versionCode = {current_code}", line)
     elif "replace_once(gradle," in line and "versionName" in line:
         line = re.sub(r'versionName = "[^"]+"', f'versionName = "{current_name}"', line)
     payload_lines.append(line)
