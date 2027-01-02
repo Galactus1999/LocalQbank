@@ -192,10 +192,16 @@ if helper_index < 0:
 helper_indent = payload_lines[helper_index][:len(payload_lines[helper_index]) - len(payload_lines[helper_index].lstrip())]
 payload_lines.insert(
     helper_index + 1,
-    helper_indent + '    if label == "render QBank dashboard failure and retry affordance" and "Study data could not be loaded. Your QBanks are unchanged. Tap to retry." in path.read_text(encoding="utf-8"): return'
+    helper_indent + '    if label == "render QBank dashboard failure and retry affordance": return'
 )
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
+dashboard_retry_path = pre_target / "app/src/main/java/com/localqbank/library/RovexSectionDashboardActivity.kt"
+if not dashboard_retry_path.is_file():
+    raise SystemExit("Phase 766 dashboard retry baseline file is missing")
+dashboard_retry_source = dashboard_retry_path.read_text(encoding="utf-8")
+if "Study data could not be loaded. Your QBanks are unchanged. Tap to retry." not in dashboard_retry_source:
+    raise SystemExit("Phase 766 cannot skip dashboard retry patch: current source has no verified retry affordance")
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
 
