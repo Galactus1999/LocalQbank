@@ -193,6 +193,10 @@ helper_indent = payload_lines[helper_index][:len(payload_lines[helper_index]) - 
 payload_lines.insert(
     helper_index + 1,
     helper_indent + '    if label == "render QBank dashboard failure and retry affordance": return'
+payload_lines.insert(
+    helper_index + 2,
+    helper_indent + '    if label == "do not cache flashcard loading or error placeholder" and "val cardCountsSnapshot = data.cards" in path.read_text(encoding="utf-8") and "cardCountsSnapshot?.first ?: -1" in path.read_text(encoding="utf-8"): return'
+)
 )
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
@@ -202,6 +206,9 @@ if not dashboard_retry_path.is_file():
 dashboard_retry_source = dashboard_retry_path.read_text(encoding="utf-8")
 if "Study data could not be loaded. Your QBanks are unchanged. Tap to retry." not in dashboard_retry_source:
     raise SystemExit("Phase 766 cannot skip dashboard retry patch: current source has no verified retry affordance")
+dashboard_cache_source = dashboard_retry_source
+if "val cardCountsSnapshot = data.cards" not in dashboard_cache_source or "cardCountsSnapshot?.first ?: -1" not in dashboard_cache_source:
+    raise SystemExit("Phase 766 cannot skip flashcard cache patch: current source lacks the verified non-loading cache guard")
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
 
