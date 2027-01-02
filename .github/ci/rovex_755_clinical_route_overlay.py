@@ -67,8 +67,8 @@ def validate(root: Path) -> None:
     gradle = (root / "app/build.gradle.kts").read_text(encoding="utf-8")
     if 'applicationId = "com.localqbank.library"' not in gradle:
         raise SystemExit("FATAL application identity changed")
-    code_match = re.search(r"versionCode\\s*=\\s*(\\d+)", gradle)
-    name_match = re.search(r'versionName\\s*=\\s*"([^"]+)"', gradle)
+    code_match = re.search(r"versionCode\s*=\s*(\d+)", gradle)
+    name_match = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
     if not code_match or not name_match:
         raise SystemExit("FATAL application version is missing or malformed")
     current_code = int(code_match.group(1))
@@ -80,8 +80,8 @@ def validate(root: Path) -> None:
     version_source = version_test.read_text(encoding="utf-8")
     if ('versionName = \\\"' + current_name + '\\\"') not in version_source:
         raise SystemExit("FATAL Phase 22 version-name contract does not match selected application version")
-    minimum_match = re.search(r"versionCode\\s*>=\\s*(\\d+)", version_source)
-    exact_match = re.search(r"versionCode\\s*=\\s*(\\d+)", version_source)
+    minimum_match = re.search(r"versionCode\s*>=\s*(\d+)", version_source)
+    exact_match = re.search(r"versionCode\s*=\s*(\d+)", version_source)
     if minimum_match:
         if current_code < int(minimum_match.group(1)):
             raise SystemExit("FATAL Phase 22 minimum versionCode contract exceeds selected application version")
