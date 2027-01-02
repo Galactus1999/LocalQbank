@@ -408,6 +408,33 @@ def patch(root):
         raise SystemExit("FATAL contrast-safe Pixel surface regression contract drifted")
     # RovexThemeProfile also feeds accent selection outside the dashboard material.
     # Keep its Pixel identity consistent with the authoritative palette roles.
+    # Phase 766 — durable answers, immutable question-load snapshots, and Pandora retirement.
+    def patch_once(path, old, new, label):
+        text = path.read_text(encoding="utf-8")
+        count = text.count(old)
+        if count == 0:
+            if not new or new in text: return
+            raise SystemExit(f"FATAL {label}: old anchor missing")
+        if count != 1: raise SystemExit(f"FATAL {label}: expected one anchor, found {count}")
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def patch_any(path, old_candidates, new, label):
+        source = path.read_text(encoding="utf-8")
+        if new in source:
+            return
+        matches = [old for old in old_candidates if source.count(old) == 1]
+        if len(matches) != 1:
+            raise SystemExit(f"FATAL {label}: expected one known source variant, found {len(matches)}")
+        path.write_text(source.replace(matches[0], new, 1), encoding="utf-8")
+
+    def remove_region(path, start, end, label):
+        text = path.read_text(encoding="utf-8")
+        if start not in text: return
+        if text.count(start) != 1 or text.count(end) != 1: raise SystemExit(f"FATAL {label}: ambiguous region")
+        a=text.index(start); b=text.index(end,a)
+        if b<=a: raise SystemExit(f"FATAL {label}: invalid region")
+        path.write_text(text[:a]+text[b:],encoding="utf-8")
+
     theme_profile=root/B/"RovexThemeProfile.kt"
     profile=theme_profile.read_text(encoding="utf-8")
     new_profile='0xFF00697D.toInt(), 0xFF7441C2.toInt()'
@@ -491,33 +518,6 @@ class RovexGonePixelCubeThemeRegressionTest {
     }
 }
 """,encoding="utf-8")
-
-    # Phase 766 — durable answers, immutable question-load snapshots, and Pandora retirement.
-    def patch_once(path, old, new, label):
-        text = path.read_text(encoding="utf-8")
-        count = text.count(old)
-        if count == 0:
-            if not new or new in text: return
-            raise SystemExit(f"FATAL {label}: old anchor missing")
-        if count != 1: raise SystemExit(f"FATAL {label}: expected one anchor, found {count}")
-        path.write_text(text.replace(old, new, 1), encoding="utf-8")
-
-    def patch_any(path, old_candidates, new, label):
-        source = path.read_text(encoding="utf-8")
-        if new in source:
-            return
-        matches = [old for old in old_candidates if source.count(old) == 1]
-        if len(matches) != 1:
-            raise SystemExit(f"FATAL {label}: expected one known source variant, found {len(matches)}")
-        path.write_text(source.replace(matches[0], new, 1), encoding="utf-8")
-
-    def remove_region(path, start, end, label):
-        text = path.read_text(encoding="utf-8")
-        if start not in text: return
-        if text.count(start) != 1 or text.count(end) != 1: raise SystemExit(f"FATAL {label}: ambiguous region")
-        a=text.index(start); b=text.index(end,a)
-        if b<=a: raise SystemExit(f"FATAL {label}: invalid region")
-        path.write_text(text[:a]+text[b:],encoding="utf-8")
 
     gradle=root/"app/build.gradle.kts"; gs=gradle.read_text(encoding="utf-8")
     if 'versionCode = 840' in gs and 'versionName = "8.3.754"' in gs:
