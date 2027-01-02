@@ -94,6 +94,17 @@ jobs:
           python3 -m py_compile tools/tests/test_rovex_753_semantic_color_ownership_overlay.py tools/tests/test_rovex_755_clinical_route_overlay.py
           bash .github/ci/adaptive-discover.sh
 
+      - name: Apply and verify v8.3.762 source-version contract overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile .github/ci/rovex_762_source_contract_overlay.py tools/tests/test_rovex_762_source_contract_overlay.py
+          python3 tools/tests/test_rovex_762_source_contract_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 .github/ci/rovex_762_source_contract_overlay.py "$target"
+          done
+
       - name: Run Pixel Expressive overlay regression tests
         shell: bash
         run: |
