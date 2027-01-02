@@ -43,12 +43,11 @@ if "Thread.currentThread().isInterrupted||token!=loadToken" not in compact or "c
     raise SystemExit('UNSAFE_PRODUCTION_SLEEP: retry must be cancellation-aware')
 if "for(attempt in 0 until 3)" not in compact:
     raise SystemExit('UNBOUNDED_PRODUCTION_SLEEP: retry count must stay bounded')"""
-    compact_audit = re.sub(r"\s+", "", source)
     audit_contract_present = (
-        "Thread.sleep(if(attempt==0)60Lelse180L)" in compact_audit
-        and "Thread.currentThread().isInterrupted||token!=loadToken" in compact_audit
-        and "catch(_:InterruptedException)" in compact_audit
-        and "for(attemptin0until3)" in compact_audit
+        re.search(r"Thread\.sleep\s*\(\s*if\s*\(\s*attempt\s*==\s*0\s*\)\s*60L\s*else\s*180L\s*\)", source)
+        and re.search(r"Thread\.currentThread\(\)\.isInterrupted\s*\|\|\s*token\s*!=\s*loadToken", source)
+        and re.search(r"catch\s*\(\s*_\s*:\s*InterruptedException\s*\)", source)
+        and re.search(r"for\s*\(\s*attempt\s+in\s+0\s+until\s+3\s*\)", source)
     )
     if new_audit not in source and not audit_contract_present:
         if source.count(old_audit) != 1:
