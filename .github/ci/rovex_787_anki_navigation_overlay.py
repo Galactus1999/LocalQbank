@@ -19,6 +19,21 @@ def sub_once(path: Path, pattern: str, replacement: str, label: str, marker: str
         raise SystemExit(f"Phase 787 {label}: expected one source region, found {count}")
     path.write_text(updated, encoding="utf-8")
 
+def remove_browse_selector(path: Path) -> None:
+    source = path.read_text(encoding="utf-8")
+    if "browseSelector = action" not in source:
+        return
+    lines = source.splitlines(keepends=True)
+    start = [i for i, line in enumerate(lines) if "browseSelector = action" in line]
+    end = [i for i, line in enumerate(lines) if "root.addView(browseSelector," in line]
+    if len(start) != 1 or len(end) != 1 or end[0] < start[0]:
+        raise SystemExit("Phase 787 separate browse selector: source region mismatch")
+    stop = end[0] + 1
+    if stop < len(lines) and not lines[stop].strip():
+        stop += 1
+    del lines[start[0]:stop]
+    path.write_text("".join(lines), encoding="utf-8")
+
 def patch(root: Path) -> None:
     q = root / BASE / "ExamQBankDistributionActivity.kt"
     sub_once(
@@ -44,13 +59,7 @@ def patch(root: Path) -> None:
         "exam and question selector row",
         'tag = "rovex_browse_filters_selector"'
     )
-    sub_once(
-        q,
-        r'^[ \t]*browseSelector = action\("Browse: Subjects.*?^[ \t]*root\.addView\(browseSelector,.*?\)[ \t]*\n(?:[ \t]*\n)?',
-        "",
-        "separate browse selector",
-        'root.addView(browseAndFiltersSelector'
-    )
+    remove_browse_selector(q)
     sub_once(
         q,
         r'^[ \t]*private fun refreshSelectorLabels\(\) \{.*?(?=^[ \t]*private fun showExamSelector\(\))',
