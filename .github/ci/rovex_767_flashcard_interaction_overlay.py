@@ -386,22 +386,23 @@ class FlashcardStudyInteractionRegressionTest {
     }
 }
 '''
-    if test_path.exists():
-        existing = test_path.read_text(encoding="utf-8")
-        if existing != test_text:
-            required_contracts = (
-                'action.contains("val actionSucceeded = try")',
-                'action.contains("if (actionSucceeded)")',
-                'action.contains("onDone != null")',
-                'activity.contains("FlashcardGestureWebView(this, dp(72).toFloat())")',
-                'failureBranch.contains("setRatingControlsEnabled(true)")',
-                'failureBranch.contains("current card has been kept")',
-            )
-            if not all(contract in existing for contract in required_contracts):
-                raise SystemExit("Phase 767 regression test exists with different content and lacks required safety contracts")
-            # Keep the already-present richer regression test; never replace it with a narrower fixture.
-    else:
+    # Do not overwrite a pre-existing regression test from the source archive: it may
+    # contain additional assertions or a different but valid test structure. Keep it
+    # intact and add a separately named, focused Phase 767 contract test.
+    if not test_path.exists():
         test_path.write_text(test_text, encoding="utf-8")
+    elif test_path.read_text(encoding="utf-8") != test_text:
+        phase_test = test_path.with_name("FlashcardStudyInteractionPhase767ContractTest.kt")
+        phase_text = test_text.replace(
+            "class FlashcardStudyInteractionRegressionTest {",
+            "class FlashcardStudyInteractionPhase767ContractTest {",
+            1,
+        )
+        if phase_test.exists():
+            if phase_test.read_text(encoding="utf-8") != phase_text:
+                raise SystemExit("Phase 767 dedicated regression contract exists with unexpected content")
+        else:
+            phase_test.write_text(phase_text, encoding="utf-8")
 
     updated = activity.read_text(encoding="utf-8")
     if "private fun runCardDb(block: (FlashcardDb) -> Boolean" not in updated:
