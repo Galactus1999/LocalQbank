@@ -174,8 +174,18 @@ def patch(root: Path) -> None:
     )
     flash_source = flash.read_text(encoding="utf-8")
     if "chip.contentDescription=if(selected)" not in flash_source:
-        flash_source, count = re.subn(
-            r'^([ \\t]*)val selected=deckFilter==filter
+        lines = flash_source.splitlines(keepends=True)
+        anchors = [i for i, line in enumerate(lines) if line.strip() == "val selected=deckFilter==filter"]
+        if len(anchors) != 1:
+            raise SystemExit(f"Phase 787 selected filter accessibility state: expected one selection-state anchor, found {len(anchors)}")
+        index = anchors[0]
+        indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
+        lines[index + 1:index + 1] = [
+            indent + "chip.isSelected=selected\n",
+            indent + 'val label=when(filter){"ALL"->"All decks";"MANUAL"->"Created here";else->"Imported"}\n',
+            indent + 'chip.contentDescription=if(selected) "$label decks, selected" else "$label decks"\n'
+        ]
+        flash.write_text("".join(lines), encoding="utf-8")
     q_source = q.read_text(encoding="utf-8")
     if "browseAndFiltersSelector.minimumHeight = dp(48)" not in q_source:
         q_source = q_source.replace(
