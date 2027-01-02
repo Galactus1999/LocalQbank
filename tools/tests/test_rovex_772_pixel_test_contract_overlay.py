@@ -19,10 +19,6 @@ def main():
         root = Path(td)
         put(root, "app/src/test/java/com/localqbank/library/RovexGonePixelCubeThemeRegressionTest.kt",
             'listOf("Color.rgb(255,23,23)", "Color.rgb(255,233,0)", "Color.rgb(255,104,0)", "Color.rgb(0,191,255)")')
-        put(root, "app/src/test/java/com/localqbank/library/RovexThemeProfileTest.kt",
-            'assertEquals(0xFF00697D.toInt(), pixel.primary)\nassertEquals(0xFF7441C2.toInt(), pixel.secondary)')
-        put(root, "app/src/test/java/com/localqbank/library/RovexPixelExpressiveUiRegressionSourceTest.kt",
-            'primary = rgb(0,217,245) secondary = rgb(190,107,255) tertiary = rgb(125,255,101)')
         put(root, "app/src/main/java/com/localqbank/library/RovexVisualSurfaceStyle.kt",
             'val pixelAccentPalette = intArrayOf(Color.rgb(0,217,245),Color.rgb(190,107,255),Color.rgb(125,255,101))')
         put(root, "app/src/main/java/com/localqbank/library/RovexPremiumPalette.kt",
