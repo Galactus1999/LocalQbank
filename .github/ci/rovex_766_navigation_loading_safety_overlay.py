@@ -56,6 +56,7 @@ if pre_dashboard_test.is_file():
         pre_test = pre_test.replace(wrapped_test, payload_test, 1)
         pre_dashboard_test.write_text(pre_test, encoding="utf-8")
 
+decoded_source = source.decode("utf-8")
 version_marker = "increment release version code"
 version_index = decoded_source.find(version_marker)
 if version_index >= 0:
