@@ -57,7 +57,7 @@ def normalize(project: Path) -> None:
     qbank_contract = project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
     qbank_text = qbank_contract.read_text(encoding="utf-8")
     if not has_current_version_contract(qbank_text):
-        if qbank_text.count("versionCode = 836") == 1 and qbank_text.count("versionCode = 837") == 0 and qbank_text.count("versionCode = 838") == 0:
+        (('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle) or ('versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle) or is_current_release(gradle)),
             qbank_text = qbank_text.replace("versionCode = 836", "versionCode = 837", 1)
         elif qbank_text.count("versionCode = 837") != 1 and qbank_text.count("versionCode = 838") != 1:
             fail("QBank UI release-version assertion is stale or ambiguous")
@@ -958,6 +958,7 @@ def main() -> None:
     ]
     if all(sentinels):
         normalize(project)
+        harden_context_budget(project)
         validate(project)
         print("PASS: Phase 25 overlay already applied; verified no-op")
         return
@@ -982,6 +983,7 @@ def main() -> None:
     finally:
         patch_path.unlink(missing_ok=True)
     normalize(project)
+        harden_context_budget(project)
     validate(project)
     print("PASS: Phase 25 independent MiniCPM runtime applied")
 
