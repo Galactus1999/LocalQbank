@@ -37,7 +37,7 @@ def patch(root: Path) -> None:
         p = root / TEST / name
         s = p.read_text(encoding="utf-8")
         if "versionCode must not regress below the current source baseline" in s:
-            if r'versionName = \\"8.3.762\\"' not in s:
+            if r'versionName = \"8.3.762\"' not in s:
                 raise SystemExit(f"FATAL Phase 770 selected-version contract mismatch: {name}")
         elif "versionCode = 844" not in s:
             if s.count("versionCode = 843") != 1 or s.count("8.3.757") != 1:
