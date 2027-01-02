@@ -33,16 +33,16 @@ def has_current_version_contract(source: str) -> bool:
         and r'versionName = \\"8.3.762\\"' in source
     )
 
+
 def normalize(project: Path) -> None:
-    # Phase 25 is the next monotonic application release after v8.3.750.
-    # Keep the older Phase 22 source-version contract synchronized with it.
+    # Preserve the monotonic source-version contract when applying historical Phase 25 work.
     version_contract = project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt"
     version_text = version_contract.read_text(encoding="utf-8")
-    old_code, new_code = "versionCode = 836", "versionCode = 837"
-    old_name, new_name = r'versionName = \"8.3.750\"', r'versionName = \"8.3.751\"'
-    downstream_code = "versionCode = 838"
-    downstream_name = r'versionName = \"8.3.752\"'
     if not has_current_version_contract(version_text):
+        old_code, new_code = "versionCode = 836", "versionCode = 837"
+        old_name, new_name = r'versionName = \\"8.3.750\\"', r'versionName = \\"8.3.751\\"'
+        downstream_code = "versionCode = 838"
+        downstream_name = r'versionName = \\"8.3.752\\"'
         if version_text.count(old_code) == 1 and version_text.count(new_code) == 0 and version_text.count(downstream_code) == 0:
             version_text = version_text.replace(old_code, new_code, 1)
         elif version_text.count(new_code) != 1 and version_text.count(downstream_code) != 1:
@@ -53,11 +53,10 @@ def normalize(project: Path) -> None:
             fail("Phase 22 version-name contract is stale or ambiguous for Phase 25/26")
     version_contract.write_text(version_text, encoding="utf-8")
 
-    # Advance the independent QBank UI release contract with the application version.
     qbank_contract = project / "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt"
     qbank_text = qbank_contract.read_text(encoding="utf-8")
     if not has_current_version_contract(qbank_text):
-        (('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle) or ('versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle) or is_current_release(gradle)),
+        if qbank_text.count("versionCode = 836") == 1 and qbank_text.count("versionCode = 837") == 0 and qbank_text.count("versionCode = 838") == 0:
             qbank_text = qbank_text.replace("versionCode = 836", "versionCode = 837", 1)
         elif qbank_text.count("versionCode = 837") != 1 and qbank_text.count("versionCode = 838") != 1:
             fail("QBank UI release-version assertion is stale or ambiguous")
