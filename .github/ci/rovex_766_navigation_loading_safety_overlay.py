@@ -55,8 +55,20 @@ if pre_dashboard_test.is_file():
         pre_test = pre_test.replace(wrapped_test, payload_test, 1)
         pre_dashboard_test.write_text(pre_test, encoding="utf-8")
 
+decoded_source = source.decode("utf-8")
+version_marker = "increment release version code"
+version_index = decoded_source.find(version_marker)
+if version_index >= 0:
+    print("PHASE766_VERSION_GUARD_SOURCE_BEGIN")
+    print(decoded_source[max(0, version_index - 1200):version_index + 500])
+    print("PHASE766_VERSION_GUARD_SOURCE_END")
+gradle_contract = pre_target / "app/build.gradle.kts"
+if gradle_contract.is_file():
+    gradle_text = gradle_contract.read_text(encoding="utf-8")
+    print("PHASE766_INPUT_GRADLE_VERSION:", [line.strip() for line in gradle_text.splitlines() if "versionCode" in line or "versionName" in line])
+
 scope = {"__name__": "__main__", "__file__": __file__}
-exec(compile(source, f"{__file__}<verified-payload>", "exec"), scope)
+exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
 
 # The dashboard snapshot is mutable (flashcard counts are filled asynchronously).
 # Capture the property once before checking it so Kotlin can safely smart-cast the local val.
