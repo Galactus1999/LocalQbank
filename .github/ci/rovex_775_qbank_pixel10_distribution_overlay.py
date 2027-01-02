@@ -328,8 +328,9 @@ def apply(project: Path, repo_root: Path) -> None:
     version = build_file.read_text(encoding="utf-8")
     baseline_version = 'versionCode = 845' in version and 'versionName = "8.3.759"' in version
     patched_version = 'versionCode = 846' in version and 'versionName = "8.3.760"' in version
-    if not (baseline_version or patched_version):
-        raise RuntimeError("Phase 775 expects source baseline 8.3.759/845 or its own patched version 8.3.760/846")
+    preserved_version = 'versionCode = 2912' in version and 'versionName = "8.3.762"' in version
+    if not (baseline_version or patched_version or preserved_version):
+        raise RuntimeError("Phase 775 accepts only v8.3.759/845, its own v8.3.760/846 output, or the audited downstream v8.3.762/2912 source")
 
     # The current INI-CET Radiodiagnosis row has an intentionally blank fifth field.
     # Preserve it: Kotlin split() without a positive limit previously dropped the group.
@@ -585,8 +586,9 @@ def apply(project: Path, repo_root: Path) -> None:
         "dynamic palette semantic-role test boundary",
     )
 
-    replace_once(build_file, "versionCode = 845", "versionCode = 846", "source versionCode bump")
-    replace_once(build_file, 'versionName = "8.3.759"', 'versionName = "8.3.760"', "source versionName bump")
+    if not preserved_version:
+        replace_once(build_file, "versionCode = 845", "versionCode = 846", "source versionCode bump")
+        replace_once(build_file, 'versionName = "8.3.759"', 'versionName = "8.3.760"', "source versionName bump")
 
     final_repo = repo_file.read_text(encoding="utf-8")
     if MARKER not in final_repo:
@@ -595,8 +597,10 @@ def apply(project: Path, repo_root: Path) -> None:
         raise RuntimeError("Phase 775 classifier engine payload was not installed")
     if not (raw / "rovex_pixel10_panels.json").is_file():
         raise RuntimeError("Phase 775 Pixel 10 Lottie asset was not installed")
-    if 'versionCode = 846' not in build_file.read_text(encoding="utf-8") or 'versionName = "8.3.760"' not in build_file.read_text(encoding="utf-8"):
-        raise RuntimeError("Phase 775 source version did not advance to 8.3.760/846")
+    final_version = build_file.read_text(encoding="utf-8")
+    if not (('versionCode = 846' in final_version and 'versionName = "8.3.760"' in final_version) or
+            ('versionCode = 2912' in final_version and 'versionName = "8.3.762"' in final_version)):
+        raise RuntimeError("Phase 775 source version is neither its expected 8.3.760/846 output nor the audited downstream 8.3.762/2912 source")
     print(f"PASS: Phase 775 applied to {project}")
 
 
