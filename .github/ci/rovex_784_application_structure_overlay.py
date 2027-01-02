@@ -78,33 +78,40 @@ def patch(root: Path) -> None:
 
     private val answerCommitLock = Any()""",
         "route sub-QBank progress reset through StudyStateRepository")
-    replace_once(test_list,
-        """                val summaries = try {
+    test_list_source = test_list.read_text(encoding="utf-8")
+    if "AppManagers.qbankLoading.readSectionProgressSummaries(sourceId)" not in test_list_source:
+        replace_once(test_list,
+            """                val summaries = try {
                     val db = QBankDb(applicationContext)
                     try { db.testProgressSummaries(sourceId) } finally { db.close() }
                 } catch (error: Exception) {
                     android.util.Log.e("TestListActivity", "Progress summary load failed", error)
                     emptyMap()
                 }""",
-        """                val summaries = try {
+            """                val summaries = try {
                     AppManagers.qbankLoading.readSectionProgressSummaries(sourceId)
                 } catch (error: Exception) {
                     android.util.Log.e("TestListActivity", "Progress summary load failed", error)
                     emptyMap()
                 }""",
-        "remove direct Activity database summary read")
-    replace_once(test_list,
-        "QBankDb(applicationContext).let { db -> try { db.resetTestProgress(test.id) } finally { db.close() } }",
-        "AppManagers.studyState.resetTestProgress(test.id)",
-        "remove direct Activity database reset")
-    replace_once(test_list,
-        "QBankDb(applicationContext).let { workerDb -> try { workerDb.updateTestMetadata(test.id,name.text.toString(),series.text.toString()) } finally { workerDb.close() } }",
-        "AppManagers.qbankLoading.updateTestMetadata(sourceId, test.id, name.text.toString(), series.text.toString())",
-        "remove direct Activity database metadata write")
-    replace_once(test_list,
-        "if(ok){AppManagers.qbankLoading.invalidate(sourceId);Toast.makeText(this,\"Subquestion bank updated\"",
-        "if(ok){Toast.makeText(this,\"Subquestion bank updated\"",
-        "avoid duplicate QBank cache invalidation")
+            "remove direct Activity database summary read")
+    if "AppManagers.studyState.resetTestProgress(test.id)" not in test_list_source:
+        replace_once(test_list,
+            "QBankDb(applicationContext).let { db -> try { db.resetTestProgress(test.id) } finally { db.close() } }",
+            "AppManagers.studyState.resetTestProgress(test.id)",
+            "remove direct Activity database reset")
+    if "AppManagers.qbankLoading.updateTestMetadata(sourceId, test.id" not in test_list_source:
+        replace_once(test_list,
+            "QBankDb(applicationContext).let { workerDb -> try { workerDb.updateTestMetadata(test.id,name.text.toString(),series.text.toString()) } finally { workerDb.close() } }",
+            "AppManagers.qbankLoading.updateTestMetadata(sourceId, test.id, name.text.toString(), series.text.toString())",
+            "remove direct Activity database metadata write")
+    if 'if(ok){AppManagers.qbankLoading.invalidate(sourceId);Toast.makeText(this,"Subquestion bank updated"' in test_list_source:
+        replace_once(test_list,
+            'if(ok){AppManagers.qbankLoading.invalidate(sourceId);Toast.makeText(this,"Subquestion bank updated"',
+            'if(ok){Toast.makeText(this,"Subquestion bank updated"',
+            "avoid duplicate QBank cache invalidation")
+    elif 'if(ok){Toast.makeText(this,"Subquestion bank updated"' not in test_list_source:
+        raise RuntimeError("Phase 784 TestListActivity metadata success path is neither old nor already centralized")
 
     orbit = root / BASE / "BenOrbitOverlay.kt"
     mini_cpm = root / BASE / "MiniCpmWorkspaceActivity.kt"
