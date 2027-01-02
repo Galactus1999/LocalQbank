@@ -541,9 +541,17 @@ def apply(project: Path, repo_root: Path) -> None:
     replace_once(profile_file, '0xFF00697D.toInt(), 0xFF7441C2.toInt()', '0xFF4E53C2.toInt(), 0xFF3B869D.toInt()', "Pixel 10 profile accent pair")
     replace_all(settings_file, "G-ONE Pixel, Light, Mint and AMOLED", "Pixel 10, Light, Mint and AMOLED", "Pixel theme settings title")
     replace_all(settings_file, '"G-ONE Pixel"', '"Pixel 10"', "Pixel theme settings label")
-    replace_once(settings_file,
+    settings_source = settings_file.read_text(encoding="utf-8")
+    target_description = '"Pixel 10-inspired panels in Indigo, Frost, Lemongrass and Obsidian"'
+    legacy_descriptions = (
         '"G-ONE pixel-cube panels with a restrained red, yellow, orange and sky-blue palette"',
-        '"Pixel 10-inspired panels in Indigo, Frost, Lemongrass and Obsidian"', "Pixel theme settings description")
+        '"G-ONE Pixel with cyan, violet and electric-lime accents blended with Pixel 10 tonal roles"',
+    )
+    if target_description not in settings_source:
+        matching_descriptions = [value for value in legacy_descriptions if settings_source.count(value) == 1]
+        if len(matching_descriptions) != 1:
+            raise RuntimeError("Pixel theme settings description: expected one audited G-ONE source description variant")
+        settings_file.write_text(settings_source.replace(matching_descriptions[0], target_description, 1), encoding="utf-8")
     home_text = home_file.read_text(encoding="utf-8")
     home_text = home_text.replace("rovex_pixel_gone_cube_panels_v1", "rovex_pixel10_panels_v2")
     home_text = home_text.replace('val cacheKey = if (pixelCube) "pixel:pixel10-panels:v2"', 'val cacheKey = if (pixelCube) "rovex_pixel10_panels_v2"')
