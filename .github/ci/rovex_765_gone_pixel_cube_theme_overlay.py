@@ -191,7 +191,7 @@ def patch(root):
         surf_source = surf_source.replace(accent_start, palette_decl + accent_start, 1)
     elif surf_source.count("private val pixelAccentPalette = intArrayOf(") != 1:
         raise SystemExit("FATAL duplicate Pixel accent palette owner")
-    if "G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette." not in surf_source:
+    if "G-ONE Pixel dashboard accents blended with semantic Pixel 10 roles; non-Pixel themes keep their palette." not in surf_source:
         if surf_source.count(accent_start) != 1 or surf_source.count(accent_end) != 1:
             raise SystemExit("FATAL Pixel dashboard accent function boundaries are ambiguous")
         accent_a = surf_source.index(accent_start)
@@ -199,7 +199,7 @@ def patch(root):
         if accent_b <= accent_a:
             raise SystemExit("FATAL Pixel dashboard accent function region is invalid")
         surf.write_text(surf_source[:accent_a] + accent_fn + surf_source[accent_b:], encoding="utf-8")
-    elif surf_source.count("G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette.") != 1:
+    elif surf_source.count("G-ONE Pixel dashboard accents blended with semantic Pixel 10 roles; non-Pixel themes keep their palette.") != 1:
         raise SystemExit("FATAL duplicate G-ONE dashboard accent migration marker")
     surf.write_text(surf_source, encoding="utf-8")
     once(surf,"fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f",
@@ -234,8 +234,8 @@ def patch(root):
         if old_count + new_count == 1:
             signature = new_wheel_signature if new_count == 1 else wheel_signature
             start = test_source.index(signature)
-            end = test_source.find("\\n    @Test", start + 1)
-            if end < 0: end = test_source.rfind("\\n}")
+            end = test_source.find("\n    @Test", start + 1)
+            if end < 0: end = test_source.rfind("\n}")
             if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
             current_method = test_source[start:end].strip()
             if current_method != wheel_contract.strip():
@@ -243,9 +243,9 @@ def patch(root):
                 intensity_test.write_text(test_source, encoding="utf-8")
         elif pixel10_signature in test_source:
             if new_wheel_signature not in test_source:
-                close = test_source.rfind("\\n}")
+            if end < 0: end = test_source.rfind("\n}")
                 if close < 0: raise SystemExit("FATAL Pixel 10 regression class closing brace is missing")
-                test_source = test_source[:close] + "\\n\\n" + wheel_contract + test_source[close:]
+                test_source = test_source[:close] + "\n\n" + wheel_contract + test_source[close:]
                 intensity_test.write_text(test_source, encoding="utf-8")
         else:
             raise SystemExit("FATAL Pixel accent regression contract is missing; refusing to replace an unknown Pixel test")
