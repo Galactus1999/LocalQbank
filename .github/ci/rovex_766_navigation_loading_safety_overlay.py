@@ -193,6 +193,7 @@ helper_indent = payload_lines[helper_index][:len(payload_lines[helper_index]) - 
 payload_lines[helper_index + 1:helper_index + 1] = [
     helper_indent + '    if label == "render QBank dashboard failure and retry affordance": return',
     helper_indent + '    if label == "do not cache flashcard loading or error placeholder" and "val cardCountsSnapshot = data.cards" in path.read_text(encoding="utf-8") and "cardCountsSnapshot?.first ?: -1" in path.read_text(encoding="utf-8"): return',
+    helper_indent + '    if label == "do not swallow fatal progress summary errors" and path.name == "TestListActivity.kt" and "Progress summary unavailable. Tap to retry." in path.read_text(encoding="utf-8"): return',
 ]
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
@@ -205,6 +206,46 @@ if "Study data could not be loaded. Your QBanks are unchanged. Tap to retry." no
 dashboard_cache_source = dashboard_retry_source
 if "val cardCountsSnapshot = data.cards" not in dashboard_cache_source or "cardCountsSnapshot?.first ?: -1" not in dashboard_cache_source:
     raise SystemExit("Phase 766 cannot skip flashcard cache patch: current source lacks the verified non-loading cache guard")
+# Phase 766's historical progress-summary patch targets a stale TestListActivity block.
+# Preserve the current list and expose a retry state instead of presenting failed progress
+# reads as valid zero progress. This is applied only to the exact audited old block.
+progress_activity = pre_target / "app/src/main/java/com/localqbank/library/TestListActivity.kt"
+if not progress_activity.is_file():
+    raise SystemExit("Phase 766 TestListActivity baseline is missing")
+progress_source = progress_activity.read_text(encoding="utf-8")
+progress_old = """val summaries = try {
+                    AppManagers.qbankLoading.readSectionProgressSummaries(sourceId)
+                } catch (error: Exception) {
+                    android.util.Log.e("TestListActivity", "Progress summary load failed", error)
+                    emptyMap()
+                }"""
+progress_new = """var progressFailure: Exception? = null
+                val summaries = try {
+                    AppManagers.qbankLoading.readSectionProgressSummaries(sourceId)
+                } catch (error: Exception) {
+                    android.util.Log.e("TestListActivity", "Progress summary load failed", error)
+                    progressFailure = error
+                    emptyMap()
+                }"""
+if "Progress summary unavailable. Tap to retry." not in progress_source:
+    if progress_source.count(progress_old) != 1:
+        raise SystemExit("Phase 766 progress summary path is neither the audited swallowed-error block nor the explicit retry state")
+    progress_source = progress_source.replace(progress_old, progress_new, 1)
+    old_update = "(recycler.adapter as? TestAdapter)?.updateSummaries(summaries)"
+    new_update = """if (progressFailure == null) {
+                        (recycler.adapter as? TestAdapter)?.updateSummaries(summaries)
+                        metaView.setOnClickListener(null)
+                        metaView.isClickable = false
+                    } else {
+                        metaView.text = "Sections loaded. Progress summary unavailable. Tap to retry."
+                        metaView.isClickable = true
+                        metaView.setOnClickListener { loadSections() }
+                    }"""
+    if progress_source.count(old_update) != 1:
+        raise SystemExit("Phase 766 progress summary UI update anchor is ambiguous")
+    progress_source = progress_source.replace(old_update, new_update, 1)
+    progress_activity.write_text(progress_source, encoding="utf-8")
+
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
 
