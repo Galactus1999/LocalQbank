@@ -300,11 +300,17 @@ def patch(root):
             }""","stable Pixel animation selection")
 
     qeng=root/B/"QBankLoadingEngine.kt"
-    once(qeng,"""                    val rows = runCatching {
+    qeng_source = qeng.read_text(encoding="utf-8")
+    if "getOrDefault(emptyList())" in qeng_source:
+        once(qeng,"""                    val rows = runCatching {
                         QBankDb(app).let { db -> try { db.dashboardTestRows() } finally { db.close() } }
                     }.getOrDefault(emptyList())""","""                    // A transient SQLite error must not become a successful empty 120-second cache entry.
                     // The outer catch completes current callbacks while leaving the dashboard cache empty.
                     val rows = QBankDb(app).let { db -> try { db.dashboardTestRows() } finally { db.close() } }""","do not cache transient database errors as empty results")
+    elif "dashboardTestRows()" in qeng_source and "Result.failure(error)" in qeng_source and "getOrDefault(emptyList())" not in qeng_source:
+        pass  # The selected source already propagates DB failure instead of caching an empty result.
+    else:
+        raise SystemExit("FATAL QBank dashboard cache path is neither the stale empty-success path nor the audited failure-propagating path")
     lib=root/B/"MainQBankLibraryActivity.kt"
     once(lib,"""        sourceLoadInFlight = true
         list.removeAllViews()""","""        sourceLoadInFlight = true
