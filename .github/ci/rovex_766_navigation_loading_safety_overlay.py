@@ -194,6 +194,7 @@ payload_lines[helper_index + 1:helper_index + 1] = [
     helper_indent + '    if label == "render QBank dashboard failure and retry affordance": return',
     helper_indent + '    if label == "do not cache flashcard loading or error placeholder" and "val cardCountsSnapshot = data.cards" in path.read_text(encoding="utf-8") and "cardCountsSnapshot?.first ?: -1" in path.read_text(encoding="utf-8"): return',
     helper_indent + '    if label == "do not swallow fatal progress summary errors" and path.name == "TestListActivity.kt" and "Progress summary unavailable. Tap to retry." in path.read_text(encoding="utf-8"): return',
+    helper_indent + '    if label == "do not swallow fatal progress reset errors" and path.name == "MainQBankLibraryActivity.kt" and "QBank progress reset failed" in path.read_text(encoding="utf-8"): return',
 ]
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
@@ -245,6 +246,31 @@ if "Progress summary unavailable. Tap to retry." not in progress_source:
         raise SystemExit("Phase 766 progress summary UI update anchor is ambiguous")
     progress_source = progress_source.replace(old_update, new_update, 1)
     progress_activity.write_text(progress_source, encoding="utf-8")
+
+# Make reset failures observable; do not turn an exception into an unexplained false result.
+reset_activity = pre_target / "app/src/main/java/com/localqbank/library/MainQBankLibraryActivity.kt"
+if not reset_activity.is_file():
+    raise SystemExit("Phase 766 MainQBankLibraryActivity baseline is missing")
+reset_source = reset_activity.read_text(encoding="utf-8")
+reset_old = "val ok = runCatching { MainRepository(applicationContext).use { it.resetSourceProgress(source.id) } }.getOrDefault(false)"
+reset_new = """var resetFailure: Exception? = null
+                    val ok = try {
+                        MainRepository(applicationContext).use { it.resetSourceProgress(source.id) }
+                    } catch (error: Exception) {
+                        android.util.Log.e("MainQBankLibraryActivity", "QBank progress reset failed", error)
+                        resetFailure = error
+                        false
+                    }"""
+if "QBank progress reset failed" not in reset_source:
+    if reset_source.count(reset_old) != 1:
+        raise SystemExit("Phase 766 progress reset path is neither the audited silent runCatching block nor the logged failure path")
+    reset_source = reset_source.replace(reset_old, reset_new, 1)
+    reset_toast_old = 'Toast.makeText(this, "Could not reset this QBank safely.", Toast.LENGTH_LONG).show()'
+    reset_toast_new = 'Toast.makeText(this, resetFailure?.message?.let { "Could not reset this QBank safely: $it" } ?: "Could not reset this QBank safely.", Toast.LENGTH_LONG).show()'
+    if reset_source.count(reset_toast_old) != 1:
+        raise SystemExit("Phase 766 progress reset failure UI anchor is ambiguous")
+    reset_source = reset_source.replace(reset_toast_old, reset_toast_new, 1)
+    reset_activity.write_text(reset_source, encoding="utf-8")
 
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
