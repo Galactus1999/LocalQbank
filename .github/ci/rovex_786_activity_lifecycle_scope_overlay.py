@@ -30,6 +30,7 @@ def patch(root: Path) -> None:
             if "lifecycleScope.launch {" not in source:
                 raise SystemExit(f"Phase 786 {filename}: neither known defect nor repaired lifecycleScope state is present")
             source = add_import(source, "import androidx.lifecycle.lifecycleScope")
+            source = add_import(source, "import kotlinx.coroutines.launch")
             path.write_text(source, encoding="utf-8")
             continue
         if source.count("startupScope.launch {") != 1:
@@ -41,6 +42,7 @@ def patch(root: Path) -> None:
         if "startupScope" in source:
             raise SystemExit(f"Phase 786 {filename}: unresolved startupScope reference remains")
         source = add_import(source, "import androidx.lifecycle.lifecycleScope")
+        source = add_import(source, "import kotlinx.coroutines.launch")
         path.write_text(source, encoding="utf-8")
 
     flashcard = root / BASE / "FlashcardStudyActivity.kt"
