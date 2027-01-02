@@ -41,7 +41,7 @@ class SourceVersionOverlayTest(unittest.TestCase):
             second = [(root / p).read_text(encoding="utf-8") for p in ("app/build.gradle.kts", *MODULE.TEST_PATHS)]
             self.assertEqual(first, second)
             MODULE.validate(root)
-            self.assertIn("versionCode = 2912", first[0])
+            self.assertIn(f"versionCode = {MODULE.TARGET_CODE}", first[0])
             self.assertIn('versionName = "8.3.762"', first[0])
 
     def test_rejects_unrecognized_source_baseline(self):
