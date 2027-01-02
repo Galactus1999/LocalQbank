@@ -2,6 +2,7 @@
 """Phase 773 fixture and idempotence test."""
 from pathlib import Path
 import importlib.util
+import re
 import tempfile
 
 SCRIPT = Path(__file__).resolve().parents[2] / ".github/ci/rovex_773_reliability_settings_tools_overlay.py"
