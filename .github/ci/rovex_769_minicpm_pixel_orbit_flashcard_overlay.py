@@ -29,7 +29,7 @@ def main():
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         p=t/n; s=p.read_text(encoding="utf-8")
         if "versionCode must not regress below the current source baseline" in s:
-            if r'versionName = \\"8.3.762\\"' not in s:
+            if r'versionName = \"8.3.762\"' not in s:
                 raise SystemExit(f"FATAL Phase 769 selected-version contract mismatch: {n}")
         elif "versionCode = 843" not in s:
             if s.count("versionCode = 842")!=1 or s.count("8.3.756")!=1: raise SystemExit(f"FATAL version contract {n}")
