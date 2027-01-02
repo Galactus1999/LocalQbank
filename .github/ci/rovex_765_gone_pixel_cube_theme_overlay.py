@@ -312,12 +312,20 @@ def patch(root):
     else:
         raise SystemExit("FATAL QBank dashboard cache path is neither the stale empty-success path nor the audited failure-propagating path")
     lib=root/B/"MainQBankLibraryActivity.kt"
-    once(lib,"""        sourceLoadInFlight = true
+    lib_source = lib.read_text(encoding="utf-8")
+    if (
+        "val requestedGeneration = AppManagers.qbankLoading.sourceCatalogGeneration()" in lib_source
+        and "if (AppManagers.qbankLoading.sourceCatalogGeneration() != requestedGeneration)" in lib_source
+        and "onError = { error ->" in lib_source
+    ):
+        pass  # The selected source already fences stale catalogue callbacks and exposes retry UI.
+    else:
+        once(lib,"""        sourceLoadInFlight = true
         list.removeAllViews()""","""        sourceLoadInFlight = true
         // Fence the result against structural catalogue changes racing this read.
         val requestedGeneration = AppManagers.qbankLoading.sourceCatalogGeneration()
         list.removeAllViews()""","capture QBank generation before read")
-    once(lib,"""            onLoaded = { ordered ->
+        once(lib,"""            onLoaded = { ordered ->
                 val catalogGenerationAtLoad = AppManagers.qbankLoading.sourceCatalogGeneration()
                 runOnUiThread {
                     sourceLoadInFlight = false
