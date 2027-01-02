@@ -34,8 +34,18 @@ def patch(root: Path) -> None:
         version_contract = r"""val versionCode = Regex("versionCode\\s*=\\s*(\\d+)").find(gradle)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         assertTrue("Rovex versionCode must not regress below the current source baseline", versionCode >= 842)"""
         if "versionCode must not regress below the current source baseline" in s:
-            if r'versionName = \"8.3.762\"' not in s:
-                raise SystemExit(f"FATAL Phase 771 selected-version contract mismatch: {name}")
+            # Phase 766 selects versionName from the current CI run. Keep this
+            # downstream assertion synchronized with the selected Gradle source.
+            selected_name = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([^"]+)"', g)
+            if not selected_name:
+                raise SystemExit("FATAL Phase 771 cannot read selected versionName")
+            version_name_pattern = re.compile(r'(versionName\\s*=\\s*\\\\?")([0-9]+\\.[0-9]+\\.[0-9]+)(\\\\?")')
+            s, replacements = version_name_pattern.subn(
+                lambda match: match.group(1) + selected_name.group(1) + match.group(3), s
+            )
+            if "versionName" in s and replacements == 0 and r'versionName = \\"' in s:
+                raise SystemExit(f"FATAL Phase 771 unrecognized versionName assertion format: {name}")
+            p.write_text(s, encoding="utf-8")
         else:
             if "versionCode = 845" not in s:
                 if s.count("versionCode = 844") != 1 or s.count("8.3.758") != 1:
