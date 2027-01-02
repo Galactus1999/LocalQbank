@@ -490,6 +490,15 @@ class RovexGonePixelCubeThemeRegressionTest {
         if count != 1: raise SystemExit(f"FATAL {label}: expected one anchor, found {count}")
         path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+    def patch_any(path, old_candidates, new, label):
+        source = path.read_text(encoding="utf-8")
+        if new in source:
+            return
+        matches = [old for old in old_candidates if source.count(old) == 1]
+        if len(matches) != 1:
+            raise SystemExit(f"FATAL {label}: expected one known source variant, found {len(matches)}")
+        path.write_text(source.replace(matches[0], new, 1), encoding="utf-8")
+
     def remove_region(path, start, end, label):
         text = path.read_text(encoding="utf-8")
         if start not in text: return
@@ -560,15 +569,15 @@ class RovexGonePixelCubeThemeRegressionTest {
     patch_once(home,'            ThemeManager.PANDORA -> 0.14f\n',"","remove Pandora card opacity")
     patch_once(home,'            ThemeManager.PANDORA -> 0.34f\n',"","remove Pandora header opacity")
     settings=root/B/"SettingsScreen.kt"
-    patch_once(settings,'root.addView(category("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","●",roleTint(5)){showThemeDialog()})','root.addView(category("Themes","G-ONE Pixel, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})',"theme category")
-    patch_once(settings,'SettingHit("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}','SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}',"theme search text")
+    patch_any(settings, ['root.addView(category("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","●",roleTint(5)){showThemeDialog()})','root.addView(category("Themes","Pixel 10, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})'], 'root.addView(category("Themes","G-ONE Pixel, Light, Mint and AMOLED","●",roleTint(5)){showThemeDialog()})', "theme category")
+    patch_any(settings, ['SettingHit("Themes","Pixel Material You, Light, Mint, AMOLED and Pandora","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}','SettingHit("Themes","Pixel 10, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}'], 'SettingHit("Themes","G-ONE Pixel, Light, Mint and AMOLED","theme themes dark mode light amoled black midnight blue colour color appearance background"){showThemeDialog()}', "theme search text")
     patch_once(settings,'val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val keys=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"theme dialog choices")
-    patch_once(settings,'val labels=arrayOf("Pixel • Material 3 Expressive","Light","Mint","AMOLED","Pandora • Living World")','val labels=arrayOf("G-ONE Pixel","Light","Mint","AMOLED")',"theme dialog labels")
-    patch_once(settings,'val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("G-ONE pixel-cube panels with a restrained red, yellow, orange and sky-blue palette","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")',"theme descriptions")
+    patch_any(settings, ['val labels=arrayOf("Pixel • Material 3 Expressive","Light","Mint","AMOLED","Pandora • Living World")','val labels=arrayOf("Pixel 10","Light","Mint","AMOLED")'], 'val labels=arrayOf("G-ONE Pixel","Light","Mint","AMOLED")', "theme dialog labels")
+    patch_any(settings, ['val descriptions=arrayOf("Neutral Pixel-inspired surfaces, clear blue actions, teal secondary accents and expressive motion","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained blue and teal accents","Bioluminescent living world with wildlife, flora and fireflies")','val descriptions=arrayOf("Pixel 10-inspired panels in Indigo, Frost, Lemongrass and Obsidian","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")'], 'val descriptions=arrayOf("G-ONE Pixel with cyan, violet and electric-lime accents blended with Pixel 10 tonal roles","Clean airy daylight","Fresh mint clinical UI","Pure-black OLED with restrained accents")', "theme descriptions")
     patch_once(settings,'val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED,ThemeManager.PANDORA)','val themes=arrayOf(ThemeManager.PIXEL,ThemeManager.LIGHT,ThemeManager.MINT,ThemeManager.AMOLED)',"wallpaper theme targets")
     patch_once(settings,'val labels=arrayOf("Pixel","Light","Mint","AMOLED","Pandora")','val labels=arrayOf("Pixel","Light","Mint","AMOLED")',"wallpaper labels")
     patch_once(settings,'else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED || key == ThemeManager.PANDORA)','else RovexPremiumPalette.forKey(key, key == ThemeManager.AMOLED)',"remove Pandora palette lookup")
-    patch_once(settings,'val themes=linkedMapOf(ThemeManager.PIXEL to "Pixel • Material 3 Expressive",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED",ThemeManager.PANDORA to "Pandora • Living World")','val themes=linkedMapOf(ThemeManager.PIXEL to "G-ONE Pixel",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")',"appearance theme list")
+    patch_any(settings, ['val themes=linkedMapOf(ThemeManager.PIXEL to "Pixel • Material 3 Expressive",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED",ThemeManager.PANDORA to "Pandora • Living World")','val themes=linkedMapOf(ThemeManager.PIXEL to "Pixel 10",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")'], 'val themes=linkedMapOf(ThemeManager.PIXEL to "G-ONE Pixel",ThemeManager.LIGHT to "Light",ThemeManager.MINT to "Mint",ThemeManager.AMOLED to "AMOLED")', "appearance theme list")
     lab=root/B/"VisualLabActivity.kt"
     patch_once(lab,'ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED, ThemeManager.PANDORA','ThemeManager.PIXEL, ThemeManager.LIGHT, ThemeManager.MINT, ThemeManager.AMOLED',"Visual Lab theme list")
     patch_once(lab,'key == ThemeManager.AMOLED || key == ThemeManager.PANDORA','key == ThemeManager.AMOLED',"Visual Lab dark roles")
