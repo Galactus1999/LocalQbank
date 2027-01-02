@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Phase 771: publish the first flashcard before syncing its large session snapshot."""
 from pathlib import Path
+import re
 import sys
+
+def is_downstream(text):
+    match = re.search(r"versionCode\s*=\s*(\d+)", text)
+    return bool(match and int(match.group(1)) >= 842 and 'versionName = "8.3.762"' in text)
 
 BASE = Path("app/src/main/java/com/localqbank/library")
 TEST = Path("app/src/test/java/com/localqbank/library")
@@ -20,7 +25,7 @@ def patch(root: Path) -> None:
     if 'versionCode = 844' in g and 'versionName = "8.3.758"' in g:
         g = g.replace("versionCode = 844", "versionCode = 845", 1).replace('versionName = "8.3.758"', 'versionName = "8.3.759"', 1)
         gradle.write_text(g, encoding="utf-8")
-    elif not (('versionCode = 845' in g and 'versionName = "8.3.759"' in g) or ('versionCode = 2912' in g and 'versionName = "8.3.762"' in g)):
+    elif not (('versionCode = 845' in g and 'versionName = "8.3.759"' in g) or is_downstream(g)):
         raise SystemExit("FATAL Phase 771 expected v8.3.758/code844")
 
     for name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
