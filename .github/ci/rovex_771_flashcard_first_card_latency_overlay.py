@@ -34,7 +34,7 @@ def patch(root: Path) -> None:
         version_contract = r"""val versionCode = Regex("versionCode\\s*=\\s*(\\d+)").find(gradle)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         assertTrue("Rovex versionCode must not regress below the current source baseline", versionCode >= 842)"""
         if "versionCode must not regress below the current source baseline" in s:
-            if r'versionName = \\"8.3.762\\"' not in s:
+            if r'versionName = \"8.3.762\"' not in s:
                 raise SystemExit(f"FATAL Phase 771 selected-version contract mismatch: {name}")
         else:
             if "versionCode = 845" not in s:
