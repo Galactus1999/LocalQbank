@@ -30,7 +30,7 @@ def main():
         put(root, "app/src/main/java/com/localqbank/library/RovexThemeProfile.kt",
             "0xFF4E53C2.toInt(), 0xFF3B869D.toInt()")
         put(root, "app/src/test/java/com/localqbank/library/RovexThemeProfileTest.kt",
-            "assertEquals(0xFF4E53C2.toInt(), pixel.primary)\\nassertEquals(0xFF3B869D.toInt(), pixel.secondary)")
+            "assertEquals(0xFF4E53C2.toInt(), pixel.primary)\nassertEquals(0xFF3B869D.toInt(), pixel.secondary)")
         put(root, "app/src/test/java/com/localqbank/library/RovexPixelExpressiveUiRegressionSourceTest.kt",
             "primary = rgb(78,83,194) secondary = rgb(59,134,157) tertiary = rgb(111,143,45)")
         module.patch(root)
