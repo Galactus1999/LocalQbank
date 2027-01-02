@@ -67,7 +67,7 @@ gradle_contract = pre_target / "app/build.gradle.kts"
 if not gradle_contract.is_file():
     raise SystemExit("Phase 766 cannot validate the current release version: app/build.gradle.kts is missing")
 gradle_text = gradle_contract.read_text(encoding="utf-8")
-code_match = re.search(r"(?m)^\\s*versionCode\\s*=\\s*(\\d+)\\s*$", gradle_text)
+code_match = re.search(r"(?m)^\s*versionCode\s*=\s*(\d+)\s*$", gradle_text)
 name_match = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([^"]+)"\\s*
 
 # The dashboard snapshot is mutable (flashcard counts are filled asynchronously).
@@ -167,7 +167,7 @@ print("PHASE766_INPUT_GRADLE_VERSION:", current_code, current_name)
 # monotonically increasing workflow run number before Phase 766. Rebase every
 # payload version literal onto that already-selected release instead of trying
 # to increment an obsolete historical baseline (which caused the current CI failure).
-decoded_source = re.sub(r"versionCode = \\d+", f"versionCode = {current_code}", decoded_source)
+decoded_source = re.sub(r"versionCode = \d+", f"versionCode = {current_code}", decoded_source)
 decoded_source = re.sub(r'versionName = "[^"]+"', f'versionName = "{current_name}"', decoded_source)
 
 scope = {"__name__": "__main__", "__file__": __file__}
