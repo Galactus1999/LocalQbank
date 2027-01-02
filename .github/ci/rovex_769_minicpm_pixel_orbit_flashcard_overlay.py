@@ -330,9 +330,19 @@ class MiniCpmLocalToolRouter(context: Context) {
     # Update the independent MiniCPM system instruction with its real local capabilities.
     # Build the prompt only after explicit local retrieval completes off the UI thread.
     p=b/"MiniCpmPromptBuilder.kt"
-    once(p,"    fun build(query: String, history: List<MiniCpmConversationStore.Turn>, examTrack: String): String {",
-         "    fun build(query: String, history: List<MiniCpmConversationStore.Turn>, examTrack: String, localEvidence: String? = null): String {",
-         "evidence-aware prompt signature")
+    s=p.read_text(encoding="utf-8")
+    if "localEvidence: String? = null" not in s:
+        signature = re.compile(r"(?m)^(\\s*fun build\\(([^)]*)\\): String \\{)$")
+        matches = list(signature.finditer(s))
+        if len(matches) != 1:
+            raise SystemExit(f"FATAL Phase 769 evidence-aware prompt signature: expected one build signature, found {len(matches)}")
+        match = matches[0]
+        parameters = match.group(2)
+        if not all(name in parameters for name in ("query:", "history:", "examTrack:")):
+            raise SystemExit("FATAL Phase 769 prompt builder signature has an unrecognized parameter contract")
+        updated_signature = match.group(1)[:-1].rstrip() + ", localEvidence: String? = null) : String {"
+        s = s[:match.start()] + updated_signature + s[match.end():]
+        p.write_text(s, encoding="utf-8")
     s=p.read_text(encoding="utf-8")
     if "val evidenceText = localEvidence" not in s:
         s=s.replace('''        val historyText = history.takeLast(MiniCpmContextBudget.MAX_HISTORY_TURNS).joinToString("\\n") { turn ->
