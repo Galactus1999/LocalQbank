@@ -68,7 +68,7 @@ if not gradle_contract.is_file():
     raise SystemExit("Phase 766 cannot validate the current release version: app/build.gradle.kts is missing")
 gradle_text = gradle_contract.read_text(encoding="utf-8")
 code_match = re.search(r"(?m)^\s*versionCode\s*=\s*(\d+)\s*$", gradle_text)
-name_match = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([^"]+)"\\s*
+name_match = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*$', gradle_text)
 
 # The dashboard snapshot is mutable (flashcard counts are filled asynchronously).
 # Capture the property once before checking it so Kotlin can safely smart-cast the local val.
