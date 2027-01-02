@@ -343,6 +343,16 @@ grep -q 'fun homeProgressSnapshot' "$ROOT/app/src/main/java/com/localqbank/libra
         """            try { qbank.close() } finally { workDir.deleteRecursively() }""",
         "guarantee export workspace cleanup even if DB close fails")
 
+    defect_audit = root / "tools/verify_defect_regressions.sh"
+    if defect_audit.is_file():
+        audit_source = defect_audit.read_text(encoding="utf-8")
+        old_search_lifecycle = """grep -Fq 'override fun onDestroy(){executor.close();super.onDestroy()}' "$SEARCH" || fail "Search executor is not lifecycle-closed on destroy" """
+        new_search_lifecycle = """grep -Eq 'override fun onDestroy\\(\\)\\{[^}]*executor\\.close\\(\\)[^}]*super\\.onDestroy\\(\\)' "$SEARCH" || fail "Search executor is not lifecycle-closed on destroy" """
+        if old_search_lifecycle in audit_source:
+            defect_audit.write_text(audit_source.replace(old_search_lifecycle, new_search_lifecycle, 1), encoding="utf-8")
+        elif new_search_lifecycle not in audit_source:
+            raise RuntimeError("Search executor lifecycle audit is neither the old exact guard nor the generalized onDestroy contract")
+
     print("PASS: Phase 784 centralizes index ownership, registers coordinator contracts, and hardens SFT export cancellation/concurrency.")
 
 if __name__ == "__main__":
