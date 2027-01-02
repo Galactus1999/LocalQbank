@@ -29,6 +29,7 @@ def main():
             assert "startupScope" not in source, name
             assert "lifecycleScope.launch" in source, name
             assert "import androidx.lifecycle.lifecycleScope" in source, name
+            assert "import kotlinx.coroutines.launch" in source, name
             if name == "BenPdfImportActivity.kt":
                 assert "executor.shutdownNow()" in source
         flashcard = (base / "FlashcardStudyActivity.kt").read_text(encoding="utf-8")
