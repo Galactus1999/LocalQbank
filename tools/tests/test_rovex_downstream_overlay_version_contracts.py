@@ -31,7 +31,12 @@ class DownstreamOverlayVersionContractTest(unittest.TestCase):
             source = self.source(name)
             self.assertIn("def is_downstream(text)", source, name)
             self.assertIn("or is_downstream(g)", source, name)
-            self.assertIn(r'versionName = \"8.3.762\"', source, name)
+            if name == "rovex_771_flashcard_first_card_latency_overlay.py":
+                self.assertIn("selected_name = re.search", source, name)
+                self.assertIn("version_name_pattern", source, name)
+                self.assertIn('p.write_text(s, encoding="utf-8")', source, name)
+            else:
+                self.assertIn(r'versionName = \"8.3.762\"', source, name)
 
     def test_phase_775_preserves_workflow_version_while_applying_qbank_repair(self):
         source = self.source("rovex_775_qbank_pixel10_distribution_overlay.py")
