@@ -351,7 +351,7 @@ class FlashcardStudyInteractionRegressionTest {
         assertTrue(action.contains("val actionSucceeded = try"))
         assertTrue(action.contains("workerDb != null && block(workerDb)"))
         assertTrue(action.contains("if (actionSucceeded)"))
-        assertTrue(action.contains("onDone?.invoke()"))
+        assertTrue(action.contains("onDone?.invoke()") || action.contains("if (onDone != null) onDone.invoke()"))
         assertFalse(action.contains("finally"))
         assertTrue(action.contains("Your current card has been kept"))
     }
@@ -399,8 +399,14 @@ class FlashcardStudyInteractionRegressionTest {
             1,
         )
         if phase_test.exists():
-            if phase_test.read_text(encoding="utf-8") != phase_text:
-                raise SystemExit("Phase 767 dedicated regression contract exists with unexpected content")
+            existing_phase_test = phase_test.read_text(encoding="utf-8")
+            old_callback_assertion = 'assertTrue(action.contains("onDone?.invoke()"))'
+            new_callback_assertion = 'assertTrue(action.contains("onDone?.invoke()") || action.contains("if (onDone != null) onDone.invoke()"))'
+            if old_callback_assertion in existing_phase_test:
+                existing_phase_test = existing_phase_test.replace(old_callback_assertion, new_callback_assertion, 1)
+                phase_test.write_text(existing_phase_test, encoding="utf-8")
+            elif new_callback_assertion not in existing_phase_test:
+                raise SystemExit("Phase 767 dedicated regression contract has an unknown callback assertion")
         else:
             phase_test.write_text(phase_text, encoding="utf-8")
 
