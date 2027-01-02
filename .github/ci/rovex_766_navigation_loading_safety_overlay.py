@@ -195,6 +195,7 @@ payload_lines[helper_index + 1:helper_index + 1] = [
     helper_indent + '    if label == "do not cache flashcard loading or error placeholder" and "val cardCountsSnapshot = data.cards" in path.read_text(encoding="utf-8") and "cardCountsSnapshot?.first ?: -1" in path.read_text(encoding="utf-8"): return',
     helper_indent + '    if label == "do not swallow fatal progress summary errors" and path.name == "TestListActivity.kt" and "Progress summary unavailable. Tap to retry." in path.read_text(encoding="utf-8"): return',
     helper_indent + '    if label == "do not swallow fatal progress reset errors" and path.name == "MainQBankLibraryActivity.kt" and "QBank progress reset failed" in path.read_text(encoding="utf-8"): return',
+    helper_indent + '    if label == "do not swallow fatal progress reset errors" and path.name == "TestListActivity.kt" and "Sub-QBank progress reset failed" in path.read_text(encoding="utf-8"): return',
 ]
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
@@ -271,6 +272,30 @@ if "QBank progress reset failed" not in reset_source:
         raise SystemExit("Phase 766 progress reset failure UI anchor is ambiguous")
     reset_source = reset_source.replace(reset_toast_old, reset_toast_new, 1)
     reset_activity.write_text(reset_source, encoding="utf-8")
+
+test_reset_activity = pre_target / "app/src/main/java/com/localqbank/library/TestListActivity.kt"
+if not test_reset_activity.is_file():
+    raise SystemExit("Phase 766 TestListActivity reset baseline is missing")
+test_reset_source = test_reset_activity.read_text(encoding="utf-8")
+test_reset_old = 'val ok = try { AppManagers.studyState.resetTestProgress(test.id) } catch (error: Exception) { android.util.Log.e("TestListActivity", "Progress reset failed", error); false }'
+test_reset_new = """var resetFailure: Exception? = null
+                    val ok = try {
+                        AppManagers.studyState.resetTestProgress(test.id)
+                    } catch (error: Exception) {
+                        android.util.Log.e("TestListActivity", "Sub-QBank progress reset failed", error)
+                        resetFailure = error
+                        false
+                    }"""
+if "Sub-QBank progress reset failed" not in test_reset_source:
+    if test_reset_source.count(test_reset_old) != 1:
+        raise SystemExit("Phase 766 sub-QBank reset path is neither the audited catch block nor the explicit logged failure path")
+    test_reset_source = test_reset_source.replace(test_reset_old, test_reset_new, 1)
+    test_reset_toast_old = 'else Toast.makeText(this, "Could not reset this sub-QBank safely.", Toast.LENGTH_LONG).show()'
+    test_reset_toast_new = 'else Toast.makeText(this, resetFailure?.message?.let { "Could not reset this sub-QBank safely: $it" } ?: "Could not reset this sub-QBank safely.", Toast.LENGTH_LONG).show()'
+    if test_reset_source.count(test_reset_toast_old) != 1:
+        raise SystemExit("Phase 766 sub-QBank reset failure UI anchor is ambiguous")
+    test_reset_source = test_reset_source.replace(test_reset_toast_old, test_reset_toast_new, 1)
+    test_reset_activity.write_text(test_reset_source, encoding="utf-8")
 
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
