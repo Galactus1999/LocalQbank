@@ -42,6 +42,19 @@ class FlashcardActivity {
   scroll.addView(list)
   root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  }
+ private fun filterChip(filter:String):TextView{
+  return TextView(this).apply{
+   text=filter;textSize=12f
+   isClickable=true;isFocusable=true;minHeight=dp(48)
+   setOnClickListener{selectDeckFilter(filter)}
+  }
+ }
+ private fun updateDeckFilterVisuals(){
+  deckFilterButtons.forEach{(filter,chip)->
+   val selected=deckFilter==filter
+   val paletteIndex=when(filter){"ALL"->0;"MANUAL"->4;else->1}
+  }
+ }
 }
 '''
 C='''package com.localqbank.library
@@ -83,6 +96,11 @@ def main():
   assert q.count("browseAndFiltersSelector = action(")==1 and "Choose exam" in q
   assert "rovex_exam_selector" not in (a/"RovexQBankExplorerInstrumentedTest.kt").read_text()
   assert "HorizontalScrollView(this)" in f
+  assert "FrameLayout.LayoutParams(-2, -2)" in f
+  assert "chip.isSelected=selected" in f
+  assert "Browse and filters." in q
+  assert (a/"RovexPhase787FlashcardNavigationInstrumentedTest.kt").exists()
+  assert "rovex_exam_selector" not in (a/"RovexQBankExplorerInstrumentedTest.kt").read_text()
   before={p:p.read_bytes() for p in r.rglob("*") if p.is_file()};m.patch(r)
   after={p:p.read_bytes() for p in r.rglob("*") if p.is_file()}
   assert before==after,"Phase 787 is not idempotent"
