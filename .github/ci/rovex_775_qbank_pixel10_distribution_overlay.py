@@ -572,17 +572,24 @@ def apply(project: Path, repo_root: Path) -> None:
 
     # Keep the pre-existing source contracts synchronized with this release.
     # Preserve the dynamic monotonic versionCode check; update only the expected label.
+    selected_gradle = build_file.read_text(encoding="utf-8")
+    selected_version_name = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"', selected_gradle)
+    if not selected_version_name:
+        raise RuntimeError("Phase 775 cannot read the selected Gradle versionName")
+    selected_name = selected_version_name.group(1)
+    version_literal = re.compile(r'versionName = \\"([0-9]+\.[0-9]+\.[0-9]+)\\"')
     for name in (
         "RovexPhase22HomeAndStudyToolsContractTest.kt",
         "RovexQBankExplorerAndInteractiveGraphContractTest.kt",
     ):
         contract = tests / name
-        replace_once(
-            contract,
-            'versionName = \\"8.3.759\\"',
-            'versionName = \\"8.3.760\\"',
-            f"{name} source versionName contract",
-        )
+        contract_source = contract.read_text(encoding="utf-8")
+        expected_literal = f'versionName = \\"{selected_name}\\"'
+        if expected_literal not in contract_source:
+            contract_source, count = version_literal.subn(expected_literal, contract_source)
+            if count != 1:
+                raise RuntimeError(f"{name} source versionName contract: expected one known version assertion or the selected version")
+            contract.write_text(contract_source, encoding="utf-8")
 
     # Exam-marker compatibility now belongs to the extracted classifier engine.
     # Keep the repository as a delegating facade and assert the actual owner.
