@@ -988,7 +988,7 @@ def main() -> None:
     ]
     if all(sentinels):
         normalize(project)
-    harden_context_budget(project)
+        harden_context_budget(project)
         validate(project)
         print("PASS: Phase 25 overlay already applied; verified no-op")
         return
@@ -1013,7 +1013,7 @@ def main() -> None:
     finally:
         patch_path.unlink(missing_ok=True)
     normalize(project)
-        harden_context_budget(project)
+    harden_context_budget(project)
     validate(project)
     print("PASS: Phase 25 independent MiniCPM runtime applied")
 
