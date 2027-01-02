@@ -19,6 +19,14 @@ def region(p,a,b,n,label):
  p.write_text(s[:i]+n+s[j:],encoding="utf-8")
 def patch(root):
  q=root/BASE/"ExamQBankDistributionActivity.kt"
+ qsource=q.read_text(encoding="utf-8")
+ expected_fields="""    private lateinit var examSelector: TextView
+    private lateinit var questionFilterSelector: TextView
+    private lateinit var browseSelector: TextView
+"""
+ if expected_fields not in qsource and "private lateinit var browseAndFiltersSelector" not in qsource:
+  print("PHASE787_DIAGNOSTIC: QBank Activity navigation declarations:")
+  print("\\n".join(line for line in qsource.splitlines() if any(token in line.lower() for token in ("selector","browse","filter","lens","exam:","questions:"))))
  once(q,"""    private lateinit var examSelector: TextView
     private lateinit var questionFilterSelector: TextView
     private lateinit var browseSelector: TextView
