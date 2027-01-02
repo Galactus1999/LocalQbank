@@ -656,10 +656,12 @@ def normalize_context_regression_tests(project: Path) -> None:
             fail("MiniCPM prompt-budget source contract is ambiguous")
         portable = portable.replace(old_budget, new_budget, 1)
     elif new_budget not in portable:
-        current_budget = '        assertTrue(prompt.contains("MAX_PROMPT_CHARS = 640"))'
-        if portable.count(current_budget) != 1:
+        current_budget = '        assertTrue(source("java/com/localqbank/library/MiniCpmContextBudget.kt").contains("MAX_PROMPT_CHARS = 640"))'
+        current_new_budget = '        assertTrue(source("java/com/localqbank/library/MiniCpmContextBudget.kt").contains("MAX_PROMPT_CHARS = 384"))'
+        if portable.count(current_budget) == 1:
+            portable = portable.replace(current_budget, current_new_budget, 1)
+        elif portable.count(current_new_budget) != 1:
             fail("MiniCPM prompt-budget source contract is missing or duplicated")
-        portable = portable.replace(current_budget, new_budget, 1)
     portable_path.write_text(portable, encoding="utf-8")
 
 
