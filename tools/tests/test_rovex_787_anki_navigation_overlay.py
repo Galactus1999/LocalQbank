@@ -20,6 +20,7 @@ class ExamQBankDistributionActivity {
         root.addView(selectors)
         browseSelector = action("Browse: Subjects  ▾") { showBrowseSelector() }.apply { tag = "rovex_browse_selector" }
         root.addView(browseSelector, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(6); bottomMargin = dp(3) })
+
  }
  private fun refreshSelectorLabels() {
   if (::examSelector.isInitialized) examSelector.text = "Exam: " + (track?.label ?: "NEET-PG") + "  ▾"
