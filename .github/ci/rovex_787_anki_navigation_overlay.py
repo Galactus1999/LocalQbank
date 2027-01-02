@@ -111,9 +111,13 @@ def patch(root: Path) -> None:
 
     instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
     ins = instrumented.read_text(encoding="utf-8")
-    ins = ins.replace("rovex_exam_selector", "rovex_browse_filters_selector")
-    ins = ins.replace("rovex_question_filter_selector", "rovex_browse_filters_selector")
-    ins = ins.replace("rovex_browse_selector", "rovex_browse_filters_selector")
+    ins, count = re.subn(
+        r'\\s*val exam = activity\\.window\\.decorView\\.findViewWithTag<android\\.widget\\.TextView>\\("rovex_exam_selector"\\)\\n\\s*val filter = activity\\.window\\.decorView\\.findViewWithTag<android\\.widget\\.TextView>\\("rovex_question_filter_selector"\\)\\n\\s*val browse = activity\\.window\\.decorView\\.findViewWithTag<android\\.widget\\.TextView>\\("rovex_browse_selector"\\)\\n\\s*assertTrue\\("exam popup reachable", exam != null\\)\\n\\s*assertTrue\\("question popup reachable", filter != null\\)\\n\\s*assertTrue\\("browse popup reachable", browse != null\\)',
+        '\\n                        val menu = activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_filters_selector")\\n                        assertTrue("unified browse and filters menu reachable", menu != null && menu.isClickable && menu.isFocusable && menu.minimumHeight >= 48)',
+        ins
+    )
+    if count != 1:
+        raise SystemExit(f"Phase 787 QBank instrumentation: expected one obsolete triple-selector assertion block, found {count}")
     instrumented.write_text(ins, encoding="utf-8")
 
     flash = root / BASE / "FlashcardActivity.kt"
@@ -140,7 +144,7 @@ def patch(root: Path) -> None:
 
     sub_once(
         flash,
-        r'    private fun filterChip\\(filter:String\\):TextView\\{.*?(?=    private fun updateDeckFilterVisuals)',
+        r'    private fun filterChip\(filter:String\):TextView\{.*?(?=    private fun updateDeckFilterVisuals)',
         '''    private fun filterChip(filter:String):TextView{
         val label=when(filter){"ALL"->"All decks";"MANUAL"->"Created here";else->"Imported"}
         return TextView(this).apply{
@@ -172,9 +176,57 @@ def patch(root: Path) -> None:
     if "browseAndFiltersSelector.minimumHeight = dp(48)" not in q_source:
         q_source = q_source.replace(
             '        root.addView(browseAndFiltersSelector, LinearLayout.LayoutParams(-1, dp(48)).apply {',
-            '        browseAndFiltersSelector.minimumHeight = dp(48)\\n        root.addView(browseAndFiltersSelector, LinearLayout.LayoutParams(-1, dp(48)).apply {'
+            '        browseAndFiltersSelector.minimumHeight = dp(48)\n        root.addView(browseAndFiltersSelector, LinearLayout.LayoutParams(-1, dp(48)).apply {'
         )
         q.write_text(q_source, encoding="utf-8")
+
+    flash_instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexPhase787FlashcardNavigationInstrumentedTest.kt"
+    flash_instrumented.write_text("""package com.localqbank.library
+import android.content.Intent
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RovexPhase787FlashcardNavigationInstrumentedTest {
+ @Test fun horizontalDeckFiltersAreVisibleAccessibleAndActuallySelectable() {
+  val context=InstrumentationRegistry.getInstrumentation().targetContext
+  ActivityScenario.launch<FlashcardActivity>(Intent(context,FlashcardActivity::class.java)).use { scenario ->
+   scenario.onActivity { activity ->
+    val rail=activity.window.decorView.findViewWithTag<HorizontalScrollView>("rovex_flashcard_horizontal_deck_navigation")
+    assertNotNull("horizontal deck filter rail must be attached",rail)
+    assertEquals("HorizontalScrollView must contain exactly one scrolling child",1,rail!!.childCount)
+    val row=rail.getChildAt(0) as? LinearLayout
+    assertNotNull("scrolling child must be the horizontal filter row",row)
+    assertEquals(3,row!!.childCount)
+    val keys=listOf("ALL","MANUAL","IMPORTED")
+    keys.forEachIndexed { index,key ->
+     val chip=row.getChildAt(index) as TextView
+     assertEquals("rovex_flashcard_filter_"+key,chip.tag)
+     assertTrue("$key filter must be visible",chip.isShown)
+     assertTrue("$key filter must be clickable",chip.isClickable)
+     assertTrue("$key filter must be keyboard/TalkBack focusable",chip.isFocusable)
+     assertTrue("$key filter must have a descriptive accessibility label",!chip.contentDescription.isNullOrBlank())
+     assertTrue("$key filter touch target must be at least 48dp",chip.minimumHeight >= (48*activity.resources.displayMetrics.density).toInt())
+     assertTrue("filter child must have fixed nonzero width inside horizontal scrolling row",chip.layoutParams.width > 0)
+    }
+    val all=row.getChildAt(0) as TextView
+    val manual=row.getChildAt(1) as TextView
+    assertTrue("ALL is selected initially",all.isSelected)
+    manual.performClick()
+    assertTrue("MANUAL becomes selected after a real click",manual.isSelected)
+    assertFalse("ALL is deselected after changing filter",all.isSelected)
+   }
+  }
+ }
+}
+""",encoding="utf-8")
 
     tests = root / TEST
     (tests / "RovexPhase787CompactExplorerRegressionTest.kt").write_text("""package com.localqbank.library
