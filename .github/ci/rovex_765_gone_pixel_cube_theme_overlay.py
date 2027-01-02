@@ -235,21 +235,24 @@ def patch(root):
             signature = new_wheel_signature if new_count == 1 else wheel_signature
             start = test_source.index(signature)
             end = test_source.find("\n    @Test", start + 1)
-            if end < 0: end = test_source.rfind("\n}")
-            if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
+            if end < 0:
+                end = test_source.rfind("\n}")
+            if end <= start:
+                raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
             current_method = test_source[start:end].strip()
             if current_method != wheel_contract.strip():
                 test_source = test_source[:start] + wheel_contract + test_source[end:]
                 intensity_test.write_text(test_source, encoding="utf-8")
         elif pixel10_signature in test_source:
             if new_wheel_signature not in test_source:
-            if end < 0: end = test_source.rfind("\n}")
-                if close < 0: raise SystemExit("FATAL Pixel 10 regression class closing brace is missing")
+                close = test_source.rfind("\n}")
+                if close < 0:
+                    raise SystemExit("FATAL Pixel 10 regression class closing brace is missing")
                 test_source = test_source[:close] + "\n\n" + wheel_contract + test_source[close:]
                 intensity_test.write_text(test_source, encoding="utf-8")
         else:
             raise SystemExit("FATAL Pixel accent regression contract is missing; refusing to replace an unknown Pixel test")
- 
+
     home=root/B/"RovexHomeRevolution.kt"
     once(home,"""        val card = when (ThemeManager.get(c)) {
             ThemeManager.LIGHT -> 0.15f
