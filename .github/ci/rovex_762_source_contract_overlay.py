@@ -14,8 +14,8 @@ TEST_PATHS = (
     "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt",
     "app/src/test/java/com/localqbank/library/RovexQBankExplorerAndInteractiveGraphContractTest.kt",
 )
-OLD_ASSERTION = r'versionName = \\"8.3.760\\"'
-NEW_ASSERTION = r'versionName = \\"8.3.762\\"'
+OLD_ASSERTION = r'versionName = \"8.3.760\"'
+NEW_ASSERTION = r'versionName = \"8.3.762\"'
 
 
 def fail(message: str) -> None:
