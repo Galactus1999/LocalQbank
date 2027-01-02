@@ -51,9 +51,9 @@ def patch(root: Path) -> None:
             showBrowseAndFilters()
         }.apply {
             tag = "rovex_browse_filters_selector"
-            contentDescription = "Open exam, question availability and browse filters"
+            contentDescription = "Browse and filters. Activate to choose exam, question availability, or subject and topic browsing."
         }
-        root.addView(browseAndFiltersSelector, LinearLayout.LayoutParams(-1, dp(44)).apply {
+        root.addView(browseAndFiltersSelector, LinearLayout.LayoutParams(-1, dp(48)).apply {
             bottomMargin = dp(6)
         })''',
         "exam and question selector row",
@@ -72,6 +72,9 @@ def patch(root: Path) -> None:
             }
             browseAndFiltersSelector.text = "Browse & filters  ·  " +
                 (track?.label ?: "NEET-PG") + " · " + questionLabel + "  ▾"
+            browseAndFiltersSelector.contentDescription = "Browse and filters. " +
+                (track?.label ?: "NEET-PG") + ". Questions: " + questionLabel +
+                ". Activate to choose exam, question availability, or subject and topic browsing."
         }
     }
 
@@ -119,16 +122,59 @@ def patch(root: Path) -> None:
         r'^([ \t]*)root\.addView\(deckFilterRow\)[ \t]*$',
         r'''\1// Fixed horizontal deck-section navigation; deck content retains one vertical scroll owner.
 \1val deckNavigationRail = android.widget.HorizontalScrollView(this).apply {
-\1    isHorizontalScrollBarEnabled = false
+\1    isHorizontalScrollBarEnabled = true
 \1    overScrollMode = View.OVER_SCROLL_NEVER
 \1    clipToPadding = false
-\1    addView(deckFilterRow, android.widget.HorizontalScrollView.LayoutParams(-2, -2))
+\1    isHorizontalFadingEdgeEnabled = true
+\1    horizontalFadingEdgeLength = dp(12)
+\1    isFillViewport = true
+\1    contentDescription = "Deck filters. Scroll horizontally to reveal all filters."
+\1    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+\1    addView(deckFilterRow, android.widget.FrameLayout.LayoutParams(-2, -2))
 \1    tag = "rovex_flashcard_horizontal_deck_navigation"
 \1}
 \1root.addView(deckNavigationRail, LinearLayout.LayoutParams(-1, -2))''',
         "flashcard horizontal rail",
         "rovex_flashcard_horizontal_deck_navigation"
     )
+
+    sub_once(
+        flash,
+        r'    private fun filterChip\\(filter:String\\):TextView\\{.*?(?=    private fun updateDeckFilterVisuals)',
+        '''    private fun filterChip(filter:String):TextView{
+        val label=when(filter){"ALL"->"All decks";"MANUAL"->"Created here";else->"Imported"}
+        return TextView(this).apply{
+            text=label;textSize=12f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER
+            setPadding(dp(14),0,dp(14),0)
+            minWidth=dp(112);minHeight=dp(48)
+            isClickable=true;isFocusable=true
+            tag="rovex_flashcard_filter_"+filter
+            contentDescription="$label decks"
+            setOnClickListener{selectDeckFilter(filter)}
+        }
+    }
+
+    ''',
+        "accessible filter chip sizing and labels",
+        'tag="rovex_flashcard_filter_"+filter'
+    )
+    flash_source = flash.read_text(encoding="utf-8")
+    if "chip.contentDescription=if(selected)" not in flash_source:
+        flash_source = flash_source.replace(
+            "            val selected=deckFilter==filter",
+            '''            val selected=deckFilter==filter
+            chip.isSelected=selected
+            val label=when(filter){"ALL"->"All decks";"MANUAL"->"Created here";else->"Imported"}
+            chip.contentDescription=if(selected) "$label decks, selected" else "$label decks"'''
+        )
+        flash.write_text(flash_source, encoding="utf-8")
+    q_source = q.read_text(encoding="utf-8")
+    if "browseAndFiltersSelector.minimumHeight = dp(48)" not in q_source:
+        q_source = q_source.replace(
+            '        root.addView(browseAndFiltersSelector, LinearLayout.LayoutParams(-1, dp(48)).apply {',
+            '        browseAndFiltersSelector.minimumHeight = dp(48)\\n        root.addView(browseAndFiltersSelector, LinearLayout.LayoutParams(-1, dp(48)).apply {'
+        )
+        q.write_text(q_source, encoding="utf-8")
 
     tests = root / TEST
     (tests / "RovexPhase787CompactExplorerRegressionTest.kt").write_text("""package com.localqbank.library
@@ -142,6 +188,8 @@ class RovexPhase787CompactExplorerRegressionTest {
   assertTrue(s.contains("browseAndFiltersSelector")); assertTrue(s.contains("showBrowseAndFilters()"))
   assertTrue(s.contains("Choose exam")); assertTrue(s.contains("Question availability"))
   assertTrue(s.contains("Browse by subject / topic"))
+  assertTrue(s.contains("dp(48)"))
+  assertTrue(s.contains("Browse and filters."))
   assertFalse(s.contains("private lateinit var examSelector"))
   assertFalse(s.contains("private lateinit var questionFilterSelector"))
   assertFalse(s.contains("private lateinit var browseSelector"))
@@ -157,6 +205,13 @@ class RovexPhase787FlashcardNavigationRegressionTest {
   val s=File("src/main/java/com/localqbank/library/FlashcardActivity.kt").readText()
   assertTrue(s.contains("HorizontalScrollView(this)"))
   assertTrue(s.contains("rovex_flashcard_horizontal_deck_navigation"))
+  assertTrue(s.contains("android.widget.FrameLayout.LayoutParams(-2, -2)"))
+  assertFalse(s.contains("HorizontalScrollView.LayoutParams"))
+  assertTrue(s.contains("isHorizontalScrollBarEnabled = true"))
+  assertTrue(s.contains("Deck filters. Scroll horizontally"))
+  assertTrue(s.contains("minWidth=dp(112);minHeight=dp(48)"))
+  assertTrue(s.contains("chip.isSelected=selected"))
+  assertTrue(s.contains("chip.contentDescription=if(selected)"))
   assertTrue(s.contains("addView(deckFilterRow"))
   assertTrue(s.contains("scroll.addView(list)"))
   assertTrue(s.contains("root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))"))
