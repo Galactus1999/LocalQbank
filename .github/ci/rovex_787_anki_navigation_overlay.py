@@ -151,7 +151,8 @@ def patch(root: Path) -> None:
             "LinearLayout.LayoutParams(dp(112),dp(48))"
         )
         flash.write_text(flash_source_before, encoding="utf-8")
-\n    sub_once(
+
+    sub_once(
         flash,
         r'    private fun filterChip\(filter:String\):TextView\{.*?(?=    private fun updateDeckFilterVisuals)',
         '''    private fun filterChip(filter:String):TextView{
