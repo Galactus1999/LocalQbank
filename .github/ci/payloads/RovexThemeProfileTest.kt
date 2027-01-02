@@ -25,8 +25,8 @@ class RovexThemeProfileTest {
         listOf("pastel", "purple", "lavender", "sunset", "space", "deep_cosmos").forEach { retired ->
             assertEquals(pixel, RovexPremiumPalette.forKey(retired, false))
         }
-        assertEquals(0xFF4E53C2.toInt(), pixel.primary)
-        assertEquals(0xFF3B869D.toInt(), pixel.secondary)
+        assertEquals(0xFF00697D.toInt(), pixel.primary)
+        assertEquals(0xFF7441C2.toInt(), pixel.secondary)
     }
 
     @Test
