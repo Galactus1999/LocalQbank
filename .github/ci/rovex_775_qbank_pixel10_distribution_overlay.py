@@ -398,19 +398,28 @@ def apply(project: Path, repo_root: Path) -> None:
             if activity_source.count(group_catalog_anchor) != 1:
                 raise RuntimeError("selected-track catalogue validation: neither historical nor current groupItems source anchor found")
             activity_file.write_text(activity_source.replace(group_catalog_anchor, group_catalog_replacement, 1), encoding="utf-8")
-    replace_once(activity_file,
-        '''                val matches = catalog.classify(active, metadata, 10)
+    pipeline_file = base / "QBankDistributionIndexPipeline.kt"
+    pipeline_source = pipeline_file.read_text(encoding="utf-8") if pipeline_file.is_file() else ""
+    pipeline_owns_scoped_mapping = (
+        "catalog.classify(active, metadata, 10, groupId = group.id)" in pipeline_source
+        and "requireSubtopicEvidence = true, groupId = group.id" in pipeline_source
+        and "subtopicIndex.getOrPut(Triple(bucket.id, topic, subtopic))" in pipeline_source
+    )
+    if not pipeline_owns_scoped_mapping:
+        replace_once(activity_file,
+            '''                val matches = catalog.classify(active, metadata, 10)
                 topicMatches[row.testId] = matches.filter { it.topic.groupId == group.id }.map { it.topic.topic }.toSet()
                 val matchedNodes = matches.filter { it.topic.groupId == group.id }
                 subtopicTopics[row.testId] = matchedNodes.map { it.topic.subtopic to it.topic.topic }
 ''',
-        '''                val matches = catalog.classify(active, metadata, 10, groupId = group.id)
+            '''                val matches = catalog.classify(active, metadata, 10, groupId = group.id)
                 topicMatches[row.testId] = matches.map { it.topic.topic }.toSet()
                 // Subtopic mapping must have direct child evidence; a broad parent topic
                 // label must never populate every child row in the selected specialty.
                 val subtopicMatches = catalog.classify(active, metadata, 10, requireSubtopicEvidence = true, groupId = group.id)
                 subtopicTopics[row.testId] = subtopicMatches.map { it.topic.subtopic to it.topic.topic }
 ''', "specialty-scoped topic/subtopic assignment")
+
 
     if "fun hasValidCurriculum()" not in medical_file.read_text(encoding="utf-8"):
         replace_once(medical_file,
