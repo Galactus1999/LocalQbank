@@ -37,7 +37,7 @@ if 'for (attempt in 0 until 3)' not in s:
     raise SystemExit('UNBOUNDED_PRODUCTION_SLEEP: retry count must stay bounded')"""
     new_audit = """import re
 compact = re.sub(r"\\s+", "", s)
-if not re.search(r"Thread\\.sleep\\(if\\(attempt==0\\)60Lelse180L\\)", compact):
+if not re.search(r"Thread\.sleep\(if\(attempt==0\)60Lelse180L\)", compact):
     raise SystemExit('UNREVIEWED_PRODUCTION_SLEEP: question-load retry delay changed')
 if "Thread.currentThread().isInterrupted||token!=loadToken" not in compact or "catch(_:InterruptedException)" not in compact:
     raise SystemExit('UNSAFE_PRODUCTION_SLEEP: retry must be cancellation-aware')
