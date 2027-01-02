@@ -23,14 +23,14 @@ def fail(message: str) -> None:
     raise SystemExit("FATAL Phase25 MiniCPM isolation: " + message)
 
 def is_current_release(gradle: str) -> bool:
-    code = re.search(r"versionCode\\s*=\\s*(\\d+)", gradle)
+    code = re.search(r"versionCode\s*=\s*(\d+)", gradle)
     return bool(code and int(code.group(1)) >= 842 and 'versionName = "8.3.762"' in gradle)
 
 
 def has_current_version_contract(source: str) -> bool:
     return (
         "Rovex versionCode must not regress below the current source baseline" in source
-        and r'versionName = \\"8.3.762\\"' in source
+        and r'versionName = \"8.3.762\"' in source
     )
 
 
@@ -40,9 +40,9 @@ def normalize(project: Path) -> None:
     version_text = version_contract.read_text(encoding="utf-8")
     if not has_current_version_contract(version_text):
         old_code, new_code = "versionCode = 836", "versionCode = 837"
-        old_name, new_name = r'versionName = \\"8.3.750\\"', r'versionName = \\"8.3.751\\"'
+        old_name, new_name = r'versionName = \"8.3.750\"', r'versionName = \"8.3.751\"'
         downstream_code = "versionCode = 838"
-        downstream_name = r'versionName = \\"8.3.752\\"'
+        downstream_name = r'versionName = \"8.3.752\"'
         if version_text.count(old_code) == 1 and version_text.count(new_code) == 0 and version_text.count(downstream_code) == 0:
             version_text = version_text.replace(old_code, new_code, 1)
         elif version_text.count(new_code) != 1 and version_text.count(downstream_code) != 1:
@@ -883,11 +883,11 @@ def validate(project: Path) -> None:
             fail("missing independent component: " + marker)
     current_release = is_current_release(gradle)
     if current_release:
-        expected_code, expected_name, expected_label = None, r'versionName = \\"8.3.762\\"', "8.3.762"
+        expected_code, expected_name, expected_label = None, r'versionName = \"8.3.762\"', "8.3.762"
     elif 'versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle:
-        expected_code, expected_name, expected_label = "837", r'versionName = \\"8.3.751\\"', "8.3.751"
+        expected_code, expected_name, expected_label = "837", r'versionName = \"8.3.751\"', "8.3.751"
     elif 'versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle:
-        expected_code, expected_name, expected_label = "838", r'versionName = \\"8.3.752\\"', "8.3.752"
+        expected_code, expected_name, expected_label = "838", r'versionName = \"8.3.752\"', "8.3.752"
     else:
         fail("application version is neither Phase 25/26 nor the audited current monotonic source release")
     version_contract = (project / "app/src/test/java/com/localqbank/library/RovexPhase22HomeAndStudyToolsContractTest.kt").read_text(encoding="utf-8")
