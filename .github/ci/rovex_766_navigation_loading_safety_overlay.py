@@ -157,7 +157,6 @@ replace_contract(
         assertTrue(Regex("""quizViewModel\\.questionAt\\(testId,\\s*position\\)""").containsMatchIn(s))''',
     "immutable question request snapshot"
 )
-, gradle_text)
 if not code_match or not name_match:
     raise SystemExit("Phase 766 cannot derive the current release version contract")
 current_code = code_match.group(1)
