@@ -38,6 +38,7 @@ class FlashcardActivity {
   root.addView(board,LinearLayout.LayoutParams(-1,-2))
   root.addView(srsSummary)
   root.addView(sectionHeader)
+  deckFilterRow.addView(chip,LinearLayout.LayoutParams(0,dp(48),1f))
   root.addView(deckFilterRow)
   scroll.addView(list)
   root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
@@ -97,9 +98,11 @@ def main():
   assert "rovex_exam_selector" not in (a/"RovexQBankExplorerInstrumentedTest.kt").read_text()
   assert "HorizontalScrollView(this)" in f
   assert "FrameLayout.LayoutParams(-2, -2)" in f
+  assert "LinearLayout.LayoutParams(dp(112),dp(48))" in f
   assert "chip.isSelected=selected" in f
   assert "Browse and filters." in q
   assert (a/"RovexPhase787FlashcardNavigationInstrumentedTest.kt").exists()
+  assert (a/"RovexPhase787QBankMenuInstrumentedTest.kt").exists()
   assert "rovex_exam_selector" not in (a/"RovexQBankExplorerInstrumentedTest.kt").read_text()
   before={p:p.read_bytes() for p in r.rglob("*") if p.is_file()};m.patch(r)
   after={p:p.read_bytes() for p in r.rglob("*") if p.is_file()}
