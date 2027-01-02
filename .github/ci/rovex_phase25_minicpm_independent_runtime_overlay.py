@@ -635,8 +635,11 @@ def normalize_context_regression_tests(project: Path) -> None:
         if portable.count(old_budget) != 1 or new_budget in portable:
             fail("MiniCPM prompt-budget source contract is ambiguous")
         portable = portable.replace(old_budget, new_budget, 1)
-    elif portable.count(new_budget) != 1:
-        fail("MiniCPM prompt-budget source contract is missing or duplicated")
+    elif new_budget not in portable:
+        current_budget = '        assertTrue(prompt.contains("MAX_PROMPT_CHARS = 640"))'
+        if portable.count(current_budget) != 1:
+            fail("MiniCPM prompt-budget source contract is missing or duplicated")
+        portable = portable.replace(current_budget, new_budget, 1)
     portable_path.write_text(portable, encoding="utf-8")
 
 
@@ -862,8 +865,15 @@ class MiniCpmContextBudgetTest {
     }
 }
 """
-    if regression_path.exists() and regression_path.read_text(encoding="utf-8") != regression:
-        fail("MiniCPM context regression test already exists with unexpected contents")
+    if regression_path.exists():
+        existing_regression = regression_path.read_text(encoding="utf-8")
+        if existing_regression != regression:
+            old_output_assertion = "assertEquals(256, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)"
+            if existing_regression.count(old_output_assertion) != 1:
+                fail("MiniCPM context regression test differs beyond the audited prior output budget")
+            existing_regression = existing_regression.replace(old_output_assertion, "assertEquals(96, MiniCpmContextBudget.MAX_OUTPUT_TOKENS)", 1)
+            if existing_regression != regression:
+                fail("MiniCPM context regression test differs beyond the audited prior output budget")
     regression_path.write_text(regression, encoding="utf-8")
 
     portable_test = project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt"
