@@ -33,14 +33,14 @@ def main():
     check("＋ CREATE CUSTOM QUESTION SET" in library and "MiniCpmCustomQuestionSetActivity" in library,"QBank library entry missing")
     check('android:name=".MiniCpmCustomQuestionSetActivity"' in manifest and 'android:exported="false"' in manifest,"Activity registration missing or exported")
     check("val batchLimit = if (totalQuestions <= 500) totalQuestions else 250" in writer,"writer transaction bound changed")
-    current_code = re.search(r"versionCode\\s*=\\s*(\\d+)", gradle)
+    current_code = re.search(r"versionCode\s*=\s*(\d+)", gradle)
     current_release = bool(current_code and int(current_code.group(1)) >= 842 and 'versionName = "8.3.762"' in gradle)
     phase26_version = "versionCode = 838" in gradle and 'versionName = "8.3.752"' in gradle
     phase30_downstream = "versionCode = 839" in gradle and 'versionName = "8.3.753"' in gradle
     check(phase26_version or phase30_downstream or current_release,
           "version must be Phase 26, validated Phase 30 downstream, or the current monotonic release")
     expected_code = "838" if phase26_version else ("839" if phase30_downstream else None)
-    expected_name = r'versionName = \\"8.3.762\\"'
+    expected_name = r'versionName = \"8.3.762\"'
     for contract_name, label in (
         ("RovexPhase22HomeAndStudyToolsContractTest.kt", "Phase22"),
         ("RovexQBankExplorerAndInteractiveGraphContractTest.kt", "QBank"),
