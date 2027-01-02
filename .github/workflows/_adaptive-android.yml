@@ -801,6 +801,33 @@ jobs:
           done
           echo "PASS: Phase 786 lifecycle-scope repair, duplicate import normalization, whole-project audit and idempotence"
 
+      - name: Apply Phase 787 unified QBank and Anki-style flashcard navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner=".github/ci/rovex_787_anki_navigation_overlay.py"
+          test_script="tools/tests/test_rovex_787_anki_navigation_overlay.py"
+          python3 -m py_compile "$runner" "$test_script"
+          python3 "$test_script"
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            test -d "$target"
+            python3 "$runner" "$target"
+            target_id="$(printf '%s' "$target" | sha256sum | cut -c1-10)"
+            before_manifest="$RUNNER_TEMP/phase787-before-$target_id.txt"
+            after_manifest="$RUNNER_TEMP/phase787-after-$target_id.txt"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$before_manifest"
+            before="$(sha256sum "$before_manifest" | awk '{print $1}')"
+            python3 "$runner" "$target"
+            find "$target" -type f ! -path '*/build/*' ! -path '*/.gradle/*' -print0 | sort -z | xargs -0 -r sha256sum > "$after_manifest"
+            after="$(sha256sum "$after_manifest" | awk '{print $1}')"
+            if [[ "$before" != "$after" ]]; then
+              echo "Phase 787 second application changed source: $target"
+              diff -u "$before_manifest" "$after_manifest" || true
+              exit 1
+            fi
+          done
+          echo "PASS: Phase 787 unified QBank controls, horizontal flashcard navigation and idempotence"
+
       - name: Apply Ben evidence metadata validation
         shell: bash
         run: |
