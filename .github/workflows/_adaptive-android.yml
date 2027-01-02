@@ -175,6 +175,9 @@ jobs:
           python3 tools/tests/test_rovex_phase24_minicpm_qbank_audit_overlay.py
           python3 tools/tests/test_rovex_phase24_minicpm_test_contract_overlay.py
           python3 -m py_compile .github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py tools/tests/test_rovex_phase25_minicpm_independent_runtime_overlay.py
+          for target in "$ADAPTIVE_PROJECT" "$GITHUB_WORKSPACE/.adaptive-source"; do
+            python3 .github/ci/rovex_phase25_minicpm_independent_runtime_overlay.py "$target"
+          done
           python3 tools/tests/test_rovex_phase25_minicpm_independent_runtime_overlay.py "$ADAPTIVE_PROJECT"
           python3 -m py_compile .github/ci/rovex_phase26_custom_question_set_overlay.py tools/tests/test_rovex_phase26_custom_question_set_overlay.py
           python3 tools/tests/test_rovex_phase26_custom_question_set_overlay.py "$ADAPTIVE_PROJECT"
