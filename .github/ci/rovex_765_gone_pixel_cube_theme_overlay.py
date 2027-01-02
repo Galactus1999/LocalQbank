@@ -270,20 +270,20 @@ def patch(root):
         or "val pixelCube = ThemeManager.get(c) == ThemeManager.PIXEL && cardSurface" in home_alpha_source
     ):
         once(home,"""            val first = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accent(c) else RovexColorFlowTextView.colorOne(c)
-                val second = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
-                setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second)
-                repeatCount = LottieDrawable.INFINITE
-                repeatMode = LottieDrawable.RESTART
-                speed = 0.38f""","""            val first = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accent(c) else RovexColorFlowTextView.colorOne(c)
-                val second = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
-                val pixelCube = ThemeManager.get(c) == ThemeManager.PIXEL && tagValue.startsWith(MOTION_CARD_PREFIX)
-                val cacheKey = if (pixelCube) "rovex_pixel_gone_cube_panels_v1" else "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second
-                if (pixelCube) setAnimation(R.raw.rovex_gone_cube_panels) else setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), cacheKey)
-                val initialPaletteKey = if (pixelCube) "pixel:gone-cube-panels:v1" else ThemeManager.get(c) + ":" + first + ":" + second + ":" + (if (tagValue.startsWith(MOTION_CARD_PREFIX)) "theme-card" else "flow")
-                setTag(R.id.rovexMotionPaletteKey, initialPaletteKey)
-                repeatCount = LottieDrawable.INFINITE
-                repeatMode = LottieDrawable.RESTART
-                speed = if (pixelCube) 0.48f else 0.38f""","G-ONE animation on Pixel cards")
+            val second = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
+            setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second)
+            repeatCount = LottieDrawable.INFINITE
+            repeatMode = LottieDrawable.RESTART
+            speed = 0.38f""","""            val first = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accent(c) else RovexColorFlowTextView.colorOne(c)
+            val second = if (tagValue.startsWith(MOTION_CARD_PREFIX)) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
+            val pixelCube = ThemeManager.get(c) == ThemeManager.PIXEL && tagValue.startsWith(MOTION_CARD_PREFIX)
+            val cacheKey = if (pixelCube) "rovex_pixel_gone_cube_panels_v1" else "rovex_home_gradient_" + ThemeManager.get(c) + "_" + first + "_" + second
+            if (pixelCube) setAnimation(R.raw.rovex_gone_cube_panels) else setAnimationFromJson(RovexMotionAssetLoader.themedJson(c, first, second), cacheKey)
+            val initialPaletteKey = if (pixelCube) "pixel:gone-cube-panels:v1" else ThemeManager.get(c) + ":" + first + ":" + second + ":" + (if (tagValue.startsWith(MOTION_CARD_PREFIX)) "theme-card" else "flow")
+            setTag(R.id.rovexMotionPaletteKey, initialPaletteKey)
+            repeatCount = LottieDrawable.INFINITE
+            repeatMode = LottieDrawable.RESTART
+            speed = if (pixelCube) 0.48f else 0.38f""","G-ONE animation on Pixel cards")
     src=home.read_text(encoding="utf-8")
     if not (
         "val pixelCube = ThemeManager.get(c) == ThemeManager.PIXEL && tagValue.startsWith(MOTION_CARD_PREFIX)" in src
