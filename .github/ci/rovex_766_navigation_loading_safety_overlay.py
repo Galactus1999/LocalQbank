@@ -194,7 +194,7 @@ payload_lines.insert(
     helper_index + 1,
     helper_indent + '    if label == "render QBank dashboard failure and retry affordance" and path.name == "RovexSectionDashboardActivity.kt" and "Study data could not be loaded. Your QBanks are unchanged. Tap to retry." in path.read_text(encoding="utf-8"): return'
 )
-decoded_source = "\\n".join(payload_lines) + ("\\n" if decoded_source.endswith("\\n") else "")
+decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
 scope = {"__name__": "__main__", "__file__": __file__}
 exec(compile(decoded_source, f"{__file__}<verified-payload>", "exec"), scope)
