@@ -175,6 +175,9 @@ payload_lines = []
 for line in decoded_source.splitlines():
     # Rebase only the stale Gradle increment. Keep the intentional Kotlin
     # source-contract migration from code 841 to 842 and 8.3.755 to 8.3.756.
+    if "replace_once(contract," in line and ("versionCode" in line or "versionName" in line):
+        # Phase 762 already migrated and validates these source-contract files.
+        line = line[:len(line) - len(line.lstrip())] + "pass  # release test version is owned by Phase 762"
     if "replace_once(gradle," in line and "versionCode" in line:
         line = re.sub(r"versionCode = \d+", f"versionCode = {current_code}", line)
     elif "replace_once(gradle," in line and "versionName" in line:
