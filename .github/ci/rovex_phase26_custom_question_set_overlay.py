@@ -26,7 +26,7 @@ def main():
     if source.is_file() and activity.is_file():
         gradle_text = gradle.read_text(encoding="utf-8")
         controller_text = controller.read_text(encoding="utf-8") if controller.is_file() else ""
-        current_code = re.search(r"versionCode\\s*=\\s*(\\d+)", gradle_text)
+        current_code = re.search(r"versionCode\s*=\s*(\d+)", gradle_text)
         current_release = bool(current_code and int(current_code.group(1)) >= 842 and 'versionName = "8.3.762"' in gradle_text)
         if ((("versionCode = 838" in gradle_text and 'versionName = "8.3.752"' in gradle_text) or current_release)
                 and "failPendingRequests" in controller_text and pending_test.is_file()):
