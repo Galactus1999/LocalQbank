@@ -41,7 +41,7 @@ if not re.search(r"Thread\.sleep\(if\(attempt==0\)60Lelse180L\)", compact):
     raise SystemExit('UNREVIEWED_PRODUCTION_SLEEP: question-load retry delay changed')
 if "Thread.currentThread().isInterrupted||token!=loadToken" not in compact or "catch(_:InterruptedException)" not in compact:
     raise SystemExit('UNSAFE_PRODUCTION_SLEEP: retry must be cancellation-aware')
-if "for(attempt in 0 until 3)" not in compact:
+if "for(attemptin0until3)" not in compact:
     raise SystemExit('UNBOUNDED_PRODUCTION_SLEEP: retry count must stay bounded')"""
     audit_contract_present = (
         'r"Thread\.sleep\(if\(attempt==0\)60Lelse180L\)"' in source
