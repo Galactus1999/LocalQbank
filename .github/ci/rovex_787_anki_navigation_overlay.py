@@ -138,7 +138,7 @@ def patch(root: Path) -> None:
 \1    overScrollMode = View.OVER_SCROLL_NEVER
 \1    clipToPadding = false
 \1    isHorizontalFadingEdgeEnabled = true
-\1    horizontalFadingEdgeLength = dp(12)
+\1    setFadingEdgeLength(dp(12))
 \1    isFillViewport = true
 \1    contentDescription = "Deck filters. Scroll horizontally to reveal all filters."
 \1    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -328,6 +328,7 @@ class RovexPhase787FlashcardNavigationRegressionTest {
   assertTrue(s.contains("android.widget.FrameLayout.LayoutParams(-2, -2)"))
   assertFalse(s.contains("HorizontalScrollView.LayoutParams"))
   assertTrue(s.contains("isHorizontalScrollBarEnabled = true"))
+  assertTrue(s.contains("setFadingEdgeLength(dp(12))"))
   assertTrue(s.contains("Deck filters. Scroll horizontally"))
   assertTrue(s.contains("minWidth=dp(112);minHeight=dp(48)"))
   assertTrue(s.contains("LinearLayout.LayoutParams(dp(112),dp(48))"))
