@@ -166,8 +166,8 @@ def patch(root: Path) -> None:
         return TextView(this).apply{
             text=label;textSize=12f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER
             setPadding(dp(14),0,dp(14),0)
-            minWidth=dp(112)
-            setMinimumHeight(dp(48))
+            minWidth=kotlin.math.ceil(112f*resources.displayMetrics.density).toInt()
+            setMinimumHeight(kotlin.math.ceil(48f*resources.displayMetrics.density).toInt())
             isClickable=true;isFocusable=true
             tag="rovex_flashcard_filter_"+filter
             contentDescription="$label decks"
@@ -188,6 +188,10 @@ def patch(root: Path) -> None:
         index = anchors[0]
         indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
         lines[index + 1:index + 1] = [
+            indent + "val minTouchPx=kotlin.math.ceil(48f*resources.displayMetrics.density).toInt()\n",
+            indent + "chip.setMinimumHeight(minTouchPx)\n",
+            indent + "chip.minimumWidth = kotlin.math.ceil(48f*resources.displayMetrics.density).toInt()\n",
+            indent + "chip.layoutParams = chip.layoutParams.apply { height = maxOf(height, minTouchPx) }\n",
             indent + "chip.isSelected=selected\n",
             indent + 'val label=when(filter){"ALL"->"All decks";"MANUAL"->"Created here";else->"Imported"}\n',
             indent + 'chip.contentDescription=if(selected) "$label decks, selected" else "$label decks"\n'
@@ -281,10 +285,10 @@ class RovexPhase787FlashcardNavigationInstrumentedTest {
      assertTrue("$key filter must be clickable",chip.isClickable)
      assertTrue("$key filter must be keyboard/TalkBack focusable",chip.isFocusable)
      assertTrue("$key filter must have a descriptive accessibility label",!chip.contentDescription.isNullOrBlank())
-     val minTouchTargetPx=(48*activity.resources.displayMetrics.density).toInt()
-     assertTrue("$key filter minimum height must be at least 48dp",chip.minimumHeight >= minTouchTargetPx)
-     assertTrue("$key filter measured touch height must be at least 48dp",chip.height >= minTouchTargetPx)
-     assertTrue("$key filter measured touch width must be at least 48dp",chip.width >= minTouchTargetPx)
+     val minTouchTargetPx=kotlin.math.ceil(48f*activity.resources.displayMetrics.density).toInt()
+     assertTrue("$key minimumHeight=${chip.minimumHeight}px; required=${minTouchTargetPx}px; density=${activity.resources.displayMetrics.density}",chip.minimumHeight >= minTouchTargetPx)
+     assertTrue("$key measured height=${chip.height}px; required=${minTouchTargetPx}px",chip.height >= minTouchTargetPx)
+     assertTrue("$key measured width=${chip.width}px; required=${minTouchTargetPx}px",chip.width >= minTouchTargetPx)
      assertTrue("filter child must have fixed nonzero width inside horizontal scrolling row",chip.layoutParams.width >= minTouchTargetPx)
     }
     val all=row.getChildAt(0) as TextView
@@ -334,7 +338,7 @@ class RovexPhase787FlashcardNavigationRegressionTest {
   assertTrue(s.contains("isHorizontalScrollBarEnabled = true"))
   assertTrue(s.contains("setFadingEdgeLength(dp(12))"))
   assertTrue(s.contains("Deck filters. Scroll horizontally"))
-  assertTrue(s.contains("minWidth=dp(112);minHeight=dp(48)"))
+  assertTrue(s.contains("setMinimumHeight(kotlin.math.ceil(48f*resources.displayMetrics.density).toInt())"))
   assertTrue(s.contains("LinearLayout.LayoutParams(dp(112),dp(48))"))
   assertFalse(s.contains("LinearLayout.LayoutParams(0,dp(48),1f)"))
   assertTrue(s.contains("chip.isSelected=selected"))
