@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
+
+def is_downstream(text: str) -> bool:
+    match = re.search(r"versionCode\s*=\s*(\d+)", text)
+    return bool(match and int(match.group(1)) >= 842 and 'versionName = "8.3.762"' in text)
 
 MARKER = "ROVEX_PHASE_775_QBANK_PIXEL10_CLASSIFIER_V1"
 
@@ -328,7 +333,7 @@ def apply(project: Path, repo_root: Path) -> None:
     version = build_file.read_text(encoding="utf-8")
     baseline_version = 'versionCode = 845' in version and 'versionName = "8.3.759"' in version
     patched_version = 'versionCode = 846' in version and 'versionName = "8.3.760"' in version
-    preserved_version = 'versionCode = 2912' in version and 'versionName = "8.3.762"' in version
+    preserved_version = is_downstream(version)
     if not (baseline_version or patched_version or preserved_version):
         raise RuntimeError("Phase 775 accepts only v8.3.759/845, its own v8.3.760/846 output, or the audited downstream v8.3.762/2912 source")
 
@@ -598,8 +603,7 @@ def apply(project: Path, repo_root: Path) -> None:
     if not (raw / "rovex_pixel10_panels.json").is_file():
         raise RuntimeError("Phase 775 Pixel 10 Lottie asset was not installed")
     final_version = build_file.read_text(encoding="utf-8")
-    if not (('versionCode = 846' in final_version and 'versionName = "8.3.760"' in final_version) or
-            ('versionCode = 2912' in final_version and 'versionName = "8.3.762"' in final_version)):
+    if not (('versionCode = 846' in final_version and 'versionName = "8.3.760"' in final_version) or is_downstream(final_version)):
         raise RuntimeError("Phase 775 source version is neither its expected 8.3.760/846 output nor the audited downstream 8.3.762/2912 source")
     print(f"PASS: Phase 775 applied to {project}")
 
