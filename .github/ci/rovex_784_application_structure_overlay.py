@@ -115,13 +115,16 @@ def patch(root: Path) -> None:
 
     orbit = root / BASE / "BenOrbitOverlay.kt"
     mini_cpm = root / BASE / "MiniCpmWorkspaceActivity.kt"
-    replace_once(orbit,
-        "import android.content.Intent\n",
-        "import android.content.Context\nimport android.content.Intent\n",
-        "import Orbit preference context")
-    replace_once(orbit,
-        "        private const val OVERLAY_TAG = \"rovex.orbit.overlay\"\n        fun attach(activity: Activity) {\n            if (!activity.getSharedPreferences(\"rovex_orbit\",0).getBoolean(\"enabled\",true)) { detach(activity); return }",
-        """        private const val OVERLAY_TAG = "rovex.orbit.overlay"
+    orbit_source = orbit.read_text(encoding="utf-8")
+    mini_cpm_source = mini_cpm.read_text(encoding="utf-8")
+    if "fun isEnabled(context: Context): Boolean" not in orbit_source or "fun setEnabled(context: Context, enabled: Boolean)" not in orbit_source:
+        replace_once(orbit,
+            "import android.content.Intent\\n",
+            "import android.content.Context\\nimport android.content.Intent\\n",
+            "import Orbit preference context")
+        replace_once(orbit,
+            "        private const val OVERLAY_TAG = \\"rovex.orbit.overlay\\"\\n        fun attach(activity: Activity) {\\n            if (!activity.getSharedPreferences(\\"rovex_orbit\\",0).getBoolean(\\"enabled\\",true)) { detach(activity); return }",
+            """        private const val OVERLAY_TAG = "rovex.orbit.overlay"
         fun isEnabled(context: Context): Boolean =
             context.getSharedPreferences("rovex_orbit", Context.MODE_PRIVATE).getBoolean("enabled", true)
 
@@ -132,16 +135,24 @@ def patch(root: Path) -> None:
 
         fun attach(activity: Activity) {
             if (!isEnabled(activity)) { detach(activity); return }""",
-        "centralize Orbit preference ownership")
-    replace_once(mini_cpm,
-        'isChecked=getSharedPreferences("rovex_orbit",MODE_PRIVATE).getBoolean("enabled",true)',
-        "isChecked=BenOrbitOverlay.isEnabled(this@MiniCpmWorkspaceActivity)",
-        "read Orbit setting through its owner")
-    replace_once(mini_cpm,
-        'setOnCheckedChangeListener{_,checked->getSharedPreferences("rovex_orbit",MODE_PRIVATE).edit().putBoolean("enabled",checked).apply()}',
-        "setOnCheckedChangeListener{_,checked->BenOrbitOverlay.setEnabled(this@MiniCpmWorkspaceActivity,checked)}",
-        "write Orbit setting through its owner")
-
+            "centralize Orbit preference ownership")
+    else:
+        legacy_orbit_gate = '            if (!activity.getSharedPreferences("rovex_orbit",0).getBoolean("enabled",true)) { detach(activity); return }\\n'
+        if legacy_orbit_gate in orbit_source:
+            orbit.write_text(orbit_source.replace(legacy_orbit_gate, "", 1), encoding="utf-8")
+            orbit_source = orbit.read_text(encoding="utf-8")
+        if "if (!isEnabled(activity)) { detach(activity); return }" not in orbit_source:
+            raise RuntimeError("Orbit preference owner exists but attach does not consult it")
+    if "BenOrbitOverlay.isEnabled(this@MiniCpmWorkspaceActivity)" not in mini_cpm_source:
+        replace_once(mini_cpm,
+            'isChecked=getSharedPreferences("rovex_orbit",MODE_PRIVATE).getBoolean("enabled",true)',
+            "isChecked=BenOrbitOverlay.isEnabled(this@MiniCpmWorkspaceActivity)",
+            "read Orbit setting through its owner")
+    if "BenOrbitOverlay.setEnabled(this@MiniCpmWorkspaceActivity,checked)" not in mini_cpm_source:
+        replace_once(mini_cpm,
+            'setOnCheckedChangeListener{_,checked->getSharedPreferences("rovex_orbit",MODE_PRIVATE).edit().putBoolean("enabled",checked).apply()}',
+            "setOnCheckedChangeListener{_,checked->BenOrbitOverlay.setEnabled(this@MiniCpmWorkspaceActivity,checked)}",
+            "write Orbit setting through its owner")
 
     # Home progress is a dashboard projection; keep SQLite/repository access in DashboardManager.
     replace_once(managers,
