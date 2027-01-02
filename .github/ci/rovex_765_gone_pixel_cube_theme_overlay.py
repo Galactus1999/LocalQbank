@@ -376,7 +376,7 @@ def patch(root):
         assertTrue(surfaces.contains("fun pixelSurface(context: Context, radiusDp: Float, prominent: Boolean)"))
         assertTrue(surfaces.contains("return pixelSurface(context, radiusDp, prominent)"))
         assertTrue(surfaces.contains("fun contrastSafeTint(candidate: Int)"))
-        assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.5"))
+        assertTrue(surfaces.contains("RovexContrastPolicy.contrastRatio(roles.onSurface, background) >= 4.6"))
         assertTrue(surfaces.contains("contrastSafeTint(proposedPrimary)"))
         assertTrue(surfaces.contains("contrastSafeTint(proposedSecondary)"))
         assertTrue(surfaces.contains("contrastSafeTint(proposedTertiary)"))
@@ -407,7 +407,7 @@ def patch(root):
     elif s.count(new_signature) != 1 or new.strip() not in s:
         raise SystemExit("FATAL contrast-safe Pixel surface regression contract drifted")
     # Keep the generated source test aligned with the deliberate G-ONE palette change.
-    # This is a stale expectation, not a reason to roll back the requested red/yellow palette.
+    # This is a stale expectation, not a reason to roll back the cyan/violet/lime Pixel palette.
     profile_test=root/T/"RovexThemeProfileTest.kt"
     profile_source=profile_test.read_text(encoding="utf-8")
     expected_old_primary="assertEquals(0xFF2368EB.toInt(), pixel.primary)"
