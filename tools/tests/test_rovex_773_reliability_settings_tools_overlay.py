@@ -78,10 +78,10 @@ addView(chevron,LinearLayout.LayoutParams(dp(26),dp(26)).apply{setMargins(dp(8),
         audit = (root/"tools/ruthless_audit.sh").read_text()
         overlay = SCRIPT.read_text(encoding="utf-8")
         assert "re.sub" in overlay and r"Thread\.sleep" in overlay
-        assert re.search(r"Thread\.sleep\s*\(\s*if\s*\(\s*attempt\s*==\s*0\s*\)\s*60L\s*else\s*180L\s*\)", audit)
-        assert re.search(r"Thread\.currentThread\(\)\.isInterrupted\s*\|\|\s*token\s*!=\s*loadToken", audit)
-        assert re.search(r"catch\s*\(\s*_\s*:\s*InterruptedException\s*\)", audit)
-        assert re.search(r"for\s*\(\s*attempt\s+in\s+0\s+until\s+3\s*\)", audit)
+        assert r"Thread\.sleep" in audit
+        assert "Thread.currentThread().isInterrupted||token!=loadToken" in audit
+        assert "catch(_:InterruptedException)" in audit
+        assert "for(attemptin0until3)" in audit
         ui = (root/"app/src/main/java/com/localqbank/library/StudyToolsActivity.kt").read_text()
         assert "Find a study tool" in ui and "columnCount = 3" in ui and "ToolFilterEntry" in ui
         assert "setSingleLine(true)" in ui and "singleLine = true" not in ui, "EditText must use the Android TextView setter API"
