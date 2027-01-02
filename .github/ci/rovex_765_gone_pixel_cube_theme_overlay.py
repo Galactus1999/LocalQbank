@@ -276,7 +276,10 @@ def patch(root):
             repeatMode = LottieDrawable.RESTART
             speed = if (pixelCube) 0.48f else 0.38f""","G-ONE animation on Pixel cards")
     src=home.read_text(encoding="utf-8")
-    if "val pixelCube = ThemeManager.get(c) == ThemeManager.PIXEL && cardSurface" not in src:
+    if not (
+        "val pixelCube = ThemeManager.get(c) == ThemeManager.PIXEL && tagValue.startsWith(MOTION_CARD_PREFIX)" in src
+        or "val pixelCube = ThemeManager.get(c) == ThemeManager.PIXEL && cardSurface" in src
+    ):
         once(home,"""            val cardSurface = tag.startsWith(MOTION_CARD_PREFIX)
             val first = if (cardSurface) ThemeManager.accent(c) else RovexColorFlowTextView.colorOne(c)
             val second = if (cardSurface) ThemeManager.accentSecondary(c) else RovexColorFlowTextView.colorTwo(c)
