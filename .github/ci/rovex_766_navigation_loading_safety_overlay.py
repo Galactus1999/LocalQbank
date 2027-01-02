@@ -175,10 +175,10 @@ payload_lines = []
 for line in decoded_source.splitlines():
     # Rebase only the stale Gradle increment. Keep the intentional Kotlin
     # source-contract migration from code 841 to 842 and 8.3.755 to 8.3.756.
-    if "replace_once(gradle," in line and "versionCode" in line:
+    if "replace_once(" in line and "versionCode" in line:
         line = re.sub(r"versionCode = \d+", f"versionCode = {current_code}", line)
-    elif "replace_once(gradle," in line and "versionName" in line:
-        line = re.sub(r'versionName = "[^"]+"', f'versionName = "{current_name}"', line)
+    elif "replace_once(" in line and "versionName" in line:
+        line = re.sub(r"8\.3\.\d+", current_name, line)
     payload_lines.append(line)
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
