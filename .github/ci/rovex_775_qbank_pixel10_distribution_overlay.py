@@ -372,17 +372,32 @@ def apply(project: Path, repo_root: Path) -> None:
     copy_payload(repo_root, project, "ExamQBankClassificationEngine.kt", java / "ExamQBankClassificationEngine.kt")
 
     # Restore the 19-subject MBBS track and repair specialty-scoped SS matching.
-    replace_once(activity_file,
-        '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
+    activity_source = activity_file.read_text(encoding="utf-8")
+    if "if (!catalog.hasRequiredGroups(active))" not in activity_source:
+        old_validation = '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
         val medicalTaxonomy = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) MedicalTaxonomyRepository.get(applicationContext) else null
-''',
-        '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
+'''
+        new_validation = '''        val catalog = ExamQBankDistributionRepository.get(applicationContext)
         if (!catalog.hasRequiredGroups(active)) throw IllegalStateException("The ${active.label} topic catalogue failed its integrity check")
         val medicalTaxonomy = if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) MedicalTaxonomyRepository.get(applicationContext) else null
         if (medicalTaxonomy != null && !medicalTaxonomy.hasValidCurriculum()) {
             throw IllegalStateException("The original 19-subject MBBS curriculum catalogue is incomplete or corrupted")
         }
-''', "selected-track catalogue validation")
+'''
+        if old_validation in activity_source:
+            replace_once(activity_file, old_validation, new_validation, "selected-track catalogue validation")
+        else:
+            group_catalog_anchor = "            val catalog = ExamQBankDistributionRepository.get(applicationContext)\\n"
+            group_catalog_replacement = group_catalog_anchor + '''            if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
+                if (!catalog.hasRequiredGroups(active)) throw IllegalStateException("The ${active.label} topic catalogue failed its integrity check")
+                if (!MedicalTaxonomyRepository.get(applicationContext).hasValidCurriculum()) {
+                    throw IllegalStateException("The original 19-subject MBBS curriculum catalogue is incomplete or corrupted")
+                }
+            }
+'''
+            if activity_source.count(group_catalog_anchor) != 1:
+                raise RuntimeError("selected-track catalogue validation: neither historical nor current groupItems source anchor found")
+            activity_file.write_text(activity_source.replace(group_catalog_anchor, group_catalog_replacement, 1), encoding="utf-8")
     replace_once(activity_file,
         '''                val matches = catalog.classify(active, metadata, 10)
                 topicMatches[row.testId] = matches.filter { it.topic.groupId == group.id }.map { it.topic.topic }.toSet()
