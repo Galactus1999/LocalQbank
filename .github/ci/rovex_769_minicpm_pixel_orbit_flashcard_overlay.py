@@ -3,6 +3,10 @@
 from pathlib import Path
 import re, sys
 
+def is_downstream(text):
+    match = re.search(r"versionCode\s*=\s*(\d+)", text)
+    return bool(match and int(match.group(1)) >= 842 and 'versionName = "8.3.762"' in text)
+
 B=Path("app/src/main/java/com/localqbank/library")
 T=Path("app/src/test/java/com/localqbank/library")
 
@@ -20,7 +24,7 @@ def main():
     if "versionCode = 842" in g and 'versionName = "8.3.756"' in g:
         g=g.replace("versionCode = 842","versionCode = 843",1).replace('versionName = "8.3.756"','versionName = "8.3.757"',1)
         gradle.write_text(g,encoding="utf-8")
-    elif not (("versionCode = 843" in g and 'versionName = "8.3.757"' in g) or ("versionCode = 2912" in g and 'versionName = "8.3.762"' in g)):
+    elif not (("versionCode = 843" in g and 'versionName = "8.3.757"' in g) or is_downstream(g)):
         raise SystemExit("FATAL Phase 769: unexpected version baseline")
     for n in ("RovexPhase22HomeAndStudyToolsContractTest.kt","RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
         p=t/n; s=p.read_text(encoding="utf-8")
