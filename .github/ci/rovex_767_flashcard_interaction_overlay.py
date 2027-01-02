@@ -320,7 +320,16 @@ private class FlashcardGestureWebView(
     }
 
 '''
-    replace_once(activity, old_rating, new_rating, "persisted-rating-only advancement and recovery")
+    current_rating = activity.read_text(encoding="utf-8")
+    if (
+        "if (ratingInFlight || cardActionInFlight)" in current_rating
+        and "failure?.let { ProductionCrashReporter.recordNonFatal(it, \"FLASHCARD_RATING_SAVE\") }" in current_rating
+        and "current card has been kept" in current_rating
+    ):
+        # Preserve the newer rating path, which also fences concurrent card actions.
+        pass
+    else:
+        replace_once(activity, old_rating, new_rating, "persisted-rating-only advancement and recovery")
 
     test_path = root / "app/src/test/java/com/localqbank/library/FlashcardStudyInteractionRegressionTest.kt"
     test_path.parent.mkdir(parents=True, exist_ok=True)
