@@ -340,7 +340,8 @@ class MiniCpmLocalToolRouter(context: Context) {
         parameters = match.group(2)
         if not all(name in parameters for name in ("query:", "history:", "examTrack:")):
             raise SystemExit("FATAL Phase 769 prompt builder signature has an unrecognized parameter contract")
-        updated_signature = match.group(1)[:-1].rstrip() + ", localEvidence: String? = null) : String {"
+        indent = match.group(1).split("fun build", 1)[0]
+        updated_signature = f"{indent}fun build({parameters}, localEvidence: String? = null): String {{"
         s = s[:match.start()] + updated_signature + s[match.end():]
         p.write_text(s, encoding="utf-8")
     s=p.read_text(encoding="utf-8")
