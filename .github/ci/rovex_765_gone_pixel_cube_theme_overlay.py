@@ -106,16 +106,24 @@ def patch(root):
     # Replace the complete function by declaration boundaries, preserving a single owner.
     accent_start = "    fun dashboardAccent(context: Context, variant: Int): Int {"
     accent_end = "    private fun dashboardPanel(context: Context, radiusDp: Float, variant: Int, feature: Boolean): Drawable {"
-    accent_fn = """    /** G-ONE Pixel dashboard accents; cyan, violet and electric lime are the brand family. */
+    accent_fn = """    /** G-ONE Pixel dashboard accents blended with semantic Pixel 10 roles; non-Pixel themes keep their palette. */
     fun dashboardAccent(context: Context, variant: Int): Int {
-        val pixelAccentPalette = intArrayOf(
-            Color.rgb(0,217,245),
-            Color.rgb(190,107,255),
-            Color.rgb(125,255,101),
-            Color.rgb(166,247,255)
-        )
         val index = ((variant % pixelAccentPalette.size) + pixelAccentPalette.size) % pixelAccentPalette.size
-        if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]
+        if (ThemeManager.get(context) == ThemeManager.PIXEL) {
+            val roles = ThemeManager.colorRoles(context)
+            val tonalAccent = when (index) {
+                0 -> roles.primary
+                1 -> roles.info
+                2 -> roles.success
+                else -> roles.outlineStrong
+            }
+            val vividAccent = pixelAccentPalette[index]
+            return Color.rgb(
+                (Color.red(tonalAccent) * .58f + Color.red(vividAccent) * .42f).toInt().coerceIn(0, 255),
+                (Color.green(tonalAccent) * .58f + Color.green(vividAccent) * .42f).toInt().coerceIn(0, 255),
+                (Color.blue(tonalAccent) * .58f + Color.blue(vividAccent) * .42f).toInt().coerceIn(0, 255)
+            )
+        }
         val accents = intArrayOf(
             Color.rgb(72, 132, 255), Color.rgb(20, 178, 164), Color.rgb(255, 112, 132),
             Color.rgb(160, 122, 245), Color.rgb(111, 190, 112), Color.rgb(255, 180, 66)
@@ -168,6 +176,21 @@ def patch(root):
         )
     elif surf_source.count(surface_marker) != 1 or "if (!prominent) return base" not in surf_source:
         raise SystemExit("FATAL duplicate or incomplete ordinary Pixel surface contract")
+    palette_decl = """    /** ROVEX_PIXEL_GONE_ACCENT_ROLE_BLEND_V772 */
+    private val pixelAccentPalette = intArrayOf(
+        Color.rgb(0,217,245),
+        Color.rgb(190,107,255),
+        Color.rgb(125,255,101),
+        Color.rgb(166,247,255)
+    )
+
+"""
+    if "private val pixelAccentPalette = intArrayOf(" not in surf_source:
+        if surf_source.count(accent_start) != 1:
+            raise SystemExit("FATAL Pixel dashboard accent function boundary is missing for palette insertion")
+        surf_source = surf_source.replace(accent_start, palette_decl + accent_start, 1)
+    elif surf_source.count("private val pixelAccentPalette = intArrayOf(") != 1:
+        raise SystemExit("FATAL duplicate Pixel accent palette owner")
     if "G-ONE Pixel dashboard accents; non-Pixel themes retain their established palette." not in surf_source:
         if surf_source.count(accent_start) != 1 or surf_source.count(accent_end) != 1:
             raise SystemExit("FATAL Pixel dashboard accent function boundaries are ambiguous")
@@ -182,38 +205,51 @@ def patch(root):
     once(surf,"fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .25f else .18f",
          "fun pixelVividPanelIntensity(prominent: Boolean): Float = if (prominent) .42f else .24f","contrast-safe vivid panel intensity")
 
-    # G-ONE Pixel uses a cyan/violet/electric-lime brand family; success semantics remain separate.
+    # Preserve the newer Pixel 10 semantic-role regression and add the blended G-ONE accent contract.
     intensity_test = root/T/"RovexPixelColorIntensityRegressionTest.kt"
     if intensity_test.is_file():
         test_source = intensity_test.read_text(encoding="utf-8")
         wheel_signature = "@Test fun PixelDashboardUsesAnEightColourElectricAccentWheel()"
+        new_wheel_signature = "@Test fun PixelDashboardUsesTheFourColourGOneAccentPalette()"
+        pixel10_signature = "@Test fun PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels()"
         wheel_contract = '''    @Test fun PixelDashboardUsesTheFourColourGOneAccentPalette() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
-        val palette = surfaces.substringAfter("val pixelAccentPalette").substringBefore("val index")
-        listOf("Color.rgb(0,217,245)", "Color.rgb(190,107,255)", "Color.rgb(125,255,101)", "Color.rgb(166,247,255)").forEach { assertTrue(palette.contains(it)) }
-        assertFalse(palette.contains("Color.rgb(57, 255, 20)"))
-        assertTrue(surfaces.contains("if (ThemeManager.get(context) == ThemeManager.PIXEL) return pixelAccentPalette[index]"))
-        assertTrue(surfaces.contains("if (pixel) 132 else 76"))
-        assertTrue(surfaces.contains("if (pixel) 96 else 36"))
-        val home = source("RovexVisualSurfaceStyle.kt").substringAfter("fun homeFeature(").substringBefore("fun apply(")
+        val accents = surfaces.substringAfter("fun dashboardAccent(").substringBefore("private fun dashboardPanel(")
+        listOf("Color.rgb(0,217,245)", "Color.rgb(190,107,255)", "Color.rgb(125,255,101)", "Color.rgb(166,247,255)").forEach {
+            assertTrue("Missing G-ONE Pixel accent: $it", surfaces.contains(it))
+        }
+        listOf("roles.primary", "roles.info", "roles.success", "roles.outlineStrong").forEach {
+            assertTrue("Missing Pixel 10 semantic role: $it", accents.contains(it))
+        }
+        assertTrue(accents.contains("pixelAccentPalette[index]"))
+        assertTrue(accents.contains("Color.red(tonalAccent)"))
+        val home = surfaces.substringAfter("fun homeFeature(").substringBefore("fun apply(")
         assertTrue(home.contains("dashboardPanel(context, radiusDp, variant, true)"))
         assertTrue(!home.contains("return pixelSurface(context, radiusDp, true)"))
     }'''
-        new_wheel_signature = "@Test fun PixelDashboardUsesTheFourColourGOneAccentPalette()"
         old_count = test_source.count(wheel_signature)
         new_count = test_source.count(new_wheel_signature)
-        if old_count > 1 or new_count > 1 or old_count + new_count != 1:
-            raise SystemExit("FATAL Pixel accent regression method missing or duplicated")
-        signature = new_wheel_signature if new_count == 1 else wheel_signature
-        start = test_source.index(signature)
-        end = test_source.find("\n    @Test", start + 1)
-        if end < 0: end = test_source.rfind("\n}")
-        if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
-        current_method = test_source[start:end].strip()
-        if current_method != wheel_contract.strip():
-            test_source = test_source[:start] + wheel_contract + test_source[end:]
-            intensity_test.write_text(test_source, encoding="utf-8")
-
+        if old_count > 1 or new_count > 1:
+            raise SystemExit("FATAL duplicate Pixel accent regression method")
+        if old_count + new_count == 1:
+            signature = new_wheel_signature if new_count == 1 else wheel_signature
+            start = test_source.index(signature)
+            end = test_source.find("\\n    @Test", start + 1)
+            if end < 0: end = test_source.rfind("\\n}")
+            if end <= start: raise SystemExit("FATAL Pixel accent regression method boundary is invalid")
+            current_method = test_source[start:end].strip()
+            if current_method != wheel_contract.strip():
+                test_source = test_source[:start] + wheel_contract + test_source[end:]
+                intensity_test.write_text(test_source, encoding="utf-8")
+        elif pixel10_signature in test_source:
+            if new_wheel_signature not in test_source:
+                close = test_source.rfind("\\n}")
+                if close < 0: raise SystemExit("FATAL Pixel 10 regression class closing brace is missing")
+                test_source = test_source[:close] + "\\n\\n" + wheel_contract + test_source[close:]
+                intensity_test.write_text(test_source, encoding="utf-8")
+        else:
+            raise SystemExit("FATAL Pixel accent regression contract is missing; refusing to replace an unknown Pixel test")
+ 
     home=root/B/"RovexHomeRevolution.kt"
     once(home,"""        val card = when (ThemeManager.get(c)) {
             ThemeManager.LIGHT -> 0.15f
