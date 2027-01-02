@@ -69,6 +69,11 @@ if not gradle_contract.is_file():
 gradle_text = gradle_contract.read_text(encoding="utf-8")
 code_match = re.search(r"(?m)^\s*versionCode\s*=\s*(\d+)\s*$", gradle_text)
 name_match = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"\s*$', gradle_text)
+if not code_match or not name_match:
+    raise SystemExit("Phase 766 cannot derive the current release version contract")
+current_code = code_match.group(1)
+current_name = name_match.group(1)
+print("PHASE766_INPUT_GRADLE_VERSION:", current_code, current_name)
 
 # The dashboard snapshot is mutable (flashcard counts are filled asynchronously).
 # Capture the property once before checking it so Kotlin can safely smart-cast the local val.
