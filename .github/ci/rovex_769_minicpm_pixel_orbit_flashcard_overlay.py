@@ -398,13 +398,13 @@ class MiniCpmLocalToolRouter(context: Context) {
     orbit_source=p.read_text(encoding="utf-8")
     orbit_gate='if (!activity.getSharedPreferences("rovex_orbit",0).getBoolean("enabled",true)) { detach(activity); return }'
     if orbit_gate not in orbit_source:
-        attach_pattern=re.compile(r"(?m)^(\\s*fun attach\\([^)]*activity\\s*:\\s*Activity[^)]*\\)\\s*\\{)")
+        attach_pattern=re.compile(r"(?m)^(\s*fun attach\([^)]*activity\s*:\s*Activity[^)]*\)\s*\{)")
         attach_matches=list(attach_pattern.finditer(orbit_source))
         if len(attach_matches)!=1:
             raise SystemExit(f"FATAL Phase 769 Orbit attach signature: expected one Activity attach method, found {len(attach_matches)}")
         match=attach_matches[0]
-        indent=re.match(r"\\s*",match.group(1)).group(0)+"    "
-        insertion="\\n"+indent+orbit_gate
+        indent=re.match(r"\s*",match.group(1)).group(0)+"    "
+        insertion="\n"+indent+orbit_gate
         orbit_source=orbit_source[:match.end()]+insertion+orbit_source[match.end():]
         p.write_text(orbit_source,encoding="utf-8")
 
