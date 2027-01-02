@@ -43,9 +43,16 @@ if "Thread.currentThread().isInterrupted||token!=loadToken" not in compact or "c
     raise SystemExit('UNSAFE_PRODUCTION_SLEEP: retry must be cancellation-aware')
 if "for(attempt in 0 until 3)" not in compact:
     raise SystemExit('UNBOUNDED_PRODUCTION_SLEEP: retry count must stay bounded')"""
-    if new_audit not in source:
+    compact_audit = re.sub(r"\\s+", "", source)
+    audit_contract_present = (
+        "Thread.sleep(if(attempt==0)60Lelse180L)" in compact_audit
+        and "Thread.currentThread().isInterrupted||token!=loadToken" in compact_audit
+        and "catch(_:InterruptedException)" in compact_audit
+        and "for(attemptin0until3)" in compact_audit
+    )
+    if new_audit not in source and not audit_contract_present:
         if source.count(old_audit) != 1:
-            raise SystemExit(f"FATAL Phase 773 retry-audit anchor mismatch: {source.count(old_audit)}")
+            raise SystemExit(f"FATAL Phase 773 retry-audit contract mismatch: expected old or semantically equivalent bounded retry contract; anchor count={source.count(old_audit)}")
         audit.write_text(source.replace(old_audit, new_audit, 1), encoding="utf-8")
 
     tools = base / "StudyToolsActivity.kt"
