@@ -306,6 +306,7 @@ class RovexPhase787CompactExplorerRegressionTest {
 """, encoding="utf-8")
     (tests / "RovexPhase787FlashcardNavigationRegressionTest.kt").write_text("""package com.localqbank.library
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 class RovexPhase787FlashcardNavigationRegressionTest {
