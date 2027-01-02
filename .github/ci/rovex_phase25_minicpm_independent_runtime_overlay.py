@@ -949,7 +949,7 @@ def main() -> None:
     service = base / "MiniCpmInferenceService.kt"
     orbit = (base / "BenOrbitOverlay.kt").read_text(encoding="utf-8")
     sentinels = [
-        (('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle) or ('versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle)),
+        (('versionCode = 837' in gradle and 'versionName = "8.3.751"' in gradle) or ('versionCode = 838' in gradle and 'versionName = "8.3.752"' in gradle) or is_current_release(gradle)),
         "minicpm5_1b" not in registry,
         service.is_file() and "class MiniCpmInferenceService" in service.read_text(encoding="utf-8"),
         (base / "MiniCpmWorkspaceActivity.kt").is_file(),
@@ -958,7 +958,7 @@ def main() -> None:
     ]
     if all(sentinels):
         normalize(project)
-        harden_context_budget(project)
+    harden_context_budget(project)
         validate(project)
         print("PASS: Phase 25 overlay already applied; verified no-op")
         return
