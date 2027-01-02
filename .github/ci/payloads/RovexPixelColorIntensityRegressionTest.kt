@@ -30,10 +30,13 @@ class RovexPixelColorIntensityRegressionTest {
         @Test fun PixelDashboardUsesFourPixel10TonalRolesAndSolidPanels() {
         val surfaces = source("RovexVisualSurfaceStyle.kt")
         val accents = surfaces.substringAfter("fun dashboardAccent(").substringBefore("private fun dashboardPanel(")
-        listOf("roles.primary", "roles.info", "roles.success", "roles.outlineStrong").forEach {
-            assertTrue("Missing Pixel 10 panel accent: $it", accents.contains(it))
+        listOf("Color.rgb(0,217,245)", "Color.rgb(190,107,255)", "Color.rgb(125,255,101)", "Color.rgb(166,247,255)").forEach {
+            assertTrue("Missing G-ONE Pixel accent: $it", accents.contains(it))
         }
         val panel = surfaces.substringAfter("private fun dashboardPanel(").substringBefore("fun homePanel(")
+        listOf("roles.primary", "roles.info", "roles.success", "roles.outlineStrong").forEach {
+            assertTrue("Missing semantic Pixel panel stroke: $it", panel.contains(it))
+        }
         listOf("roles.primaryContainer", "roles.infoContainer", "roles.successContainer", "roles.surfaceContainer").forEach {
             assertTrue("Missing Pixel 10 panel fill: $it", panel.contains(it))
         }
