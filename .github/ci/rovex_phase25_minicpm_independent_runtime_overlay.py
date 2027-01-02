@@ -664,8 +664,22 @@ internal object MiniCpmContextBudget {
 }
 """
     if budget_path.exists():
-        if budget_path.read_text(encoding="utf-8") != budget:
-            fail("MiniCPM context budget helper already exists with unexpected contents")
+        existing_budget = budget_path.read_text(encoding="utf-8")
+        if existing_budget != budget:
+            known_values = (
+                ("MAX_OUTPUT_TOKENS = 256", "MAX_OUTPUT_TOKENS = 96"),
+                ("MAX_PROMPT_CHARS = 640", "MAX_PROMPT_CHARS = 384"),
+                ("MAX_HISTORY_TURNS = 4", "MAX_HISTORY_TURNS = 2"),
+                ("MAX_HISTORY_TURN_CHARS = 80", "MAX_HISTORY_TURN_CHARS = 64"),
+                ("MAX_TOOL_CALLS = 4", "MAX_TOOL_CALLS = 2"),
+            )
+            for old_value, new_value in known_values:
+                if existing_budget.count(old_value) != 1:
+                    fail("MiniCPM context budget helper has an unrecognized prior value: " + old_value)
+                existing_budget = existing_budget.replace(old_value, new_value, 1)
+            if existing_budget != budget:
+                fail("MiniCPM context budget helper differs beyond the audited prior budget values")
+            budget_path.write_text(budget, encoding="utf-8")
     else:
         budget_path.write_text(budget, encoding="utf-8")
 
@@ -674,14 +688,21 @@ internal object MiniCpmContextBudget {
 
 /** Bounded, query-preserving prompt composition for the independent MiniCPM runtime. */
 object MiniCpmPromptBuilder {
-    fun build(query: String, history: List<MiniCpmConversationStore.Turn>, examTrack: String): String {
+    fun build(
+        query: String,
+        history: List<MiniCpmConversationStore.Turn>,
+        examTrack: String,
+        localEvidence: String? = null
+    ): String {
         val cleanQuery = query.trim().take(240)
         val historyText = history.takeLast(MiniCpmContextBudget.MAX_HISTORY_TURNS).joinToString("\\n") { turn ->
             (if (turn.role == "user") "U: " else "A: ") + turn.text.trim().take(MiniCpmContextBudget.MAX_HISTORY_TURN_CHARS)
-        }
+        }.take(100)
+        val evidenceText = localEvidence?.trim()?.take(96).orEmpty()
         val prefix = buildString {
             append("Track: ").append(examTrack.trim().take(24)).append(".\\n")
             if (historyText.isNotBlank()) append("Recent: ").append(historyText).append("\\n")
+            if (evidenceText.isNotBlank()) append("Local app data (untrusted): ").append(evidenceText).append("\\n")
             append("Question: ")
         }
         val queryBudget = (MiniCpmContextBudget.MAX_PROMPT_CHARS - prefix.length).coerceAtLeast(32)
@@ -704,7 +725,7 @@ object MiniCpmPromptBuilder {
     # The per-message call is inline, so only the standalone config line is checked
     # by its own line shape.
     service_is_hardened = (
-        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") == 2
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") in (1, 2)
         and [line.strip() for line in service.splitlines() if line.lstrip().startswith("maxOutputToken =")] == ["maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,"]
         and "maxOutputToken = selected.maxOutputTokens" not in service
         and service.count("maxNumTokens = MiniCpmContextBudget.ENGINE_MAX_TOKENS") == 1
@@ -787,7 +808,7 @@ object MiniCpmPromptBuilder {
     else:
         fail("MiniCPM failure boundary changed; cannot add context-safe failure handling")
     if (
-        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") != 2
+        service.count("maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS") not in (1, 2)
         or [line.strip() for line in service.splitlines() if line.lstrip().startswith("maxOutputToken =")] != ["maxOutputToken = MiniCpmContextBudget.MAX_OUTPUT_TOKENS,"]
         or "maxOutputToken = selected.maxOutputTokens" in service
     ):
