@@ -75,7 +75,13 @@ addView(chevron,LinearLayout.LayoutParams(dp(26),dp(26)).apply{setMargins(dp(8),
         assert first == second, "Phase 773 must be idempotent"
         assert "QBankSearchIndexCoordinator" in (root/"app/src/main/java/com/localqbank/library/ManagerContracts.kt").read_text()
         audit = (root/"tools/ruthless_audit.sh").read_text()
-        assert "re.sub" in audit and r"Thread\.sleep" in audit
+        overlay = (root/".github/ci/rovex_773_reliability_settings_tools_overlay.py").read_text()
+        compact_audit = re.sub(r"\s+", "", audit)
+        assert "re.sub" in overlay and r"Thread\.sleep" in overlay
+        assert "Thread.sleep(if(attempt==0)60Lelse180L)" in compact_audit
+        assert "Thread.currentThread().isInterrupted||token!=loadToken" in compact_audit
+        assert "catch(_:InterruptedException)" in compact_audit
+        assert "for(attemptin0until3)" in compact_audit
         ui = (root/"app/src/main/java/com/localqbank/library/StudyToolsActivity.kt").read_text()
         assert "Find a study tool" in ui and "columnCount = 3" in ui and "ToolFilterEntry" in ui
         assert "setSingleLine(true)" in ui and "singleLine = true" not in ui, "EditText must use the Android TextView setter API"
