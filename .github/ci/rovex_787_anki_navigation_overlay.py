@@ -7,6 +7,7 @@ TEST=Path("app/src/test/java/com/localqbank/library")
 def once(p,a,b,label):
  s=p.read_text(encoding="utf-8")
  if b and b in s:return
+ if not b and a not in s:return
  if s.count(a)!=1:raise SystemExit(f"Phase 787 {label}: expected one anchor, found {s.count(a)}")
  p.write_text(s.replace(a,b,1),encoding="utf-8")
 def region(p,a,b,n,label):
