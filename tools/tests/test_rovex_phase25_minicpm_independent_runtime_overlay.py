@@ -83,6 +83,8 @@ def main() -> None:
     mini_analytics = read("MiniCpmAnalytics.kt")
     mini_workspace = read("MiniCpmWorkspaceActivity.kt")
     context_budget = read("MiniCpmContextBudget.kt")
+    prompt_builder = read("MiniCpmPromptBuilder.kt")
+    check("localEvidence: String? = null" in prompt_builder and "Local app data (untrusted)" in prompt_builder and "localEvidence?.trim()?.take(96)" in prompt_builder, "bounded context rewrite must preserve and cap retrieved local evidence")
     context_test = (project / "app/src/test/java/com/localqbank/library/MiniCpmContextBudgetTest.kt").read_text(encoding="utf-8")
     primary_path_test = (project / "app/src/test/java/com/localqbank/library/BenMiniCpmPrimaryPathRegressionTest.kt").read_text(encoding="utf-8")
     portable_path_test = (project / "app/src/test/java/com/localqbank/library/BenPortableMiniCpmRuntimeRegressionTest.kt").read_text(encoding="utf-8")
