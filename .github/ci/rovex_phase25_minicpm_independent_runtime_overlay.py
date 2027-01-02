@@ -118,6 +118,26 @@ def harden_runtime(project: Path) -> None:
     base = project / "app/src/main/java/com/localqbank/library"
     controller_path = base / "MiniCpmInferenceController.kt"
     controller = controller_path.read_text(encoding="utf-8")
+    workspace_probe = (base / "MiniCpmWorkspaceActivity.kt").read_text(encoding="utf-8")
+    service_probe = (base / "MiniCpmInferenceService.kt").read_text(encoding="utf-8")
+    # Newer sources already contain stronger generation-fenced IPC and serialized
+    # native teardown than the historical patch anchors below. Treat that complete
+    # contract as an immutable no-op rather than downgrading it to older patterns.
+    if (
+        "if (!continuation.isActive || closed || generation != connectionGeneration.get())" in controller
+        and "KEY_REQUEST_ID, requestId" in controller
+        and "KEY_ENABLED, MiniCpmResourcePolicy(app).enabled" in controller
+        and "KEY_FOREGROUND, MiniCpmResourcePolicy(app).workspaceForeground" in controller
+        and "withTimeout(300_000L)" in workspace_probe
+        and "MiniCPM failed: $failureReason" in workspace_probe
+        and "cancellationExecutor.execute" in service_probe
+        and "activeConversationLock" in service_probe
+        and "nativeCancelQueued.compareAndSet(false, true)" in service_probe
+        and "CMD_CANCEL -> cancelActive(message.data.getString(KEY_REQUEST_ID))" in service_probe
+        and "Native cancellation/close may take time" in service_probe
+        and "runBlocking(nativeDispatcher)" not in service_probe
+    ):
+        return
     old_cancel = 'runCatching { target.send(Message.obtain(null, MiniCpmInferenceService.CMD_CANCEL)) }'
     new_cancel = '''runCatching { target.send(Message.obtain(null, MiniCpmInferenceService.CMD_CANCEL).apply {
                     data = Bundle().apply { putString(MiniCpmInferenceService.KEY_REQUEST_ID, requestId) }
