@@ -144,7 +144,14 @@ def patch(root: Path) -> None:
         "rovex_flashcard_horizontal_deck_navigation"
     )
 
-    sub_once(
+    flash_source_before = flash.read_text(encoding="utf-8")
+    if "LinearLayout.LayoutParams(0,dp(48),1f)" in flash_source_before:
+        flash_source_before = flash_source_before.replace(
+            "LinearLayout.LayoutParams(0,dp(48),1f)",
+            "LinearLayout.LayoutParams(dp(112),dp(48))"
+        )
+        flash.write_text(flash_source_before, encoding="utf-8")
+\n    sub_once(
         flash,
         r'    private fun filterChip\(filter:String\):TextView\{.*?(?=    private fun updateDeckFilterVisuals)',
         '''    private fun filterChip(filter:String):TextView{
@@ -181,6 +188,53 @@ def patch(root: Path) -> None:
             '        browseAndFiltersSelector.minimumHeight = dp(48)\n        root.addView(browseAndFiltersSelector, LinearLayout.LayoutParams(-1, dp(48)).apply {'
         )
         q.write_text(q_source, encoding="utf-8")
+
+    qbank_instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexPhase787QBankMenuInstrumentedTest.kt"
+    qbank_instrumented.write_text("""package com.localqbank.library
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RovexPhase787QBankMenuInstrumentedTest {
+ @Test fun oneAccessibleMenuOpensAllThreeWorkingDestinations() {
+  ActivityScenario.launch(ExamQBankDistributionActivity::class.java).use { scenario ->
+   scenario.onActivity { activity ->
+    val menu=activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_filters_selector")
+    assertNotNull("unified QBank menu must exist",menu)
+    assertTrue("unified QBank menu must be clickable",menu!!.isClickable)
+    assertTrue("unified QBank menu must be focusable",menu.isFocusable)
+    assertTrue("unified QBank menu must meet 48dp target",menu.minimumHeight >= (48*activity.resources.displayMetrics.density).toInt())
+    menu.performClick()
+   }
+   onView(withText("QBank explorer")).check(matches(isDisplayed()))
+   onView(withText("Choose exam")).perform(click())
+   onView(withText("Choose exam")).check(matches(isDisplayed()))
+   pressBack()
+   scenario.onActivity { activity ->
+    activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_filters_selector")!!.performClick()
+   }
+   onView(withText("Question availability")).perform(click())
+   onView(withText("Show question sets")).check(matches(isDisplayed()))
+   pressBack()
+   scenario.onActivity { activity ->
+    activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_filters_selector")!!.performClick()
+   }
+   onView(withText("Browse by subject / topic")).perform(click())
+   onView(withText("Browse QBank by")).check(matches(isDisplayed()))
+  }
+ }
+}
+""",encoding="utf-8")
 
     flash_instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexPhase787FlashcardNavigationInstrumentedTest.kt"
     flash_instrumented.write_text("""package com.localqbank.library
@@ -264,6 +318,8 @@ class RovexPhase787FlashcardNavigationRegressionTest {
   assertTrue(s.contains("isHorizontalScrollBarEnabled = true"))
   assertTrue(s.contains("Deck filters. Scroll horizontally"))
   assertTrue(s.contains("minWidth=dp(112);minHeight=dp(48)"))
+  assertTrue(s.contains("LinearLayout.LayoutParams(dp(112),dp(48))"))
+  assertFalse(s.contains("LinearLayout.LayoutParams(0,dp(48),1f)"))
   assertTrue(s.contains("chip.isSelected=selected"))
   assertTrue(s.contains("chip.contentDescription=if(selected)"))
   assertTrue(s.contains("addView(deckFilterRow"))
