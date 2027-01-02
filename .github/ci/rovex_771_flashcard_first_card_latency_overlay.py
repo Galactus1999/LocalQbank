@@ -36,10 +36,10 @@ def patch(root: Path) -> None:
         if "versionCode must not regress below the current source baseline" in s:
             # Phase 766 selects versionName from the current CI run. Keep this
             # downstream assertion synchronized with the selected Gradle source.
-            selected_name = re.search(r'(?m)^\\s*versionName\\s*=\\s*"([^"]+)"', g)
+            selected_name = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"', g)
             if not selected_name:
                 raise SystemExit("FATAL Phase 771 cannot read selected versionName")
-            version_name_pattern = re.compile(r'(versionName\\s*=\\s*\\\\?")([0-9]+\\.[0-9]+\\.[0-9]+)(\\\\?")')
+            version_name_pattern = re.compile(r'(versionName\s*=\s*\\?")([0-9]+\.[0-9]+\.[0-9]+)(\\?")')
             s, replacements = version_name_pattern.subn(
                 lambda match: match.group(1) + selected_name.group(1) + match.group(3), s
             )
