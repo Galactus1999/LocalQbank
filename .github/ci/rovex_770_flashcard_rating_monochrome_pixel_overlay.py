@@ -5,7 +5,12 @@ Palette ownership remains with the mainline Phase 765 overlay. This phase is
 intentionally palette-neutral and only repairs the rating-control lifecycle.
 """
 from pathlib import Path
+import re
 import sys
+
+def is_downstream(text):
+    match = re.search(r"versionCode\s*=\s*(\d+)", text)
+    return bool(match and int(match.group(1)) >= 842 and 'versionName = "8.3.762"' in text)
 
 BASE = Path("app/src/main/java/com/localqbank/library")
 TEST = Path("app/src/test/java/com/localqbank/library")
@@ -25,7 +30,7 @@ def patch(root: Path) -> None:
     if 'versionCode = 843' in g and 'versionName = "8.3.757"' in g:
         g = g.replace("versionCode = 843", "versionCode = 844", 1).replace('versionName = "8.3.757"', 'versionName = "8.3.758"', 1)
         gradle.write_text(g, encoding="utf-8")
-    elif not (('versionCode = 844' in g and 'versionName = "8.3.758"' in g) or ('versionCode = 2912' in g and 'versionName = "8.3.762"' in g)):
+    elif not (('versionCode = 844' in g and 'versionName = "8.3.758"' in g) or is_downstream(g)):
         raise SystemExit("FATAL Phase 770 expected v8.3.757/code843")
 
     for name in ("RovexPhase22HomeAndStudyToolsContractTest.kt", "RovexQBankExplorerAndInteractiveGraphContractTest.kt"):
