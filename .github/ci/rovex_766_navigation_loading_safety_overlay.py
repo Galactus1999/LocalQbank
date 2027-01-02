@@ -190,14 +190,10 @@ helper_index = next((i for i, line in enumerate(payload_lines) if line.lstrip().
 if helper_index < 0:
     raise SystemExit("Phase 766 payload replace_once helper was not found")
 helper_indent = payload_lines[helper_index][:len(payload_lines[helper_index]) - len(payload_lines[helper_index].lstrip())]
-payload_lines.insert(
-    helper_index + 1,
-    helper_indent + '    if label == "render QBank dashboard failure and retry affordance": return'
-payload_lines.insert(
-    helper_index + 2,
-    helper_indent + '    if label == "do not cache flashcard loading or error placeholder" and "val cardCountsSnapshot = data.cards" in path.read_text(encoding="utf-8") and "cardCountsSnapshot?.first ?: -1" in path.read_text(encoding="utf-8"): return'
-)
-)
+payload_lines[helper_index + 1:helper_index + 1] = [
+    helper_indent + '    if label == "render QBank dashboard failure and retry affordance": return',
+    helper_indent + '    if label == "do not cache flashcard loading or error placeholder" and "val cardCountsSnapshot = data.cards" in path.read_text(encoding="utf-8") and "cardCountsSnapshot?.first ?: -1" in path.read_text(encoding="utf-8"): return',
+]
 decoded_source = "\n".join(payload_lines) + ("\n" if decoded_source.endswith("\n") else "")
 
 dashboard_retry_path = pre_target / "app/src/main/java/com/localqbank/library/RovexSectionDashboardActivity.kt"
