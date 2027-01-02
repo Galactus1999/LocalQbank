@@ -112,7 +112,7 @@ def patch(root: Path) -> None:
     instrumented = root / "app/src/androidTest/java/com/localqbank/library/RovexQBankExplorerInstrumentedTest.kt"
     ins = instrumented.read_text(encoding="utf-8")
     ins, count = re.subn(
-        r'\\s*val exam = activity\\.window\\.decorView\\.findViewWithTag<android\\.widget\\.TextView>\\("rovex_exam_selector"\\)\\n\\s*val filter = activity\\.window\\.decorView\\.findViewWithTag<android\\.widget\\.TextView>\\("rovex_question_filter_selector"\\)\\n\\s*val browse = activity\\.window\\.decorView\\.findViewWithTag<android\\.widget\\.TextView>\\("rovex_browse_selector"\\)\\n\\s*assertTrue\\("exam popup reachable", exam != null\\)\\n\\s*assertTrue\\("question popup reachable", filter != null\\)\\n\\s*assertTrue\\("browse popup reachable", browse != null\\)',
+        r'\s*val exam = activity\.window\.decorView\.findViewWithTag<android\.widget\.TextView>\("rovex_exam_selector"\)\n\s*val filter = activity\.window\.decorView\.findViewWithTag<android\.widget\.TextView>\("rovex_question_filter_selector"\)\n\s*val browse = activity\.window\.decorView\.findViewWithTag<android\.widget\.TextView>\("rovex_browse_selector"\)\n\s*assertTrue\("exam popup reachable", exam != null\)\n\s*assertTrue\("question popup reachable", filter != null\)\n\s*assertTrue\("browse popup reachable", browse != null\)',
         '\\n                        val menu = activity.window.decorView.findViewWithTag<android.widget.TextView>("rovex_browse_filters_selector")\\n                        assertTrue("unified browse and filters menu reachable", menu != null && menu.isClickable && menu.isFocusable && menu.minimumHeight >= 48)',
         ins
     )
