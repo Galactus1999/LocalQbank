@@ -387,7 +387,7 @@ def apply(project: Path, repo_root: Path) -> None:
         if old_validation in activity_source:
             replace_once(activity_file, old_validation, new_validation, "selected-track catalogue validation")
         else:
-            group_catalog_anchor = "            val catalog = ExamQBankDistributionRepository.get(applicationContext)\\n"
+            group_catalog_anchor = "            val catalog = ExamQBankDistributionRepository.get(applicationContext)\n"
             group_catalog_replacement = group_catalog_anchor + '''            if (active == QBankExamTrack.NEET_PG || active == QBankExamTrack.INI_CET) {
                 if (!catalog.hasRequiredGroups(active)) throw IllegalStateException("The ${active.label} topic catalogue failed its integrity check")
                 if (!MedicalTaxonomyRepository.get(applicationContext).hasValidCurriculum()) {
