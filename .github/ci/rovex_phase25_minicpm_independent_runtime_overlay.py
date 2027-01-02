@@ -772,7 +772,7 @@ object MiniCpmPromptBuilder {
     # This is deliberately not count=1: source and previous overlay revisions may both contain it.
     service = "\n".join(
         line for line in service.splitlines()
-        if not re.match(r"^[ \t]*maxOutputToken[ \t]*=", line)
+        if not re.match(r"^[ \t]*maxOutputToken[ \t]*=", line) or "selected.maxOutputTokens" in line
     ) + "\n"
     # The per-message sendMessageAsync override also supersedes ConversationConfig.
     # Pin both layers to the same policy-owned decode budget.
